@@ -230,6 +230,20 @@ export default function QuotePreview() {
     [quote, services, materials, sourceQuotes, mergedRenoLabel, frenchMap]
   );
 
+  // Auto-enable French document mode when the quote's customer_language is French,
+  // so the preview, scope and contract follow the customer's language without a
+  // manual toggle. Fires once per quote id (the user can still toggle back to English).
+  const autoFrenchApplied = useRef('');
+  useEffect(() => {
+    if (!quote?.id || !quote?.customer_language || quote.customer_language !== 'fr') return;
+    if (autoFrenchApplied.current === quote.id) return;
+    if (frenchMode || translatingFr) return;
+    autoFrenchApplied.current = quote.id;
+    // Defer so the translation fires after the initial render settles.
+    handleToggleFrench();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quote?.id, quote?.customer_language]);
+
   const [mgmtFeeEnabled, setMgmtFeeEnabled] = useState(null);
   const [savingFee, setSavingFee] = useState(false);
   const [sending, setSending] = useState(false);

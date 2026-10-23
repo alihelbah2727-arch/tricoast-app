@@ -1426,7 +1426,7 @@ function QuoteBuilderScreen() {
 
       {!isNew && !(existingServicesReady && existingMaterialsRawReady && existingReportReady && scopeLineItemsReady && existingAttachmentsReady) && (
         <div role="status" className="rounded-lg border p-3 text-sm text-muted-foreground">
-          Loading related quote records. Saved customer details remain visible; saving is paused until the records load.
+        {t('builder.loadingRecords')}
         </div>
       )}
 
@@ -1444,7 +1444,7 @@ function QuoteBuilderScreen() {
             <div className="flex items-center gap-2 mt-1">
               {quote.status === 'Cancelled' ? (
                 <div className="px-2 py-1 rounded-md bg-red-100 text-red-800 text-xs font-semibold border border-red-200">
-                  ✕ CANCELLED
+                  {t('builder.cancelledBadge')}
                 </div>
               ) : (
                 <StatusPill status={quote.status} />
@@ -1455,9 +1455,9 @@ function QuoteBuilderScreen() {
                   size="sm"
                   onClick={() => safeNavigate(`/leads?leadId=${quote.lead_id}`)}
                   className="gap-1 h-6 px-2 text-xs"
-                  title="Open parent lead card"
-                >
-                  <UserCircle className="w-3.5 h-3.5" /> View Lead
+                  title={t('builder.openParentLead')}
+                  >
+                  <UserCircle className="w-3.5 h-3.5" /> {t('builder.viewLead')}
                 </Button>
               )}
               {/* Auto-save indicator */}
@@ -1467,11 +1467,11 @@ function QuoteBuilderScreen() {
                   autoSaveStatus === 'saved' ? 'text-emerald-600 bg-emerald-50' :
                   autoSaveStatus === 'error' ? 'text-red-600 bg-red-50' :
                   'text-slate-400'
-                }`}>
-                  {autoSaveStatus === 'saving' && '⏳ Saving...'}
-                  {autoSaveStatus === 'saved' && '✓ Saved'}
-                  {autoSaveStatus === 'error' && '⚠ Auto-save failed'}
-                  {autoSaveStatus === 'idle' && hasUnsavedChanges && '● Unsaved changes'}
+                  }`}>
+                  {autoSaveStatus === 'saving' && t('builder.saving')}
+                  {autoSaveStatus === 'saved' && t('builder.saved')}
+                  {autoSaveStatus === 'error' && t('builder.autoSaveFailed')}
+                  {autoSaveStatus === 'idle' && hasUnsavedChanges && t('builder.unsavedChanges')}
                 </div>
               )}
             </div>
@@ -1482,14 +1482,14 @@ function QuoteBuilderScreen() {
           {/* Client View toggle */}
           <div className="flex items-center gap-2 border rounded-lg px-3 py-1.5 bg-muted/50">
             <EyeOff className="w-4 h-4 text-muted-foreground" />
-            <span className="text-sm text-muted-foreground">Client View</span>
+            <span className="text-sm text-muted-foreground">{t('builder.clientView')}</span>
             <Switch checked={hideprices} onCheckedChange={setHideprices} />
           </div>
 
           {/* Merge Quotes — visible in main toolbar */}
           {!isNew && (isAdmin || isSalesRep) && !isSold && (
             <Button variant="outline" onClick={() => setShowMergeDialog(true)} className="gap-2">
-              <GitMerge className="w-4 h-4" /> Merge Quotes
+              <GitMerge className="w-4 h-4" /> {t('builder.mergeQuotes')}
             </Button>
           )}
 
@@ -1501,9 +1501,9 @@ function QuoteBuilderScreen() {
             <Button
               onClick={() => setMaterialAfsOpen(true)}
               className="gap-2 rounded-full bg-[#088755] text-white hover:bg-[#088755]/90 shadow-sm"
-              title="Configure material AFS, add-ons, and credits"
-            >
-              <GitBranch className="w-4 h-4" /> Material AFS Add-On
+              title={t('builder.materialAfsTitle')}
+              >
+              <GitBranch className="w-4 h-4" /> {t('builder.materialAfs')}
             </Button>
           )}
 
@@ -1518,7 +1518,7 @@ function QuoteBuilderScreen() {
           {!isNew && (isAdmin || isPOOrderer) && isSold && (
             quote.materials_completion_notified ? (
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-medium">
-                <CheckCircle2 className="w-4 h-4" /> PO Notified
+                <CheckCircle2 className="w-4 h-4" /> {t('builder.poNotified')}
               </div>
             ) : (
               <Button
@@ -1526,10 +1526,10 @@ function QuoteBuilderScreen() {
                 onClick={handleAlertMaterialsComplete}
                 disabled={alertingMaterials || !canAlertMaterials}
                 className="gap-2 border-amber-300 text-amber-700 hover:bg-amber-50"
-                title={!canAlertMaterials ? 'Requires all materials filled + at least one drawing/photo' : 'Alert PO orderers'}
-              >
+                title={!canAlertMaterials ? 'Requires all materials filled + at least one drawing/photo' : t('builder.alertMaterials')}
+                >
                 {alertingMaterials ? <Loader2 className="w-4 h-4 animate-spin" /> : <BellRing className="w-4 h-4" />}
-                {alertingMaterials ? 'Notifying...' : 'Alert Materials'}
+                {alertingMaterials ? t('builder.notifying') : t('builder.alertMaterials')}
               </Button>
             )
           )}
@@ -1537,21 +1537,21 @@ function QuoteBuilderScreen() {
           {/* Comments */}
           {!isNew && (
             <Button variant="outline" onClick={() => openComments(id, `Quote ${quote.quote_number}`)} className="gap-2">
-              <MessageSquare className="w-4 h-4" /> Comments
+              <MessageSquare className="w-4 h-4" /> {t('builder.comments')}
             </Button>
           )}
 
           {/* Job Activity slide-in drawer */}
           {!isNew && (
-            <Button variant="outline" onClick={() => setActivityOpen(true)} className="gap-2" title="Full job activity timeline">
-              <History className="w-4 h-4" /> Activity
+            <Button variant="outline" onClick={() => setActivityOpen(true)} className="gap-2" title={t('builder.activityTitle')}>
+              <History className="w-4 h-4" /> {t('builder.activity')}
             </Button>
           )}
 
           {/* Preview */}
           {!isNew && quote.status !== 'Cancelled' && (
             <Button variant="outline" disabled={saving} onClick={() => { if (hasUnsavedChanges) setShowPreviewSaveDialog(true); else navigate(`/quote-preview/${id}`); }} className="gap-2">
-              <Eye className="w-4 h-4" /> Preview
+              <Eye className="w-4 h-4" /> {t('builder.preview')}
             </Button>
           )}
 
@@ -1559,7 +1559,7 @@ function QuoteBuilderScreen() {
           {!isNew && !isAdmin && !repRequiresApproval && quote.status !== 'Cancelled' && (quoteApprovalStatus === 'not_required' || quoteApprovalStatus === 'rejected') && (
             <Button variant="outline" onClick={handleRequestApproval} disabled={requestingApproval} className="gap-2">
               {requestingApproval ? <Loader2 className="w-4 h-4 animate-spin" /> : <ClipboardList className="w-4 h-4" />}
-              {quoteApprovalStatus === 'rejected' ? 'Resubmit for Review' : 'Send for Review'}
+              {quoteApprovalStatus === 'rejected' ? t('builder.resubmitReview') : t('builder.sendReview')}
             </Button>
           )}
 
@@ -1568,41 +1568,41 @@ function QuoteBuilderScreen() {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" className="gap-2">
-                  <MoreHorizontal className="w-4 h-4" /> More
+                  <MoreHorizontal className="w-4 h-4" /> {t('builder.more')}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-52">
-                <DropdownMenuLabel className="text-xs text-muted-foreground">Tools</DropdownMenuLabel>
+                <DropdownMenuLabel className="text-xs text-muted-foreground">{t('builder.tools')}</DropdownMenuLabel>
                 {(isSalesRep || isAdmin) && !isSold && (
                   <DropdownMenuItem onClick={() => setCalcOpen(true)} className="gap-2">
-                    <Calculator className="w-4 h-4" /> Calculator
+                    <Calculator className="w-4 h-4" /> {t('builder.calculator')}
                   </DropdownMenuItem>
                 )}
 
                 {(isAdmin || isPOOrderer) && (
                   <DropdownMenuItem onClick={() => navigate(`/material-order/${id}`)} className="gap-2">
-                    <Package className="w-4 h-4" /> Material List
+                    <Package className="w-4 h-4" /> {t('builder.materialList')}
                   </DropdownMenuItem>
                 )}
                 {(isAdmin || isPOOrderer) && (
                   <DropdownMenuItem onClick={() => navigate(`/rough-materials-advisor?quote=${encodeURIComponent(quote.quote_number)}`)} className="gap-2">
-                    <Hammer className="w-4 h-4" /> Rough Materials
+                    <Hammer className="w-4 h-4" /> {t('builder.roughMaterials')}
                   </DropdownMenuItem>
                 )}
                 {(isAdmin || isPOOrderer) && (
                   <DropdownMenuItem onClick={exportCSV} className="gap-2">
-                    <FileDown className="w-4 h-4" /> Export CSV
+                    <FileDown className="w-4 h-4" /> {t('builder.exportCsv')}
                   </DropdownMenuItem>
                 )}
                 {(isAdmin || isSalesRep) && !isSold && (
                   <>
                     <DropdownMenuSeparator />
-                    <DropdownMenuLabel className="text-xs text-muted-foreground">Version</DropdownMenuLabel>
+                    <DropdownMenuLabel className="text-xs text-muted-foreground">{t('builder.version')}</DropdownMenuLabel>
                     <DropdownMenuItem onClick={() => setShowSaveTemplateDialog(true)} className="gap-2">
-                      <FileText className="w-4 h-4" /> Save as Template
+                      <FileText className="w-4 h-4" /> {t('builder.saveTemplate')}
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => setShowVersionLabelDialog(true)} disabled={savingVersion} className="gap-2">
-                      <GitBranch className="w-4 h-4" /> Save Version
+                      <GitBranch className="w-4 h-4" /> {t('builder.saveVersion')}
                     </DropdownMenuItem>
                   </>
                 )}
@@ -1610,7 +1610,7 @@ function QuoteBuilderScreen() {
                   <>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => setShowCancelDialog(true)} className="gap-2 text-red-600 focus:text-red-600">
-                      <AlertCircle className="w-4 h-4" /> Cancel Quote
+                      <AlertCircle className="w-4 h-4" /> {t('builder.cancelQuote')}
                     </DropdownMenuItem>
                   </>
                 )}
@@ -1642,9 +1642,9 @@ function QuoteBuilderScreen() {
           {contractLocked && (
             <div
               className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-medium"
-              title="The agreed value of this contract is frozen. Changes go through approved add-ons, change orders or credits."
-            >
-              <Lock className="w-4 h-4" /> Contract Value Locked
+              title={t('builder.contractLockedTitle')}
+              >
+              <Lock className="w-4 h-4" /> {t('builder.contractLocked')}
             </div>
           )}
         </div>
@@ -1654,15 +1654,15 @@ function QuoteBuilderScreen() {
       {!isNew && (
         <div className="sticky top-0 z-20 bg-background/95 backdrop-blur border-b -mx-6 px-6 pb-0 pt-1 flex gap-1 overflow-x-auto">
           {[
-            { id: 'details', label: 'Details', icon: <FileText className="w-3.5 h-3.5" /> },
-            { id: 'services', label: 'Services', icon: <Wrench className="w-3.5 h-3.5" /> },
-            { id: 'materials', label: 'Materials', icon: <Hammer className="w-3.5 h-3.5" /> },
-            { id: 'attachments', label: 'Drawings & Photos', icon: <Paperclip className="w-3.5 h-3.5" /> },
-            ...(!isEstimator && !isSalesRep && !isPOOrderer ? [{ id: 'reporting', label: 'Reporting', icon: <ClipboardList className="w-3.5 h-3.5" /> }] : []),
-            { id: 'notes', label: 'Notes', icon: <MessageSquare className="w-3.5 h-3.5" /> },
-            { id: 'approvals', label: 'Approvals & Dependencies', icon: <CheckCircle2 className="w-3.5 h-3.5" /> },
-            { id: 'communication', label: 'Communication', icon: <Mail className="w-3.5 h-3.5" /> },
-            ...(isAdmin || isSalesRep ? [{ id: 'version-history', label: 'Version History', icon: <GitBranch className="w-3.5 h-3.5" /> }] : []),
+            { id: 'details', label: t('builder.tab.details'), icon: <FileText className="w-3.5 h-3.5" /> },
+            { id: 'services', label: t('builder.tab.services'), icon: <Wrench className="w-3.5 h-3.5" /> },
+            { id: 'materials', label: t('builder.tab.materials'), icon: <Hammer className="w-3.5 h-3.5" /> },
+            { id: 'attachments', label: t('builder.tab.drawings'), icon: <Paperclip className="w-3.5 h-3.5" /> },
+            ...(!isEstimator && !isSalesRep && !isPOOrderer ? [{ id: 'reporting', label: t('builder.tab.reporting'), icon: <ClipboardList className="w-3.5 h-3.5" /> }] : []),
+            { id: 'notes', label: t('builder.tab.notes'), icon: <MessageSquare className="w-3.5 h-3.5" /> },
+            { id: 'approvals', label: t('builder.tab.approvals'), icon: <CheckCircle2 className="w-3.5 h-3.5" /> },
+            { id: 'communication', label: t('builder.tab.communication'), icon: <Mail className="w-3.5 h-3.5" /> },
+            ...(isAdmin || isSalesRep ? [{ id: 'version-history', label: t('builder.tab.versions'), icon: <GitBranch className="w-3.5 h-3.5" /> }] : []),
           ].map(tab => (
             <button
               key={tab.id}
@@ -1693,18 +1693,18 @@ function QuoteBuilderScreen() {
         <>
           {repRequiresApproval && (quoteApprovalStatus === 'not_required' || quoteApprovalStatus === undefined) ? (
             <div className="flex items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-blue-800 text-sm">
-              <span className="font-medium">⚠ Your account requires admin approval before quotes can be sent to customers.</span>
+              <span className="font-medium">{t('builder.approvalRequired')}</span>
               {!isAdmin && (
                 <Button size="sm" onClick={handleRequestApproval} disabled={requestingApproval} className="gap-2 shrink-0">
                   {requestingApproval ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
-                  Request Approval
+                  {t('builder.requestApproval')}
                 </Button>
               )}
             </div>
           ) : quoteApprovalStatus === 'pending_approval' ? (
             <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-amber-800 text-sm">
               <div className="flex items-center justify-between gap-3">
-                <span className="font-medium">⏳ Approval pending — an admin will review this quote before it can be sent.</span>
+                <span className="font-medium">{t('builder.approvalPending')}</span>
                 {isAdmin && (
                   <div className="flex gap-2 shrink-0">
                     <Button size="sm" variant="outline" className="border-red-300 text-red-700 hover:bg-red-50" onClick={() => setShowApprovalNotesDialog('reject')}>Reject</Button>
@@ -1716,17 +1716,17 @@ function QuoteBuilderScreen() {
           ) : quoteApprovalStatus === 'approved' ? (
             <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-emerald-700 text-sm font-medium">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
-              Quote approved by {quote.approved_by} — can be sent to customer.
+              {t('builder.approvalApproved', { name: quote.approved_by })}
             </div>
           ) : quoteApprovalStatus === 'rejected' ? (
             <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-700 text-sm">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <span className="font-semibold">✗ Quote rejected by {quote.approved_by}.</span>
+                  <span className="font-semibold">{t('builder.approvalRejected', { name: quote.approved_by })}</span>
                   {quote.approval_notes && <p className="text-xs mt-0.5">Notes: {quote.approval_notes}</p>}
                 </div>
                 {!isAdmin && (
-                  <Button size="sm" variant="outline" onClick={handleRequestApproval} disabled={requestingApproval} className="shrink-0">Re-request Approval</Button>
+                  <Button size="sm" variant="outline" onClick={handleRequestApproval} disabled={requestingApproval} className="shrink-0">{t('builder.reRequest')}</Button>
                 )}
                 {isAdmin && (
                   <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white shrink-0" onClick={() => setShowApprovalNotesDialog('approve')}>Approve</Button>
@@ -1741,7 +1741,7 @@ function QuoteBuilderScreen() {
       {hasPendingCustomItems && (
         <div className="flex items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-amber-800 text-sm font-medium">
           <span className="text-amber-500 text-lg">⚠️</span>
-          Custom line items are pending approval — the quote cannot be sent until all custom items are approved or rejected.
+          {t('builder.pendingCustom')}
         </div>
       )}
 
@@ -1750,7 +1750,7 @@ function QuoteBuilderScreen() {
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 space-y-2">
           <div className="flex items-center gap-2 text-red-700 font-semibold text-sm">
           <AlertCircle className="w-4 h-4 shrink-0" />
-          Documentation Incomplete
+          {t('builder.docIncomplete')}
           </div>
           <div className="space-y-1">
           {(() => {
@@ -1786,25 +1786,25 @@ function QuoteBuilderScreen() {
                     }
                   }}
                 />
-                <Label className="text-sm font-medium text-red-800 cursor-pointer">Admin override — allow commission payment</Label>
+                <Label className="text-sm font-medium text-red-800 cursor-pointer">{t('builder.adminOverride')}</Label>
               </div>
               <Input
                 className="text-xs h-8 max-w-xs"
-                placeholder="Override reason (optional)..."
+                placeholder={t('builder.overridePlaceholder')}
                 value={quote.documentation_notes || ''}
                 onChange={e => setQuote(p => ({ ...p, documentation_notes: e.target.value }))}
               />
             </div>
           )}
           {!isAdmin && quote.commission_override_by_finance && (
-            <p className="text-emerald-700 text-xs font-medium">✓ Admin has overridden — commission will be paid.</p>
+            <p className="text-emerald-700 text-xs font-medium">{t('builder.adminOverrideApplied')}</p>
           )}
         </div>
       )}
       {!isNew && isSold && quote.documentation_status === 'complete' && (
         <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-emerald-700 text-sm font-medium">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
-          Documentation complete — materials, drawings/photos all present.
+          {t('builder.docComplete')}
         </div>
       )}
 
@@ -1859,7 +1859,7 @@ function QuoteBuilderScreen() {
       <Card className="overflow-hidden" data-tour="quote-details">
         <Collapsible open={detailsOpen} onOpenChange={setDetailsOpen}>
           <CollapsibleTrigger className="w-full p-6 flex items-center justify-between hover:bg-muted/30 transition-colors">
-            <h3 className="text-sm font-semibold text-foreground">Quote Details</h3>
+            <h3 className="text-sm font-semibold text-foreground">{t('builder.section.quoteDetails')}</h3>
             {detailsOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
           </CollapsibleTrigger>
           <CollapsibleContent>
@@ -1883,7 +1883,7 @@ function QuoteBuilderScreen() {
               />
 
               <div className="border-t pt-6" data-tour="customer-section">
-                <h4 className="text-sm font-semibold text-foreground mb-4">Customer Information</h4>
+                <h4 className="text-sm font-semibold text-foreground mb-4">{t('builder.section.customerInfo')}</h4>
                 <CustomerSection quote={quote} setQuote={setQuote} lead={lead} setLead={setLead} readOnly={isSold && !isAdmin} missingFields={missingFields} />
               </div>
             </div>
@@ -1901,8 +1901,8 @@ function QuoteBuilderScreen() {
                 <Wrench className="w-4 h-4 text-primary" />
               </div>
               <div className="text-left">
-                <h3 className="text-sm font-semibold">Services</h3>
-                <p className="text-xs text-muted-foreground">{serviceItems.length} line items{missingFields.has('services') ? ' — at least one line item is required' : ''}</p>
+                <h3 className="text-sm font-semibold">{t('builder.section.services')}</h3>
+                <p className="text-xs text-muted-foreground">{t('builder.section.servicesCount', { n: serviceItems.length })}{missingFields.has('services') ? t('builder.section.servicesRequired') : ''}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -1912,7 +1912,7 @@ function QuoteBuilderScreen() {
                 className="gap-1.5 text-xs h-7"
                 onClick={e => { e.stopPropagation(); setShowCatalogOverview(true); }}
               >
-                <Eye className="w-3.5 h-3.5" /> View Catalog
+                <Eye className="w-3.5 h-3.5" /> {t('builder.viewCatalog')}
               </Button>
               {servicesOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
             </div>
@@ -1935,8 +1935,8 @@ function QuoteBuilderScreen() {
                 <Hammer className="w-4 h-4 text-secondary" />
               </div>
               <div className="text-left">
-                <h3 className="text-sm font-semibold">Materials</h3>
-                <p className="text-xs text-muted-foreground">{materialItems.length} finished line items</p>
+                <h3 className="text-sm font-semibold">{t('builder.section.materials')}</h3>
+                <p className="text-xs text-muted-foreground">{t('builder.section.materialsCount', { n: materialItems.length })}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -1984,8 +1984,8 @@ function QuoteBuilderScreen() {
                 <ClipboardList className="w-4 h-4 text-blue-600" />
               </div>
               <div className="text-left">
-                <h3 className="text-sm font-semibold">Reporting & Payments</h3>
-                <p className="text-xs text-muted-foreground">Cost breakdown, payments, site visit</p>
+                <h3 className="text-sm font-semibold">{t('builder.section.reporting')}</h3>
+                <p className="text-xs text-muted-foreground">{t('builder.section.reportingSub')}</p>
               </div>
             </div>
             {reportingOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
@@ -2005,7 +2005,7 @@ function QuoteBuilderScreen() {
           <div className="p-2 rounded-lg bg-muted">
             <Paperclip className="w-4 h-4 text-muted-foreground" />
           </div>
-          <h3 className="text-sm font-semibold">Attachments</h3>
+          <h3 className="text-sm font-semibold">{t('builder.section.attachments')}</h3>
         </div>
         <AttachmentsPanel quoteId={id} tempKey={tempKey} />
       </Card>
@@ -2018,8 +2018,8 @@ function QuoteBuilderScreen() {
               <Wand2 className="w-4 h-4 text-muted-foreground" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold">Renovation Visualizer</h3>
-              <p className="text-xs text-muted-foreground">Upload a photo and preview different backsplash, floors, countertops & more</p>
+              <h3 className="text-sm font-semibold">{t('builder.section.visualizer')}</h3>
+              <p className="text-xs text-muted-foreground">{t('builder.section.visualizerSub')}</p>
             </div>
           </div>
           <RenovationVisualizer quoteId={id} customerEmail={quote.customer_email} customerName={quote.customer_name} salesRepName={quote.sales_rep_name} />
@@ -2035,17 +2035,17 @@ function QuoteBuilderScreen() {
                 <PenLine className="w-4 h-4 text-muted-foreground" />
               </div>
               <div>
-                <h3 className="text-sm font-semibold">Design Sketch</h3>
+                <h3 className="text-sm font-semibold">{t('builder.section.designSketch')}</h3>
                 <p className="text-xs text-muted-foreground">
-                  {existingAttachments.find(a => a.attachment_type === 'Drawing')
-                    ? 'Sketch saved — click to view or edit'
-                    : 'Draw and save a design sketch for this quote'}
-                </p>
+                      {existingAttachments.find(a => a.attachment_type === 'Drawing')
+                        ? t('builder.section.sketchSaved')
+                        : t('builder.section.sketchNew')}
+                      </p>
               </div>
             </div>
             <Button variant="outline" onClick={() => setDrawingPadOpen(true)} className="gap-2">
               <PenLine className="w-4 h-4" />
-              {existingAttachments.find(a => a.attachment_type === 'Drawing') ? 'View / Edit Sketch' : 'Open Drawing Pad'}
+              {existingAttachments.find(a => a.attachment_type === 'Drawing') ? t('builder.section.sketchViewEdit') : t('builder.section.sketchOpen')}
             </Button>
           </div>
           {existingAttachments.find(a => a.attachment_type === 'Drawing') && (
@@ -2064,7 +2064,7 @@ function QuoteBuilderScreen() {
       <div id="section-notes" className="scroll-mt-16" />
       {/* Notes */}
       <Card className="p-6">
-        <h3 className="text-sm font-semibold text-foreground mb-4">Notes</h3>
+        <h3 className="text-sm font-semibold text-foreground mb-4">{t('builder.section.notes')}</h3>
         <Textarea value={quote.notes || ''} onChange={e => setQuote(p => ({ ...p, notes: e.target.value }))} placeholder="Additional notes..." rows={5} className="whitespace-pre-wrap resize-y" readOnly={isSold && !isAdmin} disabled={isSold && !isAdmin} />
       </Card>
 
@@ -2078,8 +2078,8 @@ function QuoteBuilderScreen() {
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" />
               </div>
               <div>
-                <h3 className="text-sm font-semibold">Approvals & Dependencies</h3>
-                <p className="text-xs text-muted-foreground">Checklist of what's needed before this quote can be scheduled</p>
+                <h3 className="text-sm font-semibold">{t('builder.section.approvals')}</h3>
+                <p className="text-xs text-muted-foreground">{t('builder.section.approvalsSub')}</p>
               </div>
             </div>
             <ApprovalsPanel
@@ -2096,19 +2096,19 @@ function QuoteBuilderScreen() {
       {!isNew && (
         <>
           <div id="section-communication" className="scroll-mt-16" />
-          {activeSection === 'communication' ? <QuoteEmailChain quoteId={id} quoteNumber={quote.quote_number} quoteRecord={quoteRecord} /> : <Button variant="outline" onClick={() => scrollToSection('communication')}>Open communication</Button>}
+          {activeSection === 'communication' ? <QuoteEmailChain quoteId={id} quoteNumber={quote.quote_number} quoteRecord={quoteRecord} /> : <Button variant="outline" onClick={() => scrollToSection('communication')}>{t('builder.openCommunication')}</Button>}
         </>
       )}
 
       {/* After Sold Notes — only visible once quote is Sold */}
       {isSold && (
         <Card className="p-6 border-amber-200 bg-amber-50/30">
-          <h3 className="text-sm font-semibold text-foreground mb-1">After Sold Notes</h3>
-          <p className="text-xs text-muted-foreground mb-3">Post-sale notes included on all scope documents (e.g. scheduling instructions, special access info).</p>
+          <h3 className="text-sm font-semibold text-foreground mb-1">{t('builder.section.afterSold')}</h3>
+          <p className="text-xs text-muted-foreground mb-3">{t('builder.section.afterSoldSub')}</p>
           <Textarea
             value={quote.after_sold_notes || ''}
             onChange={e => setQuote(p => ({ ...p, after_sold_notes: e.target.value }))}
-            placeholder="Add post-sale notes for the trades..."
+            placeholder={t('builder.section.afterSoldPlaceholder')}
             rows={4}
             className="whitespace-pre-wrap resize-y"
           />
@@ -2125,13 +2125,13 @@ function QuoteBuilderScreen() {
               <div className="p-2 rounded-lg bg-muted">
                 <GitBranch className="w-4 h-4 text-muted-foreground" />
               </div>
-              <h3 className="text-sm font-semibold">Version History</h3>
+              <h3 className="text-sm font-semibold">{t('builder.section.versions')}</h3>
             </div>
             <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => setShowVersionLabelDialog(true)} disabled={savingVersion}>
               <GitBranch className="w-3.5 h-3.5" /> Save Version
             </Button>
           </div>
-          {activeSection === 'version-history' ? <QuoteVersionHistory quoteId={id} quote={quote} onRestore={handleRestore} /> : <Button variant="outline" onClick={() => scrollToSection('version-history')}>Open version history</Button>}
+          {activeSection === 'version-history' ? <QuoteVersionHistory quoteId={id} quote={quote} onRestore={handleRestore} /> : <Button variant="outline" onClick={() => scrollToSection('version-history')}>{t('builder.openVersions')}</Button>}
         </Card>
         </>
       )}
@@ -2142,11 +2142,11 @@ function QuoteBuilderScreen() {
           <Tabs defaultValue="closed">
             <TabsList className="mb-4">
               <TabsTrigger value="custom-history" className="gap-2">
-                <ClipboardList className="w-3.5 h-3.5" /> Custom Item History
+                <ClipboardList className="w-3.5 h-3.5" /> {t('builder.section.customHistory')}
               </TabsTrigger>
               {isAdmin && (
                 <TabsTrigger value="activity-log" className="gap-2">
-                  <History className="w-3.5 h-3.5" /> Activity Log
+                  <History className="w-3.5 h-3.5" /> {t('builder.section.activityLog')}
                 </TabsTrigger>
               )}
             </TabsList>
@@ -2181,12 +2181,12 @@ function QuoteBuilderScreen() {
       {!isSalesRep && !isPOOrderer && (
         <>
           <Card className="p-5">
-            <h3 className="text-sm font-semibold text-foreground mb-3">Summary</h3>
+            <h3 className="text-sm font-semibold text-foreground mb-3">{t('builder.section.summary')}</h3>
             <CalculationsPanel totals={totals} quote={quote} setQuote={setQuote} report={report} serviceItems={serviceItems} setServiceItems={setServiceItems} readOnly={isSold && !isAdmin} hidePrices={hideprices} isAdmin={isAdmin} />
           </Card>
           {!isEstimator && (
           <Card className="p-5">
-            <h3 className="text-sm font-semibold text-foreground mb-3">Commission</h3>
+            <h3 className="text-sm font-semibold text-foreground mb-3">{t('builder.section.commission')}</h3>
             <CommissionPanel quote={{ ...quote, subtotal: totals.subtotal, total: totals.total }} serviceItems={serviceItems} materialItems={materialItems} />
           </Card>
           )}
@@ -2194,7 +2194,7 @@ function QuoteBuilderScreen() {
       )}
       {isSalesRep && (
         <Card className="p-5">
-          <h3 className="text-sm font-semibold text-foreground mb-3">Quote Summary</h3>
+          <h3 className="text-sm font-semibold text-foreground mb-3">{t('builder.section.quoteSummary')}</h3>
           <SalesRepQuoteSummary totals={totals} commission={commission} quote={quote} setQuote={setQuote} setServiceItems={setServiceItems} readOnly={isSold && !isAdmin} hidePrices={hideprices} />
           {!isNew && (
             <div className="mt-4">
@@ -2254,25 +2254,25 @@ function QuoteBuilderScreen() {
       <Dialog open={showVersionLabelDialog} onOpenChange={setShowVersionLabelDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Save Version</DialogTitle>
+            <DialogTitle>{t('builder.dlg.saveVersionTitle')}</DialogTitle>
             <DialogDescription>
-              Capture a snapshot of the current quote state so you can restore it later.
+              {t('builder.dlg.saveVersionDesc')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <Label className="text-xs text-muted-foreground">Label (optional)</Label>
+            <Label className="text-xs text-muted-foreground">{t('builder.dlg.versionLabel')}</Label>
             <Input
-              placeholder="e.g. Before client revision, Original scope..."
+              placeholder={t('builder.dlg.versionPlaceholder')}
               value={versionLabel}
               onChange={e => setVersionLabel(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && saveVersion(versionLabel)}
             />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowVersionLabelDialog(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setShowVersionLabelDialog(false)}>{t('common.cancel')}</Button>
             <Button onClick={() => saveVersion(versionLabel)} disabled={savingVersion} className="gap-2">
               {savingVersion ? <Loader2 className="w-4 h-4 animate-spin" /> : <GitBranch className="w-4 h-4" />}
-              Save Version
+              {t('builder.dlg.saveVersionTitle')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -2282,29 +2282,29 @@ function QuoteBuilderScreen() {
       <Dialog open={!!showApprovalNotesDialog} onOpenChange={() => setShowApprovalNotesDialog(false)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{showApprovalNotesDialog === 'approve' ? 'Approve Quote' : 'Reject Quote'}</DialogTitle>
+            <DialogTitle>{showApprovalNotesDialog === 'approve' ? t('builder.dlg.approveTitle') : t('builder.dlg.rejectTitle')}</DialogTitle>
             <DialogDescription>
               {showApprovalNotesDialog === 'approve'
-                ? 'The consultant will be able to send this quote to the customer.'
-                : 'The consultant will be notified that their quote was rejected.'}
+                ? t('builder.dlg.approveDesc')
+                : t('builder.dlg.rejectDesc')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <Label className="text-xs text-muted-foreground">Notes (optional)</Label>
+            <Label className="text-xs text-muted-foreground">{t('builder.dlg.notes')}</Label>
             <Textarea
-              placeholder="Add notes for the consultant..."
+              placeholder={t('builder.dlg.notesPlaceholder')}
               value={approvalNotes}
               onChange={e => setApprovalNotes(e.target.value)}
               rows={3}
             />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowApprovalNotesDialog(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setShowApprovalNotesDialog(false)}>{t('common.cancel')}</Button>
             <Button
               className={showApprovalNotesDialog === 'approve' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-destructive hover:bg-destructive/90'}
               onClick={() => handleApproveQuote(showApprovalNotesDialog === 'approve')}
             >
-              {showApprovalNotesDialog === 'approve' ? 'Approve' : 'Reject'}
+              {showApprovalNotesDialog === 'approve' ? t('builder.dlg.approve') : t('builder.dlg.reject')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -2314,13 +2314,13 @@ function QuoteBuilderScreen() {
       <AlertDialog open={showLeaveDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Unsaved Changes</AlertDialogTitle>
+            <AlertDialogTitle>{t('builder.dlg.leaveTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
-              You have unsaved changes. Would you like to save before leaving?
+              {t('builder.dlg.leaveDesc')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="flex-col sm:flex-row gap-2">
-            <AlertDialogCancel onClick={() => { setShowLeaveDialog(false); setPendingNavigation(null); }}>Stay</AlertDialogCancel>
+            <AlertDialogCancel onClick={() => { setShowLeaveDialog(false); setPendingNavigation(null); }}>{t('builder.dlg.stay')}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={() => {
@@ -2333,7 +2333,7 @@ function QuoteBuilderScreen() {
                 else if (dest) navigate(dest);
               }}
             >
-              Exit without saving
+              {t('builder.dlg.exitNoSave')}
             </AlertDialogAction>
             <AlertDialogAction
               onClick={async () => {
@@ -2347,7 +2347,7 @@ function QuoteBuilderScreen() {
                 }
               }}
             >
-              Save and Exit
+              {t('builder.dlg.saveExit')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -2402,18 +2402,18 @@ function QuoteBuilderScreen() {
       <AlertDialog open={showPreviewSaveDialog} onOpenChange={setShowPreviewSaveDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Save before previewing?</AlertDialogTitle>
+            <AlertDialogTitle>{t('builder.dlg.previewSaveTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Would you like to save your changes before opening the preview?
+              {t('builder.dlg.previewSaveDesc')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="flex-col sm:flex-row gap-2">
-            <AlertDialogCancel onClick={() => setShowPreviewSaveDialog(false)}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel onClick={() => setShowPreviewSaveDialog(false)}>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-secondary text-secondary-foreground hover:bg-secondary/80"
               onClick={() => { setShowPreviewSaveDialog(false); navigate(`/quote-preview/${id}`); }}
             >
-              Preview without saving
+              {t('builder.dlg.previewNoSave')}
             </AlertDialogAction>
             <AlertDialogAction
               onClick={async () => {
@@ -2422,7 +2422,7 @@ function QuoteBuilderScreen() {
                 if (saved) navigate(`/quote-preview/${id}`);
               }}
             >
-              Save & Preview
+              {t('builder.dlg.savePreview')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -2442,11 +2442,11 @@ function QuoteBuilderScreen() {
       {!isPOOrderer && (
         <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-background/95 backdrop-blur border-t px-4 py-3 flex justify-between items-center gap-3">
           <span className="text-xs text-muted-foreground">
-            {hasUnsavedChanges ? '● Unsaved changes' : '✓ All saved'}
+            {hasUnsavedChanges ? t('builder.unsavedChanges') : t('builder.allSaved')}
           </span>
           <Button onClick={() => saveQuote()} disabled={saving} className="gap-2">
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            {saving ? 'Saving...' : 'Save Quote'}
+            {saving ? t('common.saving') : t('quotes.saveQuote')}
           </Button>
         </div>
       )}
