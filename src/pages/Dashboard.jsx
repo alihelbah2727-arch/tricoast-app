@@ -763,13 +763,13 @@ export default function Dashboard() {
         <section>
           <div className="flex items-center gap-2 mb-4">
   <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
-  <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">Executive Pulse</h2>
+  <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">{t('dash.section.executivePulse')}</h2>
 </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard
               label={t('dash.kpi.leadConversion')}
               value={`${conversionRate}%`}
-              sub={`${allLeadCountBy('Sold')} sold of ${allLeadTotal - allLeadCountBy('No Opportunity')} valid leads`}
+              sub={t('dash.sub.soldOfValid', { sold: allLeadCountBy('Sold'), total: allLeadTotal - allLeadCountBy('No Opportunity') })}
               icon={Target}
               color="bg-emerald-100 text-emerald-700"
               to="/leads"
@@ -777,7 +777,7 @@ export default function Dashboard() {
             <StatCard
               label={t('dash.kpi.avgMargin')}
               value={`${avgMarginPct}%`}
-              sub="Across sold quotes"
+              sub={t('dash.sub.acrossSoldQuotes')}
               icon={Percent}
               color="bg-blue-100 text-blue-700"
               to="/reporting"
@@ -785,7 +785,7 @@ export default function Dashboard() {
             <StatCard
               label={t('dash.kpi.avgCycleTime')}
               value={avgCycleTimeDays !== null ? `${avgCycleTimeDays}d` : 'N/A'}
-              sub="Lead → Paid in Full"
+              sub={t('dash.sub.leadToPaid')}
               icon={Timer}
               color={avgCycleTimeDays !== null && avgCycleTimeDays > 90 ? 'bg-amber-100 text-amber-700' : 'bg-indigo-100 text-indigo-700'}
               to="/sales"
@@ -793,7 +793,7 @@ export default function Dashboard() {
             <StatCard
               label={t('dash.kpi.contractorCompliance')}
               value={complianceRate !== null ? `${complianceRate}%` : 'N/A'}
-              sub={`${activeSubs.length} active subs`}
+              sub={t('dash.sub.activeSubs', { n: activeSubs.length })}
               icon={BadgeCheck}
               color={complianceRate !== null && complianceRate < 80 ? 'bg-red-100 text-red-700' : 'bg-teal-100 text-teal-600'}
               to="/subcontractors"
@@ -813,23 +813,23 @@ export default function Dashboard() {
             <StatCard
               label={t('dash.kpi.revenue')}
               value={formatCurrency(totalRevenue)}
-              sub={`${kpis.soldQuotes.length} sold jobs`}
+              sub={t('dash.sub.soldJobs', { n: kpis.soldQuotes.length })}
               icon={DollarSign}
               color="bg-emerald-100 text-emerald-700"
               to="/sales"
             />
             <StatCard
-              label="Leads"
+              label={t('dash.kpi.leads')}
               value={activeLeadsCount}
-              sub={`${newLeadsCount} in "New" status`}
+              sub={t('dash.sub.inNewStatus', { n: newLeadsCount })}
               icon={TrendingUp}
               color="bg-blue-100 text-blue-700"
               to="/leads"
             />
             <StatCard
-              label="Sold Quotes"
+              label={t('dash.kpi.soldQuotes')}
               value={kpis.soldQuotes.length}
-              sub={`${formatCurrency(totalRevenue)} total`}
+              sub={t('dash.sub.total', { total: formatCurrency(totalRevenue) })}
               icon={CheckCircle2}
               color="bg-amber-100 text-amber-700"
               onClick={() => setSoldDrilldownOpen(true)}
@@ -837,15 +837,15 @@ export default function Dashboard() {
             <StatCard
               label={t('dash.kpi.pendingApprovals')}
               value={(approvalCount ?? '—')}
-              sub={(approvalCount ?? '—') > 0 ? 'Needs attention' : 'All clear'}
+              sub={(approvalCount ?? '—') > 0 ? t('dash.sub.needsAttention') : t('dash.sub.allClear')}
               icon={ShieldCheck}
               color={(approvalCount ?? '—') > 0 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}
               onClick={() => setApprovalsDrilldownOpen(true)}
             />
             <StatCard
-              label="Projected Revenue"
+              label={t('dash.kpi.projectedRevenue')}
               value={formatCurrency(projectedRevenue)}
-              sub={`${pendingPipelineCount} open in pipeline`}
+              sub={t('dash.sub.openInPipeline', { n: pendingPipelineCount })}
               icon={Activity}
               color="bg-violet-100 text-violet-700"
               to="/sales-manager"
@@ -863,25 +863,25 @@ export default function Dashboard() {
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard
-              label="Total Leads"
+              label={t('dash.kpi.totalLeads')}
               value={dataAdminLeadStats.total}
-              sub={`${dataAdminLeadStats.noOpportunity} no opportunity`}
+              sub={t('dash.sub.noOpportunity', { n: dataAdminLeadStats.noOpportunity })}
               icon={TrendingUp}
               color="bg-blue-100 text-blue-700"
               to="/leads"
             />
             <StatCard
-              label="New Leads"
+              label={t('dash.kpi.newLeads')}
               value={dataAdminLeadStats.newCount}
-              sub={`${dataAdminLeadStats.inProgress} in progress`}
+              sub={t('dash.sub.inProgress', { n: dataAdminLeadStats.inProgress })}
               icon={UserCheck}
               color="bg-amber-100 text-amber-700"
               to="/leads"
             />
             <StatCard
-              label="Sold Leads"
+              label={t('dash.kpi.soldLeads')}
               value={dataAdminLeadStats.sold}
-              sub={`${dataAdminLeadStats.lost} lost`}
+              sub={t('dash.sub.lost', { n: dataAdminLeadStats.lost })}
               icon={CheckCircle2}
               color="bg-emerald-100 text-emerald-700"
               to="/leads"
@@ -889,7 +889,7 @@ export default function Dashboard() {
             <StatCard
               label={t('dash.kpi.leadConversion')}
               value={`${dataAdminLeadStats.conversion}%`}
-              sub={`${dataAdminLeadStats.sold} of ${dataAdminLeadStats.validLeads} valid leads`}
+              sub={t('dash.sub.ofValidLeads', { sold: dataAdminLeadStats.sold, total: dataAdminLeadStats.validLeads })}
               icon={Target}
               color="bg-violet-100 text-violet-700"
               to="/leads"
@@ -918,33 +918,33 @@ export default function Dashboard() {
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard
-              label="Incomplete POs"
+              label={t('dash.kpi.incompletePOs')}
               value={incompletePOs.length}
-              sub={`${purchaseOrdersInDate.length} total in range`}
+              sub={t('dash.sub.totalInRange', { n: purchaseOrdersInDate.length })}
               icon={PackageSearch}
               color={incompletePOs.length > 0 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}
               to="/purchasing"
             />
             <StatCard
-              label="Pending PO Approvals"
+              label={t('dash.kpi.pendingPOApprovals')}
               value={pendingPOApprovals.length}
-              sub={pendingPOApprovals.length > 0 ? 'Needs approval' : 'All clear'}
+              sub={pendingPOApprovals.length > 0 ? t('dash.sub.needsApproval') : t('dash.sub.allClear')}
               icon={ShieldCheck}
               color={pendingPOApprovals.length > 0 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}
               to="/purchasing"
             />
             <StatCard
-              label="Ordered POs"
+              label={t('dash.kpi.orderedPOs')}
               value={orderedPOs.length}
-              sub="Procurement in flight"
+              sub={t('dash.sub.procurementInFlight')}
               icon={BarChart2}
               color="bg-blue-100 text-blue-700"
               to="/po-tracking"
             />
             <StatCard
-              label="Total PO Value"
+              label={t('dash.kpi.totalPOValue')}
               value={formatCurrency(poTotalValue)}
-              sub={`${purchaseOrdersInDate.length} purchase orders`}
+              sub={t('dash.sub.purchaseOrders', { n: purchaseOrdersInDate.length })}
               icon={DollarSign}
               color="bg-emerald-100 text-emerald-700"
               to="/finance"
@@ -962,33 +962,33 @@ export default function Dashboard() {
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard
-              label="Jobs to Schedule"
+              label={t('dash.kpi.jobsToSchedule')}
               value={soldQuotes.filter(q => !q.job_start_date).length}
-              sub={`${soldQuotes.length} sold total`}
+              sub={t('dash.sub.soldTotal', { n: soldQuotes.length })}
               icon={CalendarClock}
               color={soldQuotes.filter(q => !q.job_start_date).length > 0 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}
               to="/scheduling"
             />
             <StatCard
-              label="Scope Changes Pending"
+              label={t('dash.kpi.scopeChangesPending')}
               value={soldQuotes.filter(q => q.scope_change_for_scheduling).length}
-              sub="After-sold notes updated"
+              sub={t('dash.sub.afterSoldNotes')}
               icon={Wrench}
               color={soldQuotes.filter(q => q.scope_change_for_scheduling).length > 0 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}
               to="/scheduling"
             />
             <StatCard
-              label="Contractor Acceptance"
+              label={t('dash.kpi.contractorAcceptance')}
               value={soldQuotes.filter(q => !q.contractor_acceptance_verified && !q.job_accepted_by_contractor).length}
-              sub="Awaiting acknowledgment"
+              sub={t('dash.sub.awaitingAcknowledgment')}
               icon={HardHat}
               color={soldQuotes.filter(q => !q.contractor_acceptance_verified && !q.job_accepted_by_contractor).length > 0 ? 'bg-amber-100 text-amber-700' : 'bg-teal-100 text-teal-600'}
               to="/scheduling"
             />
             <StatCard
-              label="Incomplete Material POs"
+              label={t('dash.kpi.incompleteMaterialPOs')}
               value={materialOrders.filter(m => m.status === 'Incomplete').length}
-              sub="Blocked scheduling prerequisites"
+              sub={t('dash.sub.blockedScheduling')}
               icon={PackageSearch}
               color={materialOrders.filter(m => m.status === 'Incomplete').length > 0 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}
               to="/purchasing"
@@ -1048,7 +1048,7 @@ export default function Dashboard() {
             <StatCard
               label={t('dash.kpi.avgCycleTime')}
               value={repAvgCycleTimeDays !== null ? `${repAvgCycleTimeDays}d` : 'N/A'}
-              sub="Lead → Paid in Full"
+              sub={t('dash.sub.leadToPaid')}
               icon={Timer}
               color={repAvgCycleTimeDays !== null && repAvgCycleTimeDays > 90 ? 'bg-amber-100 text-amber-700' : 'bg-indigo-100 text-indigo-700'}
               to="/sales"
