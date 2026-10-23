@@ -39,6 +39,7 @@ function SortIcon({ column, sortCol, sortDir }) {
 export default function QuoteEngagementDashboard() {
   const { user } = useAuth();
   const isSalesRep = user?.role === 'user';
+  const canFilterByRep = ['admin', 'sales_manager', 'data_admin'].includes(user?.role);
 
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
@@ -441,7 +442,7 @@ export default function QuoteEngagementDashboard() {
                     <SelectItem value="multi">🔁 Multi-Session</SelectItem>
                   </SelectContent>
                 </Select>
-                {!isSalesRep && consultantOptions.length > 0 && (
+                {canFilterByRep && consultantOptions.length > 0 && (
                   <Select value={filterRep} onValueChange={setFilterRep}>
                     <SelectTrigger className="h-8 text-xs w-44">
                       <SelectValue placeholder="Consultant" />
