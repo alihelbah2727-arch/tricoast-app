@@ -11,7 +11,7 @@ import { Search, Users, Plus, Trash2, ExternalLink, X, LockOpen, MapPin, KeyRoun
 import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 import UserReportingCards from '@/components/users/UserReportingCards';
 import { invalidateAllUserLists } from '@/lib/userQueryKeys';
-import { regionDefaultLang } from '@/lib/i18n/languageState';
+import { canUseFrench } from '@/lib/i18n/languageState';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Switch } from '@/components/ui/switch';
 import { useNavigate } from 'react-router-dom';
@@ -426,17 +426,21 @@ export default function UsersPage() {
                             </Select>
                             </td>
                             <td className="px-4 py-3">
-                            {/* Unset means "follow the region" — show the language the user will actually get. */}
-                            <Select value={user.language || regionDefaultLang(user.region)} onValueChange={v => updateMutation.mutate({ id: user.id, data: { language: v } })}>
-                        <SelectTrigger className="w-24 h-8 text-xs">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="en">🇨🇦 English</SelectItem>
-                          <SelectItem value="fr">🇫🇷 French</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </td>
+                            {/* French exists in Quebec only, so only a Quebec row can be set to it. */}
+                            {canUseFrench(user.region) ? (
+                              <Select value={user.language || 'fr'} onValueChange={v => updateMutation.mutate({ id: user.id, data: { language: v } })}>
+                                <SelectTrigger className="w-24 h-8 text-xs">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="en">🇨🇦 English</SelectItem>
+                                  <SelectItem value="fr">🇫🇷 French</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">English</span>
+                            )}
+                          </td>
                     <td className="px-4 py-3">
                      <Switch
                        checked={!!user.requires_quote_approval}

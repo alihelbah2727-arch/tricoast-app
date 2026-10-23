@@ -22,7 +22,7 @@ const TYPE_LABELS = { quote: 'Quote', contract: 'Contract', general: 'General' }
 const TYPE_COLORS = { quote: 'bg-blue-50 text-blue-700', contract: 'bg-purple-50 text-purple-700', general: 'bg-slate-50 text-slate-700' };
 
 export default function Profile() {
-  const { t } = useLanguage();
+  const { t, canUseFrench } = useLanguage();
   const [user, setUser] = useState(null);
   const [emailSearch, setEmailSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
@@ -203,10 +203,12 @@ export default function Profile() {
         </div>
       </div>
 
-      {/* Interface language — saved to the profile and applied everywhere at once */}
-      <Card className="p-6">
-        <LanguageSelector variant="block" />
-      </Card>
+      {/* Interface language — offered in Quebec only, where French is available */}
+      {canUseFrench && (
+        <Card className="p-6">
+          <LanguageSelector variant="block" />
+        </Card>
+      )}
 
       {/* Individual Performance KPI Cards - Only for consultants (user role) */}
       {user.role === 'user' && (

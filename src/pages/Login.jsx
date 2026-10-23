@@ -6,7 +6,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LogIn, Mail, Lock, Loader2 } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
-import LanguageSelector from "@/components/LanguageSelector";
 import { safeReturnTo } from "@/lib/authReturnTo";
 import { useLanguage } from "@/lib/LanguageContext";
 
@@ -52,8 +51,6 @@ export default function Login() {
         </>
       }
     >
-      <LanguageSelector className="mb-6" />
-
       {errorMessage && (
         <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
           {errorMessage}

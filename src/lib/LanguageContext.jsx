@@ -3,7 +3,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
 import { lookup, interpolate, DEFAULT_LANG, SUPPORTED_LANGS } from '@/lib/i18n/translations';
 import { localeFor, formatDate, formatDateTime, formatNumber, formatCurrency, formatPercent } from '@/lib/i18n/format';
-import { resolveLang, normalizeLang, readStoredLang, writeStoredLang, buildLanguageUpdate, regionDefaultLang } from '@/lib/i18n/languageState';
+import { resolveLang, normalizeLang, readStoredLang, writeStoredLang, buildLanguageUpdate, canUseFrench } from '@/lib/i18n/languageState';
 
 const LanguageContext = createContext(null);
 
@@ -17,39 +17,27 @@ const LanguageContext = createContext(null);
 export function LanguageProvider({ children }) {
   const { user } = useAuth();
 
-  const [lang, setLangState] = useState(() => resolveLang({
-    storedLang: typeof localStorage !== 'undefined' ? readStoredLang(localStorage) : null,
-  }));
+  // Before the profile (and so the region) is known, the interface is English;
+  // the profile settles it the moment it arrives.
+  const [lang, setLangState] = useState(DEFAULT_LANG);
 
-  // A saved choice — the profile preference or this device's cached one — is
-  // applied once, when it first becomes available, so the user's choice follows
-  // them to any device and an in-session switch is never overwritten by a stale
-  // value. With no choice made yet, the user's region supplies the starting
-  // language: Quebec starts in French, every other region in English. That
-  // default is deliberately not cached, so a later region change still counts.
-  const hydratedPreference = useRef(false);
+  // The region decides the language, so it is applied once, as soon as the
+  // profile is known: inside Quebec it carries the user's own choice (or
+  // nothing, which means French), and outside Quebec it settles the interface
+  // back to English and clears any French left cached on the device. Applied
+  // once, so an in-session switch is never overwritten by a stale profile value.
+  const resolvedFromProfile = useRef(false);
   useEffect(() => {
-    if (hydratedPreference.current) return;
-
-    const profileLang = user?.language;
-    if (SUPPORTED_LANGS.includes(profileLang)) {
-      hydratedPreference.current = true;
-      setLangState(profileLang);
-      writeStoredLang(localStorage, profileLang);
-      return;
-    }
-
-    if (readStoredLang(localStorage)) {
-      hydratedPreference.current = true;
-      return;
-    }
-
-    const regional = regionDefaultLang(user?.region);
-    if (regional !== DEFAULT_LANG) {
-      hydratedPreference.current = true;
-      setLangState(regional);
-    }
-  }, [user?.language, user?.region]);
+    if (!user || resolvedFromProfile.current) return;
+    resolvedFromProfile.current = true;
+    const next = resolveLang({
+      userLang: user.language,
+      storedLang: readStoredLang(localStorage),
+      region: user.region,
+    });
+    setLangState(next);
+    writeStoredLang(localStorage, next);
+  }, [user]);
 
   /**
    * Change the interface language and remember it: locally for an instant next
@@ -57,7 +45,8 @@ export function LanguageProvider({ children }) {
    * device. Only the `language` field is written.
    */
   const setLang = useCallback((next) => {
-    const value = normalizeLang(next);
+    // French exists in Quebec only — anywhere else this settles on English.
+    const value = canUseFrench(user?.region) ? normalizeLang(next) : DEFAULT_LANG;
     setLangState(value);
     writeStoredLang(localStorage, value);
     if (user?.email) {
@@ -65,7 +54,7 @@ export function LanguageProvider({ children }) {
         /* the local preference still applies; the profile just retries next time */
       });
     }
-  }, [user?.email]);
+  }, [user?.email, user?.region]);
 
   const t = useCallback(
     (key, params) => interpolate(lookup(lang, key), params),
@@ -111,6 +100,8 @@ export function LanguageProvider({ children }) {
     translateText,
     locale: localeFor(lang),
     isFrench: lang === 'fr',
+    /** French — and so any language switch at all — exists in Quebec only. */
+    canUseFrench: canUseFrench(user?.region),
     supportedLangs: SUPPORTED_LANGS,
     defaultLang: DEFAULT_LANG,
     // Display formatters already bound to the active language.
@@ -121,7 +112,7 @@ export function LanguageProvider({ children }) {
     formatPercent: (v, digits) => formatPercent(v, lang, digits),
     /** Translate a stored status value for display only — never for saving. */
     statusLabel: (status) => lookup(lang, `status.${status}`),
-  }), [lang, setLang, t, tp, missing, translateText]);
+  }), [lang, setLang, t, tp, missing, translateText, user?.region]);
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
@@ -135,6 +126,7 @@ const FALLBACK = {
   translateText: async () => null,
   locale: localeFor(DEFAULT_LANG),
   isFrench: false,
+  canUseFrench: false,
   supportedLangs: SUPPORTED_LANGS,
   defaultLang: DEFAULT_LANG,
   formatDate: (v) => formatDate(v, DEFAULT_LANG),

@@ -18,6 +18,7 @@ import {
 import {
   normalizeLang,
   resolveLang,
+  canUseFrench,
   regionDefaultLang,
   readStoredLang,
   writeStoredLang,
@@ -56,11 +57,17 @@ describe('i18n — language persistence', () => {
     expect(storage.getItem(LANG_STORAGE_KEY)).toBe(DEFAULT_LANG);
   });
 
-  it('prefers the saved profile preference, then the local cache, then English', () => {
-    expect(resolveLang({ userLang: 'fr', storedLang: 'en' })).toBe('fr');
-    expect(resolveLang({ userLang: null, storedLang: 'fr' })).toBe('fr');
+  it('picks the saved choice inside Quebec, and English everywhere else', () => {
+    // Quebec: the profile preference wins, then the local cache, then French.
+    expect(resolveLang({ userLang: 'fr', storedLang: 'en', region: 'Quebec' })).toBe('fr');
+    expect(resolveLang({ userLang: 'en', storedLang: 'fr', region: 'Quebec' })).toBe('en');
+    expect(resolveLang({ userLang: null, storedLang: 'fr', region: 'Quebec' })).toBe('fr');
+    expect(resolveLang({ region: 'Quebec' })).toBe('fr');
+    // Outside Quebec the region overrides whatever happens to be saved.
+    expect(resolveLang({ userLang: 'fr', storedLang: 'fr' })).toBe('en');
+    expect(resolveLang({ userLang: 'fr', storedLang: 'fr', region: 'Ontario' })).toBe('en');
     expect(resolveLang({})).toBe('en');
-    expect(resolveLang({ userLang: 'klingon', storedLang: null })).toBe('en');
+    expect(resolveLang({ userLang: 'klingon', storedLang: null, region: 'Quebec' })).toBe('fr');
   });
 
   it('survives storage being unavailable (private mode)', () => {
@@ -71,7 +78,7 @@ describe('i18n — language persistence', () => {
     expect(readStoredLang(hostile)).toBeNull();
     expect(() => writeStoredLang(hostile, 'fr')).not.toThrow();
     // The preference is still usable from the profile, so rendering continues.
-    expect(resolveLang({ userLang: 'fr', storedLang: readStoredLang(hostile) })).toBe('fr');
+    expect(resolveLang({ userLang: 'fr', storedLang: readStoredLang(hostile), region: 'Quebec' })).toBe('fr');
   });
 });
 
@@ -292,7 +299,7 @@ describe('i18n — saving and reopening a quote', () => {
   });
 });
 
-describe('i18n — Quebec starts in French', () => {
+describe('i18n — French exists in Quebec only', () => {
   it('defaults Quebec users to French and every other region to English', () => {
     expect(regionDefaultLang('Quebec')).toBe('fr');
     expect(regionDefaultLang('Ontario')).toBe('en');
@@ -305,25 +312,28 @@ describe('i18n — Quebec starts in French', () => {
   });
 
   it('tolerates casing and stray whitespace in the stored region', () => {
-    expect(regionDefaultLang('  quebec ')).toBe('fr');
-    expect(regionDefaultLang('QUEBEC')).toBe('fr');
+    expect(canUseFrench('  quebec ')).toBe(true);
+    expect(canUseFrench('QUEBEC')).toBe(true);
+    expect(canUseFrench('Ontario')).toBe(false);
+    expect(canUseFrench(undefined)).toBe(false);
   });
 
-  it('is only a starting point — an explicit choice always wins', () => {
-    // A Quebec user who chose English keeps English.
+  it('lets a Quebec user choose English, and keeps that choice', () => {
     expect(resolveLang({ userLang: 'en', region: 'Quebec' })).toBe('en');
     expect(resolveLang({ storedLang: 'en', region: 'Quebec' })).toBe('en');
-    // And French can still be chosen from outside Quebec.
-    expect(resolveLang({ userLang: 'fr', region: 'Ontario' })).toBe('fr');
-    expect(resolveLang({ storedLang: 'fr', region: 'Ontario' })).toBe('fr');
+    expect(resolveLang({ userLang: 'en', storedLang: 'fr', region: 'Quebec' })).toBe('en');
   });
 
-  it('leaves every non-Quebec user exactly where they were', () => {
-    ['Ontario', 'Alberta', 'GTA', 'Atlantic', '', undefined, null].forEach((region) => {
+  it('never renders French outside Quebec, however it was saved', () => {
+    ['Ontario', 'Alberta', 'British Columbia', 'Edmonton', 'GTA', '', null, undefined].forEach((region) => {
+      expect(canUseFrench(region), `French offered in ${region}`).toBe(false);
+      expect(resolveLang({ userLang: 'fr', region })).toBe('en');
+      expect(resolveLang({ storedLang: 'fr', region })).toBe('en');
+      expect(resolveLang({ userLang: 'fr', storedLang: 'fr', region })).toBe('en');
       expect(resolveLang({ region })).toBe('en');
     });
-    // The original no-argument behaviour is unchanged.
-    expect(resolveLang({})).toBe('en');
+    // No region set is not Quebec, so English.
+    expect(resolveLang({ userLang: 'fr' })).toBe('en');
   });
 
   it('gates the interface only, never the language a document is produced in', () => {

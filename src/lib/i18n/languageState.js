@@ -17,32 +17,35 @@ export function normalizeLang(value) {
 }
 
 /**
- * The region whose users start in French. Quebec is the only one — every other
- * region starts in English. This is a starting default, never a restriction:
- * anyone may still switch, and any explicit choice always wins.
+ * The region that has French. Quebec is the only one: the interface language is
+ * decided by region and by nothing else, so a user located anywhere else is
+ * never shown French — not even if their profile or this device still carries a
+ * French choice from before.
  */
 export const FRENCH_DEFAULT_REGION = 'Quebec';
 
+/** Whether this region has French available at all. */
+export function canUseFrench(region) {
+  return String(region ?? '').trim().toLowerCase() === FRENCH_DEFAULT_REGION.toLowerCase();
+}
+
 /** The language a user from this region starts in, before any choice is made. */
 export function regionDefaultLang(region) {
-  const value = String(region ?? '').trim().toLowerCase();
-  return value === FRENCH_DEFAULT_REGION.toLowerCase() ? 'fr' : DEFAULT_LANG;
+  return canUseFrench(region) ? 'fr' : DEFAULT_LANG;
 }
 
 /**
- * The language to render in.
+ * The language to render in — the region first, the user's own choice second.
  *
- * A saved profile preference wins, because it is the user's explicit choice and
- * should follow them to any device. The local copy is the fallback so the very
- * first paint (and the login screen, before a profile exists) is already in the
- * right language instead of flashing English. With no choice made yet, the
- * user's region supplies the default — Quebec starts in French, everywhere else
- * in English.
+ * Outside Quebec the answer is always English, because French is not available
+ * there. Inside Quebec the user's saved choice wins (English or French), and
+ * French is what they get until they make one.
  */
 export function resolveLang({ userLang, storedLang, region } = {}) {
+  if (!canUseFrench(region)) return DEFAULT_LANG;
   if (SUPPORTED_LANGS.includes(userLang)) return userLang;
   if (SUPPORTED_LANGS.includes(storedLang)) return storedLang;
-  return regionDefaultLang(region);
+  return 'fr';
 }
 
 /** Read the locally cached language, tolerating unavailable storage. */

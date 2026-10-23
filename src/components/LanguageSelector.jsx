@@ -5,13 +5,15 @@ import { useLanguage } from '@/lib/LanguageContext';
 /**
  * English / Français selector.
  *
- * Used on the login screen (before a profile exists — the choice is cached
- * locally and carried onto the profile at first sign-in) and on the profile page.
- * It only changes the interface language; it never changes what is stored on a
- * quote or a document.
+ * Shown to users located in Quebec and to nobody else, because French exists
+ * there only: the region decides, so for everyone else there is no language to
+ * switch to and the control is not rendered at all. It only changes the
+ * interface language; it never changes what is stored on a quote or a document.
  */
 export default function LanguageSelector({ variant = 'inline', className = '' }) {
-  const { lang, setLang, t } = useLanguage();
+  const { lang, setLang, t, canUseFrench } = useLanguage();
+
+  if (!canUseFrench) return null;
 
   const options = [
     { value: 'en', label: t('language.english') },
