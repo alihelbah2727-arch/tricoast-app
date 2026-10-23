@@ -278,54 +278,13 @@ export default function QuoteBuilder() {
   const { data: existingQuote, isLoading: loadingQuote, isFetching: quoteFetching, isFetched: quoteFetched, isError: quoteLoadError, refetch: refetchQuote } = useQuery({
     queryKey: ['quote', id],
     queryFn: async () => {
-      // Primary: Quote.get(id) — the standard single-record fetch. RLS-aware,
-      // returns the quote for any user with read access (creator, assigned rep,
-      // or an authorized role). Lighter than filter({ id }) (one indexed read
-      // vs a filtered scan) and returns the object directly.
-      try {
-        const q = await base44.entities.Quote.get(id);
-        return q ? [q] : null;
-      } catch (e) {
-        // Rate-limit: re-throw so the query-level retry (below) waits through
-        // the window and re-attempts — the user sees a spinner, not "system is
-        // busy", and the quote opens once the window clears.
-        if (isRateLimitError(e)) throw e;
-        // Non-rate-limit error (403/404/network): fall through to the fallback.
-        // Fallback: retry via sales_rep_email match (for quotes where user is
-        // assigned rep but get() returned an error). Only runs for non-429
-        // errors — never on a rate-limit, to avoid compounding the limit.
-        try {
-          const me = user;
-          if (me?.email) {
-            const results = await base44.entities.Quote.filter({ sales_rep_email: me.email });
-            const match = results.find(r => r.id === id);
-            if (match) return [match];
-          }
-        } catch (fallbackErr) {
-          // If the fallback also failed, surface the original primary error
-          // (not the fallback) so the error screen reflects the real cause.
-          if (isRateLimitError(fallbackErr)) throw fallbackErr;
-          throw e;
-        }
-        // Both lookups genuinely returned nothing — real "not found / no permission".
-        return null;
-      }
+      const q = await base44.entities.Quote.get(id);
+      return q ? [q] : null;
     },
-    enabled: !isNew,
-    staleTime: 30000,
-    placeholderData: (prev) => prev,
-    // Override the global retry config: DO retry on rate-limit (429) so the
-    // quote load waits through the per-minute read window and opens instead of
-    // showing "system is busy". Up to 6 retries with a 3s base delay gives the
-    // window ~18s to clear — enough for the burst from the dashboard list to
-    // drain. Non-rate-limit errors still get 1 retry (the global default).
-    retry: (failureCount, err) => {
-      if (isRateLimitError(err)) return failureCount < 6;
-      return failureCount < 1;
-    },
-    // Never sooner than a Retry-After the platform asked for, so a retry cannot
-    // re-enter a window that is still closed.
-    retryDelay: (attemptIndex, err) => Math.max(Math.min(3000 * (attemptIndex + 1), 10000), retryAfterMs(err) ?? 0),
+    enabled: !isNew && !!user,
+    staleTime: 60000,
+    // The entity gateway owns the bounded 429 retry window; do not multiply it.
+    retry: false,
     // Tab-switch refetches fire ~10 entity reads at once and blow the per-minute
     // read budget (429s) — the real-time subscription already keeps the screen live.
     refetchOnWindowFocus: false,
@@ -381,7 +340,6 @@ export default function QuoteBuilder() {
     // refetch) keeps the working screen stable; the save's setQueryData keeps the
     // cache current after edits.
     staleTime: 60000,
-    placeholderData: (prev) => prev,
     refetchOnWindowFocus: false,
   });
 
@@ -392,7 +350,6 @@ export default function QuoteBuilder() {
     // See serviceLines: staleTime 0 caused 429 refetch storms whose empty retries
     // wiped the screen. 60s freshness + placeholderData keeps working data stable.
     staleTime: 60000,
-    placeholderData: (prev) => prev,
     refetchOnWindowFocus: false,
   });
   // Hide AFS-archived snapshots — they are record-keeping for the AFS
@@ -434,13 +391,14 @@ export default function QuoteBuilder() {
       const notifs = await base44.entities.Notification.filter({
         user_email: user.email,
         type: 'customer_reply',
+        read: false,
         quote_id: id,
       });
       return notifs.filter(n => !n.read);
     },
     enabled: !isNew && !!existingQuote && !!user?.email,
     staleTime: 45000,
-    refetchInterval: 60000,
+    refetchInterval: false,
     refetchOnWindowFocus: false,
   });
   const unreadReplyCount = unreadReplies.length;
@@ -453,12 +411,12 @@ export default function QuoteBuilder() {
     queryKey: ['inboundReplies', id],
     queryFn: async () => {
       if (!id) return [];
-      const logs = await base44.entities.EmailLog.filter({ quote_id: id, direction: 'inbound', status: 'success' });
+      const logs = await base44.entities.EmailLog.filter({ quote_id: id, direction: 'inbound', status: 'success' }, '-created_date', 1, 0, ['id', 'quote_id', 'created_date']);
       return logs.sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
     },
     enabled: !isNew && !!existingQuote,
     staleTime: 45000,
-    refetchInterval: 60000,
+    refetchInterval: false,
     refetchOnWindowFocus: false,
   });
 
@@ -1012,9 +970,11 @@ export default function QuoteBuilder() {
 
   // Detect private lead from the linked Lead record (for existing quotes without is_private_lead flag)
   useEffect(() => {
-    if (!isNew && quote.lead_id) {
+    let cancelled = false;
+    setLead(null);
+    if (!isNew && quote.id === id && /^[a-f0-9]{24}$/i.test(quote.lead_id || '')) {
       base44.entities.Lead.get(quote.lead_id).then(fetchedLead => {
-        if (fetchedLead) {
+        if (!cancelled && fetchedLead) {
           setLead(fetchedLead);
           if (!quote.is_private_lead && fetchedLead.source === 'Private Lead') {
             setQuote_raw(prev => ({ ...prev, is_private_lead: true }));
@@ -1022,7 +982,8 @@ export default function QuoteBuilder() {
         }
       }).catch(() => {});
     }
-  }, [isNew, quote.lead_id]);
+    return () => { cancelled = true; };
+  }, [isNew, id, quote.id, quote.lead_id]);
 
   // Scroll to section if ?tab= param is present (e.g. from Material Orders page)
   useEffect(() => {
@@ -1399,7 +1360,8 @@ export default function QuoteBuilder() {
   // while it is still unresolved — that is what made the saved Quote Details and
   // Customer Information look like they had disappeared. Covers the first read
   // and the empty-cache re-read above.
-  const quoteRecord = usableQuoteRecord(existingQuote);
+  const loadedRecord = usableQuoteRecord(existingQuote);
+  const quoteRecord = loadedRecord?.id === id ? loadedRecord : null;
 
   if (!isNew && !quoteRecord && !quoteLoadError && (quoteFetching || !quoteFetched)) {
     return (
@@ -2124,7 +2086,7 @@ export default function QuoteBuilder() {
       {!isNew && (
         <>
           <div id="section-communication" className="scroll-mt-16" />
-          <QuoteEmailChain quoteId={id} quoteNumber={quote.quote_number} quoteRecord={quoteRecord} />
+          {activeSection === 'communication' ? <QuoteEmailChain quoteId={id} quoteNumber={quote.quote_number} quoteRecord={quoteRecord} /> : <Button variant="outline" onClick={() => scrollToSection('communication')}>Open communication</Button>}
         </>
       )}
 
@@ -2159,7 +2121,7 @@ export default function QuoteBuilder() {
               <GitBranch className="w-3.5 h-3.5" /> Save Version
             </Button>
           </div>
-          <QuoteVersionHistory quoteId={id} quote={quote} onRestore={handleRestore} />
+          {activeSection === 'version-history' ? <QuoteVersionHistory quoteId={id} quote={quote} onRestore={handleRestore} /> : <Button variant="outline" onClick={() => scrollToSection('version-history')}>Open version history</Button>}
         </Card>
         </>
       )}
@@ -2167,7 +2129,7 @@ export default function QuoteBuilder() {
       {/* Activity & History Tabs */}
       {!isNew && (
         <Card className="p-6">
-          <Tabs defaultValue="custom-history">
+          <Tabs defaultValue="closed">
             <TabsList className="mb-4">
               <TabsTrigger value="custom-history" className="gap-2">
                 <ClipboardList className="w-3.5 h-3.5" /> Custom Item History

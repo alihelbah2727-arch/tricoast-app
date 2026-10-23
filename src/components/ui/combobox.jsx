@@ -5,14 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-export function Combobox({ options = [], value, onValueChange, onChange, placeholder = "Select...", searchPlaceholder = "Search...", emptyText = "No results found.", disabled = false, className }) {
+export function Combobox({ options = [], value, onValueChange, onChange, placeholder = "Select...", searchPlaceholder = "Search...", emptyText = "No results found.", disabled = false, className, onOpenChange, onSearchChange }) {
   const handleChange = onValueChange || onChange;
   const [open, setOpen] = React.useState(false);
 
   const selected = options.find(o => o.value === value);
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={(next) => { setOpen(next); onOpenChange?.(next); }}>
       <PopoverTrigger asChild>
         <Button
           variant="outline"
@@ -26,8 +26,8 @@ export function Combobox({ options = [], value, onValueChange, onChange, placeho
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-        <Command>
-          <CommandInput placeholder={searchPlaceholder} />
+        <Command shouldFilter={!onSearchChange}>
+          <CommandInput placeholder={searchPlaceholder} onValueChange={onSearchChange} />
           <CommandList>
             <CommandEmpty>{emptyText}</CommandEmpty>
             <CommandGroup>

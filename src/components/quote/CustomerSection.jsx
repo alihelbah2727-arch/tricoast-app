@@ -69,22 +69,29 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
 
   const [extraCustomers, setExtraCustomers] = useState([]);
 
+  const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
+  const [customerSearch, setCustomerSearch] = useState('');
+  const [debouncedCustomerSearch, setDebouncedCustomerSearch] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedCustomerSearch(customerSearch.trim()), 350);
+    return () => clearTimeout(timer);
+  }, [customerSearch]);
   const { data: customers = [], refetch } = useQuery({
-    queryKey: ['customers', currentUser?.email],
-    queryFn: async () => {
-      if (!currentUser) return [];
-      const allCustomers = await base44.entities.Customer.list('name', 500);
-      let filtered = allCustomers;
+    queryKey: ['customer-picker', currentUser?.email, currentUser?.role, debouncedCustomerSearch],
+    queryFn: () => {
+      const query = {};
       if (currentUser.role === 'user') {
-        filtered = allCustomers.filter(c =>
-          c.assigned_to_email === currentUser.email ||
-          c.created_by === currentUser.email
-        );
+        query.$or = [{ assigned_to_email: currentUser.email }, { created_by: currentUser.email }];
       }
-      return filtered;
+      if (debouncedCustomerSearch) {
+        const escaped = debouncedCustomerSearch.replace(/[.*+?^${}()|[]\\]/g, '\\$&');
+        query.name = { $regex: escaped, $options: 'i' };
+      }
+      return base44.entities.Customer.filter(query, 'name', 50);
     },
-    enabled: !!currentUser,
-    staleTime: 60 * 1000,
+    enabled: !!currentUser && customerPickerOpen && !readOnly,
+    staleTime: 60000,
+    retry: false,
   });
 
   const { data: stores = [] } = useQuery({
@@ -105,7 +112,7 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
 
   // Always include the current quote's customer so the name shows even before the full list loads
   const currentCustomerStub = quote.customer_id && quote.customer_name
-    ? [{ id: quote.customer_id, name: quote.customer_name }]
+    ? [{ id: quote.customer_id, name: quote.customer_name, email: quote.customer_email, phone: quote.customer_phone, address: quote.customer_address, region: quote.region, lead_id: quote.lead_id }]
     : [];
   const allCustomers = [
     ...customers,
@@ -188,6 +195,8 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
                     options={allCustomers.map(c => ({ value: c.id, label: c.name }))}
                     value={quote.customer_id || ''}
                     onValueChange={selectCustomer}
+                    onOpenChange={setCustomerPickerOpen}
+                    onSearchChange={setCustomerSearch}
                     placeholder={quote.customer_name || "Select customer"}
                     searchPlaceholder="Search customers..."
                     emptyText="No customers found."
