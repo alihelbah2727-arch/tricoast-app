@@ -17,7 +17,6 @@ import GlobalUndoSendBar from '@/components/email/GlobalUndoSendBar';
 import ReadOnlySystemBanner from '@/components/ReadOnlySystemBanner';
 import AnimatedOutlet from '@/components/AnimatedOutlet';
 import MobileTabBar from '@/components/MobileTabBar';
-import ReportBugButton from '@/components/qa/ReportBugButton';
 import { useReadOnlyMode } from '@/lib/useReadOnlyMode';
 import { useTheme } from '@/lib/useTheme';
 import { useLanguage } from '@/lib/LanguageContext';
@@ -382,7 +381,6 @@ export default function Layout() {
               <SearchPopover />
             </div>
             <NotificationBell userEmail={userEmail} />
-            <ReportBugButton />
             <WhatsNewPopover />
             <button
               onClick={toggleTheme}
