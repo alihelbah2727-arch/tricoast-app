@@ -1,15 +1,15 @@
 name: Playwright + Vitest Regression
 
-# Phase 2 of automated regression protection for TriCoast OS.
+# Phase 3 of automated regression protection for TriCoast OS.
 #
 # Two jobs run in parallel; BOTH must pass before an EC2 deploy can start:
 #
-#   1. playwright  — the fully-mocked Playwright suite (18 tests across 5 spec
+#   1. regression   — the fully-mocked Playwright suite (18 tests across 5 spec
 #      files). It intercepts every /api/ call with page.route and aborts any
 #      non-localhost host, so it can never read or write a production Base44
 #      record. No signed-in session and no secrets are required.
 #
-#   2. unit-tests  — the Vitest unit suite (236 tests across 18 files). Pure
+#   2. unit-tests   — the Vitest unit suite (236 tests across 18 files). Pure
 #      logic tests with no network access; they never touch the Base44 database.
 #
 # Triggers:
@@ -18,9 +18,20 @@ name: Playwright + Vitest Regression
 #   - workflow_call         : reused by deploy-ec2.yml so a deploy can only
 #                             start after this gate passes for the same commit
 #
-# Because deploy-ec2.yml calls this file as a reusable workflow (needs:
-# regression), the reusable call only reports success when EVERY job here
-# passes — so the deploy is gated on both suites with no extra wiring.
+# SECRETS (workflow_call): the reusable call does NOT inherit the caller's
+# secrets. The caller (deploy-ec2.yml) must pass QA_REGRESSION_IMPORT_TOKEN
+# explicitly, and this file declares it as a required workflow_call secret, so
+# the "Post results to QA Dashboard" steps can authenticate in the reusable
+# context. For the pull_request / push triggers the same repo secret is
+# available directly. If the token is ever empty in a context, the reporting
+# step reports `no_token` (a warning) instead of sending an empty header.
+#
+# REPORTING vs TEST FAILURES: the test steps (Run Playwright / Run Vitest) alone
+# decide the job conclusion, so only an actual test failure blocks a deploy.
+# The reporting (POST) steps are `continue-on-error` and always exit 0: they
+# never fail the job, but they surface the HTTP status, curl exit code and the
+# response body (never the token) plus a ::warning:: annotation, so a reporting
+# failure is visible without silently blocking or silently passing.
 #
 # The authenticated quote-load suite is intentionally NOT run here: it needs a
 # signed-in session and has no isolated staging backend, so running it in CI
@@ -32,6 +43,10 @@ on:
     branches:
       - main
   workflow_call:
+    secrets:
+      QA_REGRESSION_IMPORT_TOKEN:
+        description: Shared bearer secret mirrored from the app secret; used to authenticate the QA Dashboard result import.
+        required: true
 
 permissions:
   contents: read
@@ -61,28 +76,62 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
+      # The test step. Its outcome ALONE decides whether this job (and thus the
+      # reusable gate) passes or fails — so a test failure always blocks deploy.
+      # No --reporter override: the config's reporters include the json reporter
+      # that writes playwright-results.json for the import step below.
       - name: Run Playwright regression
+        id: pw_tests
         run: npx playwright test --config playwright.traffic.config.js
 
       # Phase 3: POST the JSON report to the QA Dashboard so individual test
       # results (not just pass/fail) land beside manual runs. Runs even on test
-      # failure so the gate and the dashboard see the failing cases. The bearer
-      # token is the QA_REGRESSION_IMPORT_TOKEN repository secret (mirrors the
-      # app secret); no GitHub token is exposed.
+      # failure so failing cases reach the gate. NON-BLOCKING: continue-on-error
+      # + always exit 0, so a reporting problem never fails the job (only a test
+      # failure does). It prints the HTTP status, curl exit code and response
+      # body, and emits a ::warning:: on failure — surfaced, never silent. The
+      # token is sent only in the Authorization header and is never echoed; -v/-i
+      # are avoided so headers never appear in logs.
       - name: Post Playwright results to the QA Dashboard
+        id: pw_report
         if: always()
+        continue-on-error: true
         env:
           QA_TOKEN: ${{ secrets.QA_REGRESSION_IMPORT_TOKEN }}
         run: |
+          echo "status=skipped" >> "$GITHUB_OUTPUT"
           if [ ! -f playwright-results.json ]; then
-            echo "No Playwright JSON report found; skipping QA import."
+            echo "::warning::playwright-results.json not found; QA import skipped (tests: ${{ steps.pw_tests.outcome }})."
             exit 0
           fi
-          curl -fsS -X POST \
+          if [ -z "${QA_TOKEN:-}" ]; then
+            echo "status=no_token" >> "$GITHUB_OUTPUT"
+            echo "::warning::QA_REGRESSION_IMPORT_TOKEN is empty in this context; Playwright QA import skipped. For workflow_call, the caller must pass the secret (see docs/ci/deploy-ec2.workflow.yml)."
+            exit 0
+          fi
+          http_code=$(curl -s -o /tmp/pw_resp.txt -w "%{http_code}" -X POST \
             -H "Authorization: Bearer $QA_TOKEN" \
             -H "Content-Type: application/json" \
             --data @playwright-results.json \
-            "https://tricoast-os.base44.app/functions/importRegressionResults?source=playwright&run_id=${{ github.run_id }}&run_number=${{ github.run_number }}&commit_sha=${{ github.sha }}&branch=${{ github.ref_name }}&trigger_event=${{ github.event_name }}&run_url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            "https://tricoast-os.base44.app/functions/importRegressionResults?source=playwright&run_id=${{ github.run_id }}&run_number=${{ github.run_number }}&commit_sha=${{ github.sha }}&branch=${{ github.ref_name }}&trigger_event=${{ github.event_name }}&run_url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}")
+          curl_exit=$?
+          echo "Playwright QA import — HTTP status: $http_code | curl exit: $curl_exit"
+          if [ "$http_code" = "200" ]; then
+            echo "status=ok" >> "$GITHUB_OUTPUT"
+            echo "Playwright results posted to QA Dashboard:"
+            cat /tmp/pw_resp.txt
+          else
+            echo "status=failed" >> "$GITHUB_OUTPUT"
+            echo "::warning::Playwright QA import failed (HTTP $http_code, curl exit $curl_exit). Tests result is unaffected (tests: ${{ steps.pw_tests.outcome }})."
+            echo "--- response (first 20 lines) ---"
+            head -n 20 /tmp/pw_resp.txt || true
+          fi
+
+      - name: Playwright reporting status
+        if: always()
+        run: |
+          echo "Playwright tests outcome : ${{ steps.pw_tests.outcome }}"
+          echo "Playwright QA import    : ${{ steps.pw_report.outputs.status }}"
 
       - name: Upload Playwright HTML report
         if: failure()
@@ -121,23 +170,54 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Phase 3: emit a JSON report the QA Dashboard can import, then run the suite.
+      # The test step. Its outcome ALONE decides whether this job passes or
+      # fails — so a unit-test failure always blocks deploy. The json reporter
+      # writes vitest-results.json even on test failure, so the import step below
+      # always has a report to send.
       - name: Run Vitest unit suite
+        id: vt_tests
         run: npx vitest run --reporter=json --outputFile=vitest-results.json
 
-      # POST the JSON report to the QA Dashboard (individual results, not just
-      # pass/fail). Runs even on failure so failing tests appear in the gate.
+      # Phase 3: POST the JSON report to the QA Dashboard. NON-BLOCKING
+      # (continue-on-error + always exit 0); surfaces HTTP status, curl exit
+      # code and response body on failure via ::warning::. Token is never echoed.
       - name: Post Vitest results to the QA Dashboard
+        id: vt_report
         if: always()
+        continue-on-error: true
         env:
           QA_TOKEN: ${{ secrets.QA_REGRESSION_IMPORT_TOKEN }}
         run: |
+          echo "status=skipped" >> "$GITHUB_OUTPUT"
           if [ ! -f vitest-results.json ]; then
-            echo "No Vitest JSON report found; skipping QA import."
+            echo "::warning::vitest-results.json not found; QA import skipped (tests: ${{ steps.vt_tests.outcome }})."
             exit 0
           fi
-          curl -fsS -X POST \
+          if [ -z "${QA_TOKEN:-}" ]; then
+            echo "status=no_token" >> "$GITHUB_OUTPUT"
+            echo "::warning::QA_REGRESSION_IMPORT_TOKEN is empty in this context; Vitest QA import skipped. For workflow_call, the caller must pass the secret (see docs/ci/deploy-ec2.workflow.yml)."
+            exit 0
+          fi
+          http_code=$(curl -s -o /tmp/vt_resp.txt -w "%{http_code}" -X POST \
             -H "Authorization: Bearer $QA_TOKEN" \
             -H "Content-Type: application/json" \
             --data @vitest-results.json \
-            "https://tricoast-os.base44.app/functions/importRegressionResults?source=vitest&run_id=${{ github.run_id }}&run_number=${{ github.run_number }}&commit_sha=${{ github.sha }}&branch=${{ github.ref_name }}&trigger_event=${{ github.event_name }}&run_url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            "https://tricoast-os.base44.app/functions/importRegressionResults?source=vitest&run_id=${{ github.run_id }}&run_number=${{ github.run_number }}&commit_sha=${{ github.sha }}&branch=${{ github.ref_name }}&trigger_event=${{ github.event_name }}&run_url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}")
+          curl_exit=$?
+          echo "Vitest QA import — HTTP status: $http_code | curl exit: $curl_exit"
+          if [ "$http_code" = "200" ]; then
+            echo "status=ok" >> "$GITHUB_OUTPUT"
+            echo "Vitest results posted to QA Dashboard:"
+            cat /tmp/vt_resp.txt
+          else
+            echo "status=failed" >> "$GITHUB_OUTPUT"
+            echo "::warning::Vitest QA import failed (HTTP $http_code, curl exit $curl_exit). Tests result is unaffected (tests: ${{ steps.vt_tests.outcome }})."
+            echo "--- response (first 20 lines) ---"
+            head -n 20 /tmp/vt_resp.txt || true
+          fi
+
+      - name: Vitest reporting status
+        if: always()
+        run: |
+          echo "Vitest tests outcome : ${{ steps.vt_tests.outcome }}"
+          echo "Vitest QA import     : ${{ steps.vt_report.outputs.status }}"

@@ -167,18 +167,69 @@ evidence panel shows both suites.
 
 1. Add the repository secret `QA_REGRESSION_IMPORT_TOKEN` with the same value as
    the app secret (Settings → Secrets and variables → Actions → New repository
-   secret).
-2. Copy the updated workflow into the repo (same one-time copy step as Phase 2):
+   secret). This single secret is read by both the standalone regression
+   workflow (pull_request / push triggers, where repo secrets are auto-available)
+   and the reusable call from `deploy-ec2.yml`.
+2. Copy **both** updated workflows into the repo — the regression workflow AND the
+   deploy workflow, because `deploy-ec2.yml` must now pass the secret to the
+   reusable call:
    ```bash
    cp docs/ci/regression.workflow.yml .github/workflows/regression.yml
-   git add .github/workflows/regression.yml
-   git commit -m "ci: auto-import Playwright + Vitest results to QA Dashboard (Phase 3)"
+   cp docs/ci/deploy-ec2.workflow.yml   .github/workflows/deploy-ec2.yml
+   git add .github/workflows/regression.yml .github/workflows/deploy-ec2.yml
+   git commit -m "ci: pass QA import token to reusable regression; non-blocking reporting (Phase 3)"
    git push
    ```
 3. No additional GitHub permissions are needed — the workflow only needs the
    default `contents: read` (already set) and the one secret. It does not use
    the GitHub connector; the connector stays available for the Release Gate's
    commit lookup.
+
+### Why the reusable workflow needs the secret passed explicitly
+
+A workflow invoked with `workflow_call` does **not** inherit the caller's
+secrets. Before this fix, `deploy-ec2.yml` called `regression.yml` without
+passing `QA_REGRESSION_IMPORT_TOKEN`, so the token was empty inside the reusable
+run and both "Post results to QA Dashboard" steps failed with HTTP 401 — even
+though every test passed. The standalone regression workflow (run directly on
+`push`) had the secret and reported fine for the same commit.
+
+The fix has two parts:
+- `regression.yml` declares `QA_REGRESSION_IMPORT_TOKEN` as a **required
+  `workflow_call` secret**.
+- `deploy-ec2.yml` passes it explicitly with `secrets:` on the reusable call.
+
+If the token is ever empty in any context, the reporting step emits a
+`no_token` warning instead of sending an empty Authorization header, so the
+cause is obvious rather than a generic 401.
+
+### Reporting failures vs test failures
+
+Only the **test** steps (`Run Playwright regression`, `Run Vitest unit suite`)
+decide each job's conclusion, so an actual test failure always blocks the
+deploy (the reusable workflow only reports success when both jobs pass). The
+**reporting** (POST) steps are `continue-on-error` and always exit 0, so a
+reporting failure never blocks a green deploy — but it is never silent either:
+it prints the HTTP status code, the curl exit code, and the first 20 lines of
+the response body, and emits a `::warning::` annotation, plus a per-job
+"reporting status" step that prints both the test outcome and the import
+status. This keeps strict regression enforcement (test failures block) while
+distinguishing reporting failures clearly.
+
+### Pull requests cannot deploy
+
+`deploy-ec2.yml` only triggers on `push: branches: [main]` and manual
+`workflow_dispatch` — it has no `pull_request` trigger, so a PR can never start
+the EC2 deploy job. The regression workflow still runs on `pull_request` for
+status feedback, but that path has no deploy step.
+
+### Tokens are never exposed in logs
+
+The import token is referenced only inside the `Authorization` header via the
+`$QA_TOKEN` env var; it is never echoed, and the curl calls avoid `-v`/`-i` (and
+`set -x`) so request headers never appear in the logs. Only the HTTP status,
+curl exit code and the JSON response body (which contains no secrets) are
+printed.
 
 ### Verifying the integration
 
