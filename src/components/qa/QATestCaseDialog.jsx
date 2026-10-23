@@ -235,11 +235,25 @@ export default function QATestCaseDialog({ open, onOpenChange, testCase, onSaved
             </div>
             <div className="mt-2 space-y-2">
               {form.steps.map((row, index) => (
-                <div key={index} className="grid items-center gap-2 sm:grid-cols-[20px_1fr_1fr_32px]">
-                  <span className="text-xs text-muted-foreground">{index + 1}</span>
-                  <Input value={row.step} onChange={(e) => setStep(index, 'step', e.target.value)} placeholder="Action" />
-                  <Input value={row.expected} onChange={(e) => setStep(index, 'expected', e.target.value)} placeholder="Expected result" />
-                  <Button variant="ghost" size="icon" onClick={() => removeStep(index)} aria-label="Remove step">
+                <div key={index} className="flex items-start gap-2 rounded-md border border-border bg-card p-2">
+                  <span className="mt-1.5 shrink-0 text-xs font-medium text-muted-foreground">{index + 1}</span>
+                  <div className="grid flex-1 gap-2 sm:grid-cols-2">
+                    <Textarea
+                      rows={2}
+                      value={row.step}
+                      onChange={(e) => setStep(index, 'step', e.target.value)}
+                      placeholder="Action"
+                      className="resize-y min-h-[44px]"
+                    />
+                    <Textarea
+                      rows={2}
+                      value={row.expected}
+                      onChange={(e) => setStep(index, 'expected', e.target.value)}
+                      placeholder="Expected result"
+                      className="resize-y min-h-[44px]"
+                    />
+                  </div>
+                  <Button variant="ghost" size="icon" onClick={() => removeStep(index)} aria-label="Remove step" className="shrink-0">
                     <X className="w-4 h-4" />
                   </Button>
                 </div>
