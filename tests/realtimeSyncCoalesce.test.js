@@ -222,5 +222,5 @@ it('a change to another quote does not invalidate this quote detail', () => {
   expect(detailKeys).toContainEqual(['serviceLines', 'b']);
   expect(detailKeys).not.toContainEqual(['quote', 'a']);
   expect(detailKeys).not.toContainEqual(['serviceLines', 'a']);
-  sync.stop(); vi.useRealTimers();
+  vi.useRealTimers();
 });

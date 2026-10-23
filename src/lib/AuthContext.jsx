@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { appParams } from '@/lib/app-params';
 import { createAxiosClient } from '@base44/sdk/dist/utils/axios-client';
 import { useInactivityTimeout } from '@/hooks/useInactivityTimeout';
-import { setReadGatewayIdentity } from '@/lib/entityReadRetry';
+import { stableArgsKey, setReadGatewayIdentity } from '@/lib/entityReadRetry';
 
 const AuthContext = createContext();
 
@@ -79,10 +79,12 @@ export const AuthProvider = ({ children }) => {
   // are discarded, so one user's data (or a pre-permission-change result) can
   // never be served to another. Reads already travelling to the server cannot
   // be recalled; the cache clear is what stops their answers being kept.
+  const readIdentity = user?.id ? stableArgsKey([
+    user.id, user.role, user.email, user.region, user.managed_regions, user.permissions,
+  ]) : null;
   useEffect(() => {
-    const identity = user?.id ? `${user.id}:${user.role || 'user'}` : null;
-    if (setReadGatewayIdentity(identity)) queryClient.clear();
-  }, [user?.id, user?.role, queryClient]);
+    if (setReadGatewayIdentity(readIdentity)) queryClient.clear();
+  }, [readIdentity, queryClient]);
 
   // Presence heartbeat: stamp last_active_at on the user record every 60s
   // so the Security Activity Log can show who is currently live in the system.
