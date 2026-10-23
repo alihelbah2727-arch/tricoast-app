@@ -1006,7 +1006,7 @@ export default function Dashboard() {
 </div>
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
             <StatCard
-              label="Sold Jobs"
+              label={t('dash.kpi.soldJobs')}
               value={repFilteredSold.length}
               sub={formatCurrency(repSoldRevenue)}
               icon={CheckCircle2}
@@ -1014,25 +1014,25 @@ export default function Dashboard() {
               onClick={() => setSoldDrilldownOpen(true)}
             />
             <StatCard
-              label="Revenue (Sold)"
+              label={t('dash.kpi.revenueSold')}
               value={formatCurrency(repSoldRevenue)}
-              sub={`${repFilteredSold.length} sold jobs`}
+              sub={t('dash.sub.soldJobs', { n: repFilteredSold.length })}
               icon={DollarSign}
               color="bg-emerald-100 text-emerald-700"
               to="/sales"
             />
             <StatCard
-              label="Active Leads"
+              label={t('dash.kpi.activeLeads')}
               value={repActiveLeads.length}
-              sub={`${repLeads.length} total assigned`}
+              sub={t('dash.sub.totalAssigned', { n: repLeads.length })}
               icon={TrendingUp}
               color="bg-blue-100 text-blue-700"
               to="/leads"
             />
             <StatCard
-              label="Quote Engagement"
+              label={t('dash.kpi.quoteEngagement')}
               value={repViewsCount}
-              sub="Customer views on your quotes"
+              sub={t('dash.sub.customerViews')}
               icon={Eye}
               color="bg-sky-100 text-sky-700"
               to="/quote-engagement"
@@ -1040,7 +1040,7 @@ export default function Dashboard() {
             <StatCard
               label={t('dash.kpi.pendingApprovals')}
               value={repPendingApprovals.length}
-              sub={repPendingApprovals.length > 0 ? 'Awaiting approval' : 'All clear'}
+              sub={repPendingApprovals.length > 0 ? t('dash.sub.awaitingApproval') : t('dash.sub.allClear')}
               icon={ShieldCheck}
               color={repPendingApprovals.length > 0 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}
               to="/quotes"
@@ -1097,55 +1097,55 @@ export default function Dashboard() {
 </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {(isAdmin || isSalesManager || isFinanceLike || isEstimator || isDataAdmin || isPoOrderer) && (
-            <QuickLinkCard label="All Quotes" description="Full quotes table & search" icon={FileText} to="/quotes" color="bg-blue-100 text-blue-700" />
+            <QuickLinkCard label={t('dash.ql.allQuotes.label')} description={t('dash.ql.allQuotes.desc')} icon={FileText} to="/quotes" color="bg-blue-100 text-blue-700" />
           )}
           {(isAdmin || isSalesManager || isDataAdmin) && (
-            <QuickLinkCard label="Manager Overview" description="Consultants, pipeline & targets" icon={UserCheck} to="/sales-manager" color="bg-blue-100 text-blue-700" />
+            <QuickLinkCard label={t('dash.ql.managerOverview.label')} description={t('dash.ql.managerOverview.desc')} icon={UserCheck} to="/sales-manager" color="bg-blue-100 text-blue-700" />
           )}
           {(isAdmin || isSalesManager || isDataAdmin) && (
-            <QuickLinkCard label="Leads" description="Manage incoming leads" icon={TrendingUp} to="/leads" color="bg-emerald-100 text-emerald-700" />
+            <QuickLinkCard label={t('dash.ql.leads.label')} description={t('dash.ql.leads.desc')} icon={TrendingUp} to="/leads" color="bg-emerald-100 text-emerald-700" />
           )}
           {(isAdmin || isEstimator) && (
-            <QuickLinkCard label="Scheduling Hub" description="Scheduling & job management" icon={CalendarClock} to="/scheduling" color="bg-amber-100 text-amber-700" />
+            <QuickLinkCard label={t('dash.ql.schedulingHub.label')} description={t('dash.ql.schedulingHub.desc')} icon={CalendarClock} to="/scheduling" color="bg-amber-100 text-amber-700" />
           )}
           {(isAdmin || isFinanceLike) && (
-            <QuickLinkCard label="Finance Hub" description="Payments, commissions, reporting" icon={DollarSign} to="/finance" color="bg-purple-100 text-purple-700" />
+            <QuickLinkCard label={t('dash.ql.financeHub.label')} description={t('dash.ql.financeHub.desc')} icon={DollarSign} to="/finance" color="bg-purple-100 text-purple-700" />
           )}
           {isFinanceLike && (
-            <QuickLinkCard label="Payment Summary" description="Track all payment milestones" icon={DollarSign} to="/payment-summary" color="bg-emerald-100 text-emerald-700" />
+            <QuickLinkCard label={t('dash.ql.paymentSummary.label')} description={t('dash.ql.paymentSummary.desc')} icon={DollarSign} to="/payment-summary" color="bg-emerald-100 text-emerald-700" />
           )}
           {isFinanceLike && (
-            <QuickLinkCard label="Subcontractor Payments" description="Manage contractor payouts" icon={HardHat} to="/subcontractor-payments" color="bg-amber-100 text-amber-700" />
+            <QuickLinkCard label={t('dash.ql.subcontractorPayments.label')} description={t('dash.ql.subcontractorPayments.desc')} icon={HardHat} to="/subcontractor-payments" color="bg-amber-100 text-amber-700" />
           )}
           {isFinanceLike && (
-            <QuickLinkCard label="Invoice Reconciliation" description="Match POs to invoices" icon={FileText} to="/invoice-reconciliation" color="bg-blue-100 text-blue-700" />
+            <QuickLinkCard label={t('dash.ql.invoiceReconciliation.label')} description={t('dash.ql.invoiceReconciliation.desc')} icon={FileText} to="/invoice-reconciliation" color="bg-blue-100 text-blue-700" />
           )}
           {isFinanceLike && (
-            <QuickLinkCard label="Payment Holds" description="Non-compliant contractors" icon={ShieldAlert} to="/payment-holds" color="bg-rose-100 text-rose-700" />
+            <QuickLinkCard label={t('dash.ql.paymentHolds.label')} description={t('dash.ql.paymentHolds.desc')} icon={ShieldAlert} to="/payment-holds" color="bg-rose-100 text-rose-700" />
           )}
           {isFinanceLike && (
-            <QuickLinkCard label="Signed Contracts" description="View all signed contracts" icon={FileSignature} to="/signed-contracts" color="bg-teal-100 text-teal-600" />
+            <QuickLinkCard label={t('dash.ql.signedContracts.label')} description={t('dash.ql.signedContracts.desc')} icon={FileSignature} to="/signed-contracts" color="bg-teal-100 text-teal-600" />
           )}
           {isAdmin && (
-            <QuickLinkCard label="Approvals" description="Quotes pending approval" icon={ShieldCheck} to="/approvals" color="bg-red-100 text-red-700" />
+            <QuickLinkCard label={t('dash.ql.approvals.label')} description={t('dash.ql.approvals.desc')} icon={ShieldCheck} to="/approvals" color="bg-red-100 text-red-700" />
           )}
           {(isAdmin || isPoOrderer) && (
-            <QuickLinkCard label="Purchasing Hub" description="Material orders & POs" icon={PackageSearch} to="/purchasing" color="bg-teal-100 text-teal-600" />
+            <QuickLinkCard label={t('dash.ql.purchasingHub.label')} description={t('dash.ql.purchasingHub.desc')} icon={PackageSearch} to="/purchasing" color="bg-teal-100 text-teal-600" />
           )}
           {isPoOrderer && (
-            <QuickLinkCard label="PO Tracking" description="Track purchase orders" icon={BarChart2} to="/po-tracking" color="bg-blue-100 text-blue-700" />
+            <QuickLinkCard label={t('dash.ql.poTracking.label')} description={t('dash.ql.poTracking.desc')} icon={BarChart2} to="/po-tracking" color="bg-blue-100 text-blue-700" />
           )}
           {isPoOrderer && (
-            <QuickLinkCard label="Vendors" description="Vendor directory" icon={PackageSearch} to="/vendors" color="bg-amber-100 text-amber-700" />
+            <QuickLinkCard label={t('dash.ql.vendors.label')} description={t('dash.ql.vendors.desc')} icon={PackageSearch} to="/vendors" color="bg-amber-100 text-amber-700" />
           )}
           {isPoOrderer && (
-            <QuickLinkCard label="Invoice Reconciliation" description="Reconcile vendor invoices" icon={FileText} to="/invoice-reconciliation" color="bg-purple-100 text-purple-700" />
+            <QuickLinkCard label={t('dash.ql.invoiceReconciliation.label')} description={t('dash.ql.invoiceReconciliationPurchasing.desc')} icon={FileText} to="/invoice-reconciliation" color="bg-purple-100 text-purple-700" />
           )}
           {isPoOrderer && (
-            <QuickLinkCard label="Rough Materials Advisor" description="Generate rough material lists" icon={Hammer} to="/rough-materials-advisor" color="bg-amber-100 text-amber-700" />
+            <QuickLinkCard label={t('dash.ql.roughMaterialsAdvisor.label')} description={t('dash.ql.roughMaterialsAdvisor.desc')} icon={Hammer} to="/rough-materials-advisor" color="bg-amber-100 text-amber-700" />
           )}
           {(isAdmin || isFinance) && (
-            <QuickLinkCard label="Reporting" description="Performance analytics" icon={BarChart2} to="/reporting" color="bg-slate-100 text-slate-600" />
+            <QuickLinkCard label={t('dash.ql.reporting.label')} description={t('dash.ql.reporting.desc')} icon={BarChart2} to="/reporting" color="bg-slate-100 text-slate-600" />
           )}
           {isAdmin && (
             <QuickLinkCard label="Warranties" description="Manage job warranties" icon={ShieldCheck} to="/warranties" color="bg-indigo-100 text-indigo-700" />
