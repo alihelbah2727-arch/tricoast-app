@@ -1,7 +1,34 @@
 import { defineConfig } from '@playwright/test';
+
+// Fully mocked regression suite. testMatch is an explicit allow-list so the
+// authenticated quote-load.e2e.js (which needs a real signed-in session and a
+// staging backend) is never pulled into the mocked gate. Add new *.e2e.js
+// mocked specs here when they are written.
 export default defineConfig({
-  testDir: './tests/e2e', testMatch: 'traffic-resilience.e2e.js',
-  workers: 1, timeout: 45000, expect: { timeout: 15000 },
-  use: { baseURL: 'http://127.0.0.1:4174', headless: true },
-  webServer: { command: 'node tests/e2e/serveTrafficBuild.mjs', url: 'http://127.0.0.1:4174', reuseExistingServer: true, timeout: 60000 },
+  testDir: './tests/e2e',
+  testMatch: [
+    'traffic-resilience.e2e.js',
+    'quote-builder-persistence.e2e.js',
+    'role-access.e2e.js',
+    'lifecycle-ui.e2e.js',
+    'subcontractor-portal.e2e.js',
+  ],
+  workers: 1,
+  timeout: 45000,
+  expect: { timeout: 15000 },
+  fullyParallel: false,
+  reporter: [['list'], ['html', { open: 'never' }]],
+  use: {
+    baseURL: 'http://127.0.0.1:4174',
+    headless: true,
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+    video: 'retain-on-failure',
+  },
+  webServer: {
+    command: 'node tests/e2e/serveTrafficBuild.mjs',
+    url: 'http://127.0.0.1:4174',
+    reuseExistingServer: true,
+    timeout: 60000,
+  },
 });
