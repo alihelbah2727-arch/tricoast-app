@@ -47,6 +47,12 @@ export function getDisplayRegion(region) {
  * This allows sub-regions to have their own specific pricing in the catalog,
  * while falling back to the parent region pricing if no specific entry exists.
  */
+export function serviceCatalogRegionMatches(catalogRegion, quoteRegion) {
+  if (!quoteRegion) return true;
+  if (getPricingRegion(quoteRegion) === 'quebec') return true;
+  return regionMatches(catalogRegion, quoteRegion);
+}
+
 export function regionMatches(catalogRegion, quoteRegion) {
   if (!catalogRegion || !quoteRegion) return true;
   const catalogNorm = catalogRegion.trim().toLowerCase();
