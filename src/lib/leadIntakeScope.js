@@ -1,0 +1,24 @@
+/**
+ * The single definition of "this lead arrived through lead intake".
+ *
+ * Intake leads are written by the automation, never by a person: the Outlook /
+ * Home Depot email parser and the HD API both create leads with the app's
+ * service identity. A lead a rep types into the app carries that rep's own
+ * account, even when its source reads 'Home Depot', so it is NOT intake and must
+ * not appear in the Lead Intake list.
+ *
+ * The Lead Intake list, the Duplicates review and the intake stats all read
+ * their cohort from here, so the three tabs can never disagree.
+ */
+
+export const INTAKE_SOURCES = ['Home Depot', 'Outlook Email', 'Repeat Customer'];
+
+// Leads created by the app's own automation carry created_by 'service+<id>'.
+const AUTOMATION_CREATOR_PREFIX = 'service+';
+
+export const isIntakeLead = (lead) =>
+  !!lead &&
+  INTAKE_SOURCES.includes(lead.source) &&
+  String(lead.created_by || '').startsWith(AUTOMATION_CREATOR_PREFIX);
+
+export const filterIntakeLeads = (leads) => (leads || []).filter(isIntakeLead);

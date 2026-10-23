@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Users, Store, Inbox, UserCheck, Copy } from 'lucide-react';
 import { findDuplicateGroups } from '@/components/leads/DuplicatesReview';
+import { filterIntakeLeads } from '@/lib/leadIntakeScope';
 
 export default function LeadAutomationStats() {
   const { data: users = [] } = useQuery({
@@ -23,9 +24,8 @@ export default function LeadAutomationStats() {
     (u) => (u.role === 'user' || u.role === 'consultant') && u.email
   ).length;
   const storeCount = stores.length;
-  // Match the Lead Intake / Duplicates tabs: only leads parsed from incoming emails.
-  const EMAIL_PARSED_SOURCES = ['Home Depot', 'Outlook Email', 'Repeat Customer'];
-  const parsedLeads = useMemo(() => leads.filter((l) => EMAIL_PARSED_SOURCES.includes(l.source)), [leads]);
+  // Match the Lead Intake / Duplicates tabs: only leads the intake itself wrote.
+  const parsedLeads = useMemo(() => filterIntakeLeads(leads), [leads]);
   const totalReceived = parsedLeads.length;
   const totalAssigned = parsedLeads.filter((l) => l.assigned_to_email).length;
   const dupGroups = useMemo(() => findDuplicateGroups(parsedLeads), [parsedLeads]);

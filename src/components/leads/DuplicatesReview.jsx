@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Users, Eye, Link2, CheckCircle2, Phone, Mail, MapPin, Hash, Search } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
+import { filterIntakeLeads } from '@/lib/leadIntakeScope';
 
 // --- Duplicate-CLIENT helpers (mirror shared/duplicateClientMatch.ts) ---
 const norm = (s) => (s || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -147,8 +148,7 @@ export default function DuplicatesReview() {
 
   const groupLatestDate = (g) => Math.max(...g.leads.map((l) => new Date(l.updated_date || l.created_date || 0).getTime() || 0));
 
-  const EMAIL_PARSED_SOURCES = ['Home Depot', 'Outlook Email', 'Repeat Customer'];
-  const parsedLeads = useMemo(() => leads.filter((l) => EMAIL_PARSED_SOURCES.includes(l.source)), [leads]);
+  const parsedLeads = useMemo(() => filterIntakeLeads(leads), [leads]);
 
   const allGroups = useMemo(() => {
     const found = findDuplicateGroups(parsedLeads).filter((g) => !dismissed[g.id]);

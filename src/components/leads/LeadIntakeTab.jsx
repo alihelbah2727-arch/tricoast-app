@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Inbox, Search, UserCircle2, ExternalLink, Mail, MailCheck, RefreshCw } from 'lucide-react';
 import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
+import { filterIntakeLeads } from '@/lib/leadIntakeScope';
 
 const STATUS_TONE = {
   New: 'bg-blue-50 text-blue-700',
@@ -70,11 +71,12 @@ export default function LeadIntakeTab() {
     queryClient.invalidateQueries({ queryKey: ['leads'] });
   };
 
-  // Only leads parsed from incoming emails — the Outlook parser sets source to
-  // 'Home Depot', 'Outlook Email', or 'Repeat Customer'. Leads already sitting in
-  // the system (manually created, HD API, etc.) are excluded.
-  const EMAIL_PARSED_SOURCES = ['Home Depot', 'Outlook Email', 'Repeat Customer'];
-  const parsedLeads = useMemo(() => leads.filter((l) => EMAIL_PARSED_SOURCES.includes(l.source)), [leads]);
+  // Only leads the intake itself wrote: the Outlook/HD parser creates them with
+  // the app's service identity and sets the source to 'Home Depot', 'Outlook
+  // Email' or 'Repeat Customer'. A lead a rep typed into the app carries that
+  // rep's own account (even when its source reads 'Home Depot'), so it never
+  // appears here.
+  const parsedLeads = useMemo(() => filterIntakeLeads(leads), [leads]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
