@@ -1148,46 +1148,46 @@ export default function Dashboard() {
             <QuickLinkCard label={t('dash.ql.reporting.label')} description={t('dash.ql.reporting.desc')} icon={BarChart2} to="/reporting" color="bg-slate-100 text-slate-600" />
           )}
           {isAdmin && (
-            <QuickLinkCard label="Warranties" description="Manage job warranties" icon={ShieldCheck} to="/warranties" color="bg-indigo-100 text-indigo-700" />
+            <QuickLinkCard label={t('dash.ql.warranties.label')} description={t('dash.ql.warranties.desc')} icon={ShieldCheck} to="/warranties" color="bg-indigo-100 text-indigo-700" />
           )}
           {isAdmin && (
-            <QuickLinkCard label="Operations Dashboard" description="Projects overview" icon={Wrench} to="/operations" color="bg-orange-100 text-orange-700" />
+            <QuickLinkCard label={t('dash.ql.operationsDashboard.label')} description={t('dash.ql.operationsDashboard.desc')} icon={Wrench} to="/operations" color="bg-orange-100 text-orange-700" />
           )}
           {isAdmin && (
-            <QuickLinkCard label="Subcontractors" description="Manage subcontractors & compliance" icon={HardHat} to="/subcontractors" color="bg-teal-100 text-teal-600" />
+            <QuickLinkCard label={t('dash.ql.subcontractors.label')} description={t('dash.ql.subcontractors.desc')} icon={HardHat} to="/subcontractors" color="bg-teal-100 text-teal-600" />
           )}
           {isAdmin && (
-            <QuickLinkCard label="Escalations" description="Track & resolve escalations" icon={AlertTriangle} to="/escalations" color="bg-rose-100 text-rose-700" />
+            <QuickLinkCard label={t('dash.ql.escalations.label')} description={t('dash.ql.escalations.desc')} icon={AlertTriangle} to="/escalations" color="bg-rose-100 text-rose-700" />
           )}
           {(isAdmin || isSalesManager) && (
-            <QuickLinkCard label="Reassignment Tool" description="Recover jobs from departed reps" icon={UserX} to="/reassignment-tool" color="bg-rose-100 text-rose-700" />
+            <QuickLinkCard label={t('dash.ql.reassignmentTool.label')} description={t('dash.ql.reassignmentTool.desc')} icon={UserX} to="/reassignment-tool" color="bg-rose-100 text-rose-700" />
           )}
           {(isAdmin || isSalesManager || isDataAdmin) && (
-            <QuickLinkCard label="Quote Engagement" description="Track customer quote views" icon={Eye} to="/quote-engagement" color="bg-sky-100 text-sky-700" />
+            <QuickLinkCard label={t('dash.ql.quoteEngagement.label')} description={t('dash.ql.quoteEngagement.desc')} icon={Eye} to="/quote-engagement" color="bg-sky-100 text-sky-700" />
           )}
           {isSalesManager && (
-            <QuickLinkCard label="Manager Analytics" description="Sales trends, margins & store KPIs" icon={BarChart2} to="/sales-manager" color="bg-purple-100 text-purple-700" />
+            <QuickLinkCard label={t('dash.ql.managerAnalytics.label')} description={t('dash.ql.managerAnalytics.desc')} icon={BarChart2} to="/sales-manager" color="bg-purple-100 text-purple-700" />
           )}
           {(isAdmin || isSalesManager || isEstimator || isDataAdmin || isFinanceLike) && (
-            <QuickLinkCard label="Materials Advisor" description="AI rough materials assistant" icon={Hammer} to="/rough-materials-advisor" color="bg-amber-100 text-amber-700" />
+            <QuickLinkCard label={t('dash.ql.materialsAdvisor.label')} description={t('dash.ql.materialsAdvisor.desc')} icon={Hammer} to="/rough-materials-advisor" color="bg-amber-100 text-amber-700" />
           )}
           {isSalesRep && (
-            <QuickLinkCard label="All Quotes" description="Your quotes & pipeline" icon={FileText} to="/quotes" color="bg-blue-100 text-blue-700" />
+            <QuickLinkCard label={t('dash.ql.allQuotesRep.label')} description={t('dash.ql.allQuotesRep.desc')} icon={FileText} to="/quotes" color="bg-blue-100 text-blue-700" />
           )}
           {isSalesRep && (
-            <QuickLinkCard label="Leads" description="Manage your leads" icon={TrendingUp} to="/leads" color="bg-emerald-100 text-emerald-700" />
+            <QuickLinkCard label={t('dash.ql.leadsRep.label')} description={t('dash.ql.leadsRep.desc')} icon={TrendingUp} to="/leads" color="bg-emerald-100 text-emerald-700" />
           )}
           {isSalesRep && (
-            <QuickLinkCard label="Quote Engagement" description="Track customer quote views" icon={Eye} to="/quote-engagement" color="bg-sky-100 text-sky-700" />
+            <QuickLinkCard label={t('dash.ql.quoteEngagement.label')} description={t('dash.ql.quoteEngagement.desc')} icon={Eye} to="/quote-engagement" color="bg-sky-100 text-sky-700" />
           )}
           {isSalesRep && (
-            <QuickLinkCard label="Sales Dashboard" description="Quotes, pipeline & targets" icon={UserCheck} to="/sales" color="bg-blue-100 text-blue-700" />
+            <QuickLinkCard label={t('dash.ql.salesDashboard.label')} description={t('dash.ql.salesDashboard.desc')} icon={UserCheck} to="/sales" color="bg-blue-100 text-blue-700" />
           )}
           {isSalesRep && (
-            <QuickLinkCard label="My Commission" description="Track your earnings & invoices" icon={DollarSign} to="/sales?tab=commission" color="bg-emerald-100 text-emerald-700" />
+            <QuickLinkCard label={t('dash.ql.myCommission.label')} description={t('dash.ql.myCommission.desc')} icon={DollarSign} to="/sales?tab=commission" color="bg-emerald-100 text-emerald-700" />
           )}
           {isSalesRep && user?.email && (
-            <QuickLinkCard label="My Profile" description="Your sales performance" icon={Users} to={`/sales-rep/${encodeURIComponent(user.email)}`} color="bg-purple-100 text-purple-700" />
+            <QuickLinkCard label={t('dash.ql.myProfile.label')} description={t('dash.ql.myProfile.desc')} icon={Users} to={`/sales-rep/${encodeURIComponent(user.email)}`} color="bg-purple-100 text-purple-700" />
           )}
         </div>
       </section>
@@ -1220,11 +1220,11 @@ export default function Dashboard() {
       <Sheet open={approvalsDrilldownOpen} onOpenChange={setApprovalsDrilldownOpen}>
         <SheetContent side="right" className="w-full sm:max-w-2xl overflow-y-auto">
           <SheetHeader className="mb-4">
-            <SheetTitle>Pending Approvals ({(approvalCount ?? '—')})</SheetTitle>
+            <SheetTitle>{t('dash.drilldown.pendingTitle', { n: (approvalCount ?? '—') })}</SheetTitle>
           </SheetHeader>
           <div className="space-y-2">
             {approvalCount === 0 && (
-              <p className="text-sm text-muted-foreground text-center py-8">No pending approvals.</p>
+              <p className="text-sm text-muted-foreground text-center py-8">{t('dash.drilldown.noPending')}</p>
             )}
             {approvals.map(q => (
               <div
@@ -1235,12 +1235,12 @@ export default function Dashboard() {
                 <div className="min-w-0">
                   <p className="text-sm font-semibold truncate">{q.customer_name}</p>
                   <p className="text-xs text-muted-foreground">{q.quote_number} · {q.renovation_type}</p>
-                  {q.sales_rep_name && <p className="text-xs text-muted-foreground">Rep: {q.sales_rep_name}</p>}
+                  {q.sales_rep_name && <p className="text-xs text-muted-foreground">{t('dash.drilldown.rep')} {q.sales_rep_name}</p>}
                 </div>
                 <div className="flex items-center gap-3 shrink-0 ml-3">
                   <div className="text-right">
                     <p className="text-sm font-bold">{formatCurrency(q.total || 0)}</p>
-                    <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-red-100 text-red-700">Needs Approval</span>
+                    <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-red-100 text-red-700">{t('dash.drilldown.needsApproval')}</span>
                   </div>
                   <ArrowRight className="w-4 h-4 text-muted-foreground" />
                 </div>
@@ -1254,11 +1254,11 @@ export default function Dashboard() {
       <Sheet open={soldDrilldownOpen} onOpenChange={setSoldDrilldownOpen}>
         <SheetContent side="right" className="w-full sm:max-w-2xl overflow-y-auto">
           <SheetHeader className="mb-4">
-            <SheetTitle>Sold Quotes ({soldDrilldownList.length})</SheetTitle>
+            <SheetTitle>{t('dash.drilldown.soldTitle', { n: soldDrilldownList.length })}</SheetTitle>
           </SheetHeader>
           <div className="space-y-2">
             {soldDrilldownList.length === 0 && (
-              <p className="text-sm text-muted-foreground text-center py-8">No sold quotes found.</p>
+              <p className="text-sm text-muted-foreground text-center py-8">{t('dash.drilldown.noSold')}</p>
             )}
             {soldDrilldownList.map(q => (
               <div
