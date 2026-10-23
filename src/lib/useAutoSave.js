@@ -45,6 +45,8 @@ export function useAutoSave(
   debounceDelay = DEFAULT_DEBOUNCE_DELAY,
   dependencies = []
 ) {
+  const saveCallbackRef = useRef(saveCallback);
+  saveCallbackRef.current = saveCallback;
   const [autoSaveStatus, setAutoSaveStatus] = useState('idle'); // idle, saving, saved, error
   const timeoutRef = useRef(null);
   const isSavingRef = useRef(false);
@@ -94,7 +96,7 @@ export function useAutoSave(
         setAutoSaveStatus('saving');
 
         try {
-          const ok = await saveCallback();
+          const ok = await saveCallbackRef.current();
           if (ok === false) {
             // Save returned false = validation incomplete (expected while the
             // user is still editing). Don't flag as error and don't retry —
@@ -108,29 +110,9 @@ export function useAutoSave(
           console.error('Auto-save failed:', error);
           setAutoSaveStatus('error');
           isSavingRef.current = false;
-          // Retry after 8 seconds on error. Re-scheduling (not just flipping to
-          // 'idle') actually re-runs the save — otherwise a failed save sticks
-          // as "save failed" until the user makes another edit.
-          timeoutRef.current = setTimeout(async () => {
-            isSavingRef.current = true;
-            setAutoSaveStatus('saving');
-            try {
-              const ok = await saveCallback();
-              if (ok === false) {
-                setAutoSaveStatus('idle');
-              } else {
-                setAutoSaveStatus('saved');
-                setTimeout(() => setAutoSaveStatus('idle'), 2000);
-              }
-            } catch (retryErr) {
-              console.error('Auto-save retry failed:', retryErr);
-              setAutoSaveStatus('error');
-              setTimeout(() => setAutoSaveStatus('idle'), 5000);
-            } finally {
-              isSavingRef.current = false;
-            }
-          }, 8000);
-          return;
+          // A save may already have partially executed. Keep edits and the
+          // error visible; only a new edit or explicit user action starts a save.
+
         } finally {
           isSavingRef.current = false;
         }
@@ -143,7 +125,7 @@ export function useAutoSave(
     return () => {
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
     };
-  }, [shouldSave, debounceDelay, saveCallback, ...dependencies]);
+  }, [shouldSave, debounceDelay, ...dependencies]);
 
   return autoSaveStatus;
 }

@@ -1,3 +1,4 @@
+import { countUnsignedSold, countNonCompliant, overdueSoldQuery } from '@/lib/financeReadQueries';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart2, AlertTriangle, DollarSign, FileText, PenLine, ShieldAlert, BookOpen, HardHat, BellRing, FileSignature, CreditCard, Mail, TrendingUp } from 'lucide-react';
@@ -125,21 +126,12 @@ export default function FinanceDashboard() {
 
   const { data: unsignedSoldCount = 0 } = useQuery({
     queryKey: ['unsigned-sold-contracts'],
-    queryFn: async () => {
-      const soldQuotes = await base44.entities.Quote.filter({ status: 'Sold' }, '-created_date', 500);
-      return soldQuotes.filter(q => q.is_active !== false && !q.signed_contract_url && !q.customer_signature).length;
-    },
+    queryFn: countUnsignedSold,
   });
 
   const { data: nonCompliantCount = 0 } = useQuery({
     queryKey: ['finance-non-compliant'],
-    queryFn: async () => {
-      const [restricted, expired] = await Promise.all([
-        base44.entities.Installer.filter({ is_restricted: true }),
-        base44.entities.VendorCredential.filter({ status: 'Expired' }),
-      ]);
-      return restricted.length + expired.length;
-    },
+    queryFn: countNonCompliant,
   });
 
   return (

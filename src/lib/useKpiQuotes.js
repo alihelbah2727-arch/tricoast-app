@@ -18,10 +18,10 @@ import { fetchAllQuotes } from '@/lib/kpiFetch';
 export const KPI_SOLD_QUOTES_QUERY_KEY = ['kpi', 'sold-quotes'];
 
 export async function loadKpiSoldQuotes() {
-  const { items, truncated } = await fetchAllQuotes({ status: { $in: SOLD_STATUSES } }, { sort: '-sold_date' });
+  const { items, truncated } = await fetchAllQuotes({ status: { $in: SOLD_STATUSES }, is_active: { $ne: false }, is_deleted: { $ne: true } }, { sort: '-sold_date' });
   const soldQuotes = dedupeById(items).filter(isSoldJob);
   if (truncated) {
-    console.warn('[kpi] sold-job read hit the record ceiling — totals may be incomplete');
+    throw new Error('Sold-job record ceiling reached; refusing to display incomplete totals.');
   }
   return soldQuotes;
 }

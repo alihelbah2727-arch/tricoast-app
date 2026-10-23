@@ -723,13 +723,12 @@ function QuoteBuilderScreen() {
       return true;
     } catch (e) {
       console.error('Save failed:', e);
-      // For auto-save, re-throw so useAutoSave retries (a transient 429 / network
-      // blip shouldn't silently drop the edit). For manual save, show the toast
-      // and return false so the button handler can react.
+      // Surface failed autosaves without retrying a partially executed write.
+      // Keep the user's edits on screen for explicit review and saving.
       if (isAutoSave) throw e;
       const isRL = isRateLimitError(e);
       toast.error(isRL
-        ? 'The system is busy — your changes are saved locally and will retry automatically.'
+        ? 'The system is busy. Your edits remain on screen; saving did not complete. Please try saving again shortly.'
         : 'Save failed — please try again');
       return false;
     } finally {
