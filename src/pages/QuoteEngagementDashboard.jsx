@@ -443,7 +443,7 @@ export default function QuoteEngagementDashboard() {
                     <SelectItem value="multi">🔁 Multi-Session</SelectItem>
                   </SelectContent>
                 </Select>
-                {canFilterByRep && consultantOptions.length > 0 && (
+                {canFilterByRep && (
                   <Combobox
                     value={filterRep}
                     onValueChange={setFilterRep}
