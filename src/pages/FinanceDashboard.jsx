@@ -1,9 +1,8 @@
-import { countUnsignedSold, countNonCompliant, overdueSoldQuery } from '@/lib/financeReadQueries';
+import { countUnsignedSold, countNonCompliant } from '@/lib/financeReadQueries';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart2, AlertTriangle, DollarSign, FileText, PenLine, ShieldAlert, BookOpen, HardHat, BellRing, FileSignature, CreditCard, Mail, TrendingUp } from 'lucide-react';
 import { Card } from '@/components/ui/card';
-import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import SecondPaymentReminders from '@/components/finance/SecondPaymentReminders';
 import FinancePulseMetrics from '@/components/finance/FinancePulseMetrics';

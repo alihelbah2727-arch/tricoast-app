@@ -17,9 +17,9 @@ const quote = (id, name) => ({
 async function setup(page) {
   const db = { [A]: quote(A, 'Alice'), [B]: quote(B, 'Bob') };
   const reads = [], writes = [], errors = [];
-  const controls = { failQuoteReads: 0, delayB: 0 };
+  const controls = { failQuoteReads: 0, failQuoteWrites: 0, delayB: 0 };
   page.on('pageerror', e => { errors.push(e.message); console.log('BROWSER_ERROR', e.message); });
-  page.on('console', message => { if (message.type() === 'error') console.log('BROWSER_CONSOLE', message.text().slice(0, 500)); });
+
   await page.addInitScript(() => { sessionStorage.setItem('vite_cache_version', '16'); });
   await page.route('**/*', async route => {
     const req = route.request(), url = new URL(req.url());
@@ -34,6 +34,7 @@ async function setup(page) {
       const q = JSON.parse(url.searchParams.get('q') || '{}');
       if (req.method() !== 'GET' && suffix !== 'aggregate') {
         writes.push({ entity, suffix, body: req.postDataJSON() });
+        if (entity === 'Quote' && db[suffix] && controls.failQuoteWrites-- > 0) return json({ error: 'traffic volume limit exceeded' }, 429);
         if (entity === 'Quote' && db[suffix]) Object.assign(db[suffix], req.postDataJSON());
         return json(db[suffix] || { id: suffix || 'fixture-created', ...req.postDataJSON() });
       }
@@ -60,7 +61,7 @@ async function setup(page) {
       if (fn === 'listAllUsers') return json({ users: [user] });
       if (fn === 'saveQuoteLineItems') {
         const body = req.postDataJSON();
-        return json({ success: true, services: body.services || [], materials: body.materials || [] });
+        return json({ success: true, savedServices: (body.services || []).map((s, i) => ({ ...s, id: 'saved-service-' + i })), savedMaterials: body.materials || [] });
       }
       return json({});
     }
@@ -79,6 +80,9 @@ test('opens, closes and reopens without customer-list or hidden history reads', 
   await expect(page.getByText('Fixture service', { exact: false }).first()).toBeVisible();
   expect(f.reads.filter(r => r.entity === 'Customer')).toHaveLength(0);
   expect(f.reads.filter(r => ['QuoteVersion', 'QuoteActivityLog'].includes(r.entity))).toHaveLength(0);
+  await expect.poll(() => page.evaluate(() => window.__tricoastRequests().inFlight)).toBe(0);
+  console.log('INITIAL_QUOTE_READ_COUNT', f.reads.length);
+  expect(f.reads.filter(r => r.entity === 'Services' && r.suffix === '')).toHaveLength(0);
   await f.navigate(B); await expect(email(page)).toHaveValue('bob@example.invalid');
   await f.navigate(A); await expect(email(page)).toHaveValue('alice@example.invalid');
   expect(f.reads.filter(r => r.entity === 'Quote' && r.suffix === A)).toHaveLength(1);
@@ -106,8 +110,42 @@ test('edits save once after detail reads complete', async ({ page }) => {
   const f = await setup(page); await f.open(A);
   await expect(email(page)).toHaveValue('alice@example.invalid');
   await expect(page.getByText('Fixture service', { exact: false }).first()).toBeVisible();
+  await expect(page.getByText('$1,130.00', { exact: true }).first()).toBeVisible();
   await email(page).fill('edited@example.invalid');
   await page.locator('[data-tour="save-quote-btn"]').click();
   await expect.poll(() => f.writes.filter(w => w.entity === 'Quote' && w.suffix === A && w.body.customer_email === 'edited@example.invalid').length).toBe(1);
   expect(f.errors).toEqual([]);
+});
+
+test('communication is fetched only when opened', async ({ page }) => {
+  const f = await setup(page); await f.open(A);
+  await expect(email(page)).toHaveValue('alice@example.invalid');
+  await expect.poll(() => page.evaluate(() => window.__tricoastRequests().inFlight)).toBe(0);
+  expect(f.reads.filter(r => r.entity === 'EmailLog' && !r.q.direction)).toHaveLength(0);
+  await page.getByRole('button', { name: 'Open communication', exact: true }).click();
+  await expect.poll(() => f.reads.filter(r => r.entity === 'EmailLog' && !r.q.direction).length).toBeGreaterThan(0);
+});
+test('a background quote 429 keeps the edited customer visible', async ({ page }) => {
+  const f = await setup(page); await f.open(A);
+  await expect(email(page)).toHaveValue('alice@example.invalid');
+  await expect.poll(() => page.evaluate(() => window.__tricoastRequests().inFlight)).toBe(0);
+  f.controls.failQuoteReads = 1;
+  await email(page).fill('edited@example.invalid');
+  await page.locator('[data-tour="save-quote-btn"]').click();
+  await expect(email(page)).toHaveValue('edited@example.invalid');
+  await expect.poll(() => f.reads.filter(r => r.entity === 'Quote' && r.suffix === A).length).toBe(3);
+  await expect(email(page)).toHaveValue('edited@example.invalid');
+  expect(f.errors).toEqual([]);
+});
+test('a failed autosave is not automatically executed a second time', async ({ page }) => {
+  const f = await setup(page); await f.open(A);
+  await expect(email(page)).toHaveValue('alice@example.invalid');
+  await expect.poll(() => page.evaluate(() => window.__tricoastRequests().inFlight)).toBe(0);
+  f.controls.failQuoteWrites = 1;
+  await email(page).fill('unsaved@example.invalid');
+  await expect.poll(() => f.writes.filter(w => w.entity === 'Quote' && w.suffix === A).length, { timeout: 10000 }).toBe(1);
+  // The removed retry fired after 8 seconds. Verify past that boundary.
+  await page.waitForTimeout(8500);
+  expect(f.writes.filter(w => w.entity === 'Quote' && w.suffix === A)).toHaveLength(1);
+  await expect(email(page)).toHaveValue('unsaved@example.invalid');
 });
