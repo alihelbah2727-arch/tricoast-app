@@ -43,6 +43,7 @@ export default function QuoteEngagementDashboard() {
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterEngagement, setFilterEngagement] = useState('all');
+  const [filterRep, setFilterRep] = useState('all');
   const [sortCol, setSortCol] = useState('lastView');
   const [sortDir, setSortDir] = useState('desc');
   const [viewLead, setViewLead] = useState(null);
@@ -197,6 +198,7 @@ export default function QuoteEngagementDashboard() {
           (q.renovation_type || '').toLowerCase().includes(s);
         if (!matches) return false;
       }
+      if (filterRep !== 'all' && q.sales_rep_email !== filterRep) return false;
       if (filterStatus !== 'all' && q.status !== filterStatus) return false;
       if (filterEngagement === 'cold' && !q.isCold) return false;
       if (filterEngagement === 'opened' && q.viewCount === 0) return false;
@@ -231,9 +233,21 @@ export default function QuoteEngagementDashboard() {
     });
 
     return result;
-  }, [quoteStats, search, filterStatus, filterEngagement, sortCol, sortDir]);
+  }, [quoteStats, search, filterStatus, filterEngagement, filterRep, sortCol, sortDir]);
 
-  const hasFilters = search || filterStatus !== 'all' || filterEngagement !== 'all';
+  const consultantOptions = useMemo(() => {
+    const map = new Map();
+    quoteStats.forEach(q => {
+      const email = q.sales_rep_email;
+      if (!email || map.has(email)) return;
+      map.set(email, q.sales_rep_name || email);
+    });
+    return Array.from(map.entries())
+      .map(([email, name]) => ({ email, name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [quoteStats]);
+
+  const hasFilters = search || filterStatus !== 'all' || filterEngagement !== 'all' || filterRep !== 'all';
   const isLoading = quotesLoading || viewsLoading;
 
   const thClass = "text-left px-3 py-2 text-xs font-semibold text-muted-foreground cursor-pointer select-none hover:text-foreground";
@@ -427,8 +441,21 @@ export default function QuoteEngagementDashboard() {
                     <SelectItem value="multi">🔁 Multi-Session</SelectItem>
                   </SelectContent>
                 </Select>
+                {!isSalesRep && consultantOptions.length > 0 && (
+                  <Select value={filterRep} onValueChange={setFilterRep}>
+                    <SelectTrigger className="h-8 text-xs w-44">
+                      <SelectValue placeholder="Consultant" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Consultants</SelectItem>
+                      {consultantOptions.map(c => (
+                        <SelectItem key={c.email} value={c.email}>{c.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
                 {hasFilters && (
-                  <Button variant="ghost" size="sm" className="h-8 px-2 text-xs gap-1" onClick={() => { setSearch(''); setFilterStatus('all'); setFilterEngagement('all'); }}>
+                  <Button variant="ghost" size="sm" className="h-8 px-2 text-xs gap-1" onClick={() => { setSearch(''); setFilterStatus('all'); setFilterEngagement('all'); setFilterRep('all'); }}>
                     <X className="w-3 h-3" /> Clear
                   </Button>
                 )}
