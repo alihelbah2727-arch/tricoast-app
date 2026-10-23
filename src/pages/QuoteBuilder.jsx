@@ -977,22 +977,19 @@ function QuoteBuilderScreen() {
 
   const [lead, setLead] = useState(null);
 
-  // Detect private lead from the linked Lead record (for existing quotes without is_private_lead flag)
+  const { data: linkedLead = null } = useQuery({
+    queryKey: ['quote-linked-lead', quote.lead_id],
+    queryFn: () => base44.entities.Lead.get(quote.lead_id),
+    enabled: !isNew && quote.id === id && /^[a-f0-9]{24}$/i.test(quote.lead_id || ''),
+    staleTime: 180000,
+    retry: false,
+  });
   useEffect(() => {
-    let cancelled = false;
-    setLead(null);
-    if (!isNew && quote.id === id && /^[a-f0-9]{24}$/i.test(quote.lead_id || '')) {
-      base44.entities.Lead.get(quote.lead_id).then(fetchedLead => {
-        if (!cancelled && fetchedLead) {
-          setLead(fetchedLead);
-          if (!quote.is_private_lead && fetchedLead.source === 'Private Lead') {
-            setQuote_raw(prev => ({ ...prev, is_private_lead: true }));
-          }
-        }
-      }).catch(() => {});
+    setLead(linkedLead);
+    if (linkedLead?.source === 'Private Lead') {
+      setQuote_raw(prev => ({ ...prev, is_private_lead: true }));
     }
-    return () => { cancelled = true; };
-  }, [isNew, id, quote.id, quote.lead_id]);
+  }, [linkedLead]);
 
   // Scroll to section if ?tab= param is present (e.g. from Material Orders page)
   useEffect(() => {

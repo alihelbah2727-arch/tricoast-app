@@ -356,7 +356,7 @@ class SlotWaiter {
   }
 }
 
-function acquireReadSlot({ signal, maxWaitMs }) {
+function acquireReadSlot({ signal, maxWaitMs, priority = 0 }) {
   if (activeReads < maxConcurrentReads) {
     activeReads += 1;
     recordInFlight(activeReads);
@@ -365,7 +365,9 @@ function acquireReadSlot({ signal, maxWaitMs }) {
   const waiter = new SlotWaiter(signal, releaseReadSlot);
   waiter.arm(maxWaitMs);
   if (waiter.dropped) return waiter.promise; // already cancelled / timed out on arrival
+  waiter.priority = priority;
   waitingReads.push(waiter);
+  waitingReads.sort((a, b) => (b.priority || 0) - (a.priority || 0));
   return waiter.promise;
 }
 
@@ -452,7 +454,7 @@ export async function runEntityRead({
 
   const task = (async () => {
     try {
-      await acquireReadSlot({ signal, maxWaitMs: maxWaitMs ?? maxQueueWaitMs });
+      await acquireReadSlot({ signal, maxWaitMs: maxWaitMs ?? maxQueueWaitMs, priority: entity === 'Quote' && operation === 'get' ? 1 : 0 });
     } catch (err) {
       recordReadCancelled(target);
       throw err;

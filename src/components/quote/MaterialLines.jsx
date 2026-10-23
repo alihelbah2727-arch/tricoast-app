@@ -1,3 +1,4 @@
+import { fetchCompleteRecords } from '@/lib/kpiFetch';
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
@@ -44,8 +45,8 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   });
 
   const { data: stores = [] } = useQuery({
-    queryKey: ['storeCatalog-raw'],
-    queryFn: () => base44.entities.StoreCatalog.list('store_name', 500),
+    queryKey: ['storeCatalog'],
+    queryFn: () => fetchCompleteRecords('StoreCatalog', {}, { sort: 'store_name' }),
   });
 
   const isTileInstallQuote = renovationType === 'Tile Install';

@@ -1,3 +1,4 @@
+import { fetchCompleteRecords } from '@/lib/kpiFetch';
 import React, { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
@@ -50,7 +51,7 @@ export default function AttachmentsPanel({ quoteId, tempKey }) {
 
   const { data: attachments = [], isLoading } = useQuery({
     queryKey: ['attachments', effectiveId],
-    queryFn: () => base44.entities.QuoteAttachment.filter({ quote_id: effectiveId }),
+    queryFn: () => fetchCompleteRecords('QuoteAttachment', { quote_id: effectiveId }),
     enabled: !!effectiveId,
   });
 

@@ -1,3 +1,4 @@
+import { fetchCompleteRecords } from '@/lib/kpiFetch';
 import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
@@ -96,17 +97,12 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
 
   const { data: stores = [] } = useQuery({
     queryKey: ['storeCatalog'],
-    queryFn: async () => {
-      const items = await base44.entities.StoreCatalog.list(null, 200);
-      return items
-        .filter(item => item.store_number)
-        .map(item => ({
-          store_number: String(item.store_number),
-          store_name: String(item.store_name || ''),
-          district: String(item.district || ''),
-        }))
-        .sort((a, b) => a.store_number.localeCompare(b.store_number, undefined, { numeric: true }));
-    },
+    queryFn: () => fetchCompleteRecords('StoreCatalog', {}, { sort: 'store_name' }),
+    select: (items) => items.filter(item => item.store_number).map(item => ({
+      store_number: String(item.store_number),
+      store_name: String(item.store_name || ''),
+      district: String(item.district || ''),
+    })).sort((a, b) => a.store_number.localeCompare(b.store_number, undefined, { numeric: true })),
     staleTime: 5 * 60 * 1000,
   });
 

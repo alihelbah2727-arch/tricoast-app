@@ -1,3 +1,4 @@
+import { fetchCompleteRecords } from '@/lib/kpiFetch';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
@@ -26,8 +27,9 @@ export default function ServiceCatalogDialog({ open, onOpenChange, onAddService,
   const LOAD_MORE_INCREMENT = 100;
 
   const { data: services = [], isLoading } = useQuery({
-    queryKey: ['serviceCatalog'],
-    queryFn: () => base44.entities.Services.list(null, 10000),
+    queryKey: ['serviceCatalog', renovationType],
+    queryFn: () => fetchCompleteRecords('Services', renovationType ? { renovation_type: { $in: [renovationType, 'All', '', null] } } : {}),
+    enabled: open,
   });
 
   const filteredServices = useMemo(() => {
