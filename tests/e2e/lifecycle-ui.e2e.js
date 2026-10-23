@@ -55,8 +55,8 @@ test('the Auto-Archived tab loads only archived quotes via a server-side lifecyc
 
   // The main active list must exclude the archived quote.
   await expect(page.getByRole('button', { name: /Auto-Archived/ })).toBeVisible();
-  await expect.poll(() => f.reads.filter((r) => r.entity === 'Quote' && r.suffix === '').length).toBeGreaterThan(0);
-  const activeRead = f.reads.find((r) => r.entity === 'Quote' && r.suffix === '');
+  await expect.poll(() => f.reads.filter((r) => r.entity === 'Quote' && r.suffix === 'v2/list').length).toBeGreaterThan(0);
+  const activeRead = f.reads.find((r) => r.entity === 'Quote' && r.suffix === 'v2/list');
   expect(activeRead.q.lifecycle_state).toEqual({ $nin: ['archived', 'trashed'] });
 
   await page.getByRole('button', { name: /Auto-Archived/ }).click();

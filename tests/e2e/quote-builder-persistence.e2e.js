@@ -43,7 +43,14 @@ const email = (page) => page.locator('[data-tour="customer-section"] input[type=
 const phone = (page) => page.locator('[data-tour="customer-section"] input[placeholder="(555) 555-5555"]');
 
 test('edits to customer email and phone are saved and re-hydrated on reopen', async ({ page }) => {
-  const f = await mockApp(page, { quotes: [quote(A, 'Alice')] });
+  const f = await mockApp(page, {
+    quotes: [quote(A, 'Alice')],
+    // The Quote Builder save gate requires a site-visit date (from the quote
+    // report) and at least one service line item, so seed both so the save
+    // reaches the PUT instead of failing validation.
+    quoteReports: [{ id: 'r1', quote_id: A, site_visit_date: '2026-10-15', p3_verified: false }],
+    serviceLineItems: [{ id: 'sl1', quote_id: A, service_type: 'Plumbing', line_item_name: 'Tub rough-in', quantity: 1, unit_price: 500, total_price: 500, is_optional: false }],
+  });
   await f.open('/quote/' + A);
 
   await expect(email(page)).toHaveValue('alice@example.invalid');

@@ -77,7 +77,7 @@ test('the contractor portal surfaces the assigned sold job and the Accept action
   await expect.poll(() => f.reads.filter((r) => r.entity === 'Quote' && r.suffix === '' && r.q && r.q.status && r.q.status.$in).length).toBeGreaterThan(0);
 
   // Accept the job → writes the acceptance back to the quote.
-  await page.getByRole('button', { name: 'Accept Job' }).click();
+  await page.getByRole('button', { name: 'Accept Job', exact: true }).click();
   await expect.poll(
     () => f.writes.filter((w) => w.entity === 'Quote' && w.suffix === 'q1' && w.method === 'PUT' && w.body && w.body.job_accepted_by_contractor === true).length,
   ).toBe(1);
