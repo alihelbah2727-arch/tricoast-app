@@ -65,7 +65,7 @@ export default function QAReportingTab({ overview, loading }) {
     `Tests: ${stats?.total ?? 0} total, ${stats?.passed ?? 0} passed, ${stats?.failed ?? 0} failed, ${stats?.blocked ?? 0} blocked (${stats?.passRate ?? 0}% pass rate).`,
     `Bugs: ${overview?.bugs?.open ?? 0} open (${overview?.bugs?.critical ?? 0} critical, ${overview?.bugs?.high ?? 0} high), ${overview?.bugs?.ready_for_retest ?? 0} awaiting retest.`,
     `New bugs: ${today.count} today, ${week.total} in the last 7 days, ${month.total} in the last 30 days.`,
-    `Automated: ${overview?.regression?.passed ?? 0}/${overview?.regression?.total ?? 0} Playwright tests passing. Manual: ${overview?.manual?.passed ?? 0}/${overview?.manual?.total ?? 0} runs passing.`,
+    `Automated: ${overview?.regression?.playwright?.passed ?? 0}/${overview?.regression?.playwright?.total ?? 0} Playwright · ${overview?.regression?.vitest?.passed ?? 0}/${overview?.regression?.vitest?.total ?? 0} Vitest passing. Manual: ${overview?.manual?.passed ?? 0}/${overview?.manual?.total ?? 0} runs passing.`,
     verdict ? `Release readiness: ${verdict.label} — ${verdict.reason}.` : '',
   ]
     .filter(Boolean)

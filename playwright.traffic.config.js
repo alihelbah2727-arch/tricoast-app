@@ -17,7 +17,14 @@ export default defineConfig({
   timeout: 45000,
   expect: { timeout: 15000 },
   fullyParallel: false,
-  reporter: [['list'], ['html', { open: 'never' }]],
+  reporter: [
+    ['list'],
+    ['html', { open: 'never' }],
+    // Machine-readable report consumed by the QA Dashboard (Phase 3): the
+    // regression workflow POSTs this file to the importRegressionResults backend
+    // function so individual test results land beside manual runs.
+    ['json', { outputFile: 'playwright-results.json' }],
+  ],
   use: {
     baseURL: 'http://127.0.0.1:4174',
     headless: true,

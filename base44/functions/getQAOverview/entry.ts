@@ -76,48 +76,43 @@ export default async function (req) {
     const recentRuns = recentPages[1].status === 'fulfilled' ? pageItems(recentPages[1].value) : [];
     const latestRegRow = (recentPages[2].status === 'fulfilled' ? pageItems(recentPages[2].value) : [])[0] || null;
 
-    let regression = {
-      batch_id: '',
-      run_at: '',
-      total: 0,
-      passed: 0,
-      failed: 0,
-      skipped: 0,
-      pass_rate: 0,
-      source: 'Playwright',
-    };
-
-    if (latestRegRow && latestRegRow.batch_id) {
-      const regTasks = [
-        { key: 'total', fn: () => svc.QARegressionResult.count({ batch_id: latestRegRow.batch_id }) },
-        { key: 'passed', fn: () => svc.QARegressionResult.count({ batch_id: latestRegRow.batch_id, status: 'passed' }) },
-        { key: 'failed', fn: () => svc.QARegressionResult.count({ batch_id: latestRegRow.batch_id, status: 'failed' }) },
-        { key: 'skipped', fn: () => svc.QARegressionResult.count({ batch_id: latestRegRow.batch_id, status: 'skipped' }) },
-      ];
-      const settled = await Promise.all(
-        regTasks.map(async (task) => {
-          try {
-            return await task.fn();
-          } catch (error) {
-            return 0;
-          }
-        })
-      );
-      const regCounts = {};
-      regTasks.forEach((task, index) => {
-        regCounts[task.key] = settled[index] || 0;
-      });
-      regression = {
-        batch_id: latestRegRow.batch_id,
-        run_at: latestRegRow.run_at || latestRegRow.created_date || '',
-        total: regCounts.total,
-        passed: regCounts.passed,
-        failed: regCounts.failed,
-        skipped: regCounts.skipped,
-        pass_rate: rate(regCounts.passed, regCounts.total),
-        source: latestRegRow.source || 'Playwright',
+    // Separate Playwright and Vitest summaries: the newest batch per source,
+    // counted server-side so a 236-row Vitest suite is accurate without loading
+    // every row into the browser.
+    const regressionFor = async (source) => {
+      const newest = pageItems(await svc.QARegressionResult.filter({ source }, { sort: '-run_at', limit: 1 }))[0] || null;
+      if (!newest || !newest.batch_id) {
+        return {
+          batch_id: '', run_at: '', total: 0, passed: 0, failed: 0, skipped: 0, pass_rate: 0, source,
+          commit_sha: '', commit_short: '', workflow_run_id: '', workflow_run_url: '', workflow_name: '',
+        };
+      }
+      const settled = await Promise.all([
+        svc.QARegressionResult.count({ batch_id: newest.batch_id }).catch(() => 0),
+        svc.QARegressionResult.count({ batch_id: newest.batch_id, status: 'passed' }).catch(() => 0),
+        svc.QARegressionResult.count({ batch_id: newest.batch_id, status: 'failed' }).catch(() => 0),
+        svc.QARegressionResult.count({ batch_id: newest.batch_id, status: 'skipped' }).catch(() => 0),
+      ]);
+      return {
+        batch_id: newest.batch_id,
+        run_at: newest.run_at || newest.created_date || '',
+        total: settled[0] || 0,
+        passed: settled[1] || 0,
+        failed: settled[2] || 0,
+        skipped: settled[3] || 0,
+        pass_rate: rate(settled[1] || 0, settled[0] || 0),
+        source,
+        commit_sha: newest.commit_sha || '',
+        commit_short: newest.commit_short || '',
+        workflow_run_id: newest.workflow_run_id || '',
+        workflow_run_url: newest.workflow_run_url || '',
+        workflow_name: newest.workflow_name || '',
       };
-    }
+    };
+    const regression = {
+      playwright: await regressionFor('Playwright'),
+      vitest: await regressionFor('Vitest'),
+    };
 
     const trend = [];
     const bugByDay = new Map();

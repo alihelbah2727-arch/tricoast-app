@@ -1,7 +1,7 @@
 {
   "name": "QARegressionResult",
   "type": "object",
-  "description": "One result row from an automated or manual regression suite. Rows arrive in a batch: every row of a single import shares a batch_id and run_at, so the Regression tab can show the latest run alongside manual test results without reading the whole history. Automated rows are parsed from a Playwright JSON report by the importPlaywrightResults function; manual rows are written when a tester records a suite result by hand.",
+  "description": "One result row from an automated or manual regression suite. Rows arrive in a batch: every row of a single import shares a batch_id and run_at, so the Regression tab can show the latest run alongside manual test results without reading the whole history. Automated rows are parsed from a Playwright or Vitest JSON report. Playwright rows arrive from the manual importPlaywrightResults function (paste) and from the automated importRegressionResults function (GitHub Actions push); Vitest rows arrive only from importRegressionResults. Manual rows are written when a tester records a suite result by hand. For GitHub-Actions imports the batch_id is stable per source + run (e.g. 'playwright-12345'), so a retry or rerun of the same workflow run replaces the previous rows instead of creating duplicates, and the commit_sha ties the results to a specific commit so a newer release can never be approved by stale results from an older commit.",
   "properties": {
     "batch_id": {
       "type": "string",
@@ -11,6 +11,7 @@
       "type": "string",
       "enum": [
         "Playwright",
+        "Vitest",
         "Manual"
       ],
       "default": "Playwright",
@@ -77,6 +78,43 @@
     "linked_test_case_id": {
       "type": "string",
       "description": "QATestCase this automated result maps to, when the spec is linked to a case"
+    },
+    "commit_sha": {
+      "type": "string",
+      "description": "Full commit SHA the GitHub Actions run was built from. Set on automated imports; empty for manually pasted reports. The Release Gate only counts results whose commit_sha matches the release's linked commit, so a newer release can never be approved by results from an older commit."
+    },
+    "commit_short": {
+      "type": "string",
+      "description": "First 7 characters of commit_sha, for compact display"
+    },
+    "commit_message": {
+      "type": "string",
+      "description": "First line of the commit message, captured on import"
+    },
+    "branch": {
+      "type": "string",
+      "description": "Branch the GitHub Actions run executed on"
+    },
+    "trigger_event": {
+      "type": "string",
+      "description": "GitHub Actions event that started the run (push, pull_request, workflow_dispatch, workflow_call)"
+    },
+    "workflow_name": {
+      "type": "string",
+      "description": "Name of the GitHub Actions workflow that produced the result"
+    },
+    "workflow_run_id": {
+      "type": "string",
+      "description": "GitHub Actions run id. Together with source it forms a stable batch_id, so retries of the same run dedupe to one batch."
+    },
+    "workflow_run_number": {
+      "type": "number",
+      "default": 0,
+      "description": "GitHub Actions run number"
+    },
+    "workflow_run_url": {
+      "type": "string",
+      "description": "HTML URL of the GitHub Actions run, for a deep link from the QA Dashboard"
     },
     "imported_by_email": {
       "type": "string"

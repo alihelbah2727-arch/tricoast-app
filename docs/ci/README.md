@@ -104,6 +104,92 @@ checks as required status checks:
   source. Without it, a failing PR regression shows red but can still be
   merged by an admin (the deploy gate still catches it afterwards).
 
+## Phase 3 — GitHub Actions results auto-imported into the QA Dashboard
+
+After each regression run, the workflow POSTs the Playwright and Vitest JSON
+reports to a backend function, so individual test results (not just pass/fail)
+land beside manual runs in the QA Dashboard and the Release Gate re-evaluates
+automatically.
+
+### The import endpoint
+
+`POST https://tricoast-os.base44.app/functions/importRegressionResults`
+
+- Auth: `Authorization: Bearer <QA_REGRESSION_IMPORT_TOKEN>` — a shared secret.
+  Set it once as an app secret (Dashboard → Secrets) and mirror the identical
+  value as a GitHub Actions **repository secret** named
+  `QA_REGRESSION_IMPORT_TOKEN`. No GitHub token and no Base44 API key are sent
+  or exposed; the function never reads or writes production customer records.
+- Body: the raw JSON report (`--data @playwright-results.json` /
+  `--data @vitest-results.json`), with the run context in query params
+  (`source`, `run_id`, `run_number`, `commit_sha`, `branch`, `trigger_event`,
+  `run_url`). A JSON-envelope body `{source, run_id, …, report}` is also accepted.
+
+### What it stores
+
+Each row in `QARegressionResult` carries: test name, suite, spec file, pass/fail
+status, duration, the commit SHA it ran on, the GitHub Actions run id/number/url,
+and the first line of any failure. Rows are linked to a `QATestCase` when its
+`automation_spec` matches the spec file.
+
+### Idempotency (retries and reruns)
+
+The batch id is `<source>-<github_run_id>`. A retry or rerun of the same workflow
+run reuses it, so the import deletes the previous rows for that batch and writes
+the fresh ones — never a duplicate. Different runs get their own batch.
+
+### Stale-result prevention
+
+Regression rows are tagged with `commit_sha`. The Release Gate only counts
+Playwright/Vitest results whose `commit_sha` equals the release's linked commit,
+so a newer release can never be approved by results from an older commit. If no
+run exists for the current commit, the criterion blocks.
+
+### Release Gate criteria
+
+The gate now has **two** blocking regression criteria, shown separately:
+
+- `playwright_regression` — all required Playwright tests pass for the release's commit.
+- `vitest_regression` — all required Vitest unit tests pass for the release's commit.
+
+After a successful import, the function re-evaluates every `QARelease` linked to
+that commit, so the gate status updates without a manual refresh. The existing
+deploy gate (`deploy-ec2.yml` → `needs: regression`) is unchanged — Phase 3 only
+adds reporting steps, it does not alter what blocks a deploy.
+
+### Separate pass rates
+
+The QA Dashboard Regression and Overview tabs show Playwright and Vitest pass
+rates separately, each with its own run timestamp and commit. The Release Gate
+evidence panel shows both suites.
+
+### Manual configuration required (GitHub side)
+
+1. Add the repository secret `QA_REGRESSION_IMPORT_TOKEN` with the same value as
+   the app secret (Settings → Secrets and variables → Actions → New repository
+   secret).
+2. Copy the updated workflow into the repo (same one-time copy step as Phase 2):
+   ```bash
+   cp docs/ci/regression.workflow.yml .github/workflows/regression.yml
+   git add .github/workflows/regression.yml
+   git commit -m "ci: auto-import Playwright + Vitest results to QA Dashboard (Phase 3)"
+   git push
+   ```
+3. No additional GitHub permissions are needed — the workflow only needs the
+   default `contents: read` (already set) and the one secret. It does not use
+   the GitHub connector; the connector stays available for the Release Gate's
+   commit lookup.
+
+### Verifying the integration
+
+After the next regression run, open the QA Dashboard → Regression tab: the
+Playwright and Vitest latest-run panels populate with individual test rows,
+each showing the commit and a link to the GitHub Actions run. The Overview tab
+shows both pass rates, and the Release Gate criteria reflect the fresh results.
+A real GitHub Actions run is the end-to-end confirmation; locally you can
+exercise the same code path with `npm run build && npx playwright test` /
+`npx vitest run` and the manual paste importer.
+
 ## Verifying the gate locally
 
 ```bash

@@ -9,6 +9,7 @@ const FIELDS = [
   ['Open High', 'open_high'],
   ['Waived High', 'open_high_waived'],
   ['Playwright', 'regression_passed'],
+  ['Vitest', 'vitest_passed'],
   ['Flows retested', 'workflows_retested'],
   ['Data integrity', 'integrity_open'],
 ];
@@ -18,6 +19,7 @@ function valueFor(counts, key) {
   if (key === 'pass_rate') return (value ?? 0) + '%';
   if (key === 'critical_passed') return (value ?? 0) + '/' + (counts?.critical_total ?? 0);
   if (key === 'regression_passed') return (value ?? 0) + '/' + (counts?.regression_total ?? 0);
+  if (key === 'vitest_passed') return (value ?? 0) + '/' + (counts?.vitest_total ?? 0);
   if (key === 'workflows_retested') return (value ?? 0) + '/' + (counts?.workflows_total ?? 0);
   return String(value ?? 0);
 }
@@ -26,6 +28,7 @@ function valueFor(counts, key) {
 export default function QAReleaseEvidence({ release }) {
   const counts = release?.counts || {};
   const regRunAt = counts.regression_run_at ? new Date(counts.regression_run_at).toLocaleDateString() : '';
+  const vitestRunAt = counts.vitest_run_at ? new Date(counts.vitest_run_at).toLocaleDateString() : '';
 
   return (
     <div className="space-y-2">
@@ -48,6 +51,7 @@ export default function QAReleaseEvidence({ release }) {
           Evaluated {release.evaluated_at ? new Date(release.evaluated_at).toLocaleString() : 'never'}
         </span>
         {regRunAt ? <span>Playwright run {regRunAt}</span> : null}
+        {vitestRunAt ? <span>Vitest run {vitestRunAt}</span> : null}
       </p>
       {(counts.not_passing_tests || []).length > 0 ? (
         <div className="rounded-lg border border-border px-3 py-2">

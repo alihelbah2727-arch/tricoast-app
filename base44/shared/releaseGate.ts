@@ -8,7 +8,6 @@ import { fetchAll, pageItems } from './qaAccess.ts';
 export const OPEN_BUG_STATUSES = ['Open', 'Triaged', 'In Progress', 'Ready for Retest', 'Reopened', 'Blocked'];
 export const PROTECTED_MODULES = ['Users & Roles', 'Settings', 'Finance', 'Contracts', 'Reporting'];
 export const PASS_RATE_FLOOR = 95;
-const REGRESSION_SOURCE = 'Playwright';
 const GITHUB_API = 'https://api.github.com';
 const ACTIVITY_CAP = 250;
 
@@ -63,6 +62,64 @@ export async function latestCommit(base44, repo, branch) {
 }
 
 /**
+ * Regression facts for one source (Playwright or Vitest). The newest batch for
+ * the release's linked commit decides pass/fail. When the commit is known, only
+ * results whose commit_sha matches are counted — so a newer release can never
+ * be approved by stale results from an older commit. Manually pasted reports
+ * (no commit_sha) fall back to release-scoped matching.
+ */
+async function regressionForSource(svc, source, commitSha, version) {
+  const empty = {
+    batch_id: '',
+    run_at: '',
+    total: 0,
+    passed: 0,
+    not_passed: 0,
+    failed: 0,
+    skipped: 0,
+    partial: false,
+    commit_sha: '',
+    commit_short: '',
+    workflow_run_id: '',
+    workflow_run_url: '',
+    workflow_name: '',
+  };
+  let newest = null;
+  if (commitSha) {
+    newest = pageItems(await svc.QARegressionResult.filter({ source, commit_sha: commitSha }, { sort: '-run_at', limit: 1 }))[0] || null;
+  }
+  if (!newest) {
+    // Legacy/manual path: rows pasted by hand carry the release but no commit.
+    newest = pageItems(await svc.QARegressionResult.filter({ source, release: version }, { sort: '-run_at', limit: 1 }))[0] || null;
+  }
+  if (!newest || !newest.batch_id) return empty;
+
+  const settled = await Promise.all([
+    svc.QARegressionResult.count({ batch_id: newest.batch_id }).catch(() => 0),
+    svc.QARegressionResult.count({ batch_id: newest.batch_id, status: 'passed' }).catch(() => 0),
+    svc.QARegressionResult.count({ batch_id: newest.batch_id, status: 'failed' }).catch(() => 0),
+    svc.QARegressionResult.count({ batch_id: newest.batch_id, status: 'skipped' }).catch(() => 0),
+  ]);
+  const total = Number(settled[0]) || 0;
+  const passed = Number(settled[1]) || 0;
+  return {
+    batch_id: newest.batch_id,
+    run_at: newest.run_at || newest.created_date || '',
+    total,
+    passed,
+    not_passed: Math.max(0, total - passed),
+    failed: Number(settled[2]) || 0,
+    skipped: Number(settled[3]) || 0,
+    partial: false,
+    commit_sha: newest.commit_sha || '',
+    commit_short: newest.commit_short || '',
+    workflow_run_id: newest.workflow_run_id || '',
+    workflow_run_url: newest.workflow_run_url || '',
+    workflow_name: newest.workflow_name || '',
+  };
+}
+
+/**
  * Everything the criteria need for one release. `shared` carries the test-case
  * read and the commit cache so gating several releases costs one read and one
  * GitHub call per branch, not one per release.
@@ -71,6 +128,26 @@ export async function collectReleaseFacts(base44, release, shared) {
   const svc = base44.asServiceRole.entities;
   const version = String(release.version || '').trim();
   const warnings = [];
+
+  // The commit this release is built from is resolved first so the regression
+  // results can be scoped to it (stale-prevention).
+  const repo = String(release.repo || '').trim();
+  const branch = String(release.branch || 'main').trim() || 'main';
+  const cacheKey = repo + '#' + branch;
+  let commit = null;
+  let commitError = '';
+  try {
+    if (shared.commits && shared.commits.has(cacheKey)) {
+      commit = shared.commits.get(cacheKey);
+    } else {
+      commit = await latestCommit(base44, repo, branch);
+      if (shared.commits) shared.commits.set(cacheKey, commit);
+    }
+  } catch (error) {
+    commitError = error && error.message ? error.message : 'The commit could not be read from GitHub.';
+    warnings.push('The linked GitHub commit could not be read: ' + commitError);
+  }
+  const commitSha = commit ? commit.full_sha : '';
 
   // Test cases in scope — archived cases are out of scope.
   const casesRead = shared.casesRead;
@@ -112,36 +189,10 @@ export async function collectReleaseFacts(base44, release, shared) {
   const protectedBugs = openBugs.filter((bug) => inProtected(bug) && (bug.severity === 'Critical' || bug.severity === 'High'));
   const protectedLower = openBugs.filter((bug) => inProtected(bug) && bug.severity !== 'Critical' && bug.severity !== 'High');
 
-  // Required Playwright regression: the newest imported batch for this release.
-  let regRows = pageItems(await svc.QARegressionResult.filter({ source: REGRESSION_SOURCE, release: version }, { sort: '-run_at', limit: 200 }));
-  if (!regRows.length) {
-    const anyRows = pageItems(await svc.QARegressionResult.filter({ source: REGRESSION_SOURCE }, { sort: '-run_at', limit: 200 }));
-    if (anyRows.length && !String(anyRows[0].release || '').trim()) regRows = anyRows;
-  }
-  const batchId = regRows.length ? regRows[0].batch_id : '';
-  if (batchId) {
-    regRows = regRows.filter((row) => String(row.batch_id) === String(batchId));
-  }
-  const regression = { batch_id: '', run_at: '', release: '', total: 0, passed: 0, not_passed: 0, failed: 0, statuses: {}, partial: false };
-  if (batchId) {
-    const total = Number(await svc.QARegressionResult.count({ batch_id: batchId })) || regRows.length;
-    const statuses = {};
-    regRows.forEach((row) => {
-      const key = String(row.status || 'unknown');
-      statuses[key] = (statuses[key] || 0) + 1;
-    });
-    const passedRows = regRows.filter((row) => row.status === 'passed').length;
-    regression.batch_id = batchId;
-    regression.run_at = regRows[0].run_at || regRows[0].created_date || '';
-    regression.release = String(regRows[0].release || '').trim();
-    regression.total = total;
-    regression.passed = passedRows;
-    regression.not_passed = Math.max(0, total - passedRows);
-    regression.failed = statuses.failed || 0;
-    regression.statuses = statuses;
-    regression.partial = total > regRows.length;
-    if (regression.partial) warnings.push('The Playwright batch was larger than one read, so its counts come from the rows that were read.');
-  }
+  // Required regression: Playwright and Vitest, scoped to the release's commit.
+  const playwright = await regressionForSource(svc, 'Playwright', commitSha, version);
+  const vitest = await regressionForSource(svc, 'Vitest', commitSha, version);
+  const regression = { playwright, vitest };
 
   // Latest data-integrity findings — counts only.
   let integrity = null;
@@ -168,24 +219,6 @@ export async function collectReleaseFacts(base44, release, shared) {
     }
   } catch (error) {
     warnings.push('The latest material reference investigation could not be read.');
-  }
-
-  // The commit this release is built from.
-  const repo = String(release.repo || '').trim();
-  const branch = String(release.branch || 'main').trim() || 'main';
-  const cacheKey = repo + '#' + branch;
-  let commit = null;
-  let commitError = '';
-  try {
-    if (shared.commits && shared.commits.has(cacheKey)) {
-      commit = shared.commits.get(cacheKey);
-    } else {
-      commit = await latestCommit(base44, repo, branch);
-      if (shared.commits) shared.commits.set(cacheKey, commit);
-    }
-  } catch (error) {
-    commitError = error && error.message ? error.message : 'The commit could not be read from GitHub.';
-    warnings.push('The linked GitHub commit could not be read: ' + commitError);
   }
 
   return {
@@ -222,7 +255,8 @@ export function evaluateRelease(facts, release, waivedBugIds) {
   const outstandingIntegrity = (facts.integrity ? facts.integrity.broken_active : 0) + (facts.materialRefs ? facts.materialRefs.active_critical : 0);
   const workflows = (release.affected_workflows || []).map((row) => ({ name: String(row.name || ''), retested: row.retested === true }));
   const workflowsPending = workflows.filter((row) => !row.retested);
-  const reg = facts.regression;
+  const pw = facts.regression.playwright;
+  const vt = facts.regression.vitest;
   const warnings = facts.warnings.slice();
 
   const label = (row) => row.test_id || row.title || 'case';
@@ -254,7 +288,7 @@ export function evaluateRelease(facts, release, waivedBugIds) {
       satisfied: facts.notRun.length === 0 && facts.blocked.length === 0,
       detail:
         facts.notRun.length || facts.blocked.length
-          ? facts.notRun.length + ' not run' + (facts.notRun.length ? ' (' + facts.notRun.slice(0, 5).map(label).join(', ') + ')' : '') + ' · ' + facts.blocked.length + ' blocked'
+          ? facts.notRun.length + ' not run' + (facts.notRun.length ? ' (' + facts.notRun.slice(0, 5).map(label).join(', ') + ')' : '') + ' \u00b7 ' + facts.blocked.length + ' blocked'
           : 'All ' + total + ' case(s) have a result for this release',
     },
     {
@@ -279,10 +313,19 @@ export function evaluateRelease(facts, release, waivedBugIds) {
       key: 'playwright_regression',
       label: 'All required Playwright regression tests pass',
       blocking: true,
-      satisfied: reg.total > 0 && reg.not_passed === 0,
-      detail: reg.total
-        ? reg.passed + ' of ' + reg.total + ' automated test(s) passed' + (reg.not_passed ? ' — ' + reg.not_passed + ' not passing' : '')
-        : 'No Playwright run has been imported for this release',
+      satisfied: pw.total > 0 && pw.not_passed === 0,
+      detail: pw.total
+        ? pw.passed + ' of ' + pw.total + ' Playwright test(s) passed' + (pw.not_passed ? ' \u2014 ' + pw.not_passed + ' not passing' : '') + (pw.commit_sha ? ' (commit ' + shortSha(pw.commit_sha) + ')' : ' (no commit linked)')
+        : 'No Playwright run has been imported for this release\u2019s commit',
+    },
+    {
+      key: 'vitest_regression',
+      label: 'All required Vitest unit tests pass',
+      blocking: true,
+      satisfied: vt.total > 0 && vt.not_passed === 0,
+      detail: vt.total
+        ? vt.passed + ' of ' + vt.total + ' Vitest test(s) passed' + (vt.not_passed ? ' \u2014 ' + vt.not_passed + ' not passing' : '') + (vt.commit_sha ? ' (commit ' + shortSha(vt.commit_sha) + ')' : ' (no commit linked)')
+        : 'No Vitest run has been imported for this release\u2019s commit',
     },
     {
       key: 'workflows_retested',
@@ -303,8 +346,8 @@ export function evaluateRelease(facts, release, waivedBugIds) {
       detail: (facts.protectedBugs.length || outstandingIntegrity)
         ? [
             facts.protectedBugs.length ? facts.protectedBugs.length + ' open Critical/High issue(s) in ' + PROTECTED_MODULES.join(', ') + ': ' + bugLabels(facts.protectedBugs, 4) : '',
-            outstandingIntegrity ? outstandingIntegrity + ' unresolved data-integrity reference(s)' + (facts.integrity && facts.integrity.at ? ' — latest investigation ' + String(facts.integrity.at).slice(0, 10) : '') : '',
-          ].filter(Boolean).join(' · ')
+            outstandingIntegrity ? outstandingIntegrity + ' unresolved data-integrity reference(s)' + (facts.integrity && facts.integrity.at ? ' \u2014 latest investigation ' + String(facts.integrity.at).slice(0, 10) : '') : '',
+          ].filter(Boolean).join(' \u00b7 ')
         : 'No open security, data-integrity, financial or contract-value issues',
     },
   ];
@@ -317,6 +360,12 @@ export function evaluateRelease(facts, release, waivedBugIds) {
   if (facts.protectedLower.length) warnings.push(facts.protectedLower.length + ' lower-severity issue(s) open in ' + PROTECTED_MODULES.join(', '));
   if (!workflows.length) warnings.push('No affected workflows are recorded for this release');
   if (!facts.critical.length) warnings.push('No critical-priority test cases are recorded for this release');
+  if (pw.total && pw.commit_sha && facts.commit && facts.commit.full_sha && pw.commit_sha !== facts.commit.full_sha) {
+    warnings.push('Playwright results are from commit ' + shortSha(pw.commit_sha) + ', older than the release commit ' + shortSha(facts.commit.full_sha));
+  }
+  if (vt.total && vt.commit_sha && facts.commit && facts.commit.full_sha && vt.commit_sha !== facts.commit.full_sha) {
+    warnings.push('Vitest results are from commit ' + shortSha(vt.commit_sha) + ', older than the release commit ' + shortSha(facts.commit.full_sha));
+  }
 
   const counts = {
     test_total: total,
@@ -333,10 +382,19 @@ export function evaluateRelease(facts, release, waivedBugIds) {
     open_high: facts.openHigh.length,
     open_high_waived: waivedHigh.length,
     open_lower: facts.openLower.length,
-    regression_total: reg.total,
-    regression_passed: reg.passed,
-    regression_not_passed: reg.not_passed,
-    regression_run_at: reg.run_at,
+    regression_total: pw.total,
+    regression_passed: pw.passed,
+    regression_not_passed: pw.not_passed,
+    regression_run_at: pw.run_at,
+    regression_commit_short: pw.commit_short,
+    regression_run_url: pw.workflow_run_url,
+    vitest_total: vt.total,
+    vitest_passed: vt.passed,
+    vitest_failed: vt.failed,
+    vitest_not_passed: vt.not_passed,
+    vitest_run_at: vt.run_at,
+    vitest_commit_short: vt.commit_short,
+    vitest_run_url: vt.workflow_run_url,
     workflows_total: workflows.length,
     workflows_retested: workflows.length - workflowsPending.length,
     protected_open: facts.protectedBugs.length,
@@ -350,7 +408,7 @@ export function evaluateRelease(facts, release, waivedBugIds) {
     criteria,
     counts,
     warnings: Array.from(new Set(warnings.filter(Boolean))),
-    blocking_reasons: criteria.filter((row) => row.blocking && !row.satisfied).map((row) => row.label + ' — ' + row.detail),
+    blocking_reasons: criteria.filter((row) => row.blocking && !row.satisfied).map((row) => row.label + ' \u2014 ' + row.detail),
   };
 }
 
@@ -402,7 +460,7 @@ export async function applyEvaluation(base44, release, shared, actor, factsOverr
       by: actorEmail,
       by_name: actorName,
       action: previousCommit ? 'Commit changed' : 'Commit linked',
-      detail: facts.commit.short_sha + ' on ' + (release.branch || 'main') + (facts.commit.message ? ' — ' + facts.commit.message : ''),
+      detail: facts.commit.short_sha + ' on ' + (release.branch || 'main') + (facts.commit.message ? ' \u2014 ' + facts.commit.message : ''),
     });
   }
 
@@ -419,8 +477,8 @@ export async function applyEvaluation(base44, release, shared, actor, factsOverr
     if (reason) {
       patch.approved = false;
       patch.approval_invalidated_at = now;
-      patch.approval_invalidated_reason = 'Approval invalidated — ' + reason + '. A fresh IT Manager approval is required.';
-      warnings.push('Approval invalidated — ' + reason);
+      patch.approval_invalidated_reason = 'Approval invalidated \u2014 ' + reason + '. A fresh IT Manager approval is required.';
+      warnings.push('Approval invalidated \u2014 ' + reason);
       activity.push({ at: now, by: actorEmail, by_name: actorName, action: 'Approval invalidated', detail: reason });
     }
   }
@@ -435,8 +493,8 @@ export async function applyEvaluation(base44, release, shared, actor, factsOverr
       by_name: actorName,
       action: 'Gate status ' + status,
       detail: result.blocking_reasons.length
-        ? result.blocking_reasons.slice(0, 3).join(' · ')
-        : warnings.slice(0, 3).join(' · '),
+        ? result.blocking_reasons.slice(0, 3).join(' \u00b7 ')
+        : warnings.slice(0, 3).join(' \u00b7 '),
     });
   }
 

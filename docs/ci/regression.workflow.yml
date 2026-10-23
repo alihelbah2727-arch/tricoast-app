@@ -62,7 +62,27 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run Playwright regression
-        run: npx playwright test --config playwright.traffic.config.js --reporter=html,list
+        run: npx playwright test --config playwright.traffic.config.js
+
+      # Phase 3: POST the JSON report to the QA Dashboard so individual test
+      # results (not just pass/fail) land beside manual runs. Runs even on test
+      # failure so the gate and the dashboard see the failing cases. The bearer
+      # token is the QA_REGRESSION_IMPORT_TOKEN repository secret (mirrors the
+      # app secret); no GitHub token is exposed.
+      - name: Post Playwright results to the QA Dashboard
+        if: always()
+        env:
+          QA_TOKEN: ${{ secrets.QA_REGRESSION_IMPORT_TOKEN }}
+        run: |
+          if [ ! -f playwright-results.json ]; then
+            echo "No Playwright JSON report found; skipping QA import."
+            exit 0
+          fi
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $QA_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data @playwright-results.json \
+            "https://tricoast-os.base44.app/functions/importRegressionResults?source=playwright&run_id=${{ github.run_id }}&run_number=${{ github.run_number }}&commit_sha=${{ github.sha }}&branch=${{ github.ref_name }}&trigger_event=${{ github.event_name }}&run_url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
 
       - name: Upload Playwright HTML report
         if: failure()
@@ -101,5 +121,23 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Phase 3: emit a JSON report the QA Dashboard can import, then run the suite.
       - name: Run Vitest unit suite
-        run: npx vitest run --reporter=default
+        run: npx vitest run --reporter=json --outputFile=vitest-results.json
+
+      # POST the JSON report to the QA Dashboard (individual results, not just
+      # pass/fail). Runs even on failure so failing tests appear in the gate.
+      - name: Post Vitest results to the QA Dashboard
+        if: always()
+        env:
+          QA_TOKEN: ${{ secrets.QA_REGRESSION_IMPORT_TOKEN }}
+        run: |
+          if [ ! -f vitest-results.json ]; then
+            echo "No Vitest JSON report found; skipping QA import."
+            exit 0
+          fi
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $QA_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data @vitest-results.json \
+            "https://tricoast-os.base44.app/functions/importRegressionResults?source=vitest&run_id=${{ github.run_id }}&run_number=${{ github.run_number }}&commit_sha=${{ github.sha }}&branch=${{ github.ref_name }}&trigger_event=${{ github.event_name }}&run_url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

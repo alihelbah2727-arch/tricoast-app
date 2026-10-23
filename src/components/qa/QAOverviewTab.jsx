@@ -52,9 +52,17 @@ export default function QAOverviewTab({ overview, loading, onOpenBug }) {
           <p className="text-sm font-semibold text-foreground">Automated vs manual</p>
           <p className="mt-0.5 text-xs text-muted-foreground">Latest regression run beside manual testing.</p>
           <div className="mt-3 space-y-3">
-            <SummaryRow label={`Playwright (${regression.source || '—'})`} value={regression.passed ?? 0} total={regression.total ?? 0} />
+            <SummaryRow label="Playwright" value={regression.playwright?.passed ?? 0} total={regression.playwright?.total ?? 0} />
             <p className="-mt-2 text-xs text-muted-foreground">
-              {regression.total ? `${regression.passed}/${regression.total} passed · ${regression.pass_rate}% · ${regression.failed} failed` : 'No automated results imported yet'}
+              {regression.playwright?.total
+                ? `${regression.playwright.passed}/${regression.playwright.total} passed · ${regression.playwright.pass_rate}% · ${regression.playwright.failed} failed`
+                : 'No Playwright results imported yet'}
+            </p>
+            <SummaryRow label="Vitest" value={regression.vitest?.passed ?? 0} total={regression.vitest?.total ?? 0} />
+            <p className="-mt-2 text-xs text-muted-foreground">
+              {regression.vitest?.total
+                ? `${regression.vitest.passed}/${regression.vitest.total} passed · ${regression.vitest.pass_rate}% · ${regression.vitest.failed} failed`
+                : 'No Vitest results imported yet'}
             </p>
             <SummaryRow label="Manual runs (recent)" value={manual.passed ?? 0} total={manual.total ?? 0} />
             <p className="-mt-2 text-xs text-muted-foreground">
