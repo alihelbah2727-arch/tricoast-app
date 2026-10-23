@@ -3,6 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
+import { useLanguage } from '@/lib/LanguageContext';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   UserCheck, CalendarClock, PackageSearch, DollarSign, Users,
@@ -125,6 +126,7 @@ const parseLocalDate = (v) => {
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [soldDrilldownOpen, setSoldDrilldownOpen] = useState(false);
   const [approvalsDrilldownOpen, setApprovalsDrilldownOpen] = useState(false);
@@ -765,7 +767,7 @@ export default function Dashboard() {
 </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard
-              label="Lead Conversion"
+              label={t('dash.kpi.leadConversion')}
               value={`${conversionRate}%`}
               sub={`${allLeadCountBy('Sold')} sold of ${allLeadTotal - allLeadCountBy('No Opportunity')} valid leads`}
               icon={Target}
@@ -773,7 +775,7 @@ export default function Dashboard() {
               to="/leads"
             />
             <StatCard
-              label="Avg Margin"
+              label={t('dash.kpi.avgMargin')}
               value={`${avgMarginPct}%`}
               sub="Across sold quotes"
               icon={Percent}
@@ -781,7 +783,7 @@ export default function Dashboard() {
               to="/reporting"
             />
             <StatCard
-              label="Avg Cycle Time"
+              label={t('dash.kpi.avgCycleTime')}
               value={avgCycleTimeDays !== null ? `${avgCycleTimeDays}d` : 'N/A'}
               sub="Lead → Paid in Full"
               icon={Timer}
@@ -789,7 +791,7 @@ export default function Dashboard() {
               to="/sales"
             />
             <StatCard
-              label="Contractor Compliance"
+              label={t('dash.kpi.contractorCompliance')}
               value={complianceRate !== null ? `${complianceRate}%` : 'N/A'}
               sub={`${activeSubs.length} active subs`}
               icon={BadgeCheck}
@@ -805,11 +807,11 @@ export default function Dashboard() {
         <section>
           <div className="flex items-center gap-2 mb-4">
   <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
-  <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">At a Glance</h2>
+  <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">{t('dash.section.atAGlance')}</h2>
 </div>
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
             <StatCard
-              label="Revenue"
+              label={t('dash.kpi.revenue')}
               value={formatCurrency(totalRevenue)}
               sub={`${kpis.soldQuotes.length} sold jobs`}
               icon={DollarSign}
@@ -833,7 +835,7 @@ export default function Dashboard() {
               onClick={() => setSoldDrilldownOpen(true)}
             />
             <StatCard
-              label="Pending Approvals"
+              label={t('dash.kpi.pendingApprovals')}
               value={(approvalCount ?? '—')}
               sub={(approvalCount ?? '—') > 0 ? 'Needs attention' : 'All clear'}
               icon={ShieldCheck}
@@ -857,7 +859,7 @@ export default function Dashboard() {
         <section>
           <div className="flex items-center gap-2 mb-4">
             <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
-            <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">Lead Pipeline</h2>
+            <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">{t('dash.section.leadPipeline')}</h2>
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard
@@ -885,7 +887,7 @@ export default function Dashboard() {
               to="/leads"
             />
             <StatCard
-              label="Lead Conversion"
+              label={t('dash.kpi.leadConversion')}
               value={`${dataAdminLeadStats.conversion}%`}
               sub={`${dataAdminLeadStats.sold} of ${dataAdminLeadStats.validLeads} valid leads`}
               icon={Target}
@@ -912,7 +914,7 @@ export default function Dashboard() {
         <section>
           <div className="flex items-center gap-2 mb-4">
             <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
-            <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">At a Glance</h2>
+            <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">{t('dash.section.atAGlance')}</h2>
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard
@@ -956,7 +958,7 @@ export default function Dashboard() {
         <section>
           <div className="flex items-center gap-2 mb-4">
             <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
-            <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">At a Glance</h2>
+            <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">{t('dash.section.atAGlance')}</h2>
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard
@@ -1000,7 +1002,7 @@ export default function Dashboard() {
         <section>
           <div className="flex items-center gap-2 mb-4">
   <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
-  <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">At a Glance</h2>
+  <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">{t('dash.section.atAGlance')}</h2>
 </div>
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
             <StatCard
@@ -1036,7 +1038,7 @@ export default function Dashboard() {
               to="/quote-engagement"
             />
             <StatCard
-              label="Pending Approvals"
+              label={t('dash.kpi.pendingApprovals')}
               value={repPendingApprovals.length}
               sub={repPendingApprovals.length > 0 ? 'Awaiting approval' : 'All clear'}
               icon={ShieldCheck}
@@ -1044,7 +1046,7 @@ export default function Dashboard() {
               to="/quotes"
             />
             <StatCard
-              label="Avg Cycle Time"
+              label={t('dash.kpi.avgCycleTime')}
               value={repAvgCycleTimeDays !== null ? `${repAvgCycleTimeDays}d` : 'N/A'}
               sub="Lead → Paid in Full"
               icon={Timer}
@@ -1069,7 +1071,7 @@ export default function Dashboard() {
           <section>
             <div className="flex items-center gap-2 mb-4">
               <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
-              <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">Visual Insights</h2>
+              <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">{t('dash.section.visualInsights')}</h2>
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               {isDataAdmin ? (
@@ -1091,7 +1093,7 @@ export default function Dashboard() {
       <section>
         <div className="flex items-center gap-2 mb-4">
   <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
-  <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">Quick Access</h2>
+  <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">{t('dash.section.quickAccess')}</h2>
 </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {(isAdmin || isSalesManager || isFinanceLike || isEstimator || isDataAdmin || isPoOrderer) && (
