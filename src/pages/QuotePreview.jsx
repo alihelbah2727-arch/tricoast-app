@@ -78,16 +78,14 @@ export default function QuotePreview() {
 
   const { data: services = [] } = useQuery({
     queryKey: ['serviceLines', id],
-    queryFn: () => fetchCompleteRecords('ServiceLineItem', { quote_id: id })
-      ,
+    queryFn: () => fetchCompleteRecords('ServiceLineItem', { quote_id: id }),
     select: (rows) => rows.filter((s) => s.service_type !== 'AFS Service Archive'),
     enabled: !!quotes[0],
   });
 
   const { data: materials = [] } = useQuery({
     queryKey: ['materialLines', id],
-    queryFn: () => fetchCompleteRecords('MaterialLineItem', { quote_id: id })
-      ,
+    queryFn: () => fetchCompleteRecords('MaterialLineItem', { quote_id: id }),
     select: (rows) => rows.filter((m) => m.source !== 'AFS Archive'),
     enabled: !!quotes[0],
   });
@@ -108,16 +106,20 @@ export default function QuotePreview() {
 
   // Fetch Services entity to map service_number → line_item_name
   const { data: catalogData = [] } = useQuery({
-    queryKey: ['servicesEntity'],
-    queryFn: () => base44.entities.Services.list(null, 5000),
+    queryKey: ['preview-service-catalog', services.map(s => s.service_number || s.line_item_name).sort().join(',')],
+    queryFn: () => fetchCompleteRecords('Services', { $or: [
+      { service_number: { $in: services.map(s => s.service_number).filter(Boolean) } },
+      { line_item: { $in: services.map(s => s.line_item_name).filter(Boolean) } },
+    ] }),
+    enabled: services.length > 0,
     staleTime: 5 * 60 * 1000,
   });
 
   // Fetch ServiceDependency rules so we can identify dependent (child) line items
   // that depend on a parent — hidden from the Full Kitchen Renovation scope preview.
   const { data: dependencyData = [] } = useQuery({
-    queryKey: ['serviceDependencies'],
-    queryFn: () => base44.entities.ServiceDependency.list(null, 5000),
+    queryKey: ['activeServiceDependencies'],
+    queryFn: () => fetchCompleteRecords('ServiceDependency', { is_active: true }),
     staleTime: 5 * 60 * 1000,
   });
   // Build map: service_number (string) → line_item name

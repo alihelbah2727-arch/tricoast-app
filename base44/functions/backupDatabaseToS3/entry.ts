@@ -236,6 +236,10 @@ async function processSlice(base44, config, runId) {
 
       let pageSleepMs = PAGE_SLEEP_MS;
       while (true) {
+        if (run.trigger === 'scheduled' && !inBackupReadWindow()) {
+          budgetSpent = true;
+          break;
+        }
         let page: any;
         let waitMs = READ_RETRY_BASE_MS;
         for (let attempt = 1; ; attempt++) {

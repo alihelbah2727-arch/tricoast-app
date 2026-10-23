@@ -4,7 +4,6 @@ import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { isRateLimitError } from '@/lib/query-client';
-import { retryAfterMs } from '@/lib/entityReadRetry';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -1429,6 +1428,12 @@ function QuoteBuilderScreen() {
   return (
     <div className="space-y-6">
       <CalculatorDialog open={calcOpen} onOpenChange={setCalcOpen} />
+
+      {!isNew && !(existingServicesReady && existingMaterialsRawReady && existingReportReady && scopeLineItemsReady && existingAttachmentsReady) && (
+        <div role="status" className="rounded-lg border p-3 text-sm text-muted-foreground">
+          Loading related quote records. Saved customer details remain visible; saving is paused until the records load.
+        </div>
+      )}
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

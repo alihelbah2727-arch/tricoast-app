@@ -66,7 +66,7 @@ async function setup(page) {
     }
     return json({});
   });
-  const open = id => page.goto('/quote/' + id + '?app_id=' + APP + '&access_token=fixture&app_base_url=http://127.0.0.1:5173');
+  const open = id => page.goto('/quote/' + id + '?app_id=' + APP + '&access_token=fixture&app_base_url=http://127.0.0.1:4174');
   const navigate = id => page.evaluate(id => {
     history.pushState({}, '', '/quote/' + id); dispatchEvent(new PopStateEvent('popstate'));
   }, id);
