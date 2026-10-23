@@ -11,7 +11,7 @@ import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 import SuggestLineItemDialog from '@/components/quote/SuggestLineItemDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import ApprovalPill from '@/components/ApprovalPill';
-import { CONSTRUCTION_ORDER, effectiveRenoType } from '@/lib/quoteUtils';
+import { CONSTRUCTION_ORDER, effectiveRenoType, adjustedUnitPrice } from '@/lib/quoteUtils';
 import { regionMatches } from '@/lib/regionUtils';
 import { toast } from 'sonner';
 import LineItemWordingHover from '@/components/quote/LineItemWordingHover';
@@ -346,7 +346,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
           Object.assign(updated[idx], descFieldsFor(catalogItem));
           if (updated[idx].approval_status !== 'Approved') {
             const basePrice = catalogItem.unit_price ?? catalogItem.default_unit_price ?? 0;
-            const computedPrice = basePrice * (1 + salesRepPriceAdjustment / 100);
+            const computedPrice = adjustedUnitPrice(basePrice, salesRepPriceAdjustment, catalogItem.renovation_type);
             updated[idx].unit_price = computedPrice;
           }
           // Populate scope_labour_prices from catalog
@@ -508,7 +508,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
 
   const addOptionalFromCatalog = (catalogItem) => {
     const basePrice = catalogItem.unit_price ?? 0;
-    const computedPrice = basePrice * (1 + salesRepPriceAdjustment / 100);
+    const computedPrice = adjustedUnitPrice(basePrice, salesRepPriceAdjustment, catalogItem.renovation_type);
     const selectedServiceNum = catalogItem.service_number ? String(catalogItem.service_number) : null;
 
     setServiceItems(prev => {
@@ -724,7 +724,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                       const selectedCatalogItem = selected;
                       const autoServiceType = selectedCatalogItem?.service_type || serviceItems[idx]?.service_type;
                       const basePrice = selectedCatalogItem?.unit_price ?? 0;
-                      const computedPrice = basePrice * (1 + salesRepPriceAdjustment / 100);
+                      const computedPrice = adjustedUnitPrice(basePrice, salesRepPriceAdjustment, selectedCatalogItem?.renovation_type);
                       setServiceItems(prev => {
                         const updated = [...prev];
                         updated[idx] = {
@@ -890,7 +890,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
 
                           const autoServiceType = selectedCatalogItem?.service_type || updated[idx]?.service_type;
                           const basePrice = selectedCatalogItem?.unit_price ?? 0;
-                          const computedPrice = basePrice * (1 + salesRepPriceAdjustment / 100);
+                          const computedPrice = adjustedUnitPrice(basePrice, salesRepPriceAdjustment, selectedCatalogItem?.renovation_type);
                           updated[idx] = {
                             ...updated[idx],
                             line_item_name: c.line_item || c.name,

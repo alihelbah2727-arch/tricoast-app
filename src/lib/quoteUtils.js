@@ -302,6 +302,17 @@ export const TUB_TO_SHOWER_MIN_TOTAL = 9000;
 export const TUB_TO_SHOWER_FLAT_AMOUNT = 250;
 
 /**
+ * Applies the rep's user-specific price adjustment % to a catalog line item's
+ * base price, EXCEPT for Tub to Shower line items, which keep their base price
+ * unchanged. renovationType is the catalog item's (or template's) renovation_type.
+ */
+export function adjustedUnitPrice(basePrice, adjustmentPct, renovationType) {
+  if (!adjustmentPct) return basePrice;
+  if ((renovationType || '') === TUB_TO_SHOWER_RENO_TYPE) return basePrice;
+  return basePrice * (1 + adjustmentPct / 100);
+}
+
+/**
  * The flat Tub to Shower entitlement when the pre-tax project value is under
  * the $9,000 threshold, or null when the floor does not apply (any other
  * renovation type, or a Tub to Shower job at/above the threshold).

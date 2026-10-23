@@ -31,7 +31,7 @@ import ReportingPanel from '@/components/quote/ReportingPanel';
 import AttachmentsPanel from '@/components/quote/AttachmentsPanel';
 import SalesRepQuoteSummary from '@/components/quote/SalesRepQuoteSummary';
 import StatusPill from '@/components/StatusPill';
-import { generateQuoteNumber, calculateQuoteTotals, getCommission, REGION_TAX_RATES, CONSTRUCTION_ORDER, generateQuoteHTML, effectiveRenoType, resolveQuoteTotal, resolveQuoteTax } from '@/lib/quoteUtils';
+import { generateQuoteNumber, calculateQuoteTotals, getCommission, REGION_TAX_RATES, CONSTRUCTION_ORDER, generateQuoteHTML, effectiveRenoType, resolveQuoteTotal, resolveQuoteTax, adjustedUnitPrice } from '@/lib/quoteUtils';
 import { useAuth } from '@/lib/AuthContext';
 import { useServiceDescriptionPreferences, serviceKeyFor } from '@/lib/useServiceDescriptionPreferences';
 import { useNavigationGuard } from '@/lib/NavigationGuardContext';
@@ -1343,10 +1343,11 @@ export default function QuoteBuilder() {
 
   const handleLoadTemplate = (template) => {
     // Load service lines from template — ensure total_price is computed
-    // Apply the rep's user-specific price adjustment % once to each template service price
-    const adjFactor = 1 + (salesRepUser?.service_price_adjustment_pct || 0) / 100;
+    // Apply the rep's user-specific price adjustment % once to each template service price.
+    // Tub to Shower templates keep their prices unchanged (no adjustment applied).
+    const adjPct = salesRepUser?.service_price_adjustment_pct || 0;
     const newServices = template.service_lines?.map((line, idx) => {
-      const adjustedPrice = Math.round((line.unit_price ?? 0) * adjFactor * 100) / 100;
+      const adjustedPrice = Math.round(adjustedUnitPrice(line.unit_price ?? 0, adjPct, template.renovation_type) * 100) / 100;
       return {
         ...line,
         _key: `template-${idx}-${Date.now()}`,
