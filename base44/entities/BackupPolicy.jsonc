@@ -104,6 +104,10 @@
       "type": "boolean",
       "default": false
     },
+    "last_success_notified_run_id": {
+      "type": "string",
+      "description": "The BackupRun id that administrators were last emailed a success notification for, so a completed run processed more than once never sends a duplicate success alert"
+    },
     "storage_objects": {
       "type": "number",
       "default": 0,

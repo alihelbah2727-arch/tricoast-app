@@ -175,6 +175,7 @@ async function finishRun(base44, config, policy, run, user, trigger) {
   }
 
   const small = complete ? await isUnusuallySmall(base44, run, policy.small_backup_threshold_pct) : false;
+  let successNotified = false;
 
   if (!complete) {
     await writeBackupAudit(base44, 'backup_incomplete_alert', {
@@ -195,6 +196,15 @@ async function finishRun(base44, config, policy, run, user, trigger) {
       detail: { records: run.exported_records, threshold_pct: policy.small_backup_threshold_pct },
     });
     await sendBackupAlert(base44, 'small', run);
+  } else if (policy.last_success_notified_run_id !== run.id) {
+    await writeBackupAudit(base44, 'backup_success_alert', {
+      severity: 'info',
+      message: 'Administrators were notified that this run is a verified recovery point',
+      run_id: run.id,
+      actor_email: user.email,
+    });
+    await sendBackupAlert(base44, 'success', run);
+    successNotified = true;
   }
 
   const patch: Record<string, unknown> = {
@@ -212,6 +222,7 @@ async function finishRun(base44, config, policy, run, user, trigger) {
       : 'Last run did not verify; the next schedule starts again at 2:00 AM',
   };
   if (complete) patch.last_success_at = run.completed_at || nowIso();
+  if (successNotified) patch.last_success_notified_run_id = run.id;
   if (Number(policy.plan_entity_count || 0) !== planCount) {
     await writeBackupAudit(base44, 'plan_changed', {
       severity: 'info',

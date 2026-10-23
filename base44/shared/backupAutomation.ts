@@ -300,17 +300,21 @@ function formatBytesText(bytes) {
 
 /** The values the BackupAlert email is filled with. */
 export function alertVariables(kind, run) {
-  const label = kind === 'failed' ? 'backup failed' : kind === 'small' ? 'backup is unusually small' : 'backup incomplete';
+  const label = kind === 'failed' ? 'backup failed' : kind === 'small' ? 'backup is unusually small' : kind === 'success' ? 'backup verified' : 'backup incomplete';
   const reason =
     kind === 'failed'
       ? 'The scheduled database backup did not produce a recovery point.'
       : kind === 'small'
         ? 'The backup completed and verified, but it holds far fewer records than the recent average.'
-        : 'The scheduled database backup finished without full verification, so it is not a recovery point yet.';
+        : kind === 'success'
+          ? 'The scheduled database backup completed and every data set was verified against the storage listing, so it is a valid recovery point.'
+          : 'The scheduled database backup finished without full verification, so it is not a recovery point yet.';
   const action =
     kind === 'failed'
       ? 'The next scheduled run starts again at 2:00 AM. If this repeats, review the run detail and the automation state on the dashboard.'
-      : 'Open the dashboard to review the run. Unverified data sets are retried by the next run, and every run keeps its own folder.';
+      : kind === 'success'
+        ? 'No action is required. The next scheduled run starts again at 2:00 AM.'
+        : 'Open the dashboard to review the run. Unverified data sets are retried by the next run, and every run keeps its own folder.';
 
   return {
     alert_label: label,
