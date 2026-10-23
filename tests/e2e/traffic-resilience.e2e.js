@@ -18,7 +18,8 @@ async function setup(page) {
   const db = { [A]: quote(A, 'Alice'), [B]: quote(B, 'Bob') };
   const reads = [], writes = [], errors = [];
   const controls = { failQuoteReads: 0, delayB: 0 };
-  page.on('pageerror', e => errors.push(e.message));
+  page.on('pageerror', e => { errors.push(e.message); console.log('BROWSER_ERROR', e.message); });
+  page.on('console', message => { if (message.type() === 'error') console.log('BROWSER_CONSOLE', message.text().slice(0, 500)); });
   await page.addInitScript(() => { sessionStorage.setItem('vite_cache_version', '16'); });
   await page.route('**/*', async route => {
     const req = route.request(), url = new URL(req.url());
