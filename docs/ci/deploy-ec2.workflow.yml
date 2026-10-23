@@ -1,9 +1,12 @@
 name: Deploy TriCoast OS to AWS EC2
 
-# Phase 1 regression gate: the deploy job cannot start until the reusable
-# regression workflow passes for the same commit. Because the gate is a
-# reusable-workflow call (needs: regression) and not a separate trigger, both
-# push-to-main and manual workflow_dispatch go through it — there is no
+# Phase 2 regression gate: the deploy job cannot start until the reusable
+# regression workflow passes for the same commit. That workflow now runs TWO
+# jobs in parallel — the Playwright suite (18 tests) and the Vitest unit suite
+# (236 tests). The reusable-workflow call (needs: regression) only reports
+# success when BOTH jobs pass, so the deploy is gated on 254 tests total.
+# Because the gate is a reusable-workflow call and not a separate trigger,
+# both push-to-main and manual workflow_dispatch go through it — there is no
 # workflow path that bypasses the regression check.
 #
 # The existing EC2 SSH, build and rsync deployment steps are unchanged.

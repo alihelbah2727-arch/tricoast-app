@@ -1,17 +1,26 @@
-name: Playwright Regression
+name: Playwright + Vitest Regression
 
-# Phase 1 of automated regression protection for TriCoast OS.
+# Phase 2 of automated regression protection for TriCoast OS.
 #
-# Runs ONLY the fully-mocked traffic-resilience suite. That suite intercepts
-# every /api/ call with page.route and aborts any non-localhost host, so it can
-# never read or write a production Base44 record. No signed-in session and no
-# secrets are required.
+# Two jobs run in parallel; BOTH must pass before an EC2 deploy can start:
+#
+#   1. playwright  — the fully-mocked Playwright suite (18 tests across 5 spec
+#      files). It intercepts every /api/ call with page.route and aborts any
+#      non-localhost host, so it can never read or write a production Base44
+#      record. No signed-in session and no secrets are required.
+#
+#   2. unit-tests  — the Vitest unit suite (236 tests across 18 files). Pure
+#      logic tests with no network access; they never touch the Base44 database.
 #
 # Triggers:
 #   - pull_request          : status feedback on every PR
 #   - push to main          : status badge on the deployed branch
 #   - workflow_call         : reused by deploy-ec2.yml so a deploy can only
 #                             start after this gate passes for the same commit
+#
+# Because deploy-ec2.yml calls this file as a reusable workflow (needs:
+# regression), the reusable call only reports success when EVERY job here
+# passes — so the deploy is gated on both suites with no extra wiring.
 #
 # The authenticated quote-load suite is intentionally NOT run here: it needs a
 # signed-in session and has no isolated staging backend, so running it in CI
@@ -29,7 +38,7 @@ permissions:
 
 jobs:
   regression:
-    name: Traffic-resilience regression
+    name: Playwright regression (18 tests)
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -52,7 +61,7 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Run traffic-resilience regression
+      - name: Run Playwright regression
         run: npx playwright test --config playwright.traffic.config.js --reporter=html,list
 
       - name: Upload Playwright HTML report
@@ -73,3 +82,24 @@ jobs:
             test-results
           retention-days: 14
           if-no-files-found: ignore
+
+  unit-tests:
+    name: Vitest unit suite (236 tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Vitest unit suite
+        run: npx vitest run --reporter=default
