@@ -69,29 +69,38 @@ export default function QuotePreview() {
 
   const { data: quotes = [], isLoading: quoteLoading, isError: quoteError, error: quoteErr, refetch: refetchQuote } = useQuery({
     queryKey: ['quote', id],
-    queryFn: () => base44.entities.Quote.filter({ id }),
+    queryFn: async () => [await base44.entities.Quote.get(id)],
+    enabled: !!id && !!user,
+    staleTime: 60000,
+    retry: false,
   });
 
   const { data: services = [] } = useQuery({
     queryKey: ['serviceLines', id],
     queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: id })
-      .then((rows) => rows.filter((s) => s.service_type !== 'AFS Service Archive')),
+      ,
+    select: (rows) => rows.filter((s) => s.service_type !== 'AFS Service Archive'),
+    enabled: !!quotes[0],
   });
 
   const { data: materials = [] } = useQuery({
     queryKey: ['materialLines', id],
     queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: id })
-      .then((rows) => rows.filter((m) => m.source !== 'AFS Archive')),
+      ,
+    select: (rows) => rows.filter((m) => m.source !== 'AFS Archive'),
+    enabled: !!quotes[0],
   });
 
   const { data: attachments = [] } = useQuery({
     queryKey: ['attachments', id],
     queryFn: () => base44.entities.QuoteAttachment.filter({ quote_id: id }),
+    enabled: !!quotes[0],
   });
 
   const { data: scopeLineItems = [] } = useQuery({
     queryKey: ['scopeLineItems', id],
     queryFn: () => base44.entities.ScopeLineItem.filter({ quote_id: id }),
+    enabled: !!quotes[0],
   });
 
 
@@ -166,7 +175,7 @@ export default function QuotePreview() {
   const mergedFromIds = quote?.merged_from_quote_ids || [];
   const { data: sourceQuotes = [] } = useQuery({
     queryKey: ['sourceQuotes', mergedFromIds.join(',')],
-    queryFn: () => Promise.all(mergedFromIds.map(qid => base44.entities.Quote.filter({ id: qid }).then(r => r[0]))),
+    queryFn: () => base44.entities.Quote.filter({ id: { $in: mergedFromIds } }),
     enabled: mergedFromIds.length > 0,
   });
 

@@ -233,7 +233,9 @@ export async function withRateLimitRetry(read, { attempts = 3, baseDelayMs = 200
 
 let gatewayIdentity = DEFAULT_READ_IDENTITY;
 let maxConcurrentReads = 6;
-let maxQueueWaitMs = 20_000;
+let maxQueueWaitMs = 120_000;
+let readCooldownUntil = 0;
+let nextRecoveryDispatchAt = 0;
 let activeReads = 0;
 /** Entries are SlotWaiter objects (see acquireReadSlot) so a waiting read can be dropped. */
 const waitingReads = [];
@@ -248,6 +250,8 @@ export function configureReadGateway({ maxConcurrent, maxQueueWaitMs: wait, rese
   if (Number.isFinite(maxConcurrent) && maxConcurrent > 0) maxConcurrentReads = maxConcurrent;
   if (Number.isFinite(wait) && wait >= 0) maxQueueWaitMs = wait;
   if (reset) {
+    readCooldownUntil = 0;
+    nextRecoveryDispatchAt = 0;
     gatewayIdentity = DEFAULT_READ_IDENTITY;
     activeReads = 0;
     waitingReads.splice(0, waitingReads.length).forEach((w) => w.drop(CANCELLED_MESSAGE));
@@ -284,6 +288,8 @@ export function setReadGatewayIdentity(identity) {
   const next = identity || DEFAULT_READ_IDENTITY;
   if (next === gatewayIdentity) return false;
   gatewayIdentity = next;
+  readCooldownUntil = 0;
+  nextRecoveryDispatchAt = 0;
   const dropped = waitingReads.splice(0, waitingReads.length);
   dropped.forEach((w) => w.drop(CANCELLED_MESSAGE));
   inFlightReads.clear();
@@ -417,13 +423,15 @@ export async function runEntityRead({
   operation,
   key = null,
   read,
-  attempts = 3,
+  attempts = 4,
   baseDelayMs = 2000,
   maxDelayMs = 8000,
   signal = null,
   maxWaitMs,
 }) {
   const target = `${entity}.${operation}`;
+  const identityAtStart = gatewayIdentity;
+  const deadline = Date.now() + 120_000;
   // Identity is part of the key: one user's in-flight read is never handed to
   // another user or to the same user in a different role.
   const dedupeKey = key ? `${gatewayIdentity}::${target}::${key}` : null;
@@ -453,7 +461,36 @@ export async function runEntityRead({
     }
     recordReadStarted(target);
     try {
-      const result = await withRateLimitRetry(read, { attempts, baseDelayMs, maxDelayMs, target, signal });
+      const coordinatedRead = async () => {
+        // One 429 closes dispatch for every entity in this browser, including
+        // reads which were queued before the first refusal. Stagger recovery.
+        while (readCooldownUntil > Date.now()) {
+          if (readCooldownUntil > deadline) throw new Error('Read recovery window exceeded; please retry shortly.');
+          await sleep(readCooldownUntil - Date.now());
+        }
+        if (readCooldownUntil) {
+          const dispatchAt = Math.max(Date.now(), nextRecoveryDispatchAt);
+          nextRecoveryDispatchAt = dispatchAt + 150 + Math.round(Math.random() * 150);
+          await sleep(Math.max(0, dispatchAt - Date.now()));
+          // A different request may have extended the cooldown while we waited.
+          if (readCooldownUntil > Date.now()) return coordinatedRead();
+        }
+        if (signal?.aborted || gatewayIdentity !== identityAtStart) throw cancelledError(CANCELLED_MESSAGE);
+        if (Date.now() > deadline) throw new Error('Read recovery window exceeded; please retry shortly.');
+        try {
+          const result = await read();
+          if (gatewayIdentity !== identityAtStart) throw cancelledError(CANCELLED_MESSAGE);
+          return result;
+        } catch (err) {
+          if (isRateLimitReadError(err)) {
+            const wait = backoffDelayMs(0, { baseDelayMs, maxDelayMs }, err);
+            readCooldownUntil = Math.max(readCooldownUntil, Date.now() + wait);
+            if (readCooldownUntil > deadline) throw err;
+          }
+          throw err;
+        }
+      };
+      const result = await withRateLimitRetry(coordinatedRead, { attempts, baseDelayMs, maxDelayMs, target, signal });
       recordReadSettled(target, { ok: true });
       return result;
     } catch (err) {

@@ -102,6 +102,11 @@ const PAYMENT_MILESTONE_FIELDS = [
 
 export default function QuoteBuilder() {
   const { id } = useParams();
+  return <QuoteBuilderScreen key={id} />;
+}
+
+function QuoteBuilderScreen() {
+  const { id } = useParams();
   const isNew = id === 'new';
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
