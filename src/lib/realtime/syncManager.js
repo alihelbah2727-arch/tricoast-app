@@ -29,6 +29,7 @@ export class RealtimeSyncManager {
 
     // Per-flush coalescing state.
     this._pendingEntities = new Set();
+    this._pendingQuoteScopes = new Map();
     this._flushTimer = null;
     this._flushDelayMs = 600;
 
@@ -109,8 +110,17 @@ export class RealtimeSyncManager {
   }
 
   // ---------------------------------------------------------------- event handling
-  _onEntityEvent(entityName /*, event */) {
+  _onEntityEvent(entityName, event) {
     this._pendingEntities.add(entityName);
+    const data = event?.data;
+    const ids = entityName === 'Quote'
+      ? [event?.id || data?.id, data?.parent_quote_id].filter(Boolean)
+      : [data?.quote_id].filter(Boolean);
+    const previous = this._pendingQuoteScopes.get(entityName);
+    // Unknown record scope keeps the conservative fallback for this batch.
+    if (!ids.length || previous === null) this._pendingQuoteScopes.set(entityName, null);
+    else this._pendingQuoteScopes.set(entityName, new Set([...(previous || []), ...ids]));
+
     if (this._flushTimer) return;
     this._flushTimer = setTimeout(() => this._flush(), this._flushDelayMs);
   }
@@ -119,6 +129,8 @@ export class RealtimeSyncManager {
     this._flushTimer = null;
     const entities = Array.from(this._pendingEntities);
     this._pendingEntities.clear();
+    const quoteScopes = new Map(this._pendingQuoteScopes);
+    this._pendingQuoteScopes.clear();
     // Every event in this batch happened at or before _lastEventAt; a query whose
     // data was fetched after that already includes the change.
     const eventAt = this._lastEventAt || Date.now();
@@ -131,7 +143,15 @@ export class RealtimeSyncManager {
     entities.forEach((entityName) => {
       const keys = getKeysForEntity(entityName);
       if (keys && keys.length) {
-        keys.forEach((prefix) => targeted.add(prefix));
+        const ids = quoteScopes.get(entityName);
+        const detailPrefixes = new Set(['quote', 'serviceLines', 'materialLines', 'scopeLineItems',
+          'attachments', 'quoteReport', 'quoteVersions', 'contractValueLock', 'childAddOnQuotes',
+          'quoteComments', 'quote-activity', 'quoteEmailChain', 'inboundReplies']);
+        keys.forEach((prefix) => {
+          if (ids?.size && detailPrefixes.has(prefix[0]) && prefix.length === 1) {
+            ids.forEach(id => targeted.add([...prefix, id]));
+          } else targeted.add(prefix);
+        });
       } else {
         hasUnmapped = true;
       }

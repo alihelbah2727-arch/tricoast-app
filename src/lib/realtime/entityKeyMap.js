@@ -19,6 +19,7 @@
 // purchasing, finance, materials).
 export const ENTITY_KEY_MAP = {
   Quote: [
+    ['approvals-home-count'], ['approvals-home-kpi'], ['finance-overdue-payments'], ['quotes-match-count'],
     ['quotes'], ['quote'], ['kpi'], ['allQuotes'], ['allSoldQuotes'], ['allSoldQuotesUnfiltered'],
     ['scheduling-quotes'], ['pm-dashboard-quotes'], ['fin-ops-quotes'], ['fin-ops-reports'],
     ['quotesForApproval'], ['quotes-sold-paid'], ['quotes-for-merge'], ['quotes-for-leads'],
@@ -52,6 +53,7 @@ export const ENTITY_KEY_MAP = {
     ['sales-mgr'],
   ],
   Lead: [
+    ['quote-linked-lead'],
     ['leads'], ['leadActivities'], ['lead-activities-for-flag'], ['lead-type-assignments'],
     ['lead-automation-intake'], ['upcomingActivities'], ['lead-performance'],
     ['quotes-for-leads'], ['warranty-source-leads'], ['customers'], ['hd-intake'],
@@ -165,6 +167,7 @@ export const ENTITY_KEY_MAP = {
     ['commissionSlabs'],
   ],
   Customer: [
+    ['customer-picker'],
     ['customers'],
   ],
   Warranty: [
@@ -294,6 +297,7 @@ export const ENTITY_KEY_MAP = {
     ['service-description-preferences'],
   ],
   QuoteReport: [
+    ['quote-reports-scoped'],
     ['quoteReport'], ['scheduling-quote-reports'], ['fin-ops-reports'],
     ['purchasing-tree-reports'], ['purchasing-checklist-reports'], ['purchasing-quote-reports'],
     ['sales-mgr'],

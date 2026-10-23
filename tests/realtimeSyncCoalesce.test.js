@@ -206,3 +206,21 @@ describe('realtime sync: coalesced, freshness-aware invalidation', () => {
     expect(qc.invalidations).toHaveLength(1);
   });
 });
+it('a change to another quote does not invalidate this quote detail', () => {
+  vi.useFakeTimers();
+  const client = makeQueryClient([
+    queryStub({ key: ['quote', 'a'], updatedAt: 0 }),
+    queryStub({ key: ['quote', 'b'], updatedAt: 0 }),
+    queryStub({ key: ['serviceLines', 'a'], updatedAt: 0 }),
+    queryStub({ key: ['serviceLines', 'b'], updatedAt: 0 }),
+  ]);
+  const sync = new RealtimeSyncManager({ queryClient: client, base44: { entities: {} } });
+  sync._onEntityEvent('Quote', { id: 'b', data: { id: 'b' } });
+  vi.advanceTimersByTime(FLUSH_MS + 1);
+  const detailKeys = client.invalidations.map(i => i.queryKey).filter(k => ['quote', 'serviceLines'].includes(k?.[0]));
+  expect(detailKeys).toContainEqual(['quote', 'b']);
+  expect(detailKeys).toContainEqual(['serviceLines', 'b']);
+  expect(detailKeys).not.toContainEqual(['quote', 'a']);
+  expect(detailKeys).not.toContainEqual(['serviceLines', 'a']);
+  sync.stop(); vi.useRealTimers();
+});

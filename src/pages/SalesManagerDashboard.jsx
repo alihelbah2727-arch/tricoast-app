@@ -1,3 +1,5 @@
+import { fetchCompleteRecords } from '@/lib/kpiFetch';
+import { useScopedQuoteReports } from '@/lib/useScopedQuoteReports';
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
@@ -106,13 +108,13 @@ export default function SalesManagerDashboard() {
   // invalidate exactly this Hub on Lead/Quote/Material change (see entityKeyMap).
   const { data: leads = [] } = useQuery({
     queryKey: ['sales-mgr', 'leads'],
-    queryFn: () => base44.entities.Lead.list('-created_date', 5000),
+    queryFn: () => fetchCompleteRecords('Lead'),
     enabled: isAdmin,
   });
 
   const { data: quotes = [] } = useQuery({
     queryKey: ['sales-mgr', 'quotes'],
-    queryFn: () => base44.entities.Quote.list('-updated_date', 2000),
+    queryFn: () => fetchCompleteRecords('Quote', {}, { sort: '-updated_date' }),
     enabled: isAdmin,
   });
 
@@ -125,11 +127,7 @@ export default function SalesManagerDashboard() {
   // listAllUsers round-trip on every visit to this Hub.
   const { data: allUsers = [] } = useAllUsers(undefined, { enabled: isAdmin });
 
-  const { data: reports = [] } = useQuery({
-    queryKey: ['sales-mgr', 'reports'],
-    queryFn: () => base44.entities.QuoteReport.list('-created_date', 500),
-    enabled: isAdmin,
-  });
+  const reports = useScopedQuoteReports(quotes.map(q => q.id), isAdmin && quotes.length > 0);
 
   // The Materials tab needs a badge count, not the order list.
   const { data: openMaterialOrders = 0 } = useQuery({
