@@ -3,7 +3,7 @@ import { useQuery, useInfiniteQuery, useMutation, useQueryClient, keepPreviousDa
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, FileText, GitMerge, EyeOff, Eye, PenLine, Activity, Hammer, Wand2, MoreVertical, LayoutTemplate, ChevronDown, ChevronRight, ChevronsDownUp, Layers, Loader2, MinusCircle, Trash2, CheckCircle2 } from 'lucide-react';
+import { Plus, Search, FileText, GitMerge, EyeOff, Eye, PenLine, Activity, Hammer, Wand2, MoreVertical, LayoutTemplate, ChevronDown, ChevronRight, ChevronsDownUp, Layers, Loader2, MinusCircle, Trash2, CheckCircle2, Archive } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
@@ -25,6 +25,7 @@ import { evaluateDocumentationStatus, canMarkSoldWithImages, SOLD_REQUIRES_IMAGE
 import { computeArchivedSet } from '@/lib/jobArchived';
 import { useScopedQuoteReports } from '@/lib/useScopedQuoteReports';
 import DeletedArchiveTab from '@/components/quote/DeletedArchiveTab';
+import LifecycleArchiveTab from '@/components/quote/LifecycleArchiveTab';
 import { useLanguage } from '@/lib/LanguageContext';
 import { toast } from 'sonner';
 
@@ -63,6 +64,8 @@ export default function QuotesDashboard() {
   const [showInactive, setShowInactive] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const [showDeleted, setShowDeleted] = useState(false);
+  const [showLifecycleArchived, setShowLifecycleArchived] = useState(false);
+  const [showLifecycleTrash, setShowLifecycleTrash] = useState(false);
   const [showAllQuotes, setShowAllQuotes] = useState(false);
   const [inactiveWarningQuote, setInactiveWarningQuote] = useState(null);
   const [groupByCustomer, setGroupByCustomer] = useState(false);
@@ -180,6 +183,11 @@ export default function QuotesDashboard() {
     filterQuery.is_active = (statusFilter === 'Cancelled' || showInactive) ? false : true;
     // Soft-deleted (archived) quotes live in the Deleted Archive tab — never in active lists.
     filterQuery.is_deleted = { $ne: true };
+    // Auto-archived (60 days unsold) and auto-trashed (6 months unsold) quotes live in
+    // their own views — excluded server-side ($nin) before fetching, not filtered out
+    // after a full-list read. Existing records without lifecycle_state are treated as
+    // active by $nin, so nothing already in the system disappears.
+    filterQuery.lifecycle_state = { $nin: ['archived', 'trashed'] };
     // Search server-side with $regex so only matching records are ever fetched.
     if (searchDebounced) {
       const escaped = searchDebounced.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -287,7 +295,7 @@ export default function QuotesDashboard() {
   const { data: allMergeableQuotes = [] } = useQuery({
     queryKey: ['quotes-for-merge', user?.email],
     queryFn: () => {
-      const q = { is_active: true, is_deleted: { $ne: true } };
+      const q = { is_active: true, is_deleted: { $ne: true }, lifecycle_state: { $nin: ['archived', 'trashed'] } };
       if (isSalesRep) q.sales_rep_email = user.email;
       return base44.entities.Quote.filter(q, '-created_date', 1000);
     },
@@ -299,7 +307,7 @@ export default function QuotesDashboard() {
   // set of renovation types that were merged together for each source quote.
   const { data: mergedResultQuotes = [] } = useQuery({
     queryKey: ['merged-result-quotes', user?.email],
-    queryFn: () => base44.entities.Quote.filter({ merged_from_quote_ids: { $ne: [] }, is_deleted: { $ne: true } }, '-created_date', 1000),
+    queryFn: () => base44.entities.Quote.filter({ merged_from_quote_ids: { $ne: [] }, is_deleted: { $ne: true }, lifecycle_state: { $nin: ['archived', 'trashed'] } }, '-created_date', 1000),
     enabled: !!user && statusFilter === 'Merged',
   });
 
@@ -702,6 +710,18 @@ export default function QuotesDashboard() {
             <CheckCircle2 className="w-4 h-4" />
             {showArchived ? t('quotes.activeQuotes') : t('quotes.archived')}
           </Button>
+          {(isAdmin || isSalesManager) && (
+            <Button variant="outline" onClick={() => { setShowLifecycleArchived(v => !v); setShowLifecycleTrash(false); setShowDeleted(false); }} className={`gap-2 ${showLifecycleArchived ? 'border-amber-500 text-amber-700 bg-amber-50' : ''}`}>
+              <Archive className="w-4 h-4" />
+              {showLifecycleArchived ? t('quotes.activeQuotes') : t('quotes.autoArchived')}
+            </Button>
+          )}
+          {(isAdmin || isSalesManager) && (
+            <Button variant="outline" onClick={() => { setShowLifecycleTrash(v => !v); setShowLifecycleArchived(false); setShowDeleted(false); }} className={`gap-2 ${showLifecycleTrash ? 'border-orange-500 text-orange-700 bg-orange-50' : ''}`}>
+              <Trash2 className="w-4 h-4" />
+              {showLifecycleTrash ? t('quotes.activeQuotes') : t('quotes.trash')}
+            </Button>
+          )}
           {isAdmin && (
             <Button variant="outline" onClick={() => setShowDeleted(v => !v)} className={`gap-2 ${showDeleted ? 'border-red-400 text-red-700 bg-red-50' : ''}`}>
               <Trash2 className="w-4 h-4" />
@@ -765,6 +785,10 @@ export default function QuotesDashboard() {
 
       {showDeleted ? (
         <DeletedArchiveTab />
+      ) : showLifecycleArchived ? (
+        <LifecycleArchiveTab state="archived" />
+      ) : showLifecycleTrash ? (
+        <LifecycleArchiveTab state="trashed" />
       ) : (
         <React.Fragment>
       {/* Filters */}

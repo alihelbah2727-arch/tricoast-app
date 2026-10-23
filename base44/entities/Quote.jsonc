@@ -637,7 +637,8 @@
       "type": "boolean"
     },
     "scheduling_ready_checked_at": {
-      "type": "string"
+      "type": "string",
+      "format": "date-time"
     },
     "scheduling_ready_missing": {
       "type": "string"
@@ -821,6 +822,48 @@
       "type": "string",
       "format": "date-time",
       "description": "Timestamp when rough materials were first generated for this quote. Idempotency marker \u2014 the automation trigger skips quotes that already have this set, so rough materials generate only the first time documentation becomes complete (and manual re-generation from the Rough Materials tab still works)."
+    },
+    "lifecycle_state": {
+      "type": "string",
+      "enum": [
+        "active",
+        "archived",
+        "trashed"
+      ],
+      "default": "active",
+      "description": "Automatic lifecycle state. active = live in the Quotes list; archived = auto-archived after 60 days unsold (recoverable in the Auto-Archived view); trashed = moved to recoverable Trash after 6 calendar months unsold. Separate from is_deleted (manual Deleted Archive) and manually_archived (scheduling). Existing records without the field are treated as active."
+    },
+    "lifecycle_archived_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the automation last auto-archived this quote (60 days unsold). Cleared on reactivation."
+    },
+    "lifecycle_archived_by": {
+      "type": "string",
+      "description": "Actor that auto-archived the quote (\"system\" for the daily job)."
+    },
+    "lifecycle_trashed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the automation last moved this quote to recoverable Trash (6 calendar months unsold). Cleared on reactivation."
+    },
+    "lifecycle_trashed_by": {
+      "type": "string",
+      "description": "Actor that moved the quote to Trash (\"system\" for the daily job)."
+    },
+    "lifecycle_reactivated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Most recent reactivation timestamp. The lifecycle clock restarts from this date (archive after another 60 days, Trash after another 6 months) while created_date is left unchanged."
+    },
+    "lifecycle_reactivated_by": {
+      "type": "string",
+      "description": "Email of the user who reactivated the quote from the Auto-Archived or Trash view."
+    },
+    "lifecycle_review_required": {
+      "type": "boolean",
+      "default": false,
+      "description": "Set true on reactivation so current pricing is reviewed before the quote is resent. Cleared by the approval gate once an admin approves."
     }
   },
   "required": [
