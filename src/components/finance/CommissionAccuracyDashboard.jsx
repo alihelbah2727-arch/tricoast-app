@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { formatCurrency, tubToShowerFlatAmount } from '@/lib/quoteUtils';
+import { formatCurrency, getCommissionForQuote } from '@/lib/quoteUtils';
 import { AlertTriangle, CheckCircle2, ExternalLink } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -12,17 +12,18 @@ function calcExpectedCommission(total, slabs) {
   return slab ? parseFloat(((total * slab.rate) / 100).toFixed(2)) : null;
 }
 
-// Tub to Shower below $9,000 pre-tax is expected to be the flat $250, so those
-// jobs are audited against the floor rather than a slab percentage. A MERGED
-// Tub-to-Shower quote's commission is scoped to the eligible line items (flat
-// on the T2S portion, percentage on the rest), which can't be slab-audited from
-// quote totals alone — so it is excluded from the discrepancy check (returns
-// null) rather than flagged as a false mismatch.
-function expectedForQuote(quote, slabs) {
-  const isMerged = (quote.merged_from_quote_ids || []).length > 0;
-  if (quote.renovation_type === 'Tub to Shower Conversion' && isMerged) return null;
-  const flat = tubToShowerFlatAmount(quote.total || 0, quote.subtotal, quote.renovation_type);
-  if (flat !== null) return flat;
+// Tub-to-Shower commission is scoped to the eligible line items (flat $250 on
+// the T2S portion under $9,000, the usual percentage on the rest), so the
+// expected value must be computed from the quote's actual ServiceLineItem and
+// MaterialLineItem records via the shared scoped utility — not from quote
+// totals. While those line items are still loading, T2S rows return null
+// (excluded from the discrepancy check) instead of showing a false mismatch.
+function expectedForQuote(quote, slabs, serviceItems, materialItems) {
+  if (quote.renovation_type === 'Tub to Shower Conversion') {
+    if (!serviceItems && !materialItems) return null;
+    const r = getCommissionForQuote(quote, serviceItems || [], materialItems || [], slabs, quote.commission_percent || null);
+    return r.amount;
+  }
   return calcExpectedCommission(quote.total || 0, slabs);
 }
 
@@ -43,17 +44,54 @@ export default function CommissionAccuracyDashboard() {
     queryFn: () => base44.entities.CommissionSlab.list('sort_order', 100),
   });
 
+  // Tub-to-Shower quotes need their line items to compute the scoped expected
+  // commission. Only T2S quotes are fetched so non-T2S audit stays light.
+  const t2sIds = useMemo(
+    () => quotes.filter(q => q.renovation_type === 'Tub to Shower Conversion').map(q => q.id),
+    [quotes]
+  );
+
+  const { data: t2sServiceItems = [], isLoading: loadingT2sService } = useQuery({
+    queryKey: ['commission-audit-t2s-service', t2sIds],
+    queryFn: () => t2sIds.length
+      ? base44.entities.ServiceLineItem.filter({ quote_id: { $in: t2sIds } }, '-created_date', 1000)
+      : [],
+    enabled: t2sIds.length > 0,
+  });
+
+  const { data: t2sMaterialItems = [], isLoading: loadingT2sMaterial } = useQuery({
+    queryKey: ['commission-audit-t2s-material', t2sIds],
+    queryFn: () => t2sIds.length
+      ? base44.entities.MaterialLineItem.filter({ quote_id: { $in: t2sIds } }, '-created_date', 2000)
+      : [],
+    enabled: t2sIds.length > 0,
+  });
+
+  const serviceByQuote = useMemo(() => {
+    const m = {};
+    (t2sServiceItems || []).forEach(s => { (m[s.quote_id] = m[s.quote_id] || []).push(s); });
+    return m;
+  }, [t2sServiceItems]);
+
+  const materialByQuote = useMemo(() => {
+    const m = {};
+    (t2sMaterialItems || []).forEach(mi => { (m[mi.quote_id] = m[mi.quote_id] || []).push(mi); });
+    return m;
+  }, [t2sMaterialItems]);
+
+  const t2sLineItemsLoading = t2sIds.length > 0 && (loadingT2sService || loadingT2sMaterial);
+
   const auditRows = useMemo(() => {
     if (!slabs.length) return [];
     return quotes.map(q => {
       const stored = q.commission_amount || 0;
-      const expected = expectedForQuote(q, slabs);
+      const expected = expectedForQuote(q, slabs, serviceByQuote[q.id], materialByQuote[q.id]);
       const variance = expected !== null ? parseFloat((stored - expected).toFixed(2)) : null;
       const hasDiscrepancy = variance !== null && Math.abs(variance) > 0.5;
       const isOverride = !!q.commission_override_by_finance;
       return { ...q, expected, variance, hasDiscrepancy, isOverride };
     });
-  }, [quotes, slabs]);
+  }, [quotes, slabs, serviceByQuote, materialByQuote]);
 
   const filtered = useMemo(() => {
     if (filter === 'discrepancy') return auditRows.filter(r => r.hasDiscrepancy && !r.isOverride);
@@ -65,7 +103,7 @@ export default function CommissionAccuracyDashboard() {
   const totalOverrides = auditRows.filter(r => r.isOverride).length;
   const totalVariance = auditRows.reduce((s, r) => s + (r.variance ?? 0), 0);
 
-  const loading = loadingQuotes || loadingSlabs;
+  const loading = loadingQuotes || loadingSlabs || t2sLineItemsLoading;
 
   return (
     <div className="space-y-6">
@@ -130,7 +168,7 @@ export default function CommissionAccuracyDashboard() {
                   <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground">Date</th>
                   <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground">Quote Total</th>
                   <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground">Stored Commission</th>
-                  <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground">Expected (Slab)</th>
+                  <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground">Expected</th>
                   <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground">Variance</th>
                   <th className="text-center px-4 py-3 text-xs font-semibold text-muted-foreground"></th>
                 </tr>
