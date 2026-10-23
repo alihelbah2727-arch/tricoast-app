@@ -213,16 +213,19 @@ export function backoffDelayMs(attempt, { baseDelayMs = 2000, maxDelayMs = 8000 
  * genuine failures still surface instead of being retried silently. A cancelled
  * signal stops the retries instead of waiting them out.
  */
-export async function withRateLimitRetry(read, { attempts = 3, baseDelayMs = 2000, maxDelayMs = 8000, target, signal } = {}) {
+export async function withRateLimitRetry(read, { attempts = 3, baseDelayMs = 2000, maxDelayMs = 8000, target, signal, maxElapsedMs = 120000 } = {}) {
   let lastError;
+  const retryDeadline = Date.now() + maxElapsedMs;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     try {
       return await read();
     } catch (err) {
       lastError = err;
       if (attempt === attempts - 1 || !isRateLimitReadError(err)) throw err;
+      const delay = backoffDelayMs(attempt, { baseDelayMs, maxDelayMs }, err);
+      if (Date.now() + delay > retryDeadline) throw err;
       recordRetryAttempt(target);
-      await sleep(backoffDelayMs(attempt, { baseDelayMs, maxDelayMs }, err));
+      await sleep(delay);
       if (signal?.aborted) throw cancelledError(CANCELLED_MESSAGE);
     }
   }
@@ -490,7 +493,7 @@ export async function runEntityRead({
           throw err;
         }
       };
-      const result = await withRateLimitRetry(coordinatedRead, { attempts, baseDelayMs, maxDelayMs, target, signal });
+      const result = await withRateLimitRetry(coordinatedRead, { attempts, baseDelayMs, maxDelayMs, target, signal, maxElapsedMs: Math.max(0, deadline - Date.now()) });
       recordReadSettled(target, { ok: true });
       return result;
     } catch (err) {

@@ -80,7 +80,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
     return serviceNum.localeCompare('10.10.11', undefined, { numeric: true }) >= 0;
   };
 
-  const { data: dependencies = [] } = useQuery({
+  const { data: dependencies = [], isSuccess: dependenciesReady } = useQuery({
     queryKey: ['activeServiceDependencies'],
     queryFn: () => fetchCompleteRecords('ServiceDependency', { is_active: true }),
   });
@@ -88,6 +88,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
 
   const { data: catalog = [] } = useQuery({
     queryKey: ['servicesEntity', effectiveReno, dependencies.map(d => d.depends_on_service_number).sort().join(',')],
+    enabled: !!effectiveReno && dependenciesReady,
     queryFn: async () => {
       // Read this renovation plus universal rows and dependency targets.
       // No full-catalog download per renovation type; cursor pages are complete.

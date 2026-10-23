@@ -36,7 +36,7 @@ const QUOTE_STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', '
 // and PAGED, so every matching quote stays reachable through "Load more"
 // instead of one huge read that used to be a rate-limit spike. The exact number
 // of matches is read as a server-side count, never downloaded.
-const QUOTE_PAGE_SIZE = 200;
+const QUOTE_PAGE_SIZE = 50;
 // The CSV export is an explicit action and may page through the whole match set;
 // this bound keeps it finite (20 × 500 records) even with every filter wide open.
 const EXPORT_MAX_PAGES = 20;
@@ -52,6 +52,7 @@ export default function QuotesDashboard() {
     try { sessionStorage.setItem('quotesSearch', search); } catch {}
   }, [search]);
   const [statusFilter, setStatusFilter] = useState('All');
+  const [serverSort, setServerSort] = useState('-created_date');
   const [regionFilter, setRegionFilter] = useState('All');
   const [salesRepFilter, setSalesRepFilter] = useState('All');
   const [siteVisitFilter, setSiteVisitFilter] = useState('All');
@@ -183,12 +184,25 @@ export default function QuotesDashboard() {
     if (searchDebounced) {
       const escaped = searchDebounced.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const re = { $regex: escaped, $options: 'i' };
-      filterQuery.$or = [
-        { customer_name: re },
-      ];
+      filterQuery.$or = ['customer_name', 'quote_number', 'customer_email', 'customer_phone', 'customer_address', 'sales_rep_name', 'sales_rep_email', 'store_number', 'district', 'region', 'quote_label', 'renovation_type', 'lead_id'].map(field => ({ [field]: re }));
     }
+    const conditions = [];
+    if (contractTypeFilter === 'Regular') conditions.push({ $or: [{ parent_quote_id: { $in: [null, ''] } }, { parent_quote_id: { $exists: false } }] });
+    if (contractTypeFilter === 'Add-On') conditions.push({ parent_quote_id: { $exists: true, $nin: [null, ''] } });
+    if (contractTypeFilter === 'AFS') conditions.push({ renovation_type: 'AFS Add-on' });
+    if (contractTypeFilter === 'Credit') conditions.push({ parent_quote_id: { $exists: true, $nin: [null, ''] }, service_total: { $lt: 0 }, renovation_type: { $ne: 'AFS Add-on' } });
+    if (privateLeadFilter !== 'All') conditions.push({ is_private: privateLeadFilter === 'Private' ? true : { $ne: true } });
+    if (dateFrom || dateTo) {
+      const range = { ...(dateFrom ? { $gte: dateFrom } : {}), ...(dateTo ? { $lte: dateTo } : {}) };
+      const createdRange = { ...(dateFrom ? { $gte: dateFrom + 'T00:00:00' } : {}), ...(dateTo ? { $lte: dateTo + 'T23:59:59.999Z' } : {}) };
+      conditions.push({ $or: [
+        { quote_date: range },
+        { $and: [{ $or: [{ quote_date: { $in: [null, ''] } }, { quote_date: { $exists: false } }] }, { created_date: createdRange }] },
+      ] });
+    }
+    if (conditions.length) filterQuery.$and = conditions;
     return filterQuery;
-  }, [user, isSalesRep, isPurchaser, isEstimator, statusFilter, regionFilter, salesRepFilter, siteVisitFilter, showInactive, searchDebounced, allUsers, isAdmin, isSalesManager]);
+  }, [contractTypeFilter, privateLeadFilter, dateFrom, dateTo, user, isSalesRep, isPurchaser, isEstimator, statusFilter, regionFilter, salesRepFilter, siteVisitFilter, showInactive, searchDebounced, allUsers, isAdmin, isSalesManager]);
 
   const {
     data: quotesPages,
@@ -202,11 +216,11 @@ export default function QuotesDashboard() {
   } = useInfiniteQuery({
     // `searchDebounced` is in the queryKey: a completed search starts a fresh
     // first page for the new term, so older quotes are searched server-side.
-    queryKey: ['quotes', user?.email, statusFilter, regionFilter, salesRepFilter, siteVisitFilter, showInactive, searchDebounced],
+    queryKey: ['quotes', user?.email, quoteFilterQuery, serverSort],
     queryFn: ({ pageParam }) => {
       if (!user) return { items: [], next_cursor: null, has_more: false };
       return base44.entities.Quote.filter(quoteFilterQuery, {
-        sort: '-created_date',
+        sort: serverSort,
         limit: QUOTE_PAGE_SIZE,
         ...(pageParam ? { cursor: pageParam } : {}),
       });
@@ -244,7 +258,7 @@ export default function QuotesDashboard() {
   // How many quotes match the current filters, as ONE server-side count: the
   // list never downloads the whole match set just to know how big it is.
   const { data: matchCount = null } = useQuery({
-    queryKey: ['quotes-match-count', user?.email, statusFilter, regionFilter, salesRepFilter, siteVisitFilter, showInactive, searchDebounced],
+    queryKey: ['quotes-match-count', user?.email, quoteFilterQuery],
     queryFn: () => base44.entities.Quote.count(quoteFilterQuery),
     enabled: !!user,
     refetchOnWindowFocus: false,
@@ -575,32 +589,8 @@ export default function QuotesDashboard() {
       const matchArchived = showArchived ? archivedSet.has(q.id) : !archivedSet.has(q.id);
       return matchSearch && matchContractType && matchPrivate && matchDateFrom && matchDateTo && matchArchived;
     });
-    // Precompute one sort timestamp per quote (O(n)) instead of constructing
-    // two Dates per comparison (O(n log n)) on every keystroke. Also fixes a
-    // latent bug where the old comparator derived both dateA and dateB from
-    // a.status, mis-sorting whenever a and b had different statuses.
-    const sortKey = (q) => {
-      const isSold = q.status === 'Sold' || q.status === 'Sold Paid in Full';
-      const d = isSold
-        ? (q.updated_date || q.created_date)
-        : (q.status === 'Sent' ? (q.last_sent_at || q.updated_date || q.created_date) : q.created_date);
-      return d ? new Date(d).getTime() : 0;
-    };
-    return matches
-      .map(q => ({ q, k: sortKey(q) }))
-      .sort((a, b) => {
-        // Pinned quotes always rise to the top, ordered by most-recently-pinned first
-        const aP = a.q.pinned ? 1 : 0;
-        const bP = b.q.pinned ? 1 : 0;
-        if (aP !== bP) return bP - aP;
-        if (aP && bP) {
-          const aT = a.q.pinned_at ? new Date(a.q.pinned_at).getTime() : 0;
-          const bT = b.q.pinned_at ? new Date(b.q.pinned_at).getTime() : 0;
-          if (bT !== aT) return bT - aT;
-        }
-        return b.k - a.k;
-      })
-      .map(x => x.q);
+    // Preserve the database's order across cursor pages.
+    return matches;
   }, [quotes, search, contractTypeFilter, privateLeadFilter, dateFrom, dateTo, showArchived, archivedSet]);
 
   const groupedByCustomer = useMemo(() => {
@@ -624,32 +614,7 @@ export default function QuotesDashboard() {
     // Top-level = parents + orphan add-ons whose parent isn't in the filtered set
     // (e.g. a search matched the add-on but not its parent) so nothing is hidden.
     const topLevel = filtered.filter(q => !getAddOnType(q) || !parentIds.has(q.parent_quote_id));
-    // Re-sort so a parent with recent add-ons surfaces to its latest child's
-    // position — otherwise the parent (older) sorts below the visible window and
-    // the fold chevron is never seen.
-    const keyOf = (q) => {
-      const isSold = q.status === 'Sold' || q.status === 'Sold Paid in Full';
-      const d = isSold ? (q.updated_date || q.created_date) : (q.status === 'Sent' ? (q.last_sent_at || q.updated_date || q.created_date) : q.created_date);
-      return d ? new Date(d).getTime() : 0;
-    };
-    const childMaxByParent = {};
-    Object.entries(childQuotesByParent).forEach(([pid, kids]) => {
-      childMaxByParent[pid] = kids.reduce((m, c) => Math.max(m, keyOf(c)), 0);
-    });
-    return topLevel
-      .map(q => ({ q, k: Math.max(keyOf(q), childMaxByParent[q.id] || 0) }))
-      .sort((a, b) => {
-        const aP = a.q.pinned ? 1 : 0;
-        const bP = b.q.pinned ? 1 : 0;
-        if (aP !== bP) return bP - aP;
-        if (aP && bP) {
-          const aT = a.q.pinned_at ? new Date(a.q.pinned_at).getTime() : 0;
-          const bT = b.q.pinned_at ? new Date(b.q.pinned_at).getTime() : 0;
-          if (bT !== aT) return bT - aT;
-        }
-        return b.k - a.k;
-      })
-      .map(x => x.q);
+    return topLevel;
   }, [filtered, folded, childQuotesByParent]);
 
   const allQuotesSelected = filtered.length > 0 && filtered.every(q => selectedQuoteIds.has(q.id));
@@ -803,6 +768,16 @@ export default function QuotesDashboard() {
       ) : (
         <React.Fragment>
       {/* Filters */}
+      <div className="flex items-center gap-2 mb-2">
+        <label htmlFor="quote-server-sort" className="text-sm">Sort quotes</label>
+        <select id="quote-server-sort" value={serverSort} onChange={e => setServerSort(e.target.value)} className="border rounded-md p-2 text-sm bg-background">
+          <option value="-created_date">Newest created</option>
+          <option value="-updated_date">Newest updated</option>
+          <option value="quote_number">Quote number A–Z</option>
+          <option value="customer_name">Customer A–Z</option>
+          <option value="-pinned">Pinned first</option>
+        </select>
+      </div>
       <Card className="p-3 mb-6">
         <QuotesFilterBar
           search={search} setSearch={setSearch}
