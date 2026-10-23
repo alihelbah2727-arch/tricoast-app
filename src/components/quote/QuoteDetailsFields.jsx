@@ -6,6 +6,7 @@ import { Switch } from '@/components/ui/switch';
 import QuoteStatusSelect from '@/components/quote/QuoteStatusSelect';
 import RepAssignPicker from '@/components/quote/RepAssignPicker';
 import SiteVisitTimeWindowDialog, { formatSiteVisitWindow } from '@/components/quote/SiteVisitTimeWindowDialog';
+import { useLanguage } from '@/lib/LanguageContext';
 
 /**
  * Top fields of the Quote Details card: property type, condo toggle, quote # / date / reno type / status / region,
@@ -25,12 +26,13 @@ export default function QuoteDetailsFields({
   // AFS add-on quotes keep renovation_type 'AFS Add-on' — lock it so it can't be
   // changed (the dropdown has no AFS option) and the type stays consistent.
   const isAfsAddon = !!quote.parent_quote_id && quote.renovation_type === 'AFS Add-on';
+  const { t } = useLanguage();
   return (
     <>
       {/* Property Type & Condo Toggle */}
       <div className="flex flex-wrap items-center gap-6 pb-4 border-b">
         <div className="flex items-center gap-3">
-          <Label className="text-xs text-muted-foreground whitespace-nowrap">Property Type</Label>
+          <Label className="text-xs text-muted-foreground whitespace-nowrap">{t('builder.field.propertyType')}</Label>
           <Select value={quote.property_type || 'Home'} onValueChange={v => setQuote(p => ({ ...p, property_type: v }))}>
             <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -39,7 +41,7 @@ export default function QuoteDetailsFields({
           </Select>
         </div>
         <div className="flex items-center gap-3">
-          <Label className="text-xs text-muted-foreground whitespace-nowrap">Condo Property</Label>
+          <Label className="text-xs text-muted-foreground whitespace-nowrap">{t('builder.field.condoProperty')}</Label>
           <Switch
             checked={!!quote.condo_charge_enabled}
             onCheckedChange={handleTopCondoToggle}
@@ -50,7 +52,7 @@ export default function QuoteDetailsFields({
       {quote.condo_charge_enabled && (
         <div className="flex flex-wrap items-end gap-4 pb-4 border-b bg-blue-50/40 -mx-1 px-1 py-3 rounded-md">
           <div className="flex flex-col gap-1 w-28">
-            <Label className="text-xs text-muted-foreground whitespace-nowrap">Buzz Code <span className="text-destructive">*</span></Label>
+            <Label className="text-xs text-muted-foreground whitespace-nowrap">{t('builder.field.buzzCode')} <span className="text-destructive">*</span></Label>
             <Input
               value={quote.buzz_code || ''}
               onChange={e => setQuote(p => ({ ...p, buzz_code: e.target.value }))}
@@ -63,11 +65,11 @@ export default function QuoteDetailsFields({
               checked={!!quote.has_concierge}
               onCheckedChange={v => setQuote(p => ({ ...p, has_concierge: v }))}
             />
-            <Label className="text-xs text-muted-foreground whitespace-nowrap">Concierge?</Label>
+            <Label className="text-xs text-muted-foreground whitespace-nowrap">{t('builder.field.concierge')}</Label>
           </div>
           {quote.has_concierge && (
             <div className="flex flex-col gap-1 flex-1 min-w-[180px]">
-              <Label className="text-xs text-muted-foreground whitespace-nowrap">Concierge Info <span className="text-destructive">*</span></Label>
+              <Label className="text-xs text-muted-foreground whitespace-nowrap">{t('builder.field.conciergeInfo')} <span className="text-destructive">*</span></Label>
               <Input
                 value={quote.concierge_info || ''}
                 onChange={e => setQuote(p => ({ ...p, concierge_info: e.target.value }))}
@@ -81,15 +83,15 @@ export default function QuoteDetailsFields({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <div>
-          <Label className="text-xs text-muted-foreground mb-1.5 block">Quote Number</Label>
+          <Label className="text-xs text-muted-foreground mb-1.5 block">{t('builder.field.quoteNumber')}</Label>
           <Input value={quote.quote_number} readOnly className="bg-muted/50 font-mono" />
         </div>
         <div>
-          <Label className="text-xs text-muted-foreground mb-1.5 block">Quote Date</Label>
+          <Label className="text-xs text-muted-foreground mb-1.5 block">{t('builder.field.quoteDate')}</Label>
           <Input type="date" value={quote.quote_date} onChange={e => setQuote(p => ({ ...p, quote_date: e.target.value }))} readOnly={isSold && !isAdmin} disabled={isSold && !isAdmin} className={miss('quote_date') || undefined} />
         </div>
         <div>
-          <Label className="text-xs text-muted-foreground mb-1.5 block">Renovation Type</Label>
+          <Label className="text-xs text-muted-foreground mb-1.5 block">{t('builder.field.renovationType')}</Label>
           {isAfsAddon || (isSold && !isAdmin) ? (
             <Input value={quote.renovation_type} readOnly className="bg-muted/50" />
           ) : (
@@ -102,7 +104,7 @@ export default function QuoteDetailsFields({
           )}
         </div>
         <div>
-          <Label className="text-xs text-muted-foreground mb-1.5 block">Status</Label>
+          <Label className="text-xs text-muted-foreground mb-1.5 block">{t('builder.field.status')}</Label>
           <QuoteStatusSelect
             quote={quote}
             hasPendingCustomItems={hasPendingCustomItems}
@@ -113,7 +115,7 @@ export default function QuoteDetailsFields({
           />
         </div>
         <div>
-          <Label className="text-xs text-muted-foreground mb-1.5 block">Region</Label>
+          <Label className="text-xs text-muted-foreground mb-1.5 block">{t('builder.field.region')}</Label>
           {isSalesRep || (isSold && !isAdmin) ? (
             <Input value={quote.region || '—'} readOnly className="bg-muted/50" />
           ) : (
@@ -129,7 +131,7 @@ export default function QuoteDetailsFields({
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div>
-          <Label className="text-xs text-muted-foreground mb-1.5 block">Sales Rep Name</Label>
+          <Label className="text-xs text-muted-foreground mb-1.5 block">{t('builder.field.salesRepName')}</Label>
           {canEditRep ? (
             <RepAssignPicker
               className={miss('sales_rep_name') || undefined}
@@ -142,11 +144,11 @@ export default function QuoteDetailsFields({
           )}
         </div>
         <div>
-          <Label className="text-xs text-muted-foreground mb-1.5 block">Sales Rep Email</Label>
+          <Label className="text-xs text-muted-foreground mb-1.5 block">{t('builder.field.salesRepEmail')}</Label>
           <Input value={quote.sales_rep_email} readOnly={!canEditRep} disabled={!canEditRep} className={!canEditRep ? 'bg-muted/50' : ''} />
         </div>
         <div>
-          <Label className="text-xs text-muted-foreground mb-1.5 block">Site Visit Date <span className="text-destructive">*</span></Label>
+          <Label className="text-xs text-muted-foreground mb-1.5 block">{t('builder.field.siteVisitDate')} <span className="text-destructive">*</span></Label>
           <Input
             type="date"
             value={report.site_visit_date || ''}

@@ -13,9 +13,11 @@ import { Switch } from '@/components/ui/switch';
 import { UserPlus, User, Lock } from 'lucide-react';
 import { toast } from 'sonner';
 import AddressAutocompleteInput from '@/components/scheduling/AddressAutocompleteInput';
+import { useLanguage } from '@/lib/LanguageContext';
 
 const RING = 'ring-2 ring-destructive border-destructive bg-destructive/5';
 export default function CustomerSection({ quote, setQuote, readOnly = false, lead = null, setLead, missingFields }) {
+  const { t } = useLanguage();
   const miss = (key) => (missingFields && missingFields.has(key)) ? RING : '';
   const [showNewCustomer, setShowNewCustomer] = useState(false);
   const [newCust, setNewCust] = useState({ name: '', email: '', phone: '', address: '', region: '', lead_id: '' });
@@ -180,7 +182,7 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
     <>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         <div>
-          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Customer</Label>
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">{t('builder.field.customer')}</Label>
           <div className="flex gap-2">
              {readOnly ? (
                <Input value={quote.customer_name || ''} readOnly className="bg-muted/50 flex-1" />
@@ -206,17 +208,17 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
         </div>
 
         <div>
-          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Email</Label>
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">{t('builder.field.email')}</Label>
           <Input type="email" value={quote.customer_email || ''} onChange={e => setQuote(p => ({ ...p, customer_email: e.target.value }))} placeholder="customer@email.com" readOnly={readOnly} disabled={readOnly} />
         </div>
 
         <div>
-          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Phone</Label>
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">{t('builder.field.phone')}</Label>
           <Input value={quote.customer_phone || ''} onChange={e => setQuote(p => ({ ...p, customer_phone: e.target.value }))} placeholder="(555) 555-5555" readOnly={readOnly} disabled={readOnly} />
         </div>
 
         <div className="md:col-span-2 lg:col-span-3">
-          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Address</Label>
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">{t('builder.field.address')}</Label>
           <AddressAutocompleteInput
             value={quote.customer_address || ''}
             onChange={(v) => setQuote(p => ({ ...p, customer_address: v }))}
@@ -228,7 +230,7 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
 
         {!quote.is_private_lead && (
         <div>
-          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Store <span className="text-destructive">*</span></Label>
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">{t('builder.field.store')} <span className="text-destructive">*</span></Label>
           {readOnly ? (
             <Input value={quote.store_number ? `${quote.store_number} – ${quote.store_name}` : ''} readOnly className="bg-muted/50" />
           ) : (
@@ -255,17 +257,17 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
         )}
 
         <div>
-          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Store Name</Label>
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">{t('builder.field.storeName')}</Label>
           <Input value={quote.store_name || ''} readOnly className="bg-muted/50" placeholder="Auto-filled from store" />
         </div>
 
         <div>
-          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">District</Label>
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">{t('builder.field.district')}</Label>
           <Input value={quote.district || ''} readOnly className="bg-muted/50" placeholder="Auto-filled from store" />
         </div>
 
         <div>
-          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Booking ID {canEditBookingId && <span className="text-emerald-600">(editable)</span>}</Label>
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">{canEditBookingId ? t('builder.field.bookingIdEditable') : t('builder.field.bookingId')}</Label>
           {canEditBookingId ? (
             <Input
               value={bookingIdDraft}
@@ -283,23 +285,23 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
       <Dialog open={showNewCustomer} onOpenChange={setShowNewCustomer}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><User className="w-5 h-5 text-primary" /> New Customer</DialogTitle>
+            <DialogTitle className="flex items-center gap-2"><User className="w-5 h-5 text-primary" /> {t('builder.field.customer')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label>Name *</Label>
+              <Label>{t('builder.field.name')} *</Label>
               <Input value={newCust.name} onChange={e => setNewCust(p => ({ ...p, name: e.target.value }))} />
             </div>
             <div>
-              <Label>Email *</Label>
+              <Label>{t('builder.field.email')} *</Label>
               <Input type="email" value={newCust.email} onChange={e => setNewCust(p => ({ ...p, email: e.target.value }))} placeholder="customer@email.com" />
             </div>
             <div>
-              <Label>Phone *</Label>
+              <Label>{t('builder.field.phone')} *</Label>
               <Input value={newCust.phone} onChange={e => setNewCust(p => ({ ...p, phone: e.target.value }))} placeholder="(555) 555-5555" />
             </div>
             <div>
-              <Label>Address</Label>
+              <Label>{t('builder.field.address')}</Label>
               <AddressAutocompleteInput
                 value={newCust.address}
                 onChange={(v) => setNewCust(p => ({ ...p, address: v }))}
@@ -309,7 +311,7 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
               />
             </div>
             <div>
-              <Label>Region</Label>
+              <Label>{t('builder.field.region')}</Label>
               <Select value={newCust.region} onValueChange={v => setNewCust(p => ({ ...p, region: v }))}>
                 <SelectTrigger><SelectValue placeholder="Select region" /></SelectTrigger>
                 <SelectContent>
@@ -321,7 +323,7 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Lock className="w-4 h-4 text-muted-foreground" />
-                  <Label className="cursor-pointer">Private Lead</Label>
+                  <Label className="cursor-pointer">{t('builder.field.privateLead')}</Label>
                 </div>
                 <Switch
                   checked={isPrivateLead}
@@ -333,7 +335,7 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
               </div>
               {isPrivateLead && (
                 <div className="flex items-center gap-2 pt-1">
-                  <span className="text-xs text-muted-foreground">Lead #:</span>
+                  <span className="text-xs text-muted-foreground">{t('builder.field.leadNumber')}</span>
                   <span className="font-mono font-bold text-sm text-primary">{privateLeadNumber}</span>
                   <button
                     type="button"
@@ -346,7 +348,7 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
               )}
             </div>
             <div>
-              <Label>Lead ID <span className="text-destructive">*</span></Label>
+              <Label>{t('builder.field.leadId')} <span className="text-destructive">*</span></Label>
               <Input value={newCust.lead_id} onChange={e => setNewCust(p => ({ ...p, lead_id: e.target.value }))} placeholder="Lead ID" />
             </div>
           </div>
