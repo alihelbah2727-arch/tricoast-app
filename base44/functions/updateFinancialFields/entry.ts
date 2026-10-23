@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { computeQuoteCommission } from '../../shared/commissionCalc.ts';
 
 // Roles permitted to edit commission / payment verification fields.
 const FINANCE_ROLES = new Set(['admin', 'finance', 'contract_admin']);
@@ -71,6 +72,45 @@ export default async function (req) {
 
     if (Object.keys(cleanQuote).length === 0 && Object.keys(cleanReport).length === 0) {
       return Response.json({ error: 'No permitted fields for your role' }, { status: 403 });
+    }
+
+    // When finance sets commission_percent, recompute commission_amount (and
+    // commission_slab) from the split: the Tub-to-Shower flat $250 floor is
+    // scoped to the eligible line items, the rest pays the entered percent.
+    // This keeps the stored amount consistent with the new scoped rule, so the
+    // client never has to ship a precomputed amount alongside the percent.
+    if (isFinance && cleanQuote.commission_percent !== undefined) {
+      try {
+        const quotes = await base44.asServiceRole.entities.Quote.filter({ id: quote_id });
+        const q = quotes[0];
+        if (q) {
+          const serviceItems = await base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id });
+          const materialItems = await base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id });
+          let slabs: any[] = [];
+          try {
+            slabs = await base44.asServiceRole.entities.CommissionSlab.list('sort_order', 100);
+          } catch { /* empty slabs fall back to the hardcoded tiers */ }
+          const hasLineItems = serviceItems.length > 0 || materialItems.length > 0;
+          const percent = Number(cleanQuote.commission_percent) || 0;
+          if (hasLineItems) {
+            const result = computeQuoteCommission(q, serviceItems, materialItems, slabs, percent > 0 ? percent : null);
+            cleanQuote.commission_amount = result.amount;
+            cleanQuote.commission_slab = result.slab;
+          } else {
+            const quoteTotal = Number(q.subtotal) || Number(q.total) || 0;
+            const isT2S = q.renovation_type === 'Tub to Shower Conversion';
+            if (isT2S && quoteTotal < 9000) {
+              cleanQuote.commission_amount = 250;
+              cleanQuote.commission_slab = 'Flat $250';
+            } else {
+              cleanQuote.commission_amount = Math.round(((quoteTotal * (percent > 0 ? percent : 9)) / 100) * 100) / 100;
+              cleanQuote.commission_slab = `${percent > 0 ? percent : 9}%`;
+            }
+          }
+        }
+      } catch {
+        // Recomputation best-effort: fall back to whatever the client sent.
+      }
     }
 
     if (Object.keys(cleanQuote).length) {

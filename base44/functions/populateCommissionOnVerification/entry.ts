@@ -1,4 +1,8 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import {
+  computeQuoteCommission,
+  TUB_TO_SHOWER_RENO_TYPE,
+} from '../../shared/commissionCalc.ts';
 
 Deno.serve(async (req) => {
   const base44 = createClientFromRequest(req);
@@ -32,38 +36,62 @@ Deno.serve(async (req) => {
   // Only auto-apply the 9% base when finance has not set a value yet.
   let commissionPercent = Number(quote.commission_percent) || 0;
   let commissionTotal = Number(quote.commission_amount) || 0;
-  const quoteTotal = Number(quote.subtotal) || Number(quote.total) || 0;
   const quoteUpdates = {};
 
-  // Tub to Shower is the one renovation type with a commission floor: below
-  // $9,000 of pre-tax project value the consultant is paid a flat $250 instead
-  // of a percentage (mirrors getCommission on the client). At or above the
-  // threshold the usual percentage applies to the same pre-tax value.
-  const isTubToShower = quote.renovation_type === 'Tub to Shower Conversion';
-  const tubToShowerFlat = isTubToShower && quoteTotal < 9000;
+  // Finance has taken control of the rate when a non-zero percent is stored OR
+  // the override flag is set. Otherwise the base 9% applies.
+  const financeHasRate = commissionPercent > 0 || quote.commission_override_by_finance === true;
+  if (!financeHasRate) {
+    commissionPercent = 9;
+    quoteUpdates.commission_percent = 9;
+  }
 
-  if (tubToShowerFlat) {
-    if (Math.abs(commissionTotal - 250) > 0.001) {
-      commissionTotal = 250;
-      quoteUpdates.commission_amount = 250;
-    }
-    if (quote.commission_slab !== 'Flat $250') {
-      quoteUpdates.commission_slab = 'Flat $250';
-    }
+  // Fetch the quote's line items + commission slabs so the Tub-to-Shower floor
+  // is scoped to the eligible line items only (unrelated items stay on the
+  // ordinary percentage). Falls back to the whole-quote path when the reads
+  // fail, so verification never stalls on a transient read error.
+  let serviceItems: any[] = [];
+  let materialItems: any[] = [];
+  let slabs: any[] = [];
+  try {
+    serviceItems = await base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id: quote.id });
+  } catch { /* keep empty — whole-quote fallback below */ }
+  try {
+    materialItems = await base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: quote.id });
+  } catch { /* keep empty */ }
+  try {
+    slabs = await base44.asServiceRole.entities.CommissionSlab.list('sort_order', 100);
+  } catch { /* keep empty */ }
+
+  const hasLineItems = serviceItems.length > 0 || materialItems.length > 0;
+  const salesRepRate = financeHasRate ? commissionPercent : null;
+
+  let computedAmount: number;
+  let computedSlab: string;
+  if (hasLineItems) {
+    const result = computeQuoteCommission(quote, serviceItems, materialItems, slabs, salesRepRate);
+    computedAmount = result.amount;
+    computedSlab = result.slab;
   } else {
-    if ((!commissionPercent || commissionPercent === 0) && !quote.commission_override_by_finance) {
-      commissionPercent = 9;
-      quoteUpdates.commission_percent = 9;
+    // No line items (very young quote or read failure) — fall back to the
+    // whole-quote rule so verification still stores a sensible amount.
+    const quoteTotal = Number(quote.subtotal) || Number(quote.total) || 0;
+    const isT2S = quote.renovation_type === TUB_TO_SHOWER_RENO_TYPE;
+    if (isT2S && quoteTotal < 9000) {
+      computedAmount = 250;
+      computedSlab = 'Flat $250';
+    } else {
+      computedAmount = Math.round(((quoteTotal * commissionPercent) / 100) * 100) / 100;
+      computedSlab = `${commissionPercent}%`;
     }
+  }
 
-    // (Re)compute the commission amount from the active percent so splits are correct
-    if (commissionPercent > 0) {
-      const computedAmount = Math.round(((quoteTotal * commissionPercent) / 100) * 100) / 100;
-      if (Math.abs(computedAmount - commissionTotal) > 0.001) {
-        commissionTotal = computedAmount;
-        quoteUpdates.commission_amount = computedAmount;
-      }
-    }
+  if (Math.abs(computedAmount - commissionTotal) > 0.001) {
+    commissionTotal = computedAmount;
+    quoteUpdates.commission_amount = computedAmount;
+  }
+  if (quote.commission_slab !== computedSlab) {
+    quoteUpdates.commission_slab = computedSlab;
   }
 
   if (Object.keys(quoteUpdates).length > 0) {

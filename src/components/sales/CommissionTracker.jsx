@@ -106,7 +106,11 @@ export default function CommissionTracker() {
     const sold = quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
 
     const allTimeCommission = sold.reduce((sum, q) => {
-      const { amount } = getCommission(q.total, slabs, customRate, q.subtotal, q.afsDifference || 0, q.renovation_type);
+      // Stored commission_amount (backend-recomputed with the scoped T2S floor)
+      // is authoritative; fall back to the projected whole-quote figure only
+      // for quotes with no stored amount yet.
+      const stored = q.commission_amount || 0;
+      const amount = stored > 0 ? stored : getCommission(q.total, slabs, customRate, q.subtotal, q.afsDifference || 0, q.renovation_type).amount;
       return sum + amount;
     }, 0);
 
@@ -115,7 +119,8 @@ export default function CommissionTracker() {
       return new Date(q.quote_date).getFullYear() === CURRENT_YEAR;
     });
     const yearCommission = yearSold.reduce((sum, q) => {
-      const { amount } = getCommission(q.total, slabs, customRate, q.subtotal, q.afsDifference || 0, q.renovation_type);
+      const stored = q.commission_amount || 0;
+      const amount = stored > 0 ? stored : getCommission(q.total, slabs, customRate, q.subtotal, q.afsDifference || 0, q.renovation_type).amount;
       return sum + amount;
     }, 0);
     const yearRevenue = yearSold.reduce((sum, q) => sum + (q.subtotal || q.total || 0), 0);
@@ -126,14 +131,18 @@ export default function CommissionTracker() {
       return d.getFullYear() === CURRENT_YEAR && d.getMonth() === CURRENT_MONTH;
     });
     const monthCommission = monthSold.reduce((sum, q) => {
-      const { amount } = getCommission(q.total, slabs, customRate, q.subtotal, q.afsDifference || 0, q.renovation_type);
+      const stored = q.commission_amount || 0;
+      const amount = stored > 0 ? stored : getCommission(q.total, slabs, customRate, q.subtotal, q.afsDifference || 0, q.renovation_type).amount;
       return sum + amount;
     }, 0);
 
     const jobs = [...sold]
       .sort((a, b) => new Date(b.quote_date) - new Date(a.quote_date))
       .map(q => {
-        const { slab, amount } = getCommission(q.total, slabs, customRate, q.subtotal, q.afsDifference || 0, q.renovation_type);
+        const stored = q.commission_amount || 0;
+        const projected = getCommission(q.total, slabs, customRate, q.subtotal, q.afsDifference || 0, q.renovation_type);
+        const amount = stored > 0 ? stored : projected.amount;
+        const slab = stored > 0 ? (q.commission_slab || projected.slab) : projected.slab;
         return { ...q, commissionAmount: amount, commissionSlab: slab, report: reportByQuote[q.id] };
       });
 
@@ -144,7 +153,8 @@ export default function CommissionTracker() {
     let p1Total = 0, p2Total = 0, p3Total = 0;
     sold.forEach(q => {
       const report = reportByQuote[q.id];
-      const full = getCommission(q.total, slabs, customRate, q.subtotal, q.afsDifference || 0, q.renovation_type).amount;
+      const stored = q.commission_amount || 0;
+      const full = stored > 0 ? stored : getCommission(q.total, slabs, customRate, q.subtotal, q.afsDifference || 0, q.renovation_type).amount;
       PAYMENTS.forEach(p => {
         const verified = report?.[`payment_${p.num}_verified`];
         const paid = report?.[`commission_paid_${p.num}`] || 0;

@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useToast } from '@/components/ui/use-toast';
-import { formatCurrency, tubToShowerFlatAmount } from '@/lib/quoteUtils';
+import { formatCurrency } from '@/lib/quoteUtils';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -172,16 +172,14 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
   const handleUpdateCommissionPercent = async (quote, percent) => {
     setSavingPercentId(quote.id);
     try {
-      // Tub to Shower below $9,000 pre-tax stays at the flat $250 whatever rate is entered.
-      const flatTubToShower = tubToShowerFlatAmount(quote.total || 0, quote.subtotal, quote.renovation_type);
-      const newAmount = flatTubToShower !== null
-        ? flatTubToShower
-        : Math.round((quote.subtotal || quote.total || 0) * percent) / 100;
+      // Send only the percent; the backend recomputes commission_amount with the
+      // scoped Tub-to-Shower floor (flat $250 on the eligible T2S line items
+      // under $9,000, the entered percent on the rest) so the stored amount
+      // always matches the scoped rule.
       await base44.functions.invoke('updateFinancialFields', {
         quote_id: quote.id,
         quote_fields: {
           commission_percent: percent,
-          commission_amount: newAmount,
           commission_override_by_finance: true,
         },
       });

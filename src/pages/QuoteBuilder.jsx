@@ -32,7 +32,7 @@ import ReportingPanel from '@/components/quote/ReportingPanel';
 import AttachmentsPanel from '@/components/quote/AttachmentsPanel';
 import SalesRepQuoteSummary from '@/components/quote/SalesRepQuoteSummary';
 import StatusPill from '@/components/StatusPill';
-import { generateQuoteNumber, calculateQuoteTotals, getCommission, REGION_TAX_RATES, CONSTRUCTION_ORDER, generateQuoteHTML, effectiveRenoType, resolveQuoteTotal, resolveQuoteTax, adjustedUnitPrice } from '@/lib/quoteUtils';
+import { generateQuoteNumber, calculateQuoteTotals, getCommission, getCommissionForQuote, REGION_TAX_RATES, CONSTRUCTION_ORDER, generateQuoteHTML, effectiveRenoType, resolveQuoteTotal, resolveQuoteTax, adjustedUnitPrice } from '@/lib/quoteUtils';
 import { useAuth } from '@/lib/AuthContext';
 import { useServiceDescriptionPreferences, serviceKeyFor } from '@/lib/useServiceDescriptionPreferences';
 import { useNavigationGuard } from '@/lib/NavigationGuardContext';
@@ -1156,9 +1156,13 @@ function QuoteBuilderScreen() {
     // saved commission amount stays in step with the entitlement instead of
     // being written back as 0 on every save.
     if (commissionSlabsLoading || repConfigLoading) return;
-    const raw = getCommission(totals.total, commissionSlabs, salesRepUser?.commission_rate, totals.subtotal, totals.afsDifference, quote.renovation_type);
+    // Tub-to-Shower flat $250 floor is scoped to the eligible T2S line items;
+    // unrelated line items stay on the ordinary percentage. Pass the live line
+    // items so the split is computed from the actual quote contents.
+    const quoteForCommission = { ...quote, subtotal: totals.subtotal, total: totals.total };
+    const raw = getCommissionForQuote(quoteForCommission, serviceItems, materialItems, commissionSlabs, salesRepUser?.commission_rate);
     setCommission(commissionBlocked ? { slab: raw.slab, amount: 0, blocked: true } : raw);
-  }, [totals.total, totals.subtotal, totals.afsDifference, commissionSlabs, salesRepUser?.commission_rate, quote.renovation_type, commissionBlocked, commissionSlabsLoading, repConfigLoading]);
+  }, [totals.total, totals.subtotal, totals.afsDifference, commissionSlabs, salesRepUser?.commission_rate, quote.renovation_type, commissionBlocked, commissionSlabsLoading, repConfigLoading, serviceItems, materialItems]);
 
   const hasPendingCustomItems = serviceItems.some(s => s.is_custom && s.approval_status === 'Pending');
 
@@ -2183,7 +2187,7 @@ function QuoteBuilderScreen() {
           {!isEstimator && (
           <Card className="p-5">
             <h3 className="text-sm font-semibold text-foreground mb-3">Commission</h3>
-            <CommissionPanel total={totals.total} subtotal={totals.subtotal} renovationType={quote.renovation_type} />
+            <CommissionPanel quote={{ ...quote, subtotal: totals.subtotal, total: totals.total }} serviceItems={serviceItems} materialItems={materialItems} />
           </Card>
           )}
         </>

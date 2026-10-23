@@ -13,8 +13,14 @@ function calcExpectedCommission(total, slabs) {
 }
 
 // Tub to Shower below $9,000 pre-tax is expected to be the flat $250, so those
-// jobs are audited against the floor rather than a slab percentage.
+// jobs are audited against the floor rather than a slab percentage. A MERGED
+// Tub-to-Shower quote's commission is scoped to the eligible line items (flat
+// on the T2S portion, percentage on the rest), which can't be slab-audited from
+// quote totals alone — so it is excluded from the discrepancy check (returns
+// null) rather than flagged as a false mismatch.
 function expectedForQuote(quote, slabs) {
+  const isMerged = (quote.merged_from_quote_ids || []).length > 0;
+  if (quote.renovation_type === 'Tub to Shower Conversion' && isMerged) return null;
   const flat = tubToShowerFlatAmount(quote.total || 0, quote.subtotal, quote.renovation_type);
   if (flat !== null) return flat;
   return calcExpectedCommission(quote.total || 0, slabs);
