@@ -396,7 +396,7 @@ function QuoteBuilderScreen() {
       const notifs = await base44.entities.Notification.filter({
         user_email: user.email,
         type: 'customer_reply',
-        read: false,
+        read: { $ne: true },
         quote_id: id,
       });
       return notifs.filter(n => !n.read);
@@ -412,21 +412,20 @@ function QuoteBuilderScreen() {
   // for ALL viewers (rep, admin, manager), not just the assigned rep. Each
   // viewer's "last seen" timestamp is stored in localStorage so the badge
   // clears independently per person when they open the Communication tab.
-  const { data: inboundReplies = [] } = useQuery({
-    queryKey: ['inboundReplies', id],
-    queryFn: async () => {
-      if (!id) return [];
-      const logs = await base44.entities.EmailLog.filter({ quote_id: id, direction: 'inbound', status: 'success' }, '-created_date', 1, 0, ['id', 'quote_id', 'created_date']);
-      return logs.sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
-    },
-    enabled: !isNew && !!existingQuote,
+  const [lastSeenRepliesAt, setLastSeenRepliesAt] = useState(null);
+  const { data: inboundReplyCount = 0 } = useQuery({
+    queryKey: ['inboundReplies', id, lastSeenRepliesAt],
+    queryFn: () => base44.entities.EmailLog.count({
+      quote_id: id, direction: 'inbound', status: 'success',
+      created_date: { $gt: lastSeenRepliesAt },
+    }),
+    enabled: !isNew && !!existingQuote && !!lastSeenRepliesAt,
     staleTime: 45000,
     refetchInterval: false,
     refetchOnWindowFocus: false,
   });
 
   const lastSeenKey = `comm_last_seen_${id}_${user?.email || 'anon'}`;
-  const [lastSeenRepliesAt, setLastSeenRepliesAt] = useState(null);
   useEffect(() => {
     let v = null;
     try { v = localStorage.getItem(lastSeenKey); } catch {}
@@ -437,11 +436,7 @@ function QuoteBuilderScreen() {
     setLastSeenRepliesAt(v);
   }, [lastSeenKey]);
 
-  const newReplyCount = useMemo(() => {
-    if (!lastSeenRepliesAt || inboundReplies.length === 0) return 0;
-    const seen = new Date(lastSeenRepliesAt);
-    return inboundReplies.filter(r => new Date(r.created_date) > seen).length;
-  }, [inboundReplies, lastSeenRepliesAt]);
+  const newReplyCount = inboundReplyCount;
 
   // ── Contract value lock ──────────────────────────────────────────────────────
   // The frozen agreed value of a Sold/signed contract. While locked, every total
