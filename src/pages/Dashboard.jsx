@@ -1,3 +1,4 @@
+import { fetchCompleteRecords } from '@/lib/kpiFetch';
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
@@ -221,7 +222,14 @@ export default function Dashboard() {
 
   const { data: approvals = [] } = useQuery({
     queryKey: ['approvals-home-kpi'],
-    queryFn: () => base44.entities.Quote.filter({ approval_status: 'pending_approval' }, '-created_date', 100),
+    queryFn: () => fetchCompleteRecords('Quote', { approval_status: 'pending_approval' }),
+    enabled: !!user && (isAdmin || isSalesManager) && approvalsDrilldownOpen,
+    staleTime: 60000,
+  });
+
+  const { data: approvalCount } = useQuery({
+    queryKey: ['approvals-home-count'],
+    queryFn: () => base44.entities.Quote.count({ approval_status: 'pending_approval' }),
     enabled: !!user && (isAdmin || isSalesManager),
     staleTime: 60000,
   });
@@ -321,7 +329,7 @@ export default function Dashboard() {
 
   const { data: quoteReports = [] } = useQuery({
     queryKey: ['kpi-quote-reports', validSoldQuoteIds],
-    queryFn: () => base44.entities.QuoteReport.filter({ quote_id: { $in: validSoldQuoteIds } }),
+    queryFn: () => fetchCompleteRecords('QuoteReport', { quote_id: { $in: validSoldQuoteIds } }),
     enabled: !!user && validSoldQuoteIds.length > 0 && (isAdmin || isSalesManager || isEstimator || isFinanceLike || isDataAdmin || isSalesRep),
     staleTime: 120000,
   });
@@ -692,7 +700,7 @@ export default function Dashboard() {
       if (isAdmin) lines.push(`- Lead conversion: ${conversionRate}%`);
       if (isAdmin) lines.push(`- Avg margin on sold: ${avgMarginPct}%`);
       lines.push(`- Avg cycle time (lead → paid in full): ${avgCycleTimeDays !== null ? avgCycleTimeDays+'d' : 'N/A'}`);
-      lines.push(`- Pending approvals: ${approvals.length}`);
+      lines.push(`- Pending approvals: ${(approvalCount ?? '—')}`);
       lines.push(`- Incomplete material orders: ${materialOrders.filter(m=>m.status==='Incomplete').length}`);
       if (isAdmin) lines.push(`- Contractor compliance: ${complianceRate !== null ? complianceRate+'%' : 'N/A'}`);
     }
@@ -701,10 +709,10 @@ export default function Dashboard() {
     incompletePOs, pendingPOApprovals, orderedPOs, poTotalValue, purchaseOrdersInDate, repFilteredSold, repSoldRevenue,
     repCommission, repActiveLeads, repLeads, repPendingApprovals, repViewsCount, repAvgCycleTimeDays, pipelineValue,
     managerRegions, managerRegionsString, filteredSold, totalRevenue, pendingPipelineCount, pendingPipelineValue, projectedRevenue, kpis, conversionRate,
-    avgMarginPct, avgCycleTimeDays, approvals, complianceRate, allLeadStatusRows, dataAdminLeadStats, financePaymentTotals]);
+    avgMarginPct, avgCycleTimeDays, approvals, approvalCount, complianceRate, allLeadStatusRows, dataAdminLeadStats, financePaymentTotals]);
 
   // Header View toggle + notification chip data
-  const pendingApprovalsCount = (isAdmin || isSalesManager) ? approvals.length : isSalesRep ? repPendingApprovals.length : 0;
+  const pendingApprovalsCount = (isAdmin || isSalesManager) ? (approvalCount ?? '—') : isSalesRep ? repPendingApprovals.length : 0;
   const totalAlerts = pendingApprovalsCount + unreadNotifications.length;
   const handleNotificationClick = () => {
     if (isAdmin || isSalesManager) setApprovalsDrilldownOpen(true);
@@ -837,10 +845,10 @@ export default function Dashboard() {
             />
             <StatCard
               label="Pending Approvals"
-              value={approvals.length}
-              sub={approvals.length > 0 ? 'Needs attention' : 'All clear'}
+              value={(approvalCount ?? '—')}
+              sub={(approvalCount ?? '—') > 0 ? 'Needs attention' : 'All clear'}
               icon={ShieldCheck}
-              color={approvals.length > 0 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}
+              color={(approvalCount ?? '—') > 0 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}
               onClick={() => setApprovalsDrilldownOpen(true)}
             />
             <StatCard
@@ -1221,10 +1229,10 @@ export default function Dashboard() {
       <Sheet open={approvalsDrilldownOpen} onOpenChange={setApprovalsDrilldownOpen}>
         <SheetContent side="right" className="w-full sm:max-w-2xl overflow-y-auto">
           <SheetHeader className="mb-4">
-            <SheetTitle>Pending Approvals ({approvals.length})</SheetTitle>
+            <SheetTitle>Pending Approvals ({(approvalCount ?? '—')})</SheetTitle>
           </SheetHeader>
           <div className="space-y-2">
-            {approvals.length === 0 && (
+            {approvalCount === 0 && (
               <p className="text-sm text-muted-foreground text-center py-8">No pending approvals.</p>
             )}
             {approvals.map(q => (

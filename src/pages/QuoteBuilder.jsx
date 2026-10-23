@@ -1,3 +1,4 @@
+import { fetchCompleteRecords } from '@/lib/kpiFetch';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -330,9 +331,9 @@ function QuoteBuilderScreen() {
     enabled: !!user && showMergeDialog,
   });
 
-  const { data: existingServices = [] } = useQuery({
+  const { data: existingServices = [], isSuccess: existingServicesReady } = useQuery({
     queryKey: ['serviceLines', id],
-    queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: id }),
+    queryFn: () => fetchCompleteRecords('ServiceLineItem', { quote_id: id }),
     // Gate on the quote itself loading — firing ~9 quote-dependent reads on
     // mount BEFORE the quote resolves blows the per-minute read budget and
     // causes the "system is busy" 429 loop on quote open. Once the quote loads,
@@ -348,9 +349,9 @@ function QuoteBuilderScreen() {
     refetchOnWindowFocus: false,
   });
 
-  const { data: existingMaterialsRaw = [] } = useQuery({
+  const { data: existingMaterialsRaw = [], isSuccess: existingMaterialsRawReady } = useQuery({
     queryKey: ['materialLines', id],
-    queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: id }),
+    queryFn: () => fetchCompleteRecords('MaterialLineItem', { quote_id: id }),
     enabled: !isNew && !!existingQuote,
     // See serviceLines: staleTime 0 caused 429 refetch storms whose empty retries
     // wiped the screen. 60s freshness + placeholderData keeps working data stable.
@@ -364,23 +365,23 @@ function QuoteBuilderScreen() {
     [existingMaterialsRaw]
   );
 
-  const { data: existingReport = [] } = useQuery({
+  const { data: existingReport = [], isSuccess: existingReportReady } = useQuery({
     queryKey: ['quoteReport', id],
-    queryFn: () => base44.entities.QuoteReport.filter({ quote_id: id }),
+    queryFn: () => fetchCompleteRecords('QuoteReport', { quote_id: id }),
     enabled: !isNew && !!existingQuote,
     refetchOnWindowFocus: false,
   });
 
-  const { data: existingAttachments = [] } = useQuery({
+  const { data: existingAttachments = [], isSuccess: existingAttachmentsReady } = useQuery({
     queryKey: ['attachments', id],
-    queryFn: () => base44.entities.QuoteAttachment.filter({ quote_id: id }),
+    queryFn: () => fetchCompleteRecords('QuoteAttachment', { quote_id: id }),
     enabled: !isNew && !!existingQuote,
     refetchOnWindowFocus: false,
   });
 
-  const { data: scopeLineItems = [] } = useQuery({
+  const { data: scopeLineItems = [], isSuccess: scopeLineItemsReady } = useQuery({
     queryKey: ['scopeLineItems', id],
-    queryFn: () => base44.entities.ScopeLineItem.filter({ quote_id: id }),
+    queryFn: () => fetchCompleteRecords('ScopeLineItem', { quote_id: id }),
     enabled: !isNew && !!existingQuote,
     refetchOnWindowFocus: false,
   });
@@ -499,6 +500,10 @@ function QuoteBuilderScreen() {
   // Define saveQuote early (before useAutoSave) as a useCallback to avoid reference issues
   const saveQuote = useCallback(async (isAutoSave = false) => {
     if (savingLockRef.current) return false; // prevent concurrent saves (synchronous mutex)
+    if (!isNew && !(existingServicesReady && existingMaterialsRawReady && existingReportReady && scopeLineItemsReady && existingAttachmentsReady)) {
+      if (!isAutoSave) toast.error('Quote details are still loading. Saving will be available after the related records load.');
+      return false;
+    }
     const errors = [];
     const missing = new Set();
     if (!quote.customer_name) { errors.push('Customer name is required'); missing.add('customer_name'); }
@@ -732,7 +737,7 @@ function QuoteBuilderScreen() {
       savingLockRef.current = false; // release mutex
       setSaving(false);
     }
-  }, [quote, serviceItems, materialItems, report, totals, commission, existingAttachments, existingServices, existingReport, id, isNew, tempKey, queryClient, navigate]);
+  }, [quote, serviceItems, materialItems, report, totals, commission, existingAttachments, existingServices, existingReport, id, isNew, tempKey, queryClient, navigate, existingServicesReady, existingMaterialsRawReady, existingReportReady, scopeLineItemsReady, existingAttachmentsReady]);
 
   const safeNavigate = useCallback((path) => {
     if (isDirty()) {

@@ -15,12 +15,13 @@ export async function fetchAllRecords(entityName, filter = {}, options = {}) {
     maxRecords = KPI_MAX_RECORDS,
     // Injectable for tests; app code always reads through the real client.
     entity,
+    fields,
   } = options;
 
   const target = entity || base44.entities[entityName];
 
   return collectAllPages(
-    (cursor, limit) => target.filter(filter, { sort, limit, ...(cursor ? { cursor } : {}) }),
+    (cursor, limit) => target.filter(filter, { sort, limit, ...(fields ? { fields } : {}), ...(cursor ? { cursor } : {}) }),
     { pageSize, maxRecords }
   );
 }
@@ -28,4 +29,10 @@ export async function fetchAllRecords(entityName, filter = {}, options = {}) {
 /** Every matching Quote, loaded completely. */
 export function fetchAllQuotes(filter = {}, options = {}) {
   return fetchAllRecords('Quote', filter, options);
+}
+/** Complete detail data; a safety ceiling is an error, never a partial success. */
+export async function fetchCompleteRecords(entityName, filter = {}, options = {}) {
+  const result = await fetchAllRecords(entityName, filter, options);
+  if (result.truncated) throw new Error('Record safety ceiling reached; refusing incomplete data.');
+  return result.items;
 }

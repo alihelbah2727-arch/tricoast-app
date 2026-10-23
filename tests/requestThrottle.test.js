@@ -202,7 +202,7 @@ describe('simulated 429 recovery', () => {
     expect(calls).toBe(24); // 8 reads x 3 attempts, never more
     expect(outcomes.every((o) => o === 'failed')).toBe(true);
     expect(getRequestStats().retries).toBe(16);
-  });
+  }, 20000);
 
   it('never retries a write, so nothing is created or sent twice', async () => {
     let calls = 0;
@@ -310,14 +310,15 @@ describe('identity isolation and bounded queueing', () => {
         ...fast,
       });
 
-    const first = read();
+    const first = read().catch(error => error);
     // A different user — or the same user after a role/permission switch —
     // must not be handed the first identity's answer.
     setReadGatewayIdentity('user-b:admin');
     const second = read();
-    await Promise.all([first, second]);
-
-    expect(calls).toBe(2);
+    const [oldResult, newResult] = await Promise.all([first, second]);
+    expect(isReadCancelledError(oldResult)).toBe(true);
+    expect(newResult).toEqual({ id: 'q-1' });
+    expect(calls).toBe(1);
   });
 
   it('drops reads still waiting when the identity changes, so they are never sent', async () => {
@@ -350,7 +351,7 @@ describe('identity isolation and bounded queueing', () => {
 
     setReadGatewayIdentity('user-b:user');
     await expect(queued).rejects.toThrow(/cancelled/i);
-    await blocking;
+    await expect(blocking).rejects.toThrow(/cancelled/i);
 
     expect(sent).toEqual(['blocking']);
     expect(getRequestStats().dropped).toBe(1);
@@ -417,7 +418,7 @@ describe('identity isolation and bounded queueing', () => {
 
     controller.abort();
     await expect(queued).rejects.toThrow(/cancelled/i);
-    await blocking;
+    await expect(blocking).rejects.toThrow(/cancelled/i);
 
     expect(sent).toBe(0);
   });

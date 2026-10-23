@@ -1,3 +1,4 @@
+import { fetchCompleteRecords } from '@/lib/kpiFetch';
 import React, { useRef, useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -77,7 +78,7 @@ export default function QuotePreview() {
 
   const { data: services = [] } = useQuery({
     queryKey: ['serviceLines', id],
-    queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: id })
+    queryFn: () => fetchCompleteRecords('ServiceLineItem', { quote_id: id })
       ,
     select: (rows) => rows.filter((s) => s.service_type !== 'AFS Service Archive'),
     enabled: !!quotes[0],
@@ -85,7 +86,7 @@ export default function QuotePreview() {
 
   const { data: materials = [] } = useQuery({
     queryKey: ['materialLines', id],
-    queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: id })
+    queryFn: () => fetchCompleteRecords('MaterialLineItem', { quote_id: id })
       ,
     select: (rows) => rows.filter((m) => m.source !== 'AFS Archive'),
     enabled: !!quotes[0],
@@ -93,13 +94,13 @@ export default function QuotePreview() {
 
   const { data: attachments = [] } = useQuery({
     queryKey: ['attachments', id],
-    queryFn: () => base44.entities.QuoteAttachment.filter({ quote_id: id }),
+    queryFn: () => fetchCompleteRecords('QuoteAttachment', { quote_id: id }),
     enabled: !!quotes[0],
   });
 
   const { data: scopeLineItems = [] } = useQuery({
     queryKey: ['scopeLineItems', id],
-    queryFn: () => base44.entities.ScopeLineItem.filter({ quote_id: id }),
+    queryFn: () => fetchCompleteRecords('ScopeLineItem', { quote_id: id }),
     enabled: !!quotes[0],
   });
 
@@ -140,7 +141,7 @@ export default function QuotePreview() {
 
   const { data: reportData = [] } = useQuery({
     queryKey: ['quoteReport', id],
-    queryFn: () => base44.entities.QuoteReport.filter({ quote_id: id }),
+    queryFn: () => fetchCompleteRecords('QuoteReport', { quote_id: id }),
   });
 
   const { data: quoteViews = [] } = useQuery({

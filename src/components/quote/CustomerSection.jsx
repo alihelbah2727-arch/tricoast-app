@@ -84,7 +84,7 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
         query.$or = [{ assigned_to_email: currentUser.email }, { created_by: currentUser.email }];
       }
       if (debouncedCustomerSearch) {
-        const escaped = debouncedCustomerSearch.replace(/[.*+?^${}()|[\]\\]/g, '\$&');
+        const escaped = Array.from(debouncedCustomerSearch, c => /[a-z0-9 ]/i.test(c) ? c : String.fromCharCode(92) + c).join('');
         query.name = { $regex: escaped, $options: 'i' };
       }
       return base44.entities.Customer.filter(query, 'name', 50);

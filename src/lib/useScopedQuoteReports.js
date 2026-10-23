@@ -1,3 +1,4 @@
+import { fetchCompleteRecords } from '@/lib/kpiFetch';
 import { useMemo } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
@@ -44,11 +45,7 @@ export function useScopedQuoteReports(quoteIds, enabled) {
     queries: chunks.map((chunk) => ({
       queryKey: quoteReportsQueryKey(chunk),
       queryFn: async () => {
-        const res = await base44.entities.QuoteReport.filter(
-          { quote_id: { $in: chunk } },
-          { limit: 500 }
-        );
-        return res?.items || [];
+        return fetchCompleteRecords('QuoteReport', { quote_id: { $in: chunk } });
       },
       enabled: !!enabled,
       staleTime: 60000,
