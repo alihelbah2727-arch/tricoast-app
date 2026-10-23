@@ -26,7 +26,6 @@ import PMDashboard from '@/components/dashboard/PMDashboard';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format, subDays, differenceInDays } from 'date-fns';
 import DateRangeFilter, { getDateBounds } from '@/components/shared/DateRangeFilter';
-import KpiScopeBar from '@/components/kpi/KpiScopeBar';
 import { useKpiSoldQuotes } from '@/lib/useKpiQuotes';
 import { scopeQuotes } from '@/lib/kpiDefinitions';
 
@@ -754,17 +753,7 @@ export default function Dashboard() {
         onNotificationClick={totalAlerts > 0 ? handleNotificationClick : undefined}
       />
 
-      <KpiScopeBar
-        dateRange={dateRange}
-        startDate={startDate}
-        endDate={endDate}
-        filters={[
-          isSalesManager && managerRegions.length > 0 ? `Regions: ${managerRegionsString}` : 'All regions',
-          isSalesRep ? 'Your jobs' : null,
-        ]}
-        restricted={isSalesRep}
-        note="applies to the sold-job figures below"
-      />
+      {/* KPI scope bar hidden per request */}
 
       {view === 'today' && (<>
       {/* Executive KPIs — Admin only (not scheduling) */}
