@@ -753,11 +753,20 @@ export const buildAlbertaContractHTML = (quote, services, materials, signatureDa
   const quoteDate = quote.quote_date ? new Date(quote.quote_date).toLocaleDateString('en-CA') : dateStr;
 
   const address = quote.customer_address || '';
-  const addressParts = address.split(',').map(p => p.trim());
-  const streetAddr = addressParts[0] || '';
-  const city = addressParts[1] || '';
-  const province = addressParts[2] || quote.region || 'AB';
-  const postal = addressParts[3] || '';
+  // The job-site street lives in customer_address; city and postal code are
+  // stored in their own fields (customer_city / customer_postal_code). For
+  // Alberta the region holds the city (Edmonton / Calgary), so it is the city
+  // fallback. Province is always AB on this Alberta contract. A legacy quote
+  // that stored the full "street, city, province, postal" string in
+  // customer_address is split as a fallback when the dedicated fields are empty.
+  const legacyParts = address.split(',').map(p => p.trim()).filter(Boolean);
+  const isLegacyFull = legacyParts.length >= 3;
+  const streetAddr = isLegacyFull ? legacyParts[0] : address;
+  const legacyCity = isLegacyFull ? legacyParts[1] : '';
+  const legacyPostal = isLegacyFull ? (legacyParts[3] || '') : '';
+  const city = quote.customer_city || legacyCity || (isAlberta(quote.region) ? quote.region : '') || '';
+  const province = 'AB';
+  const postal = quote.customer_postal_code || legacyPostal || '';
 
   const customerSig = signatureData?.signatureDataUrl || quote.customer_signature || '';
   const customerSigDate = signatureData?.dateSigned || quote.customer_signature_date || '';
@@ -1183,11 +1192,18 @@ export const buildBCContractHTML = (quote, services, materials, signatureData = 
   const quoteDate = quote.quote_date ? new Date(quote.quote_date).toLocaleDateString('en-CA') : dateStr;
 
   const address = quote.customer_address || '';
-  const addressParts = address.split(',').map(p => p.trim());
-  const streetAddr = addressParts[0] || '';
-  const city = addressParts[1] || '';
-  const province = addressParts[2] || 'BC';
-  const postal = addressParts[3] || '';
+  // customer_address holds the street; city and postal come from their own
+  // fields (customer_city / customer_postal_code). Province is always BC on this
+  // BC contract. A legacy full-address string in customer_address is split as a
+  // fallback when the dedicated fields are empty.
+  const legacyParts = address.split(',').map(p => p.trim()).filter(Boolean);
+  const isLegacyFull = legacyParts.length >= 3;
+  const streetAddr = isLegacyFull ? legacyParts[0] : address;
+  const legacyCity = isLegacyFull ? legacyParts[1] : '';
+  const legacyPostal = isLegacyFull ? (legacyParts[3] || '') : '';
+  const city = quote.customer_city || legacyCity || '';
+  const province = 'BC';
+  const postal = quote.customer_postal_code || legacyPostal || '';
 
   const customerSig = signatureData?.signatureDataUrl || quote.customer_signature || '';
   const customerSigDate = signatureData?.dateSigned || quote.customer_signature_date || '';
