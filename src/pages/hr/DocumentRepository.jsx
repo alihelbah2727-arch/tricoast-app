@@ -25,6 +25,10 @@ const CATEGORIES = [
   'Certification',
   'Performance Review',
   'Termination',
+  'WSIB / WorkSafeBC / WCB / CNESST',
+  'Certificate of Insurance',
+  'Renovator License',
+  'HST',
   'Other',
 ];
 
@@ -39,6 +43,10 @@ const CATEGORY_COLORS = {
   'Certification':      'bg-cyan-100 text-cyan-700',
   'Performance Review': 'bg-orange-100 text-orange-700',
   'Termination':        'bg-red-100 text-red-700',
+  'WSIB / WorkSafeBC / WCB / CNESST':  'bg-rose-100 text-rose-700',
+  'Certificate of Insurance':         'bg-lime-100 text-lime-700',
+  'Renovator License':                 'bg-sky-100 text-sky-700',
+  'HST':                              'bg-violet-100 text-violet-700',
   'Other':              'bg-gray-100 text-gray-700',
 };
 
