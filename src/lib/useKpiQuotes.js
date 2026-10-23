@@ -36,7 +36,7 @@ export function useKpiSoldQuotes({ enabled = true } = {}) {
 
   return {
     soldQuotes: query.data || [],
-    isLoaded: query.isFetched,
+    isLoaded: query.isSuccess,
     isLoading: query.isLoading,
   };
 }

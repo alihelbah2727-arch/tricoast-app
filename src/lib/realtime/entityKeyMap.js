@@ -122,6 +122,7 @@ export const ENTITY_KEY_MAP = {
     ['pinLockouts'],
   ],
   Installer: [
+    ['finance-non-compliant'],
     ['installers'], ['all-installers'], ['all-installers-compliance'],
     ['restricted-installers'], ['finance-restricted-installers'], ['installers'],
   ],
@@ -136,6 +137,7 @@ export const ENTITY_KEY_MAP = {
     ['vendors'], ['vendorCredentials'], ['credentials'],
   ],
   VendorCredential: [
+    ['finance-non-compliant'],
     ['vendorCredentials'], ['credentials'], ['finance-expired-credentials'],
     ['all-credentials-compliance'],
   ],

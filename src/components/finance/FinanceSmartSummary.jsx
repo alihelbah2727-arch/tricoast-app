@@ -1,3 +1,5 @@
+import { countNonCompliant } from '@/lib/financeReadQueries';
+import { useKpiSoldQuotes } from '@/lib/useKpiQuotes';
 import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
@@ -12,25 +14,16 @@ export default function FinanceSmartSummary() {
   const [collapsed, setCollapsed] = useState(false);
   const autoStartedRef = useRef(false);
 
-  const { data: soldQuotes = [], isSuccess: soldOk } = useQuery({
-    queryKey: ['smart-summary-sold'],
-    queryFn: () => base44.entities.Quote.filter({ status: 'Sold' }, '-created_date', 500),
+  const { soldQuotes: allSold, isLoaded: soldOk } = useKpiSoldQuotes();
+  const soldQuotes = allSold.filter(q => q.status === 'Sold');
+  const paidQuotes = allSold.filter(q => q.status === 'Sold Paid in Full');
+  const paidOk = soldOk;
+  const { data: complianceCount = 0, isSuccess: complianceOk } = useQuery({
+    queryKey: ['finance-non-compliant'],
+    queryFn: countNonCompliant,
   });
-
-  const { data: paidQuotes = [], isSuccess: paidOk } = useQuery({
-    queryKey: ['smart-summary-paid'],
-    queryFn: () => base44.entities.Quote.filter({ status: 'Sold Paid in Full' }, '-created_date', 200),
-  });
-
-  const { data: restrictedInstallers = [], isSuccess: restrictedOk } = useQuery({
-    queryKey: ['smart-summary-restricted'],
-    queryFn: () => base44.entities.Installer.filter({ is_restricted: true }),
-  });
-
-  const { data: expiredCreds = [], isSuccess: expiredOk } = useQuery({
-    queryKey: ['smart-summary-expired-creds'],
-    queryFn: () => base44.entities.VendorCredential.filter({ status: 'Expired' }),
-  });
+  const restrictedOk = complianceOk;
+  const expiredOk = complianceOk;
 
   const generateSummary = async () => {
     setLoading(true);
@@ -47,7 +40,7 @@ export default function FinanceSmartSummary() {
     });
     const totalPipeline = activeQuotes.reduce((sum, q) => sum + (q.subtotal || q.total || 0), 0);
     const totalPaid = paidQuotes.reduce((sum, q) => sum + (q.subtotal || q.total || 0), 0);
-    const nonCompliant = restrictedInstallers.length + expiredCreds.length;
+    const nonCompliant = complianceCount;
 
     // Build region breakdown
     const byRegion = {};

@@ -1,7 +1,7 @@
+import { countNonCompliant, countUnsignedSold } from '@/lib/financeReadQueries';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
 import { DollarSign, AlertTriangle, PenLine, ShieldAlert } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import DateRangeFilter, { getDateBounds } from '@/components/shared/DateRangeFilter';
@@ -32,16 +32,11 @@ export default function FinancePulseMetrics() {
   const { soldQuotes: allSold } = useKpiSoldQuotes();
   const { jobsSold, revenue } = computeSoldKpis(scopeQuotes(allSold, { start, end }));
 
-  const unsignedSold = allSold.filter(q => !q.signed_contract_url && !q.customer_signature).length;
-
-  const { data: restrictedInstallers = [] } = useQuery({
-    queryKey: ['finance-pulse-restricted'],
-    queryFn: () => base44.entities.Installer.filter({ is_restricted: true }),
+  const { data: unsignedSold = 0 } = useQuery({
+    queryKey: ['unsigned-sold-contracts'], queryFn: countUnsignedSold,
   });
-
-  const { data: expiredCredentials = [] } = useQuery({
-    queryKey: ['finance-pulse-expired-creds'],
-    queryFn: () => base44.entities.VendorCredential.filter({ status: 'Expired' }),
+  const { data: nonCompliant = 0 } = useQuery({
+    queryKey: ['finance-non-compliant'], queryFn: countNonCompliant,
   });
 
   const atRisk = allSold.filter(q => {
@@ -49,7 +44,6 @@ export default function FinancePulseMetrics() {
     const daysSince = (Date.now() - new Date(q.quote_date).getTime()) / 86400000;
     return daysSince > 60;
   }).length;
-  const nonCompliant = restrictedInstallers.length + expiredCredentials.length;
 
   const metrics = [
     {
