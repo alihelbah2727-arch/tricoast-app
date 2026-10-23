@@ -9,6 +9,7 @@ import { formatCurrency } from '@/lib/quoteUtils';
 import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Combobox } from '@/components/ui/combobox';
 import { Button } from '@/components/ui/button';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 
@@ -443,17 +444,17 @@ export default function QuoteEngagementDashboard() {
                   </SelectContent>
                 </Select>
                 {canFilterByRep && consultantOptions.length > 0 && (
-                  <Select value={filterRep} onValueChange={setFilterRep}>
-                    <SelectTrigger className="h-8 text-xs w-44">
-                      <SelectValue placeholder="Consultant" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Consultants</SelectItem>
-                      {consultantOptions.map(c => (
-                        <SelectItem key={c.email} value={c.email}>{c.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Combobox
+                    value={filterRep}
+                    onValueChange={setFilterRep}
+                    placeholder="Consultant"
+                    searchPlaceholder="Search consultants…"
+                    className="h-8 text-xs w-44"
+                    options={[
+                      { value: 'all', label: 'All Consultants' },
+                      ...consultantOptions.map(c => ({ value: c.email, label: c.name })),
+                    ]}
+                  />
                 )}
                 {hasFilters && (
                   <Button variant="ghost" size="sm" className="h-8 px-2 text-xs gap-1" onClick={() => { setSearch(''); setFilterStatus('all'); setFilterEngagement('all'); setFilterRep('all'); }}>
