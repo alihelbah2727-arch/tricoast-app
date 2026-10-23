@@ -44,7 +44,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   });
 
   const { data: stores = [] } = useQuery({
-    queryKey: ['storeCatalog'],
+    queryKey: ['storeCatalog-raw'],
     queryFn: () => base44.entities.StoreCatalog.list('store_name', 500),
   });
 

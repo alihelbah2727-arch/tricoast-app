@@ -1,3 +1,4 @@
+import { inBackupReadWindow } from '../../shared/backupTrafficWindow.ts';
 // TriCoast OS - unattended database backup driver.
 //
 // The nightly schedule ('start') begins a run; a 5-minute schedule ('tick') advances
@@ -730,6 +731,9 @@ async function startScheduledRun(base44, config, policy, user) {
 }
 
 async function tick(base44, config, policy, user, mode) {
+  if (!inBackupReadWindow()) return {
+    mode: 'paused', reason: 'Scheduled bulk work resumes at 02:00 America/Toronto.',
+  };
   const runs = await listRuns(base44);
   let active = findActiveRun(runs);
 

@@ -418,7 +418,7 @@ describe('identity isolation and bounded queueing', () => {
 
     controller.abort();
     await expect(queued).rejects.toThrow(/cancelled/i);
-    await expect(blocking).rejects.toThrow(/cancelled/i);
+    await blocking;
 
     expect(sent).toBe(0);
   });

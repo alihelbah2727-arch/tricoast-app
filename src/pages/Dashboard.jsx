@@ -169,7 +169,7 @@ export default function Dashboard() {
   // Sales rep / consultant: their own leads
   const { data: repLeads = [] } = useQuery({
     queryKey: ['kpi-rep-leads', user?.email],
-    queryFn: () => base44.entities.Lead.filter({ assigned_to_email: user.email }, '-created_date', 200),
+    queryFn: () => fetchCompleteRecords('Lead', { assigned_to_email: user.email }),
     enabled: !!user && isSalesRep,
     staleTime: 120000,
   });
@@ -177,7 +177,7 @@ export default function Dashboard() {
   // Sales rep / consultant: all their quotes (for approvals & engagement join)
   const { data: repQuotes = [] } = useQuery({
     queryKey: ['kpi-rep-quotes', user?.email],
-    queryFn: () => base44.entities.Quote.filter({ sales_rep_email: user.email }, '-created_date', 200),
+    queryFn: () => fetchCompleteRecords('Quote', { sales_rep_email: user.email }),
     enabled: !!user && isSalesRep,
     staleTime: 120000,
   });

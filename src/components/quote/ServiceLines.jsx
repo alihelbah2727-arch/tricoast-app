@@ -1,3 +1,4 @@
+import { fetchCompleteRecords } from '@/lib/kpiFetch';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
@@ -79,30 +80,25 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
     return serviceNum.localeCompare('10.10.11', undefined, { numeric: true }) >= 0;
   };
 
+  const { data: dependencies = [] } = useQuery({
+    queryKey: ['activeServiceDependencies'],
+    queryFn: () => fetchCompleteRecords('ServiceDependency', { is_active: true }),
+  });
+
+
   const { data: catalog = [] } = useQuery({
-    queryKey: ['servicesEntity', effectiveReno],
+    queryKey: ['servicesEntity', effectiveReno, dependencies.map(d => d.depends_on_service_number).sort().join(',')],
     queryFn: async () => {
-      // base44's list() caps a single response at 5000 rows. Catalogs larger
-      // than that (e.g. the 2200+ Tile Install line items) get truncated, which
-      // is why only the first few Service Types (area titles) showed up in the
-      // Services dropdown for Tile Install. We fetch two sources and merge:
-      //   1) list(null, 10000) — the full catalog subset (≤5000 rows) that
-      //      still includes legacy / null-renovation_type items (permits, misc
-      //      fees) needed for cross-type dependency look-ups.
-      //   2) filter({ renovation_type: renovationType }) — every catalog row
-      //      for the current renovation type, beyond the list cap. This is what
-      //      makes all 21 Tile Install area titles appear in the dropdown.
-      // Tile Install entries are stored with region = "Ontario", so the
-      // existing regionMatches() filter below restricts them to Ontario /
-      // GTA / Ottawa quotes.
-      const [listAll, renoFiltered] = await Promise.all([
-        base44.entities.Services.list(null, 10000),
-        effectiveReno
-          ? base44.entities.Services.filter({ renovation_type: effectiveReno })
-          : Promise.resolve([]),
-      ]);
-      const merged = new Map();
-      [...listAll, ...renoFiltered].forEach(item => merged.set(item.id, item));
+      // Read this renovation plus universal rows and dependency targets.
+      // No full-catalog download per renovation type; cursor pages are complete.
+      const alternatives = [
+        { renovation_type: { $in: [effectiveReno, 'All', '', null] } },
+        { renovation_type: { $exists: false } },
+      ];
+      const dependencyNumbers = dependencies.flatMap(d => [d.service_number, d.depends_on_service_number]).filter(Boolean);
+      if (dependencyNumbers.length) alternatives.push({ service_number: { $in: dependencyNumbers } });
+      const rows = await fetchCompleteRecords('Services', effectiveReno ? { $or: alternatives } : {});
+      const merged = new Map(rows.map(item => [item.id, item]));
       return [...merged.values()].map(item => ({
         id: item.id,
         service_type: item.title,
@@ -124,7 +120,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
     },
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
-    placeholderData: (prev) => prev,
+
   });
 
   // Persist catalog so dropdowns never go blank during background re-fetches
@@ -165,10 +161,6 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
   // saved prices — changing service_price_adjustment_pct on a user only affects
   // line items added to new quotes from that point forward.
 
-  const { data: dependencies = [] } = useQuery({
-    queryKey: ['serviceDependencies'],
-    queryFn: () => base44.entities.ServiceDependency.filter({ is_active: true }),
-  });
 
   const ELECTRICAL_MIN_AMOUNT = 795;
   // Auto-added electrical permits are fee line items, not "performed work" — exclude them

@@ -1,3 +1,4 @@
+import { inBackupReadWindow } from '../../shared/backupTrafficWindow.ts';
 // TriCoast OS database backup - Phase 1 (manual, verified export to AWS S3).
 //
 // The run is driven in slices: 'start' records what the run covers and creates the run
@@ -41,7 +42,7 @@ const nowIso = () => new Date().toISOString();
 // platform's per-minute read budget. An entity that still cannot be read is retried by later
 // slices up to MAX_ENTITY_ATTEMPTS before it is reported as unexported.
 const MAX_ENTITY_ATTEMPTS = 4;
-const PAGE_SLEEP_MS = 120;
+const PAGE_SLEEP_MS = 1000;
 const THROTTLED_PAGE_SLEEP_MS = 1500;
 const READ_RETRY_ATTEMPTS = 5;
 const READ_RETRY_BASE_MS = 4000;
@@ -195,6 +196,9 @@ async function processSlice(base44, config, runId) {
   const run = await getRunRecord(base44, runId);
   if (!run) return Response.json({ error: 'Backup run not found' }, { status: 404 });
   if (run.status !== 'exporting') return Response.json({ run, done: true });
+  if (run.trigger === 'scheduled' && !inBackupReadWindow()) {
+    return Response.json({ run, done: false, paused: true, reason: 'Scheduled database reads pause outside 02:00–07:00 America/Toronto.' });
+  }
 
   const s3 = createS3Client(config);
   const entityProgress = (run.entity_progress || []).map((entry) => ({
@@ -205,6 +209,7 @@ async function processSlice(base44, config, runId) {
   let budgetSpent = false;
 
   for (const entry of entityProgress) {
+    if (run.trigger === 'scheduled' && !inBackupReadWindow()) break;
     const attemptsSoFar = Number(entry.attempts || 0);
     const retriesLeft = entry.status === 'failed' && attemptsSoFar < MAX_ENTITY_ATTEMPTS;
     if (entry.status === 'completed' || (entry.status === 'failed' && !retriesLeft)) continue;
