@@ -21,6 +21,7 @@ import { translateQuoteToFrench, buildFrenchData } from '@/lib/quoteFrench';
 import { useToast } from '@/components/ui/use-toast';
 import { format } from 'date-fns';
 import { useAuth } from '@/lib/AuthContext';
+import { useLanguage } from '@/lib/LanguageContext';
 import ScopePanel from '@/components/quote/ScopePanel';
 import ScopeOfWorkPDF from '@/components/quote/ScopeOfWorkPDF';
 import ContractPDF from '@/components/quote/ContractPDF';
@@ -47,6 +48,7 @@ export default function QuotePreview() {
   const approveMode = new URLSearchParams(window.location.search).get('approve') === 'true';
   const autoContract = new URLSearchParams(window.location.search).get('contract') === 'true';
   const { user } = useAuth();
+  const { t: ti } = useLanguage();
   const { toast } = useToast();
   const isSalesRep = user?.role === 'user';
   const surfaceSmsResults = (smsResults) => {
@@ -923,20 +925,20 @@ export default function QuotePreview() {
         {!showRetry ? (
           <>
             <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
-            <p className="text-sm text-muted-foreground">Loading quote…</p>
+            <p className="text-sm text-muted-foreground">{ti('preview.loadingQuote')}</p>
           </>
         ) : (
           <>
-            <p className="text-sm font-medium text-foreground">Couldn't load this quote.</p>
+            <p className="text-sm font-medium text-foreground">{ti('preview.couldNotLoad')}</p>
             <p className="text-xs text-muted-foreground max-w-sm">
-              {quoteError ? (quoteErr?.message || 'An error occurred.') : 'It may still be saving. Try again in a moment.'}
+              {quoteError ? (quoteErr?.message || ti('preview.anErrorOccurred')) : ti('preview.mayStillBeSaving')}
             </p>
             <Button
               variant="outline"
               onClick={() => { quoteFetchAttempts.current = 0; refetchQuote(); }}
               className="gap-2"
             >
-              <RotateCcw className="w-4 h-4" /> Retry
+              <RotateCcw className="w-4 h-4" /> {ti('preview.retry')}
             </Button>
           </>
         )}
@@ -1256,27 +1258,27 @@ export default function QuotePreview() {
             <ContractPDF quote={frenchMode ? frenchData.quote : quoteWithPhone} services={frenchMode ? frenchData.services : services} materials={frenchMode ? frenchData.materials : materials} report={report} sourceQuotes={(frenchMode ? frenchData.sourceQuotes : sourceQuotes).filter(Boolean)} onPreview={(html) => handleOpenContractPreview(html)} />
             <ScopeOfWorkPDF quote={frenchMode ? frenchData.quote : quote} services={frenchMode ? frenchData.services : services} materials={frenchMode ? frenchData.materials : materials} sourceQuotes={frenchMode ? frenchData.sourceQuotes : sourceQuotes} />
             <Button variant="outline" onClick={() => {
-              const html = buildScopeHTML(undefined, {}, frenchMode ? frenchData : {});
-              const w = window.open('', '_blank');
-              w.document.write(html);
-              w.document.close();
-              setTimeout(() => w.print(), 400);
-            }} className="gap-2">
-              <Printer className="w-4 h-4" /> Print / Download
-            </Button>
+               const html = buildScopeHTML(undefined, {}, frenchMode ? frenchData : {});
+               const w = window.open('', '_blank');
+               w.document.write(html);
+               w.document.close();
+               setTimeout(() => w.print(), 400);
+             }} className="gap-2">
+               <Printer className="w-4 h-4" /> {ti('preview.printDownload')}
+             </Button>
           </div>
           <div className="h-7 w-px bg-border mx-1 last:hidden" />
           {/* Send & Sign group */}
           <div className="flex gap-2 flex-wrap items-center">
             <Button variant="default" onClick={() => setShowQuoteLinkDialog(true)} disabled={hasPendingCustomItems || sendBlocked} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : sendBlockedTitle}>
-              <Download className="w-4 h-4" /> Send Quote Link
+              <Download className="w-4 h-4" /> {ti('preview.sendQuoteLink')}
             </Button>
             <Button variant="default" onClick={() => { if (!canSendContractWithImages(attachments, quote)) { toast({ title: CONTRACT_REQUIRES_IMAGE_MESSAGE, variant: 'destructive' }); return; } if (!quote?.rep_signature) { setShowRepSignFirstDialog(true); } else { setShowContractLinkDialog(true); } }} disabled={sendingContractLink || hasPendingCustomItems || sendBlocked} className={`gap-2 ${!canSendContractWithImages(attachments, quote) ? 'opacity-60' : ''}`} title={hasPendingCustomItems ? 'Custom line items pending approval' : !canSendContractWithImages(attachments, quote) ? CONTRACT_REQUIRES_IMAGE_MESSAGE : sendBlockedTitle}>
               {sendingContractLink ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-              {sendingContractLink ? 'Sending...' : 'Send Contract Link'}
+              {sendingContractLink ? ti('preview.sending') : ti('preview.sendContractLink')}
             </Button>
             <Button variant="outline" onClick={() => setShowUploadContractDialog(true)} className="gap-2 border-emerald-300 text-emerald-700 hover:bg-emerald-50">
-              <Upload className="w-4 h-4" /> Upload Signed Contract
+              <Upload className="w-4 h-4" /> {ti('preview.uploadSignedContract')}
             </Button>
           </div>
           <div className="h-7 w-px bg-border mx-1 last:hidden" />
@@ -1284,16 +1286,16 @@ export default function QuotePreview() {
           <div className="flex gap-2 flex-wrap items-center">
             {!isAfsAddon && (
               <Button variant="default" onClick={() => navigate(`/quote/${id}`)} className="gap-2">
-                <Edit className="w-4 h-4" /> Edit Quote
+                <Edit className="w-4 h-4" /> {ti('preview.editQuote')}
               </Button>
             )}
             {isAfsAddon && quote?.parent_quote_id && (
               <Button
                 onClick={() => navigate(`/quote/${quote.parent_quote_id}?afs=1&addonId=${id}`)}
                 className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600"
-                title="Open the AFS configurator for this add-on from the parent quote"
+                title={ti('preview.editAfsAddonTitle')}
               >
-                <GitBranch className="w-4 h-4" /> Edit AFS Add-on
+                <GitBranch className="w-4 h-4" /> {ti('preview.editAfsAddon')}
               </Button>
             )}
             <Button
@@ -1301,20 +1303,20 @@ export default function QuotePreview() {
               onClick={handleToggleFrench}
               disabled={translatingFr}
               className="gap-2"
-              title="Toggle French translation for the quote preview, scope & contract"
-            >
-              {translatingFr ? <Loader2 className="w-4 h-4 animate-spin" /> : <Languages className="w-4 h-4" />}
-              {translatingFr ? 'Translating…' : frenchMode ? 'Back to English' : 'Translate FR'}
+               title={ti('preview.translateFrTitle')}
+              >
+               {translatingFr ? <Loader2 className="w-4 h-4 animate-spin" /> : <Languages className="w-4 h-4" />}
+               {translatingFr ? ti('preview.translating') : frenchMode ? ti('preview.backToEnglish') : ti('preview.translateFr')}
             </Button>
             {quote?.parent_quote_id && quote?.renovation_type !== 'AFS Add-on' && (
-              <Button variant="outline" onClick={() => navigate(`/quote/${quote.parent_quote_id}`)} className="gap-2" title="Open the parent quote this add-on was created from">
-                <ArrowLeft className="w-4 h-4" /> Back to Parent Quote
+              <Button variant="outline" onClick={() => navigate(`/quote/${quote.parent_quote_id}`)} className="gap-2" title={ti('preview.backToParentQuoteTitle')}>
+                <ArrowLeft className="w-4 h-4" /> {ti('preview.backToParentQuote')}
               </Button>
             )}
 
             {(quote?.status === 'Sold' || quote?.status === 'Sold Paid in Full') && (
               <Button onClick={() => setShowAfsPanel(true)} className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600">
-                <GitBranch className="w-4 h-4" /> Material AFS/Add-on/Credits
+                <GitBranch className="w-4 h-4" /> {ti('preview.materialAfs')}
               </Button>
             )}
           </div>
@@ -1324,15 +1326,15 @@ export default function QuotePreview() {
       {approveMode && quote?.approval_status === 'pending_approval' && (
         <div className="mb-4 flex items-center justify-between gap-4 rounded-lg border-2 border-emerald-300 bg-emerald-50 px-5 py-4">
           <div>
-            <p className="text-sm font-semibold text-emerald-800">Quote Pending Approval</p>
-            <p className="text-xs text-emerald-700 mt-0.5">Review the quote below, then approve or reject.</p>
+            <p className="text-sm font-semibold text-emerald-800">{ti('preview.quotePendingApproval')}</p>
+            <p className="text-xs text-emerald-700 mt-0.5">{ti('preview.reviewApproveReject')}</p>
           </div>
           <div className="flex gap-2 shrink-0">
             <Button variant="outline" size="sm" className="gap-1.5 text-red-600 border-red-300 hover:bg-red-50" onClick={() => setShowRejectDialog(true)}>
-              <X className="w-3.5 h-3.5" /> Reject
+              <X className="w-3.5 h-3.5" /> {ti('preview.reject')}
             </Button>
             <Button size="sm" className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white" onClick={handleApproveQuote} disabled={approvingQuote}>
-              {approvingQuote ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />} Approve Quote
+              {approvingQuote ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />} {ti('preview.approveQuote')}
             </Button>
           </div>
         </div>
@@ -1341,7 +1343,7 @@ export default function QuotePreview() {
       {hasPendingCustomItems && (
         <div className="mb-4 flex items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-amber-800 text-sm font-medium">
           <span className="text-amber-500 text-lg">⚠️</span>
-          Cannot send quote or contract — one or more custom line items are still pending approval.
+          {ti('preview.customItemsPending')}
         </div>
       )}
       {!canSendContractWithImages(attachments, quote) && (
@@ -1354,10 +1356,10 @@ export default function QuotePreview() {
         <div className="mb-4 flex items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-blue-800 text-sm font-medium">
           <span className="text-lg">🔒</span>
           {approvalStatus === 'pending_approval'
-            ? 'Approval pending — an admin must approve this quote before it can be sent.'
+            ? ti('preview.approvalPendingMsg')
             : approvalStatus === 'rejected'
-            ? `Quote was rejected by ${quote.approved_by || 'an admin'}. Return to the quote to re-request approval.`
-            : 'This consultant requires admin approval before quotes can be sent. Go back to the quote to request approval.'}
+            ? ti('preview.quoteRejectedBy', { name: quote.approved_by || 'admin' })
+            : ti('preview.repRequiresApproval')}
         </div>
       )}
 
@@ -1383,8 +1385,8 @@ export default function QuotePreview() {
               <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="TriCoast Renovations Logo" style={{ maxWidth: '160px', height: 'auto' }}/>
               <div style={{ color: '#D32F2F', fontSize: '10px', fontWeight: 700, marginTop: '4px', letterSpacing: '0.3px', display: 'flex', alignItems: 'center', gap: '4px' }}>
                 <img src="https://flagcdn.com/w80/ca.png" alt="Canada Flag" style={{ width: '16px', height: '11px', display: 'block' }} />
-                A Proud Canadian Company
-                <img src="https://flagcdn.com/w80/ca.png" alt="Canada Flag" style={{ width: '16px', height: '11px', display: 'block' }} />
+                {ti('preview.proudCanadian')}
+                 <img src="https://flagcdn.com/w80/ca.png" alt="Canada Flag" style={{ width: '16px', height: '11px', display: 'block' }} />
               </div>
             </div>
             <div style={{ borderLeft: '1px solid #e5e7eb', paddingLeft: '12px' }}>
@@ -1405,7 +1407,7 @@ export default function QuotePreview() {
         {sourceQuotes.filter(Boolean).length > 0 && (
           <div style={{ background: '#f8f9fa', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '10px 16px', marginBottom: '20px', display: 'none' }}>
             <div className="mb-2">
-              <span style={{ fontSize: '10px', fontWeight: '700', color: '#888', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Merged from:</span>
+              <span style={{ fontSize: '10px', fontWeight: '700', color: '#888', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{ti('preview.mergedFrom')}</span>
               {(() => {
                 const valid = sourceQuotes.filter(Boolean);
                 const typeCounts = valid.reduce((acc, sq) => { acc[sq.renovation_type] = (acc[sq.renovation_type] || 0) + 1; return acc; }, {});
@@ -1444,7 +1446,7 @@ export default function QuotePreview() {
               })()}
             </div>
             <div className="flex flex-wrap gap-3 mt-2 pt-2 border-t border-gray-200">
-              <span className="text-xs text-muted-foreground font-medium self-center">Edit section labels:</span>
+              <span className="text-xs text-muted-foreground font-medium self-center">{ti('preview.editSectionLabels')}</span>
               {(() => {
                 const valid = sourceQuotes.filter(Boolean);
                 const typeCounts = valid.reduce((acc, sq) => { acc[sq.renovation_type] = (acc[sq.renovation_type] || 0) + 1; return acc; }, {});
@@ -1664,9 +1666,9 @@ export default function QuotePreview() {
                     onCheckedChange={toggleMgmtFee}
                     disabled={savingFee}
                   />
-                  <Label className="text-sm cursor-pointer">25% Management Fee</Label>
+                  <Label className="text-sm cursor-pointer">{ti('preview.managementFee')}</Label>
                 </div>
-                {savingFee && <span className="text-xs text-muted-foreground">Saving...</span>}
+                {savingFee && <span className="text-xs text-muted-foreground">{ti('common.saving')}</span>}
               </div>
             )}
 
@@ -1887,10 +1889,10 @@ export default function QuotePreview() {
         {/* Footer */}
         <div style={{ marginTop: '40px', paddingTop: '16px', borderTop: '2px solid #eee', textAlign: 'center' }}>
           <p style={{ fontSize: '10px', color: '#999' }}>
-            {t('Prices are valid for 30 days from the quote date.')}
+            {ti('preview.pricesValid')}
           </p>
           <p style={{ fontSize: '10px', color: '#ccc', marginTop: '4px' }}>
-            {t('Tri Coast Renovations')} • {t("Home Depot's National Renovator")}
+            {ti('preview.triCoastRenovations')} • {ti('preview.homeDepotNational')}
           </p>
         </div>
       </div>
@@ -1901,14 +1903,14 @@ export default function QuotePreview() {
         <div className="max-w-4xl mx-auto mt-6">
           <div className="bg-white rounded-xl border shadow-sm p-5">
             <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
-              <Eye className="w-4 h-4 text-primary" /> Quote Views ({quoteViews.length})
+              <Eye className="w-4 h-4 text-primary" /> {ti('preview.quoteViews')} ({quoteViews.length})
               {quote?.customer_signature ? (
                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
-                  <Check className="w-3 h-3" /> Customer signed
+                  <Check className="w-3 h-3" /> {ti('preview.customerSigned')}
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
-                  Not signed yet
+                  {ti('preview.notSignedYet')}
                 </span>
               )}
             </h3>
@@ -1928,7 +1930,7 @@ export default function QuotePreview() {
                       {view.viewer_name || view.viewer_email}
                       {view.view_type === 'contract' && (
                         <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded-full">
-                          <FileSignature className="w-3 h-3" /> Contract
+                          <FileSignature className="w-3 h-3" /> {ti('preview.contract')}
                         </span>
                       )}
                     </span>
@@ -1938,7 +1940,7 @@ export default function QuotePreview() {
                       <span className="font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded-full">{duration}</span>
                     )}
                     {!view.view_end && view.view_start && (
-                      <span className="text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">viewing…</span>
+                      <span className="text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">{ti('preview.viewing')}</span>
                     )}
                   </div>
                 );
@@ -1977,7 +1979,7 @@ export default function QuotePreview() {
         onClose={() => setShowQuoteDialog(false)}
         onSend={sendQuote}
         sending={sending}
-        title="Send Quote to Recipients"
+        title={ti('preview.sendQuoteTitle')}
         primaryEmail={quote.customer_email}
         type="quote"
         quoteData={quote}
@@ -1994,7 +1996,7 @@ export default function QuotePreview() {
         onClose={() => setShowQuoteLinkDialog(false)}
         onSend={handleSendPDFEmail}
         sending={sendingPDFLink}
-        title="Send Quote Link to Customer"
+        title={ti('preview.sendQuoteLinkTitle')}
         primaryEmail={quote.customer_email}
         type="quote"
         quoteData={quote}
@@ -2007,7 +2009,7 @@ export default function QuotePreview() {
         onClose={() => setShowContractLinkDialog(false)}
         onSend={sendContractLink}
         sending={sendingContractLink}
-        title="Send Contract Link to Customer"
+        title={ti('preview.sendContractLinkTitle')}
         primaryEmail={quote.customer_email}
         type="contract"
         quoteData={quote}
@@ -2021,16 +2023,16 @@ export default function QuotePreview() {
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <FileSignature className="w-5 h-5 text-primary" /> Sign Before Sending
+              <FileSignature className="w-5 h-5 text-primary" /> {ti('preview.signBeforeSending')}
             </DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground py-2">
-            You haven't signed this contract yet. Please add your signature before sending it to the customer.
+            {ti('preview.signBeforeSendingMsg')}
           </p>
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setShowRepSignFirstDialog(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setShowRepSignFirstDialog(false)}>{ti('common.cancel')}</Button>
             <Button onClick={() => { setShowRepSignFirstDialog(false); setShowRepSigDialog(true); }}>
-              <FileSignature className="w-4 h-4 mr-2" /> Sign Now
+              <FileSignature className="w-4 h-4 mr-2" /> {ti('preview.signNow')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -2040,21 +2042,21 @@ export default function QuotePreview() {
       <Dialog open={showRejectDialog} onOpenChange={setShowRejectDialog}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Reject Quote</DialogTitle>
+            <DialogTitle>{ti('preview.rejectQuote')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 py-2">
             <p className="text-sm text-muted-foreground">
-              Rejecting quote <span className="font-mono font-semibold text-foreground">{quote?.quote_number}</span> for <span className="font-medium text-foreground">{quote?.customer_name}</span>.
+              {ti('preview.rejectingQuote', { number: quote?.quote_number, customer: quote?.customer_name })}
             </p>
             <div className="space-y-1.5">
-              <Label>Reason / Notes (optional)</Label>
-              <Textarea value={rejectNote} onChange={e => setRejectNote(e.target.value)} placeholder="Explain why this quote is being rejected..." rows={3} />
+              <Label>{ti('preview.reasonNotes')}</Label>
+              <Textarea value={rejectNote} onChange={e => setRejectNote(e.target.value)} placeholder={ti('preview.rejectPlaceholder')} rows={3} />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowRejectDialog(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setShowRejectDialog(false)}>{ti('common.cancel')}</Button>
             <Button variant="destructive" onClick={handleRejectQuote} disabled={rejectingQuote} className="gap-1">
-              {rejectingQuote ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4" />} Confirm Rejection
+              {rejectingQuote ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4" />} {ti('preview.confirmRejection')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -2065,22 +2067,22 @@ export default function QuotePreview() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Upload className="w-4 h-4 text-emerald-600" /> Upload Signed Contract
+              <Upload className="w-4 h-4 text-emerald-600" /> {ti('preview.uploadContractTitle')}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <p className="text-sm text-muted-foreground">
-              Upload the manually signed contract. The quote will be marked as <strong>Sold</strong> automatically.
+              {ti('preview.uploadContractMsg')}
             </p>
             {quote.signed_contract_url && (
               <div className="flex items-center gap-2 p-3 bg-emerald-50 rounded-lg text-sm text-emerald-700 border border-emerald-200">
                 <FileSignature className="w-4 h-4 shrink-0" />
-                <span>A signed contract is already on file.</span>
-                <a href={quote.signed_contract_url} target="_blank" rel="noopener noreferrer" className="underline font-medium ml-auto whitespace-nowrap">View</a>
+                <span>{ti('preview.signedContractOnFile')}</span>
+                <a href={quote.signed_contract_url} target="_blank" rel="noopener noreferrer" className="underline font-medium ml-auto whitespace-nowrap">{ti('preview.view')}</a>
               </div>
             )}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Select File (PDF, JPG, PNG)</label>
+              <label className="text-xs font-medium text-muted-foreground">{ti('preview.selectFile')}</label>
               <input
                 type="file"
                 accept=".pdf,.jpg,.jpeg,.png"
@@ -2088,15 +2090,15 @@ export default function QuotePreview() {
                 className="w-full text-sm border border-input rounded-md px-3 py-2 cursor-pointer"
               />
               {contractUploadFile && (
-                <p className="text-xs text-muted-foreground">Selected: {contractUploadFile.name}</p>
+                <p className="text-xs text-muted-foreground">{ti('preview.selected', { name: contractUploadFile.name })}</p>
               )}
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => { setShowUploadContractDialog(false); setContractUploadFile(null); }}>Cancel</Button>
+            <Button variant="outline" onClick={() => { setShowUploadContractDialog(false); setContractUploadFile(null); }}>{ti('common.cancel')}</Button>
             <Button onClick={handleUploadSignedContract} disabled={!contractUploadFile || uploadingContract} className="gap-2 bg-emerald-600 hover:bg-emerald-700">
               {uploadingContract ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-              {uploadingContract ? 'Uploading...' : 'Upload & Mark Sold'}
+              {uploadingContract ? ti('preview.uploading') : ti('preview.uploadMarkSold')}
             </Button>
           </DialogFooter>
         </DialogContent>
