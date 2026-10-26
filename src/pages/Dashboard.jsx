@@ -9,7 +9,7 @@ import {
   UserCheck, CalendarClock, PackageSearch, DollarSign, Users,
   FileText, TrendingUp, AlertTriangle, CheckCircle2, Clock,
   BarChart2, Wrench, ShieldCheck, Activity, ArrowRight, X, Eye,
-  Target, Percent, Timer, BadgeCheck, Hammer, HardHat, ShieldAlert, FileSignature, UserX
+  Target, Percent, Timer, BadgeCheck, Hammer, HardHat, ShieldAlert, FileSignature, UserX, PhoneCall
 } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import SoldJobsProgress from '@/components/dashboard/SoldJobsProgress';
@@ -1188,6 +1188,9 @@ export default function Dashboard() {
           )}
           {isSalesRep && user?.email && (
             <QuickLinkCard label={t('dash.ql.myProfile.label')} description={t('dash.ql.myProfile.desc')} icon={Users} to={`/sales-rep/${encodeURIComponent(user.email)}`} color="bg-purple-100 text-purple-700" />
+          )}
+          {isSalesRep && (
+            <QuickLinkCard label="AI Calling" description="Track your AI lead calls and queue" icon={PhoneCall} to="/ai-calling" color="bg-orange-100 text-orange-700" />
           )}
         </div>
       </section>
