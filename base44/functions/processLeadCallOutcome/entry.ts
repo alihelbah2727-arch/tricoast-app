@@ -48,7 +48,14 @@ Deno.serve(async (req) => {
     let score = 0;
     let explanation = '';
 
-    if (lead) {
+    // Qualification guard: voicemail, no-answer, busy, failed, wrong-number and
+    // opt-out attempts never reached a live conversation, so no qualification
+    // score is computed or stored for them. The attempt is recorded as Voicemail
+    // / No Answer (below) regardless of any transcript or scoring output, so it
+    // can never be counted as Qualified or Hot Lead.
+    const nonContactStatuses = ['no_answer', 'voicemail', 'busy', 'failed', 'wrong_number', 'opt_out'];
+    const isNonContact = nonContactStatuses.includes(log.call_status);
+    if (lead && !isNonContact) {
       const scoring = computeQualificationScore({
         answers: log.structured_answers || {},
         lead,
@@ -159,7 +166,7 @@ Deno.serve(async (req) => {
       convo.push({
         sender: 'AI Assistant',
         sender_role: 'sales_rep',
-        content: `AI call ${log.attempt_number}: ${outcome} (score ${score}). ${log.summary || ''}`.trim(),
+        content: `AI call ${log.attempt_number}: ${outcome}${score > 0 ? ` (score ${score})` : ''}. ${log.summary || ''}`.trim(),
         timestamp: new Date().toISOString(),
       });
       await base44.asServiceRole.entities.Lead.update(lead.id, { conversation: convo });
