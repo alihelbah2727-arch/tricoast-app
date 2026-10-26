@@ -1,7 +1,7 @@
 {
   "name": "QABug",
   "type": "object",
-  "description": "One bug reported against TriCoast OS through the QA module. Bugs can be raised from the Report Bug button on any page (which automatically captures the page, module, user role and app version) or from a failed test run. The record carries severity, reproduction steps, screenshots stored privately, the developer it is assigned to, the environment and release it was found in, and a full audit trail of status changes. Lifecycle: Open -> Triaged -> In Progress -> Ready for Retest -> Resolved -> Closed, with Reopened and Blocked as side states. Moving a bug to Ready for Retest notifies the reporter and the assigned tester; a Critical bug notifies the IT Manager.",
+  "description": "One bug reported against TriCoast OS through the QA module. Bugs can be raised from the Report Bug button on any page (which automatically captures the page, module, user role and app version) or from a failed test run, or AUTOMATICALLY from a failed automated regression test (Phase 4). Auto-filed regression bugs carry an automation_key so repeated CI runs of the same failing test update one bug instead of creating duplicates, a failure history with the commit and GitHub Actions run each failure happened on, and first/last failure timestamps. A regression bug is never auto-closed when a later run passes; it is reopened when the same test fails again after being Resolved/Closed. The record carries severity, reproduction steps, screenshots stored privately, the developer it is assigned to, the environment and release it was found in, and a full audit trail of status changes. Lifecycle: Open -> Triaged -> In Progress -> Ready for Retest -> Resolved -> Closed, with Reopened and Blocked as side states. Moving a bug to Ready for Retest notifies the reporter and the assigned tester; a Critical bug notifies the IT Manager.",
   "properties": {
     "bug_id": {
       "type": "string",
@@ -133,14 +133,14 @@
     },
     "linked_test_case_id": {
       "type": "string",
-      "description": "Test case whose failure produced this bug, when raised from a run"
+      "description": "Test case whose failure produced this bug, when raised from a run or an automated regression"
     },
     "linked_test_case_title": {
       "type": "string"
     },
     "found_in_run_id": {
       "type": "string",
-      "description": "QATestRun that produced this bug"
+      "description": "QATestRun (manual) or QARegressionResult id (automated) that produced this bug"
     },
     "triage_notes": {
       "type": "string"
@@ -201,6 +201,111 @@
     "retest_notify_count": {
       "type": "number",
       "default": 0
+    },
+    "automation_key": {
+      "type": "string",
+      "description": "Stable dedupe key for an automated regression bug: 'tc:<linked_test_case_id>' when the failing spec is linked to a test case, otherwise 'auto:<source>::<test_name>'. Repeated CI runs of the same failing test reuse this key so they update one bug instead of creating duplicates."
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "Manual",
+        "Playwright",
+        "Vitest"
+      ],
+      "default": "Manual",
+      "description": "Where the bug originated. Manual = reported by a person; Playwright/Vitest = auto-filed from a failed automated regression run."
+    },
+    "automation_spec": {
+      "type": "string",
+      "description": "Spec file the automated test lives in, for auto-filed regression bugs"
+    },
+    "is_automation_bug": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the bug was auto-filed by the regression import from a failed automated test"
+    },
+    "first_failure_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When this regression first failed (bug creation time for an auto-filed bug)"
+    },
+    "last_failure_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When this regression most recently failed across all CI runs"
+    },
+    "first_failure_commit_short": {
+      "type": "string",
+      "description": "Short SHA of the commit where this regression first failed"
+    },
+    "last_failure_commit_sha": {
+      "type": "string",
+      "description": "Full SHA of the commit where this regression most recently failed"
+    },
+    "last_failure_commit_short": {
+      "type": "string",
+      "description": "Short SHA of the commit where this regression most recently failed"
+    },
+    "last_failure_workflow_run_url": {
+      "type": "string",
+      "description": "GitHub Actions run URL where this regression most recently failed, so the bug links straight to the failure report"
+    },
+    "last_failure_run_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the most recent failing run executed"
+    },
+    "last_failure_error": {
+      "type": "string",
+      "description": "First line of the most recent failure message / trace"
+    },
+    "failure_count": {
+      "type": "number",
+      "default": 0,
+      "description": "How many CI runs this regression has failed in"
+    },
+    "failure_history": {
+      "type": "array",
+      "default": [],
+      "description": "Recent failures (capped at 12), each with the run id, run time, commit, GitHub Actions URL and the first line of the error",
+      "items": {
+        "type": "object",
+        "properties": {
+          "run_id": {
+            "type": "string"
+          },
+          "run_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "commit_short": {
+            "type": "string"
+          },
+          "workflow_run_url": {
+            "type": "string"
+          },
+          "error_message": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "last_regression_result_id": {
+      "type": "string",
+      "description": "QARegressionResult id of the most recent failure, linking the bug to its failing test row"
+    },
+    "regression_alert_sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the assigned developer/tester (and IT Manager for Critical/High) were last alerted about this regression bug. Cleared on reopen so a recurrence alerts again; repeated failures of an already-open bug never re-alert."
+    },
+    "regression_alert_sent_to": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
     },
     "activity": {
       "type": "array",

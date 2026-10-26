@@ -189,6 +189,28 @@ export async function collectReleaseFacts(base44, release, shared) {
   const protectedBugs = openBugs.filter((bug) => inProtected(bug) && (bug.severity === 'Critical' || bug.severity === 'High'));
   const protectedLower = openBugs.filter((bug) => inProtected(bug) && bug.severity !== 'Critical' && bug.severity !== 'High');
 
+  // A Critical bug that was Resolved/Closed for this release must have a passing
+  // QA retest run (QA verification before closing a critical defect). Bound the
+  // read and reuse the latestRunByCase map already built above.
+  let unverifiedCriticalClosed = [];
+  try {
+    const closedCrit = pageItems(await svc.QABug.filter(
+      { severity: 'Critical', status: { $in: ['Resolved', 'Closed'] }, is_deleted: { $ne: true } },
+      { sort: '-updated_date', limit: 60 }
+    ));
+    closedCrit
+      .filter((bug) => matchesRelease(bug.release, version))
+      .forEach((bug) => {
+        const caseId = String(bug.linked_test_case_id || '');
+        if (!caseId) { unverifiedCriticalClosed.push(bug); return; }
+        const run = latestRunByCase.get(caseId);
+        const verified = run && run.result === 'Passed' && (!bug.resolved_at || (run.executed_at || '') >= String(bug.resolved_at).slice(0, 19));
+        if (!verified) unverifiedCriticalClosed.push(bug);
+      });
+  } catch (error) {
+    warnings.push('The closed Critical bug list could not be read, so critical-retest verification may be incomplete.');
+  }
+
   // Required regression: Playwright and Vitest, scoped to the release's commit.
   const playwright = await regressionForSource(svc, 'Playwright', commitSha, version);
   const vitest = await regressionForSource(svc, 'Vitest', commitSha, version);
@@ -235,6 +257,7 @@ export async function collectReleaseFacts(base44, release, shared) {
     openLower,
     protectedBugs,
     protectedLower,
+    unverifiedCriticalClosed,
     regression,
     integrity,
     materialRefs,
@@ -308,6 +331,15 @@ export function evaluateRelease(facts, release, waivedBugIds) {
         : waivedHigh.length
           ? waivedHigh.length + ' waived by the IT Manager: ' + bugLabels(waivedHigh, 4)
           : 'None open',
+    },
+    {
+      key: 'critical_retest',
+      label: 'Every closed Critical defect has a passing QA retest',
+      blocking: true,
+      satisfied: facts.unverifiedCriticalClosed.length === 0,
+      detail: facts.unverifiedCriticalClosed.length
+        ? facts.unverifiedCriticalClosed.length + ' closed Critical bug(s) without a passing retest: ' + facts.unverifiedCriticalClosed.slice(0, 5).map(bugRef).join(', ')
+        : 'All closed Critical bugs are retest-verified',
     },
     {
       key: 'playwright_regression',
@@ -398,6 +430,7 @@ export function evaluateRelease(facts, release, waivedBugIds) {
     workflows_total: workflows.length,
     workflows_retested: workflows.length - workflowsPending.length,
     protected_open: facts.protectedBugs.length,
+    critical_unverified: facts.unverifiedCriticalClosed.length,
     integrity_open: outstandingIntegrity,
     commit_short: facts.commit ? facts.commit.short_sha : '',
     commit_date: facts.commit ? facts.commit.date : '',

@@ -47,6 +47,8 @@ export default async function (req) {
     add('bug_staging', () => svc.QABug.count({ environment: 'Staging', status: { $in: OPEN_STATUSES }, ...notDeleted }));
     add('bug_production', () => svc.QABug.count({ environment: 'Production', status: { $in: OPEN_STATUSES }, ...notDeleted }));
     add('bug_reopened_total', () => svc.QABug.count({ reopened_count: { $gt: 0 }, ...notDeleted }));
+    add('bug_new_regression', () => svc.QABug.count({ is_automation_bug: true, status: 'Open', ...notDeleted }));
+    add('bug_automation_open', () => svc.QABug.count({ is_automation_bug: true, status: { $in: OPEN_STATUSES }, ...notDeleted }));
 
     const counts = {};
     for (let i = 0; i < counters.length; i += 6) {
@@ -70,11 +72,13 @@ export default async function (req) {
       svc.QABug.filter({}, { sort: '-created_date', limit: 300 }),
       svc.QATestRun.filter({}, { sort: '-created_date', limit: 300 }),
       svc.QARegressionResult.filter({}, { sort: '-created_date', limit: 1 }),
+      svc.QARelease.filter({}, { sort: '-updated_date', limit: 6 }),
     ]);
 
     const recentBugs = recentPages[0].status === 'fulfilled' ? pageItems(recentPages[0].value) : [];
     const recentRuns = recentPages[1].status === 'fulfilled' ? pageItems(recentPages[1].value) : [];
     const latestRegRow = (recentPages[2].status === 'fulfilled' ? pageItems(recentPages[2].value) : [])[0] || null;
+    const recentReleases = recentPages[3].status === 'fulfilled' ? pageItems(recentPages[3].value) : [];
 
     // Separate Playwright and Vitest summaries: the newest batch per source,
     // counted server-side so a 236-row Vitest suite is accurate without loading
@@ -193,6 +197,8 @@ export default async function (req) {
         low: counts.sev_Low,
         reopened: counts.bugstatus_Reopened,
         reopened_ever: counts.bug_reopened_total,
+        new_regressions: counts.bug_new_regression,
+        automation_open: counts.bug_automation_open,
         ready_for_retest: counts['bugstatus_Ready for Retest'],
         in_progress: counts['bugstatus_In Progress'],
         triaged: counts.bugstatus_Triaged,
@@ -204,6 +210,27 @@ export default async function (req) {
       },
       regression,
       manual,
+      regression_by_commit: recentReleases.map((rel) => ({
+        id: rel.id,
+        version: rel.version,
+        status: rel.status,
+        commit_short: rel.commit_short || (rel.counts && rel.counts.commit_short) || '',
+        commit_url: rel.commit_url || '',
+        evaluated_at: rel.evaluated_at || '',
+        playwright: {
+          passed: (rel.counts && rel.counts.regression_passed) || 0,
+          total: (rel.counts && rel.counts.regression_total) || 0,
+          run_url: (rel.counts && rel.counts.regression_run_url) || '',
+        },
+        vitest: {
+          passed: (rel.counts && rel.counts.vitest_passed) || 0,
+          total: (rel.counts && rel.counts.vitest_total) || 0,
+          run_url: (rel.counts && rel.counts.vitest_run_url) || '',
+        },
+        open_critical: (rel.counts && rel.counts.open_critical) || 0,
+        open_high: (rel.counts && rel.counts.open_high) || 0,
+        critical_unverified: (rel.counts && rel.counts.critical_unverified) || 0,
+      })),
       bug_trend: trend,
       tester_activity: testerActivity,
       open_bug_list: recentBugs
@@ -219,6 +246,10 @@ export default async function (req) {
           environment: bug.environment,
           created_date: bug.created_date,
           reported_by_name: bug.reported_by_name,
+          source: bug.source,
+          is_automation_bug: bug.is_automation_bug,
+          last_failure_workflow_run_url: bug.last_failure_workflow_run_url,
+          last_failure_commit_short: bug.last_failure_commit_short,
         })),
       warnings,
     });
