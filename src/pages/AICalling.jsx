@@ -555,6 +555,13 @@ function CallDetailsDrawer({ callLogId, onClose }) {
             <div><span className="block mb-1 text-[10px] text-[#7a84a2]">Attempt:</span> {log.attempt_number || '—'}</div>
           </div>
 
+          {(log.call_status === 'voicemail' || log.call_status === 'no_answer') && log.failure_reason && (
+            <div className="mt-3 flex items-center gap-2 rounded-[9px] bg-[#eef0ff] border border-[#dbe1f0] px-3 py-2 text-[11px] text-[#4f48a9]">
+              {log.call_status === 'voicemail' ? <Voicemail className="w-3.5 h-3.5 shrink-0" /> : <PhoneOff className="w-3.5 h-3.5 shrink-0" />}
+              <span><b>Detected:</b> {log.failure_reason}</span>
+            </div>
+          )}
+
           <div className="mt-[18px]">
             <h4 className="m-0 mb-[7px] text-[11px] font-semibold">Summary</h4>
             {log.summary ? (

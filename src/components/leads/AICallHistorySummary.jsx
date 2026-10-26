@@ -84,6 +84,7 @@ export default function AICallHistorySummary({ lead, allLeads = [], expanded = f
                     Status: {c.call_status}{c.duration_seconds > 0 ? ` · ${Math.floor(c.duration_seconds / 60)}m ${c.duration_seconds % 60}s` : ''}
                     {c.opt_out_detected ? ' · Opt-out' : ''}
                     {c.appointment_requested ? ' · Appointment' : ''}
+                    {['voicemail', 'no_answer'].includes(c.call_status) && c.failure_reason ? ` · ${c.failure_reason}` : ''}
                   </p>
                 </div>
                 <div className="flex flex-col items-end gap-1 shrink-0">
@@ -103,7 +104,9 @@ export default function AICallHistorySummary({ lead, allLeads = [], expanded = f
                 <p className="text-xs text-foreground/90 leading-relaxed">{c.summary}</p>
               )}
               {c.failure_reason && !c.summary && (
-                <p className="text-xs text-red-500">{c.failure_reason}</p>
+                <p className={`text-xs ${['voicemail', 'no_answer'].includes(c.call_status) ? 'text-blue-600' : 'text-red-500'}`}>
+                  {['voicemail', 'no_answer'].includes(c.call_status) ? 'Detected: ' : 'Failure: '}{c.failure_reason}
+                </p>
               )}
             </div>
           );

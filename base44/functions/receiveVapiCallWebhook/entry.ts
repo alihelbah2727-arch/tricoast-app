@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.48';
-import { verifyVapiWebhook, detectOptOut, detectVoicemailOrNoAnswer } from '../../shared/aiCalling.ts';
+import { verifyVapiWebhook, detectOptOut, detectVoicemailOrNoAnswer, detectionLabel } from '../../shared/aiCalling.ts';
 
 /**
  * Vapi's transcript can arrive as either a plain string ("assistant: hi\nuser: hello")
@@ -174,8 +174,10 @@ Deno.serve(async (req) => {
     });
     if (detection.kind === 'voicemail' && detection.confidence === 'high') {
       updateFields.call_status = 'voicemail';
+      updateFields.failure_reason = detectionLabel(detection);
     } else if (detection.kind === 'no_answer' && detection.confidence === 'high' && updateFields.call_status !== 'answered') {
       updateFields.call_status = 'no_answer';
+      updateFields.failure_reason = detectionLabel(detection);
     }
 
     if (log) {

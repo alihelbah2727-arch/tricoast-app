@@ -603,6 +603,22 @@ export function detectVoicemailOrNoAnswer(opts: {
   return { kind: "none", confidence: "low", reason: "" };
 }
 
+/** Human-readable label for a voicemail / no-answer detection, for UI display. */
+export function detectionLabel(d: { kind: string; reason: string }): string {
+  if (d.kind === "voicemail") {
+    if (d.reason === "provider:voicemail") return "Voicemail detected by provider";
+    if (d.reason === "transcript:voicemail-greeting") return "Voicemail greeting detected";
+    if (d.reason === "transcript:answering-machine") return "Answering machine / IVR detected";
+    return "Voicemail detected";
+  }
+  if (d.kind === "no_answer") {
+    if (d.reason === "provider:no-answer") return "No answer (provider)";
+    if (d.reason === "no-user-speech:short-duration") return "No answer — no response within call";
+    return "No answer";
+  }
+  return "";
+}
+
 /**
  * Collect the assigned consultant's existing OS-calendar commitments — the same
  * records the Master Calendar renders — so AI appointment booking can avoid

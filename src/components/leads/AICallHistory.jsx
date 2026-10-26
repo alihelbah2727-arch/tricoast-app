@@ -143,7 +143,9 @@ export default function AICallHistory({ lead, allLeads = [], open }) {
             </div>
 
             {c.failure_reason && (
-              <p className="text-xs text-red-500 pl-10">Failure: {c.failure_reason}</p>
+              <p className={`text-xs pl-10 ${['voicemail', 'no_answer'].includes(c.call_status) ? 'text-blue-600' : 'text-red-500'}`}>
+                {['voicemail', 'no_answer'].includes(c.call_status) ? 'Detected: ' : 'Failure: '}{c.failure_reason}
+              </p>
             )}
 
             {c.summary && (
