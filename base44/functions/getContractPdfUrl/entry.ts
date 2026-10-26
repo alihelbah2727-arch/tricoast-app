@@ -73,6 +73,7 @@ Deno.serve(async (req) => {
     // payment due upon signing, instead of the regional HD form.
     const isTileInstall = quote.renovation_type === 'Tile Install';
     const tileLogoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/a5642727c_image.png';
+    const hdLogoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/1ee799ab9_image.png';
 
     const contractHtml = isTileInstall ? `<!DOCTYPE html>
 <html>
@@ -112,7 +113,7 @@ Deno.serve(async (req) => {
   <div style='text-align:right; font-size:10px; margin-bottom:4px;'>PAGE 1 OF 4</div>
   <div class='header-row'>
     <div class='logo-box'><img src='${tileLogoUrl}' alt='Cera Stone Ltd.' style='height:44px; max-width:120px; object-fit:contain;' /></div>
-    <div class='title-block'>PROPOSAL AND AGREEMENT FOR<br>TILE INSTALLATION<small>SOLD, FURNISHED AND INSTALLED BY AN AUTHORIZED CONTRACTOR OF<br>HOME DEPOT OF CANADA INC. ('HOME DEPOT').</small></div>
+    <div class='title-block'><img src='${hdLogoUrl}' alt='The Home Depot' style='height:38px; max-width:170px; object-fit:contain; display:block; margin:0 auto 4px;' />PROPOSAL AND AGREEMENT FOR<br>TILE INSTALLATION<small>SOLD, FURNISHED AND INSTALLED BY AN AUTHORIZED CONTRACTOR OF<br>HOME DEPOT OF CANADA INC. ('HOME DEPOT').</small></div>
     <div class='top-right-box'><div><strong>HD STORE No.</strong> ___________________</div><div><strong>CONTRACT No.</strong> __________________</div></div>
   </div>
   <table class='form-grid'>
@@ -141,7 +142,7 @@ Deno.serve(async (req) => {
   <div style='text-align:right; font-size:10px; margin-bottom:4px;'>PAGE 2 OF 4</div>
   <div class='header-row'>
     <div class='logo-box'><img src='${tileLogoUrl}' alt='Cera Stone Ltd.' style='height:44px; max-width:120px; object-fit:contain;' /></div>
-    <div class='title-block'>PROPOSAL AND AGREEMENT FOR<br>TILE INSTALLATION</div>
+    <div class='title-block'><img src='${hdLogoUrl}' alt='The Home Depot' style='height:38px; max-width:170px; object-fit:contain; display:block; margin:0 auto 4px;' />PROPOSAL AND AGREEMENT FOR<br>TILE INSTALLATION</div>
   </div>
   <div class='section-title'>DESCRIPTION OF PRODUCTS AND SERVICES TO BE PROVIDED:</div>
   <table class='products-table'>
@@ -153,7 +154,7 @@ Deno.serve(async (req) => {
   <div style='text-align:right; font-size:10px; margin-bottom:4px;'>PAGE 3 OF 4</div>
   <div class='header-row'>
     <div class='logo-box'><img src='${tileLogoUrl}' alt='Cera Stone Ltd.' style='height:44px; max-width:120px; object-fit:contain;' /></div>
-    <div class='title-block'>PROPOSAL AND AGREEMENT FOR<br>TILE INSTALLATION<small>TERMS AND CONDITIONS</small></div>
+    <div class='title-block'><img src='${hdLogoUrl}' alt='The Home Depot' style='height:38px; max-width:170px; object-fit:contain; display:block; margin:0 auto 4px;' />PROPOSAL AND AGREEMENT FOR<br>TILE INSTALLATION<small>TERMS AND CONDITIONS</small></div>
   </div>
   <div class='terms-box'>
     <h4>Authorization.</h4>
@@ -178,7 +179,7 @@ Deno.serve(async (req) => {
   <div style='text-align:right; font-size:10px; margin-bottom:4px;'>PAGE 4 OF 4</div>
   <div class='header-row'>
     <div class='logo-box'><img src='${tileLogoUrl}' alt='Cera Stone Ltd.' style='height:44px; max-width:120px; object-fit:contain;' /></div>
-    <div class='title-block'>PROPOSAL AND AGREEMENT FOR<br>TILE INSTALLATION<small>YOUR RIGHTS UNDER THE CONSUMER PROTECTION ACT, 2002</small></div>
+    <div class='title-block'><img src='${hdLogoUrl}' alt='The Home Depot' style='height:38px; max-width:170px; object-fit:contain; display:block; margin:0 auto 4px;' />PROPOSAL AND AGREEMENT FOR<br>TILE INSTALLATION<small>YOUR RIGHTS UNDER THE CONSUMER PROTECTION ACT, 2002</small></div>
   </div>
   <div class='terms-box' style='background:#fff; border:1px solid #000; padding:10px 12px; font-size:9px; line-height:1.4;'>
     <p>You may cancel this agreement at any time during the period that ends <strong>ten (10) days</strong> after the day You receive a written copy of the agreement. You do not need to give the supplier a reason for canceling during this 10-day period.</p>

@@ -5,6 +5,10 @@ import { buildMergedGroups } from '@/lib/mergedQuoteGroups';
 // of the Tri Coast / Home Depot logo.
 export const CERA_STONE_LOGO_URL = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/a5642727c_image.png';
 
+// The Home Depot Home Services logo — shown alongside the Cera Stone logo on the
+// tile-install contract since the work is sold by an authorized HD contractor.
+export const HOME_DEPOT_LOGO_URL = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/1ee799ab9_image.png';
+
 export const isTileInstall = (quote) => quote?.renovation_type === 'Tile Install';
 
 const getDesc = (s) => s.scope_description || s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
@@ -103,6 +107,7 @@ export function buildTileInstallContractHTML(quote, services, materials, signatu
           </div>
         </td>
         <td style="text-align:center; vertical-align:middle; font-weight:bold; font-size:14px; padding:0 10px;">
+          <img src="${HOME_DEPOT_LOGO_URL}" alt="The Home Depot" style="height:40px; max-width:180px; object-fit:contain; margin-bottom:6px;" />
           PROPOSAL AND AGREEMENT FOR<br>TILE INSTALLATION
           <div style="font-weight:normal; font-size:10px; margin-top:4px;">SOLD, FURNISHED AND INSTALLED BY AN AUTHORIZED CONTRACTOR OF<br>HOME DEPOT OF CANADA INC. ('HOME DEPOT').</div>
         </td>
