@@ -203,10 +203,13 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
         .filter(l => l.parent_lead_id === lead.id)
         .map(l => l.id);
       const leadIds = [lead.id, ...childIds];
-      if (leadIds.length === 1) {
-        return base44.entities.LeadActivity.filter({ lead_id: lead.id }, '-created_date', 500);
-      }
-      return base44.entities.LeadActivity.filter({ lead_id: { $in: leadIds } }, '-created_date', 500);
+      // Use the getLeadActivities backend function so the assigned consultant
+      // sees the full note/comment history (authored by anyone), not just their
+      // own activities. RLS on LeadActivity would otherwise hide other people's
+      // notes; the function verifies the caller is assigned to the lead before
+      // returning the complete history.
+      const res = await base44.functions.invoke('getLeadActivities', { lead_ids: leadIds });
+      return res?.data?.items || res?.items || [];
     },
     enabled: !!lead?.id && open,
   });
