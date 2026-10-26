@@ -13,6 +13,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/quoteUtils';
 import { buildContractHTML } from '@/lib/contractUtils';
 import { buildContractHtmlForQuote } from '@/lib/buildContractHtmlForQuote';
+import { CERA_STONE_LOGO_URL, isTileInstall } from '@/lib/tileInstallContract';
 import { buildMergedGroups } from '@/lib/mergedQuoteGroups';
 import { evaluateDocumentationStatus, canMarkSoldWithImages, SOLD_REQUIRES_IMAGE_MESSAGE, canSendContractWithImages, CONTRACT_REQUIRES_IMAGE_MESSAGE } from '@/lib/attachmentUtils';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
@@ -787,7 +788,7 @@ export default function QuotePreview() {
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; padding-bottom:14px; border-bottom:3px solid #F26522;">
   <div style="display:flex; align-items:center; gap:16px;">
     <div style="display:flex; flex-direction:column; align-items:flex-start;">
-      <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="TriCoast Logo" style="height:60px; width:auto;" />
+      <img src="${isTileInstall(Q) ? CERA_STONE_LOGO_URL : 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png'}" alt="${isTileInstall(Q) ? 'Cera Stone Ltd.' : 'TriCoast Logo'}" style="height:60px; width:auto;" />
       <div style="color:#D32F2F; font-size:10px; font-weight:700; margin-top:4px; letter-spacing:0.3px; display:flex; align-items:center; gap:4px;"><img src="https://flagcdn.com/w80/ca.png" alt="Canada Flag" style="width:16px; height:11px; display:block;" />A Proud Canadian Company<img src="https://flagcdn.com/w80/ca.png" alt="Canada Flag" style="width:16px; height:11px; display:block;" /></div>
     </div>
     <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/1ee799ab9_image.png" alt="Home Depot Home Services" style="height:54px; object-fit:contain;" />
@@ -1382,7 +1383,7 @@ export default function QuotePreview() {
         <div className="header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px', borderBottom: '3px solid #F26522', paddingBottom: '16px' }}>
           <div className="logo-area" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-              <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="TriCoast Renovations Logo" style={{ maxWidth: '160px', height: 'auto' }}/>
+              <img src={isTileInstall(quote) ? CERA_STONE_LOGO_URL : "https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png"} alt={isTileInstall(quote) ? "Cera Stone Ltd." : "TriCoast Renovations Logo"} style={{ maxWidth: '160px', height: 'auto' }}/>
               <div style={{ color: '#D32F2F', fontSize: '10px', fontWeight: 700, marginTop: '4px', letterSpacing: '0.3px', display: 'flex', alignItems: 'center', gap: '4px' }}>
                 <img src="https://flagcdn.com/w80/ca.png" alt="Canada Flag" style={{ width: '16px', height: '11px', display: 'block' }} />
                 {ti('preview.proudCanadian')}
