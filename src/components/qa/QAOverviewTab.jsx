@@ -1,5 +1,5 @@
 import React from 'react';
-import { Activity, AlertTriangle, Ban, Bug, CheckCircle2, ClipboardCheck, GitBranch, RotateCcw, ShieldAlert, TrendingUp, XCircle } from 'lucide-react';
+import { Activity, AlertTriangle, Ban, Bug, CheckCircle2, ClipboardCheck, ShieldAlert, TrendingUp, XCircle } from 'lucide-react';
 import { MetricCard, BugStatusBadge, SeverityBadge, EnvironmentBadge, EmptyState } from '@/components/qa/QAMetric';
 
 function SummaryRow({ label, value, total }) {
@@ -45,8 +45,6 @@ export default function QAOverviewTab({ overview, loading, onOpenBug }) {
           icon={Activity}
           hint="Fixes awaiting a tester"
         />
-        <MetricCard label="New regressions" value={bugs.new_regressions ?? 0} tone={bugs.new_regressions ? 'bad' : 'good'} icon={Bug} hint="Auto-filed from failed CI" />
-        <MetricCard label="Reopened bugs" value={bugs.reopened ?? 0} tone={bugs.reopened ? 'warn' : 'good'} icon={RotateCcw} hint="Recurred after resolve" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -115,39 +113,6 @@ export default function QAOverviewTab({ overview, loading, onOpenBug }) {
         </div>
       </div>
 
-      {Array.isArray(overview?.regression_by_commit) && overview.regression_by_commit.length > 0 && (
-        <div>
-          <div className="mb-2 flex items-center gap-2">
-            <GitBranch className="w-4 h-4 text-muted-foreground" />
-            <p className="text-sm font-semibold text-foreground">Regression history by commit</p>
-          </div>
-          <div className="overflow-x-auto rounded-xl border border-border">
-            <table className="w-full text-sm">
-              <thead className="bg-muted/40 text-xs text-muted-foreground">
-                <tr>
-                  <th className="px-3 py-2 text-left font-medium">Release</th>
-                  <th className="px-3 py-2 text-left font-medium">Commit</th>
-                  <th className="px-3 py-2 text-left font-medium">Playwright</th>
-                  <th className="px-3 py-2 text-left font-medium">Vitest</th>
-                  <th className="px-3 py-2 text-left font-medium">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {overview.regression_by_commit.map((rel) => (
-                  <tr key={rel.id}>
-                    <td className="px-3 py-2 text-foreground">{rel.version || '—'}</td>
-                    <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{rel.commit_short || '—'}</td>
-                    <td className="px-3 py-2 tabular-nums text-foreground">{rel.playwright?.total ? `${rel.playwright.passed}/${rel.playwright.total}` : '—'}</td>
-                    <td className="px-3 py-2 tabular-nums text-foreground">{rel.vitest?.total ? `${rel.vitest.passed}/${rel.vitest.total}` : '—'}</td>
-                    <td className="px-3 py-2"><BugStatusBadge status={rel.status} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
       <div>
         <div className="mb-2 flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 text-amber-600" />
@@ -169,17 +134,6 @@ export default function QAOverviewTab({ overview, loading, onOpenBug }) {
                 <BugStatusBadge status={bug.status} />
                 <EnvironmentBadge environment={bug.environment} />
                 <span className="hidden text-xs text-muted-foreground sm:inline">{bug.module}</span>
-                {bug.last_failure_workflow_run_url ? (
-                  <a
-                    href={bug.last_failure_workflow_run_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={(e) => e.stopPropagation()}
-                    className="hidden text-xs font-medium text-primary hover:underline sm:inline"
-                  >
-                    CI run ↗
-                  </a>
-                ) : null}
               </button>
             ))}
           </div>

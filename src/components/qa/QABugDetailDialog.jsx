@@ -6,7 +6,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Loader2, Pencil, Trash2, ShieldAlert, Clock, History, User, Bug } from 'lucide-react';
+import { Loader2, Pencil, Trash2, ShieldAlert, Clock, History, User } from 'lucide-react';
 import { BUG_STATUSES } from '@/lib/qaConfig';
 import { BugStatusBadge, SeverityBadge, EnvironmentBadge } from '@/components/qa/QAMetric';
 import SignedImage from '@/components/qa/SignedImage';
@@ -221,58 +221,6 @@ export default function QABugDetailDialog({ bug, open, onOpenChange, onChanged }
                   />
                 ))}
               </div>
-            </div>
-          )}
-
-          {bug.is_automation_bug && (
-            <div className="space-y-2 rounded-xl border border-border p-3 text-sm">
-              <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                <Bug className="w-4 h-4" /> Automated regression
-              </div>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Source</p>
-                  <p className="text-foreground">{bug.source}{bug.automation_spec ? ` · ${bug.automation_spec}` : ''}</p>
-                </div>
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Failures</p>
-                  <p className="tabular-nums text-foreground">{bug.failure_count ?? 1} run(s)</p>
-                </div>
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">First failed</p>
-                  <p className="text-foreground">{bug.first_failure_at ? new Date(bug.first_failure_at).toLocaleString() : '—'}{bug.first_failure_commit_short ? ` @ ${bug.first_failure_commit_short}` : ''}</p>
-                </div>
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Last failed</p>
-                  <p className="text-foreground">{bug.last_failure_at ? new Date(bug.last_failure_at).toLocaleString() : '—'}{bug.last_failure_commit_short ? ` @ ${bug.last_failure_commit_short}` : ''}</p>
-                </div>
-              </div>
-              {bug.last_failure_error && (
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Failure trace</p>
-                  <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap rounded-lg bg-muted/60 p-2 font-mono text-xs text-foreground">{bug.last_failure_error}</pre>
-                </div>
-              )}
-              {bug.last_failure_workflow_run_url && (
-                <a href={bug.last_failure_workflow_run_url} target="_blank" rel="noreferrer" className="inline-block text-xs font-medium text-primary hover:underline">
-                  Open the GitHub Actions failure report ↗
-                </a>
-              )}
-              {Array.isArray(bug.failure_history) && bug.failure_history.length > 0 && (
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Failure history</p>
-                  <ul className="mt-1 space-y-1">
-                    {[...bug.failure_history].reverse().slice(0, 8).map((h, i) => (
-                      <li key={i} className="text-xs text-muted-foreground">
-                        {h.run_at ? new Date(h.run_at).toLocaleString() : '—'} @ {h.commit_short || '—'}
-                        {h.workflow_run_url ? (
-                          <a href={h.workflow_run_url} target="_blank" rel="noreferrer" className="ml-1 text-primary hover:underline">run ↗</a>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
             </div>
           )}
 

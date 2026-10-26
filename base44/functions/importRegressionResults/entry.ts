@@ -3,7 +3,6 @@ import { secrets } from 'base44:runtime';
 import { buildPlaywrightRows, buildVitestRows, linkRows, loadCaseMap, pageItems } from '../../shared/regressionImport.ts';
 import { applyEvaluation } from '../../shared/releaseGate.ts';
 import { fetchAll } from '../../shared/qaAccess.ts';
-import { processRegressionFailures, notifyRegressionBugs, notifyReleaseBlockedByCritical } from '../../shared/autoRegressionBug.ts';
 
 const INSERT_CHUNK = 400;
 
@@ -136,25 +135,8 @@ export default async function (req) {
         /* ignore — bulkCreate still lands the fresh rows */
       }
     }
-    const inserted = [];
     for (let i = 0; i < rows.length; i += INSERT_CHUNK) {
-      const chunk = await svc.QARegressionResult.bulkCreate(rows.slice(i, i + INSERT_CHUNK));
-      if (Array.isArray(chunk)) chunk.forEach((r) => inserted.push(r));
-    }
-
-    // Phase 4: turn failed rows into QA bugs (create / update / reopen, deduped
-    // by automation_key), then alert only on the discrete create/reopen events.
-    const bugCtx = {
-      commitSha, commitShort, commitMessage, branch,
-      runId, runNumber, runUrl, workflowName,
-      runAt, triggerEvent, environment, releaseVersion,
-    };
-    let regressionBugs = { created: [], reopened: [], updated: 0 };
-    try {
-      regressionBugs = await processRegressionFailures(base44, inserted.length ? inserted : rows, bugCtx);
-      await notifyRegressionBugs(base44, (regressionBugs.created || []).concat(regressionBugs.reopened || []), bugCtx);
-    } catch (error) {
-      /* bug processing must never fail the regression import */
+      await svc.QARegressionResult.bulkCreate(rows.slice(i, i + INSERT_CHUNK));
     }
 
     // Re-evaluate the Release Gate for every release built from this commit, so
@@ -183,9 +165,8 @@ export default async function (req) {
         const cacheKey = String(rel.repo || 'tritech647/Tricoast-Os') + '#' + (rel.branch || 'main');
         if (!shared.commits.has(cacheKey)) shared.commits.set(cacheKey, commitObj);
         try {
-          const updated = await applyEvaluation(base44, rel, shared, actor);
+          await applyEvaluation(base44, rel, shared, actor);
           reevaluated += 1;
-          try { await notifyReleaseBlockedByCritical(base44, updated); } catch (e) { /* alert best-effort */ }
         } catch (error) {
           /* a failed re-eval must not fail the import */
         }
@@ -209,9 +190,6 @@ export default async function (req) {
       release: releaseVersion,
       run_id: runId,
       reevaluated_releases: reevaluated,
-      regression_bugs_created: (regressionBugs.created || []).length,
-      regression_bugs_reopened: (regressionBugs.reopened || []).length,
-      regression_bugs_updated: regressionBugs.updated || 0,
     });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
