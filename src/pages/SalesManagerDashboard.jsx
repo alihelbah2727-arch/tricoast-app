@@ -95,6 +95,8 @@ export default function SalesManagerDashboard() {
   const [selectedRegion, setSelectedRegion] = useState('');
   const [selectedDistrict, setSelectedDistrict] = useState('');
   const [selectedStore, setSelectedStore] = useState('');
+  const [selectedRenovationType, setSelectedRenovationType] = useState('');
+  const [selectedLeadType, setSelectedLeadType] = useState('');
   const [dateRange, setDateRange] = useState('ytd');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -198,6 +200,23 @@ export default function SalesManagerDashboard() {
     return s ? `${s.number} — ${s.name}` : selectedStore;
   }, [stores, selectedStore]);
 
+  // Distinct renovation types across leads + quotes — the By Renovation Type
+  // filter narrows both lead-centric and quote-centric figures, so options come
+  // from both sources.
+  const renovationTypes = useMemo(() => {
+    const set = new Set();
+    leads.forEach(l => l.renovation_type && set.add(l.renovation_type));
+    quotes.forEach(q => q.renovation_type && set.add(q.renovation_type));
+    return [...set].sort();
+  }, [leads, quotes]);
+
+  // Distinct lead types — leads only (quotes don't carry lead_type).
+  const leadTypes = useMemo(() => {
+    const set = new Set();
+    leads.forEach(l => l.lead_type && set.add(l.lead_type));
+    return [...set].sort();
+  }, [leads]);
+
   // getDateBounds() returns brand-new Date objects on every call, which would
   // give filterStart/filterEnd a new identity each render and invalidate every
   // downstream filter memo on each keystroke. Derive them from the primitives.
@@ -214,8 +233,10 @@ export default function SalesManagerDashboard() {
       && (!selectedRep || l.assigned_to_email === selectedRep)
       && (selectedRegion ? l.region === selectedRegion : inManagerRegion(l.region))
       && (!selectedDistrict || l.district === selectedDistrict)
-      && (!selectedStore || l.store_number === selectedStore);
-  }), [leads, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict, selectedStore, isSalesManagerWithRegions, user]);
+      && (!selectedStore || l.store_number === selectedStore)
+      && (!selectedRenovationType || l.renovation_type === selectedRenovationType)
+      && (!selectedLeadType || l.lead_type === selectedLeadType);
+  }), [leads, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict, selectedStore, selectedRenovationType, selectedLeadType, isSalesManagerWithRegions, user]);
 
   const filteredQuotes = useMemo(() => quotes.filter(q => {
     const d = new Date(q.created_date || 0);
@@ -223,8 +244,9 @@ export default function SalesManagerDashboard() {
       && (!selectedRep || q.sales_rep_email === selectedRep)
       && (selectedRegion ? q.region === selectedRegion : inManagerRegion(q.region))
       && (!selectedDistrict || q.district === selectedDistrict)
-      && (!selectedStore || q.store_number === selectedStore);
-  }), [quotes, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict, selectedStore, isSalesManagerWithRegions, user]);
+      && (!selectedStore || q.store_number === selectedStore)
+      && (!selectedRenovationType || q.renovation_type === selectedRenovationType);
+  }), [quotes, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict, selectedStore, selectedRenovationType, isSalesManagerWithRegions, user]);
 
   // Sold jobs in scope — the SAME canonical sold date chain, exclusions and
   // scope filter every other dashboard uses (lib/kpiDefinitions). The period
@@ -237,7 +259,8 @@ export default function SalesManagerDashboard() {
     repEmail: selectedRep || undefined,
     district: selectedDistrict || undefined,
     store: selectedStore || undefined,
-  }), [allSoldQuotes, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict, selectedStore, isSalesManagerWithRegions, user]);
+    renovationType: selectedRenovationType || undefined,
+  }), [allSoldQuotes, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict, selectedStore, selectedRenovationType, isSalesManagerWithRegions, user]);
 
   // Every headline KPI in one memoized pass-set. Without this, each keystroke in
   // the store search box (or a target-month change) re-reduced thousands of
@@ -633,10 +656,34 @@ export default function SalesManagerDashboard() {
             )}
           </div>
 
+          {/* Renovation Type select */}
+          {renovationTypes.length > 0 && (
+            <select
+              value={selectedRenovationType}
+              onChange={e => setSelectedRenovationType(e.target.value)}
+              className="text-xs border rounded-lg px-2.5 py-1.5 bg-background h-7"
+            >
+              <option value="">All Renovation Types</option>
+              {renovationTypes.map(rt => <option key={rt} value={rt}>{rt}</option>)}
+            </select>
+          )}
+
+          {/* Lead Type select */}
+          {leadTypes.length > 0 && (
+            <select
+              value={selectedLeadType}
+              onChange={e => setSelectedLeadType(e.target.value)}
+              className="text-xs border rounded-lg px-2.5 py-1.5 bg-background h-7"
+            >
+              <option value="">All Lead Types</option>
+              {leadTypes.map(lt => <option key={lt} value={lt}>{lt}</option>)}
+            </select>
+          )}
+
           {/* Clear filters */}
-          {(selectedRep || selectedRegion || selectedDistrict || selectedStore) && (
+          {(selectedRep || selectedRegion || selectedDistrict || selectedStore || selectedRenovationType || selectedLeadType) && (
             <button
-              onClick={() => { setSelectedRep(null); setSelectedRegion(''); setSelectedDistrict(''); setSelectedStore(''); }}
+              onClick={() => { setSelectedRep(null); setSelectedRegion(''); setSelectedDistrict(''); setSelectedStore(''); setSelectedRenovationType(''); setSelectedLeadType(''); }}
               className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors ml-1"
             >
               <X className="w-3 h-3" /> Clear
@@ -656,6 +703,8 @@ export default function SalesManagerDashboard() {
           selectedRegion ? `Region: ${selectedRegion}` : (isSalesManagerWithRegions ? `Regions: ${user.managed_regions.join(', ')}` : 'All regions'),
           selectedDistrict ? `District: ${selectedDistrict}` : null,
           selectedStore ? `Store: ${selectedStoreLabel || selectedStore}` : null,
+          selectedRenovationType ? `Renovation: ${selectedRenovationType}` : null,
+          selectedLeadType ? `Lead type: ${selectedLeadType}` : null,
         ]}
         note="applies to the sold-job figures on this page"
       />

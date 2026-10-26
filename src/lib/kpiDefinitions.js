@@ -86,7 +86,7 @@ export function dedupeById(records) {
  * The one scope filter. Every KPI surface passes its own scope through this,
  * so two screens given the same range/territory/rep produce the same set.
  *
- * scope = { start, end, regions: [], repEmail, district, store }
+ * scope = { start, end, regions: [], repEmail, district, store, renovationType }
  */
 export function matchesScope(quote, scope = {}) {
   if (!quote) return false;
@@ -101,6 +101,7 @@ export function matchesScope(quote, scope = {}) {
   if (scope.repEmail && quote.sales_rep_email !== scope.repEmail) return false;
   if (scope.district && quote.district !== scope.district) return false;
   if (scope.store && String(quote.store_number || '') !== String(scope.store)) return false;
+  if (scope.renovationType && quote.renovation_type !== scope.renovationType) return false;
   return true;
 }
 
