@@ -172,12 +172,14 @@ Deno.serve(async (req) => {
       locked_at: null,
       last_contacted_at: log.call_status === 'answered' ? new Date().toISOString() : undefined,
     };
-    const stopOutcomes = ['Hot Lead', 'Qualified', 'Do Not Call', 'Wrong Number', 'Voicemail'];
+    const stopOutcomes = ['Hot Lead', 'Qualified', 'Do Not Call', 'Wrong Number'];
     const stopStatuses = ['do_not_call'];
+    // No-answer and voicemail both retry (subject to max attempts, retry
+    // spacing, and calling hours, enforced by the scheduled queue processor).
+    const retryOutcomes = ['No Answer', 'Voicemail', 'Callback Requested'];
     if (stopOutcomes.includes(outcome) || log.appointment_requested) {
       queueUpdates.status = 'completed';
-    } else if (outcome === 'No Answer' || outcome === 'Callback Requested') {
-      // Retry if attempts remain.
+    } else if (retryOutcomes.includes(outcome)) {
       const q = await base44.asServiceRole.entities.AICallQueue.get(log.queue_id);
       if (q && q.attempts >= q.max_attempts) {
         queueUpdates.status = 'failed';
@@ -192,6 +194,47 @@ Deno.serve(async (req) => {
       queueUpdates.status = 'completed';
     }
     await base44.asServiceRole.entities.AICallQueue.update(log.queue_id, queueUpdates);
+
+    // Alert on no-answer / voicemail so the assigned consultant knows the call
+    // didn't connect. A lightweight in-app nudge fires on every classification;
+    // when retries are exhausted (queue -> failed) we also email the consultant
+    // and notify escalation contacts. Repeated provider events for the same
+    // call are deduped upstream by the webhook idempotency key.
+    if (['No Answer', 'Voicemail'].includes(outcome) && log.consultant_email) {
+      const exhausted = queueUpdates.status === 'failed';
+      try {
+        await base44.asServiceRole.entities.Notification.create({
+          user_email: log.consultant_email,
+          type: 'ai_call',
+          message: exhausted
+            ? `AI call to ${lead?.customer_name || 'a lead'} — ${outcome}. Max attempts reached; manual follow-up needed.`
+            : `AI call to ${lead?.customer_name || 'a lead'} — ${outcome}. Retry scheduled.`,
+        });
+      } catch { /* notification best-effort */ }
+      if (exhausted) {
+        const escalateTo: string[] = Array.isArray(settings.escalation_contact_emails) ? settings.escalation_contact_emails : [];
+        for (const email of escalateTo) {
+          try {
+            await base44.asServiceRole.entities.Notification.create({
+              user_email: email,
+              type: 'ai_call',
+              message: `AI call queue for ${lead?.customer_name || 'a lead'} exhausted (${log.attempt_number} attempts, last: ${outcome}). Manual follow-up recommended.`,
+            });
+          } catch { /* best-effort */ }
+        }
+        try {
+          await base44.asServiceRole.integrations.Core.SendEmail({
+            to: log.consultant_email,
+            subject: `AI Lead Call — ${outcome}: ${lead?.customer_name || 'Lead'} (max attempts reached)`,
+            body: `<p>The AI assistant attempted to reach a lead assigned to you but could not connect after ${log.attempt_number} attempt(s).</p>
+              <p><strong>Customer:</strong> ${lead?.customer_name || ''}<br/>
+              <strong>Last outcome:</strong> ${outcome}<br/>
+              <strong>Summary:</strong> ${log.summary || '—'}</p>
+              <p>Please follow up manually.</p>`,
+          });
+        } catch { /* email non-critical */ }
+      }
+    }
 
     // Notify the assigned consultant when action is required.
     const actionRequired = ['Hot Lead', 'Qualified', 'Callback Requested', 'Human Review Required'].includes(outcome);

@@ -505,6 +505,105 @@ export function detectOptOut(text?: string | null): boolean {
 }
 
 /**
+ * Voicemail / answering-machine / no-answer detection.
+ *
+ * Vapi usually sets call.status to "voicemail" or "no-answer" and provides an
+ * endedReason, but some calls that reach an answering machine are reported as
+ * "ended" (the assistant connected, spoke into the greeting, then the call
+ * dropped). This classifier combines the provider status, endedReason, and
+ * transcript cues to reclassify those cases — but only when there is NO
+ * genuine live user response, so a real person is never misclassified as a
+ * machine based on an uncertain cue.
+ */
+const VOICEMAIL_CUES = [
+  "leave a message", "leave your message", "leave a brief", "leave me a",
+  "at the tone", "after the tone", "after the beep", "at the sound of the tone",
+  "please leave", "record your", "recorded message", "mailbox is full",
+  "not able to take your call", "unable to take your call", "i'm not available",
+  "not available to take", "you have reached", "you've reached",
+  "is not available", "are not available", "if you'd like to leave",
+  "if you would like to leave", "hang up and try", "leave a message after",
+];
+const ANSWERING_MACHINE_CUES = [
+  "press 1", "press 2", "for sales press", "for service press", "for billing press",
+  "if you know your party", "dial the extension", "stay on the line",
+  "your call is important", "you may record",
+];
+
+/** Extract the callee-side text from a normalized transcript (drop assistant lines). */
+function extractUserSideTranscript(transcript: string): string {
+  if (!transcript) return "";
+  const lines = transcript.split("\n");
+  const userLines: string[] = [];
+  for (const line of lines) {
+    const m = /^([^:]+):\s*(.*)$/.exec(line);
+    if (!m) { userLines.push(line); continue; }
+    const role = m[1].toLowerCase().trim();
+    const text = m[2];
+    if (["assistant", "ai", "bot", "alex", "system"].includes(role)) continue;
+    userLines.push(text);
+  }
+  return userLines.join(" ");
+}
+
+/** True when the transcript shows a genuine live user reply (not a machine greeting). */
+function hasLiveUserDialogue(transcript: string): boolean {
+  const userText = extractUserSideTranscript(transcript).toLowerCase().trim();
+  if (!userText) return false;
+  const words = userText.split(/\s+/).filter(Boolean);
+  if (words.length < 3) return false;
+  // Strip machine cues; if meaningful content remains, treat as live.
+  let stripped = userText;
+  for (const p of [...VOICEMAIL_CUES, ...ANSWERING_MACHINE_CUES]) {
+    stripped = stripped.split(p).join(" ");
+  }
+  return stripped.split(/\s+/).filter(Boolean).length >= 3;
+}
+
+export function detectVoicemailOrNoAnswer(opts: {
+  vapiStatus?: string;
+  callStatus?: string;
+  transcript?: string;
+  durationSeconds?: number;
+  endedReason?: string;
+}): { kind: "voicemail" | "no_answer" | "none"; confidence: "high" | "low"; reason: string } {
+  const vapiStatus = (opts.vapiStatus || "").toLowerCase();
+  const endedReason = (opts.endedReason || "").toLowerCase();
+  const transcript = opts.transcript || "";
+  const duration = Number(opts.durationSeconds) || 0;
+  const userText = extractUserSideTranscript(transcript).toLowerCase();
+  const fullText = transcript.toLowerCase();
+
+  // 1) Explicit provider signals.
+  if (vapiStatus === "voicemail" || endedReason === "voicemail") {
+    return { kind: "voicemail", confidence: "high", reason: "provider:voicemail" };
+  }
+  if (
+    vapiStatus === "no-answer" ||
+    endedReason === "customer-did-not-answer" ||
+    endedReason === "no-answer"
+  ) {
+    return { kind: "no_answer", confidence: "high", reason: "provider:no-answer" };
+  }
+
+  // 2) Transcript cues — only when no genuine live user dialogue.
+  if (!hasLiveUserDialogue(transcript)) {
+    if (VOICEMAIL_CUES.some((p) => userText.includes(p) || fullText.includes(p))) {
+      return { kind: "voicemail", confidence: "high", reason: "transcript:voicemail-greeting" };
+    }
+    if (ANSWERING_MACHINE_CUES.some((p) => userText.includes(p))) {
+      return { kind: "voicemail", confidence: "high", reason: "transcript:answering-machine" };
+    }
+    // No callee speech at all + short duration → no answer.
+    if (!userText && duration > 0 && duration < 30) {
+      return { kind: "no_answer", confidence: "high", reason: "no-user-speech:short-duration" };
+    }
+  }
+
+  return { kind: "none", confidence: "low", reason: "" };
+}
+
+/**
  * Collect the assigned consultant's existing OS-calendar commitments — the same
  * records the Master Calendar renders — so AI appointment booking can avoid
  * double-booking the rep. Returns a Set of YYYY-MM-DD dates the consultant is

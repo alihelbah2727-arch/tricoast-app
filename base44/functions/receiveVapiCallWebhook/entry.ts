@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.48';
-import { verifyVapiWebhook, detectOptOut } from '../../shared/aiCalling.ts';
+import { verifyVapiWebhook, detectOptOut, detectVoicemailOrNoAnswer } from '../../shared/aiCalling.ts';
 
 /**
  * Vapi's transcript can arrive as either a plain string ("assistant: hi\nuser: hello")
@@ -158,6 +158,24 @@ Deno.serve(async (req) => {
           }
         }
       } catch { /* best-effort enrichment */ }
+    }
+
+    // Voicemail / no-answer / answering-machine detection. Vapi sometimes
+    // reports a call that reached an answering machine as "ended"; the
+    // transcript + endedReason reveal the machine. Reclassify only when the
+    // detector is confident and there is no genuine live user dialogue (the
+    // detector enforces that itself), so a live person is never misclassified.
+    const detection = detectVoicemailOrNoAnswer({
+      vapiStatus: status,
+      callStatus: updateFields.call_status,
+      transcript: updateFields.transcript_text || transcript,
+      durationSeconds: updateFields.duration_seconds,
+      endedReason: callObj.endedReason || callObj.terminationReason || body.endedReason || '',
+    });
+    if (detection.kind === 'voicemail' && detection.confidence === 'high') {
+      updateFields.call_status = 'voicemail';
+    } else if (detection.kind === 'no_answer' && detection.confidence === 'high' && updateFields.call_status !== 'answered') {
+      updateFields.call_status = 'no_answer';
     }
 
     if (log) {
