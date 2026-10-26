@@ -8,6 +8,11 @@ export default defineConfig({
   resolve: {
     dedupe: ['react', 'react-dom'],
   },
+  optimizeDeps: {
+    // xlsx ships a ~900KB ESM build; pre-bundle it at startup instead of
+    // optimizing on demand, which intermittently 500s the leads Excel export.
+    include: ['xlsx'],
+  },
   build: {
     rollupOptions: {
       external: (id) => id.startsWith('core-js/'),
