@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
@@ -9,8 +8,11 @@ import {
   UserCheck, FileText, Package, CheckCircle2, AlertTriangle,
   ChevronDown, ChevronUp, ArrowRight
 } from 'lucide-react';
-import { isToday, parseISO, isThisWeek, differenceInDays } from 'date-fns';
 import BriefingItemsSheet from './BriefingItemsSheet';
+import {
+  EMPTY_BRIEFING_LISTS, EMPTY_BRIEFING_STATS,
+  loadBriefingLists, loadBriefingTotals,
+} from '@/lib/briefingData';
 
 function fmt(n) {
   return (n || 0).toLocaleString('en-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 });
@@ -42,90 +44,29 @@ export default function DashboardDailyBriefing() {
   const isFinance = user?.role === 'finance' || user?.role === 'contract_admin';
   const isSalesRep = user?.role === 'user';
 
-  const { data: quotes = [] } = useQuery({
-    queryKey: ['briefing-quotes', user?.email],
-    queryFn: () => {
-      if (isSalesRep) return base44.entities.Quote.filter({ sales_rep_email: user.email }, '-created_date', 2000);
-      return base44.entities.Quote.list('-created_date', 2000);
-    },
+  // What the signed-in role is allowed to see, and which scopes the server
+  // queries must carry. Both reads below are gated on this.
+  const roles = useMemo(() => ({
+    isSalesRep,
+    canSeeLeads: isAdmin || isDataAdmin || isSalesManager || isSalesRep,
+    canSeeOrders: isAdmin || isDataAdmin || isFinance,
+    canSeeApprovals: isAdmin || isDataAdmin || isSalesManager,
+  }), [isAdmin, isDataAdmin, isSalesManager, isFinance, isSalesRep]);
+
+  // Totals are counted and summed by the server rather than derived from a
+  // 2,000-record download.
+  const { data: stats = EMPTY_BRIEFING_STATS } = useQuery({
+    queryKey: ['briefing-totals', user?.email],
+    queryFn: () => loadBriefingTotals({ user, roles }),
     enabled: !!user,
   });
 
-  const { data: leads = [] } = useQuery({
-    queryKey: ['briefing-leads', user?.email],
-    queryFn: () => {
-      if (isSalesRep) return base44.entities.Lead.filter({ assigned_to_email: user.email }, '-created_date', 300);
-      return base44.entities.Lead.list('-created_date', 500);
-    },
-    enabled: !!user && (isAdmin || isDataAdmin || isSalesManager || isSalesRep),
+  // Drill-down lists, each fetching only the fields its sheet renders.
+  const { data: itemLists = EMPTY_BRIEFING_LISTS } = useQuery({
+    queryKey: ['briefing-lists', user?.email],
+    queryFn: () => loadBriefingLists({ user, roles }),
+    enabled: !!user,
   });
-
-  const { data: materialOrders = [] } = useQuery({
-    queryKey: ['briefing-material-orders'],
-    queryFn: () => base44.entities.MaterialOrder.list('-created_date', 300),
-    enabled: !!user && (isAdmin || isDataAdmin || isFinance),
-  });
-
-  const { data: approvals = [] } = useQuery({
-    queryKey: ['briefing-approvals'],
-    queryFn: () => base44.entities.Quote.filter({ approval_status: 'pending_approval' }, '-created_date', 50),
-    enabled: !!user && (isAdmin || isDataAdmin || isSalesManager),
-  });
-
-  const { stats, itemLists } = useMemo(() => {
-    const soldThisWeek = quotes.filter(q => {
-      if (q.status !== 'Sold' && q.status !== 'Sold Paid in Full') return false;
-      const dateStr = q.sold_date || q.customer_signature_date;
-      if (!dateStr) return false;
-      const d = dateStr.length === 10 ? dateStr + 'T12:00:00' : dateStr;
-      return isThisWeek(parseISO(d), { weekStartsOn: 1 });
-    });
-    const weekRevenue = soldThisWeek.reduce((s, q) => s + (q.subtotal || q.total || 0), 0);
-    const pendingQuotes = quotes.filter(q => q.status === 'Pending' || q.status === 'Sent');
-    const newQuotes = quotes.filter(q => q.status === 'New');
-    const soldTotal = quotes.filter(q => q.is_active !== false && (q.status === 'Sold' || q.status === 'Sold Paid in Full'));
-    const siteVisitsToday = leads.filter(l => l.site_visit_date && isToday(parseISO(l.site_visit_date)));
-    const newLeadsToday = leads.filter(l => l.created_date && isToday(parseISO(l.created_date)));
-    const staleLeads = leads.filter(l => {
-      if (!l.updated_date || ['Sold', 'Lost', 'No Opportunity'].includes(l.status)) return false;
-      return differenceInDays(new Date(), parseISO(l.updated_date)) > 7;
-    });
-    const incompletePOs = materialOrders.filter(po => po.status === 'Incomplete');
-    const deliveriesToday = materialOrders.filter(po =>
-      po.delivery_date && isToday(parseISO(po.delivery_date)) && !po.materials_arrived_date
-    );
-    const flaggedQuotes = quotes.filter(q => q.documentation_status === 'flagged');
-
-    return {
-      stats: {
-        soldThisWeek: soldThisWeek.length,
-        weekRevenue,
-        pendingQuotes: pendingQuotes.length,
-        newQuotes: newQuotes.length,
-        totalSold: soldTotal.length,
-        siteVisitsToday: siteVisitsToday.length,
-        newLeadsToday: newLeadsToday.length,
-        staleLeads: staleLeads.length,
-        pendingApprovals: approvals.length,
-        incompletePOs: incompletePOs.length,
-        deliveriesToday: deliveriesToday.length,
-        flaggedQuotes: flaggedQuotes.length,
-      },
-      itemLists: {
-        soldThisWeek,
-        pendingQuotes,
-        newQuotes,
-        soldTotal,
-        siteVisitsToday,
-        newLeadsToday,
-        staleLeads,
-        incompletePOs,
-        deliveriesToday,
-        approvals,
-        flaggedQuotes,
-      },
-    };
-  }, [quotes, leads, materialOrders, approvals]);
 
   const alerts = useMemo(() => {
     const items = [];
