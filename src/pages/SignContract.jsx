@@ -245,10 +245,15 @@ export default function SignContract() {
     const tot = q.total || 0;
     const sub = q.subtotal || 0;
     const tax = q.tax_amount || 0;
-    const p1 = tot * 0.40;
-    const p2 = tot * 0.40;
-    const p3 = tot * 0.20;
-    const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/3e0fbc937_image.png';
+    // Tile-install jobs use a single full payment due upon signing (not the
+    // standard 40/40/20 split) and the Cera Stone logo instead of Tri Coast.
+    const isTile = q.renovation_type === 'Tile Install';
+    const p1 = isTile ? tot : tot * 0.40;
+    const p2 = isTile ? 0 : tot * 0.40;
+    const p3 = isTile ? 0 : tot * 0.20;
+    const logoUrl = isTile
+      ? 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/a5642727c_image.png'
+      : 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/3e0fbc937_image.png';
     const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
     const validSvcs = svcs.filter(s => s.line_item_name && !s.is_optional).sort((a, b) => {
       const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
@@ -302,7 +307,7 @@ export default function SignContract() {
 <div class="header">
   <img class="logo" src="${logoUrl}" alt="Logo" />
   <div style="text-align:right;">
-    <h2>PROPOSAL AND AGREEMENT FOR INTERIOR RENOVATIONS<small>Sold, furnished and installed by an authorized contractor of Home Depot of Canada Inc.</small></h2>
+    <h2>${isTile ? 'PROPOSAL AND AGREEMENT FOR TILE INSTALLATION' : 'PROPOSAL AND AGREEMENT FOR INTERIOR RENOVATIONS'}<small>Sold, furnished and installed by an authorized contractor of Home Depot of Canada Inc.</small></h2>
     <div style="font-size:11px; color:#555;">Quote: <strong>${q.quote_number || ''}</strong></div>
   </div>
 </div>
@@ -331,10 +336,12 @@ ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
   <div class="total-row"><span>HST (${q.tax_rate || 13}%)</span><span>${fmtCurrency(tax)}</span></div>
   <div class="total-row total-final"><span>TOTAL</span><span>${fmtCurrency(tot)}</span></div>
 </div>
-<div class="payment-grid">
-  <div class="payment-cell"><div class="label">On Signing (40%)</div><div class="amount">${fmtCurrency(p1)}</div></div>
+<div class="payment-grid" style="${isTile ? 'grid-template-columns: 1fr;' : ''}">
+  ${isTile
+    ? `<div class="payment-cell"><div class="label">Due Upon Signing (100%)</div><div class="amount">${fmtCurrency(p1)}</div></div>`
+    : `<div class="payment-cell"><div class="label">On Signing (40%)</div><div class="amount">${fmtCurrency(p1)}</div></div>
   <div class="payment-cell"><div class="label">Job Start (40%)</div><div class="amount">${fmtCurrency(p2)}</div></div>
-  <div class="payment-cell"><div class="label">Completion (20%)</div><div class="amount">${fmtCurrency(p3)}</div></div>
+  <div class="payment-cell"><div class="label">Completion (20%)</div><div class="amount">${fmtCurrency(p3)}</div></div>`}
 </div>
 
 <div class="page-break"></div>

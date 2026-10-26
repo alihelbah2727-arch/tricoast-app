@@ -1,4 +1,5 @@
 import { buildContractHTML, buildAddOnContractHTML, buildPrivateContractHTML, buildAlbertaContractHTML, buildBCContractHTML, isBC } from '@/lib/contractUtils';
+import { buildTileInstallContractHTML, isTileInstall } from '@/lib/tileInstallContract';
 
 const isAlbertaRegion = (region) => region === 'Calgary' || region === 'Edmonton';
 
@@ -8,15 +9,20 @@ const isAlbertaRegion = (region) => region === 'Calgary' || region === 'Edmonton
  */
 export function buildContractHtmlForQuote(quote, services, materials, sourceQuotes = []) {
   const isAddOn = !!quote.parent_quote_id;
-  const html = quote.is_private
-    ? buildPrivateContractHTML(quote, services, materials, null, sourceQuotes)
-    : isAddOn
-      ? buildAddOnContractHTML(quote, services, materials, null)
-      : isBC(quote.region)
-        ? buildBCContractHTML(quote, services, materials, null, sourceQuotes)
-        : isAlbertaRegion(quote.region)
-          ? buildAlbertaContractHTML(quote, services, materials, null, sourceQuotes)
-          : buildContractHTML(quote, services, materials, null, sourceQuotes);
+  // Tile-install jobs use a dedicated Cera Stone contract with a single full
+  // payment due upon signing — checked first so it applies even to merged or
+  // private quotes that happen to be tile installs.
+  const html = isTileInstall(quote)
+    ? buildTileInstallContractHTML(quote, services, materials, null, sourceQuotes)
+    : quote.is_private
+      ? buildPrivateContractHTML(quote, services, materials, null, sourceQuotes)
+      : isAddOn
+        ? buildAddOnContractHTML(quote, services, materials, null)
+        : isBC(quote.region)
+          ? buildBCContractHTML(quote, services, materials, null, sourceQuotes)
+          : isAlbertaRegion(quote.region)
+            ? buildAlbertaContractHTML(quote, services, materials, null, sourceQuotes)
+            : buildContractHTML(quote, services, materials, null, sourceQuotes);
   const label = isAddOn ? `Change Order – ${quote.quote_number}` : `Contract – ${quote.quote_number}`;
   return { html, label };
 }
