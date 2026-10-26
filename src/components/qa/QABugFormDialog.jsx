@@ -73,7 +73,7 @@ export default function QABugFormDialog({ open, onOpenChange, bug, context, onSa
       setForm(emptyForm(context, qa));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, bug, context]);
+  }, [open, bug]);
 
   const set = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
 
