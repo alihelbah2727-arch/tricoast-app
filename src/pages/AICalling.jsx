@@ -61,6 +61,29 @@ const fmtDuration = (secs) => {
   return `${m}m ${s % 60}s`;
 };
 
+// Historical display rule: voicemail / no-answer / busy / failed / wrong-number
+// and opt-out attempts never reached a live conversation, so they must render
+// as Voicemail / No Answer / Wrong Number / Do Not Call — never as Qualified or
+// Hot Lead — regardless of any stale qualification_outcome left on older call
+// logs before the guard shipped. The score is hidden for these statuses too.
+const NON_CONTACT_OUTCOMES = {
+  voicemail: 'Voicemail',
+  no_answer: 'No Answer',
+  busy: 'No Answer',
+  failed: 'No Answer',
+  wrong_number: 'Wrong Number',
+  opt_out: 'Do Not Call',
+};
+const effectiveCallOutcome = (log) => {
+  const cs = log?.call_status;
+  if (cs && NON_CONTACT_OUTCOMES[cs]) return NON_CONTACT_OUTCOMES[cs];
+  return log?.qualification_outcome || '—';
+};
+const isNonContactCall = (log) => {
+  const cs = log?.call_status;
+  return !!(cs && NON_CONTACT_OUTCOMES[cs]);
+};
+
 const sentimentChip = (sentiment) => {
   const s = (sentiment || '').toLowerCase();
   if (['positive', 'interested'].includes(s)) return { label: 'Positive', hot: true };
@@ -532,6 +555,8 @@ function CallDetailsDrawer({ callLogId, onClose }) {
     );
   }
   const log = data.log || {};
+  const displayOutcome = effectiveCallOutcome(log);
+  const nonContact = isNonContactCall(log);
   return (
     <div className="fixed inset-0 z-50 flex justify-end" onClick={onClose}>
       <div className="absolute inset-0 bg-black/40" />
@@ -548,8 +573,8 @@ function CallDetailsDrawer({ callLogId, onClose }) {
         <div className="p-5">
           <div className="grid grid-cols-3 gap-3 text-[12px]">
             <div><span className="block mb-1 text-[10px] text-[#7a84a2]">Customer:</span> {data.lead?.customer_name || '—'}</div>
-            <div><span className="block mb-1 text-[10px] text-[#7a84a2]">Outcome:</span> <span className="inline-flex px-[7px] py-1 rounded-full bg-[#eef0ff] text-[#4f48a9] text-[10px] font-bold">{log.qualification_outcome || '—'}</span></div>
-            <div><span className="block mb-1 text-[10px] text-[#7a84a2]">Score:</span> {log.qualification_score || 0}/100</div>
+            <div><span className="block mb-1 text-[10px] text-[#7a84a2]">Outcome:</span> <span className={`inline-flex px-[7px] py-1 rounded-full text-[10px] font-bold ${nonContact ? 'bg-[#fff0ed] text-[#d65340]' : 'bg-[#eef0ff] text-[#4f48a9]'}`}>{displayOutcome}</span></div>
+            <div><span className="block mb-1 text-[10px] text-[#7a84a2]">Score:</span> {nonContact ? '—' : `${log.qualification_score || 0}/100`}</div>
             <div><span className="block mb-1 text-[10px] text-[#7a84a2]">Duration:</span> {Math.round((log.duration_seconds || 0) / 60)}m</div>
             <div><span className="block mb-1 text-[10px] text-[#7a84a2]">Consultant:</span> {log.consultant_name || '—'}</div>
             <div><span className="block mb-1 text-[10px] text-[#7a84a2]">Attempt:</span> {log.attempt_number || '—'}</div>
@@ -570,7 +595,7 @@ function CallDetailsDrawer({ callLogId, onClose }) {
               <p className="m-0 text-[#7a84a2] text-[12px] italic">No summary available for this call.</p>
             )}
           </div>
-          {log.score_explanation && (
+          {!nonContact && log.score_explanation && (
             <div className="mt-[18px]">
               <h4 className="m-0 mb-[7px] text-[11px] font-semibold">Score breakdown</h4>
               <pre className="m-0 text-[#687394] text-[12px] leading-[1.55] bg-[#f0f1fa] rounded-[9px] p-[11px] whitespace-pre-wrap">{log.score_explanation}</pre>
