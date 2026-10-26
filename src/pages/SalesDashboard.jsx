@@ -5,7 +5,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import {
   UserCheck, FileText, FileSignature, Star,
-  TrendingUp, Target, Zap
+  TrendingUp, Target, Zap, PhoneCall
 } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -85,6 +85,10 @@ export default function SalesDashboard() {
               Lead Automation
             </Button>
           )}
+          <Button variant="outline" onClick={() => navigate('/ai-calling')} className="gap-2">
+            <PhoneCall className="w-4 h-4" />
+            AI Calling
+          </Button>
         </div>
       </div>
 
