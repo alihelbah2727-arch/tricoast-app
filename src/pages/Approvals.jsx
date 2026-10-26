@@ -49,12 +49,27 @@ export default function Approvals() {
 
   const { data: allLines = [], isLoading } = useQuery({
     queryKey: ['customLines'],
-    queryFn: () => base44.entities.ServiceLineItem.filter({ is_custom: true, approval_status: { $ne: 'N/A' } }, '-created_date', 500),
+    queryFn: async () => {
+      const p = await base44.entities.ServiceLineItem.filter({ is_custom: true, approval_status: { $ne: 'N/A' } }, { sort: '-created_date', limit: 500, fields: ['id', 'created_date', 'updated_date', 'quote_id', 'line_item_name', 'description', 'contractor_notes', 'quantity', 'unit_price', 'is_custom', 'is_optional', 'approval_status', 'approved_by', 'approved_at', 'assigned_scopes', 'scope_labour_prices', 'scope_description', 'include_management_fee'] });
+      return Array.isArray(p) ? p : (p.items || []);
+    },
   });
+
+  const APPROVAL_QUOTE_FIELDS = ['id', 'created_date', 'updated_date', 'quote_number', 'parent_quote_id',
+    'customer_name', 'customer_email', 'customer_address', 'region', 'renovation_type',
+    'sales_rep_name', 'sales_rep_email', 'quote_date', 'status', 'approval_status', 'approved_by',
+    'is_active', 'consultant_paid', 'consultant_paid_date', 'consultant_paid_by', 'notes',
+    'material_total', 'management_fee_enabled', 'condo_charge_enabled', 'permit_enabled',
+    'permit_amount', 'contingency_enabled', 'contingency_amount', 'materials_markup_pct',
+    'subtotal', 'tax_rate', 'total', 'monthly_loan_estimate', 'commission_amount',
+    'rep_signature', 'customer_signature', 'customer_signature_date', 'signed_contract_url'];
 
   const { data: quotes = [] } = useQuery({
     queryKey: ['allQuotes'],
-    queryFn: () => base44.entities.Quote.list('-created_date', 500),
+    queryFn: async () => {
+      const p = await base44.entities.Quote.list({ sort: '-created_date', limit: 500, fields: APPROVAL_QUOTE_FIELDS });
+      return Array.isArray(p) ? p : (p.items || []);
+    },
   });
 
   // Custom line items may belong to quotes that fall outside the 500 most-recently-updated
@@ -70,7 +85,10 @@ export default function Approvals() {
   );
   const { data: extraQuotes = [] } = useQuery({
     queryKey: ['customLineQuotes', missingQuoteIds],
-    queryFn: () => base44.entities.Quote.filter({ id: { $in: missingQuoteIds } }, null, 500),
+    queryFn: async () => {
+      const p = await base44.entities.Quote.filter({ id: { $in: missingQuoteIds } }, { limit: 500, fields: APPROVAL_QUOTE_FIELDS });
+      return Array.isArray(p) ? p : (p.items || []);
+    },
     enabled: missingQuoteIds.length > 0,
   });
   const allQuotes = useMemo(() => [...quotes, ...extraQuotes], [quotes, extraQuotes]);
@@ -117,7 +135,10 @@ export default function Approvals() {
 
   const { data: reviewServiceLines = [] } = useQuery({
     queryKey: ['reviewServiceLines', scopeReviewQuoteIds.join(',')],
-    queryFn: () => base44.entities.ServiceLineItem.list(null, 2000),
+    queryFn: async () => {
+      const p = await base44.entities.ServiceLineItem.list({ sort: null, limit: 2000, fields: ['id', 'created_date', 'updated_date', 'quote_id', 'line_item_name', 'description', 'contractor_notes', 'quantity', 'unit_price', 'is_custom', 'is_optional', 'approval_status', 'approved_by', 'approved_at', 'assigned_scopes', 'scope_labour_prices', 'scope_description', 'include_management_fee'] });
+      return Array.isArray(p) ? p : (p.items || []);
+    },
     enabled: scopeReviewQuoteIds.length > 0,
     staleTime: 60000,
   });

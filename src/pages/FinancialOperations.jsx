@@ -77,9 +77,21 @@ export default function FinancialOperations() {
 
   // ==================== Queries ====================
 
+  const FIN_OPS_QUOTE_FIELDS = ['id', 'created_date', 'updated_date', 'quote_number', 'parent_quote_id',
+    'customer_name', 'customer_email', 'customer_address', 'region', 'renovation_type',
+    'sales_rep_name', 'sales_rep_email', 'quote_date', 'status', 'approval_status', 'approved_by',
+    'is_active', 'consultant_paid', 'consultant_paid_date', 'consultant_paid_by', 'notes',
+    'material_total', 'management_fee_enabled', 'condo_charge_enabled', 'permit_enabled',
+    'permit_amount', 'contingency_enabled', 'contingency_amount', 'materials_markup_pct',
+    'subtotal', 'tax_rate', 'total', 'monthly_loan_estimate', 'commission_amount',
+    'rep_signature', 'customer_signature', 'customer_signature_date', 'signed_contract_url'];
+
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['fin-ops-quotes'],
-    queryFn: () => base44.entities.Quote.list('-created_date', 1000),
+    queryFn: async () => {
+      const p = await base44.entities.Quote.list({ sort: '-created_date', limit: 1000, fields: FIN_OPS_QUOTE_FIELDS });
+      return Array.isArray(p) ? p : (p.items || []);
+    },
   });
 
   const { data: reports = [], isLoading: loadingReports } = useQuery({

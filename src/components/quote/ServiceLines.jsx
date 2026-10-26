@@ -82,7 +82,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
 
   const { data: dependencies = [], isSuccess: dependenciesReady } = useQuery({
     queryKey: ['activeServiceDependencies'],
-    queryFn: () => fetchCompleteRecords('ServiceDependency', { is_active: true }),
+    queryFn: () => fetchCompleteRecords('ServiceDependency', { is_active: true }, { fields: ['id', 'created_date', 'service_number', 'depends_on_service_number', 'error_message', 'is_active'] }),
   });
 
 
@@ -98,7 +98,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
       ];
       const dependencyNumbers = dependencies.flatMap(d => [d.service_number, d.depends_on_service_number]).filter(Boolean);
       if (dependencyNumbers.length) alternatives.push({ service_number: { $in: dependencyNumbers } });
-      const rows = await fetchCompleteRecords('Services', effectiveReno ? { $or: alternatives } : {});
+      const rows = await fetchCompleteRecords('Services', effectiveReno ? { $or: alternatives } : {}, { fields: ['id', 'created_date', 'updated_date', 'service_number', 'renovation_type', 'title', 'line_item', 'description', 'unit_price', 'region', 'plumbing', 'labour', 'electrical', 'hvac', 'plumbing_description', 'labour_description', 'electrical_description', 'hvac_description'] });
       const merged = new Map(rows.map(item => [item.id, item]));
       return [...merged.values()].map(item => ({
         id: item.id,

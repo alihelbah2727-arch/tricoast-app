@@ -99,7 +99,7 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
 
   const { data: stores = [] } = useQuery({
     queryKey: ['storeCatalog'],
-    queryFn: () => fetchCompleteRecords('StoreCatalog', {}, { sort: 'store_name' }),
+    queryFn: () => fetchCompleteRecords('StoreCatalog', {}, { sort: 'store_name', fields: ['id', 'created_date', 'store_number', 'store_name', 'district', 'address', 'status'] }),
     select: (items) => items.filter(item => item.store_number).map(item => ({
       store_number: String(item.store_number),
       store_name: String(item.store_name || ''),

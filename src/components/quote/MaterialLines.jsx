@@ -46,7 +46,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
 
   const { data: stores = [] } = useQuery({
     queryKey: ['storeCatalog'],
-    queryFn: () => fetchCompleteRecords('StoreCatalog', {}, { sort: 'store_name' }),
+    queryFn: () => fetchCompleteRecords('StoreCatalog', {}, { sort: 'store_name', fields: ['id', 'created_date', 'store_number', 'store_name', 'district', 'address', 'status'] }),
   });
 
   const isTileInstallQuote = renovationType === 'Tile Install';

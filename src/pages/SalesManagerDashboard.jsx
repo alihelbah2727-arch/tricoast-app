@@ -108,15 +108,31 @@ export default function SalesManagerDashboard() {
 
   // Query keys are namespaced under 'sales-mgr' so the realtime sync manager can
   // invalidate exactly this Hub on Lead/Quote/Material change (see entityKeyMap).
+  // Server-side field selection: this Hub reads every Lead and every Quote, so
+  // pulling all ~160/~60 fields per record blew the app's shared read budget and
+  // starved every other screen (quote opens 429'd "system is busy"). Selecting
+  // only the fields this Hub and its children render keeps the same numbers on
+  // screen at a fraction of the payload — "fields a call leaves out cost nothing".
+  const LEAD_FIELDS = ['id', 'created_date', 'customer_name', 'email', 'lead_type',
+    'renovation_type', 'region', 'district', 'store_number', 'store_name',
+    'assigned_to_email', 'assigned_to_name', 'status', 'site_visit_date',
+    'quote_created_from_site_visit'];
+  const QUOTE_FIELDS = ['id', 'created_date', 'updated_date', 'created_by_id',
+    'quote_number', 'parent_quote_id', 'lead_id', 'customer_name', 'store_number',
+    'store_name', 'district', 'region', 'renovation_type', 'sales_rep_name',
+    'sales_rep_email', 'sold_date', 'site_visit_date', 'status',
+    'manually_archived', 'material_total', 'subtotal', 'total', 'rep_signature',
+    'rep_signature_date', 'customer_signature', 'signed_contract_url'];
+
   const { data: leads = [] } = useQuery({
     queryKey: ['sales-mgr', 'leads'],
-    queryFn: () => fetchCompleteRecords('Lead'),
+    queryFn: () => fetchCompleteRecords('Lead', {}, { fields: LEAD_FIELDS }),
     enabled: isAdmin,
   });
 
   const { data: quotes = [] } = useQuery({
     queryKey: ['sales-mgr', 'quotes'],
-    queryFn: () => fetchCompleteRecords('Quote', {}, { sort: '-updated_date' }),
+    queryFn: () => fetchCompleteRecords('Quote', {}, { sort: '-updated_date', fields: QUOTE_FIELDS }),
     enabled: isAdmin,
   });
 
@@ -129,7 +145,12 @@ export default function SalesManagerDashboard() {
   // listAllUsers round-trip on every visit to this Hub.
   const { data: allUsers = [] } = useAllUsers(undefined, { enabled: isAdmin });
 
-  const reports = useScopedQuoteReports(quotes.map(q => q.id), isAdmin && quotes.length > 0);
+  // Reports are only needed for SOLD jobs (archiving, cycle time, commission,
+  // margin). Non-sold quotes have no QuoteReport, so requesting reports for all
+  // ~3,400 quotes fanned out ~34 concurrent requests that mostly came back empty
+  // and exhausted the shared read budget. Scoping to sold quote ids cuts that
+  // to a handful of non-empty requests with identical on-screen results.
+  const reports = useScopedQuoteReports(allSoldQuotes.map(q => q.id), isAdmin && allSoldQuotes.length > 0);
 
   // The Materials tab needs a badge count, not the order list.
   const { data: openMaterialOrders = 0 } = useQuery({
