@@ -19,6 +19,10 @@ const AUTOMATION_CREATOR_PREFIX = 'service+';
 export const isIntakeLead = (lead) =>
   !!lead &&
   INTAKE_SOURCES.includes(lead.source) &&
-  String(lead.created_by || '').startsWith(AUTOMATION_CREATOR_PREFIX);
+  (String(lead.created_by || '').startsWith(AUTOMATION_CREATOR_PREFIX) ||
+    // Home Depot leads always carry a booking_id from the HD intake flow, whether
+    // the lead was pulled by the automation or by an admin/manager through the HD
+    // intake dashboard. Treat any HD lead with a booking_id as intake.
+    (!!lead.booking_id && lead.source === 'Home Depot'));
 
 export const filterIntakeLeads = (leads) => (leads || []).filter(isIntakeLead);
