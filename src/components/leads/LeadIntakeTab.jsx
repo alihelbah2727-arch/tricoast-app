@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Inbox, Search, UserCircle2, ExternalLink, Mail, MailCheck, RefreshCw } from 'lucide-react';
+import { Inbox, Search, UserCircle2, ExternalLink, Mail, MailCheck, RefreshCw, Bot, Hand } from 'lucide-react';
 import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 import LeadOriginBadge from '@/components/leads/LeadOriginBadge';
 import { filterIntakeLeads } from '@/lib/leadIntakeScope';
@@ -24,6 +24,7 @@ const STATUS_TONE = {
 
 export default function LeadIntakeTab() {
   const [search, setSearch] = useState('');
+  const [originFilter, setOriginFilter] = useState('all');
   const [selectedLeadId, setSelectedLeadId] = useState(null);
   const { user: currentUser } = useAuth();
   const [fetching, setFetching] = useState(false);
@@ -79,18 +80,25 @@ export default function LeadIntakeTab() {
   // appears here.
   const parsedLeads = useMemo(() => filterIntakeLeads(leads), [leads]);
 
+  const isAutomated = (l) => String(l.created_by || '').startsWith('service+');
+  const byOrigin = useMemo(() => {
+    if (originFilter === 'all') return parsedLeads;
+    if (originFilter === 'automated') return parsedLeads.filter(isAutomated);
+    return parsedLeads.filter((l) => !isAutomated(l));
+  }, [parsedLeads, originFilter]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return parsedLeads;
-    return parsedLeads.filter((l) =>
+    if (!q) return byOrigin;
+    return byOrigin.filter((l) =>
       [l.customer_name, l.email, l.phone, l.store_number, l.store_name, l.renovation_type, l.assigned_to_name, l.assigned_to_email, l.booking_id, l.lead_number]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(q))
     );
-  }, [parsedLeads, search]);
+  }, [byOrigin, search]);
 
   const assignedCount = filtered.filter((l) => l.assigned_to_email).length;
-  const automatedCount = filtered.filter((l) => String(l.created_by || '').startsWith('service+')).length;
+  const automatedCount = filtered.filter(isAutomated).length;
   const manualCount = filtered.length - automatedCount;
 
   return (
@@ -113,6 +121,30 @@ export default function LeadIntakeTab() {
               placeholder="Search leads, stores, reps…"
               className="pl-9"
             />
+          </div>
+          <div className="flex items-center rounded-md border border-input bg-card p-0.5 shrink-0">
+            {[
+              { key: 'all', label: 'All', icon: null },
+              { key: 'automated', label: 'Automated', icon: Bot },
+              { key: 'manual', label: 'Manual', icon: Hand },
+            ].map((opt) => {
+              const active = originFilter === opt.key;
+              const Icon = opt.icon;
+              return (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => setOriginFilter(opt.key)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                    active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                  title={`Show ${opt.label.toLowerCase()} leads only`}
+                >
+                  {Icon && <Icon className="w-3.5 h-3.5" />}
+                  {opt.label}
+                </button>
+              );
+            })}
           </div>
           <Button
             onClick={handleFetchNewLeads}
