@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Inbox, Search, UserCircle2, ExternalLink, Mail, MailCheck, RefreshCw } from 'lucide-react';
 import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
+import LeadOriginBadge from '@/components/leads/LeadOriginBadge';
 import { filterIntakeLeads } from '@/lib/leadIntakeScope';
 
 const STATUS_TONE = {
@@ -89,6 +90,8 @@ export default function LeadIntakeTab() {
   }, [parsedLeads, search]);
 
   const assignedCount = filtered.filter((l) => l.assigned_to_email).length;
+  const automatedCount = filtered.filter((l) => String(l.created_by || '').startsWith('service+')).length;
+  const manualCount = filtered.length - automatedCount;
 
   return (
     <div className="space-y-4">
@@ -98,7 +101,7 @@ export default function LeadIntakeTab() {
             <Inbox className="w-5 h-5 text-primary" /> Lead Intake
           </h2>
           <p className="text-sm text-muted-foreground">
-            {filtered.length} email-parsed leads · {assignedCount} assigned · {filtered.length - assignedCount} unassigned
+            {filtered.length} leads · {automatedCount} automated · {manualCount} manual · {assignedCount} assigned · {filtered.length - assignedCount} unassigned
           </p>
         </div>
         <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -153,7 +156,12 @@ export default function LeadIntakeTab() {
                   <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">
                     {l.date_lead_captured || (l.created_date ? l.created_date.slice(0, 10) : '—')}
                   </td>
-                  <td className="px-4 py-3 font-mono text-xs">{l.lead_number || l.booking_id || '—'}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-xs">{l.lead_number || l.booking_id || '—'}</span>
+                      <LeadOriginBadge lead={l} />
+                    </div>
+                  </td>
                   <td className="px-4 py-3">
                     <div className="font-medium text-foreground inline-flex items-center gap-1.5">
                       {l.customer_name || '—'}
