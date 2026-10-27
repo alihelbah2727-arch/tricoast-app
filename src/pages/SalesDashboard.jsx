@@ -140,7 +140,7 @@ export default function SalesDashboard() {
             (transform creates a stacking context). */}
         <div className="relative z-30 mb-10 animate-rise" style={{ animationDelay: '.2s' }}>
           <Suspense fallback={<PageLoader />}>
-            <SalesQuickActions />
+            <SalesQuickActions activeTab={activeTab} />
           </Suspense>
         </div>
 

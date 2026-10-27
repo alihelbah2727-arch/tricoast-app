@@ -680,8 +680,43 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
     toast.success(`${rows.length} customer${rows.length === 1 ? '' : 's'} exported`);
   };
 
+  const showMainView = !showDeleted && !showLifecycleArchived && !showLifecycleTrash;
+
   return (
     <div>
+      {showMainView && (
+        <>
+          {/* Filters — moved to top */}
+          <div className="flex items-center gap-2 mb-2">
+            <label htmlFor="quote-server-sort" className="text-sm">Sort quotes</label>
+            <select id="quote-server-sort" value={serverSort} onChange={e => setServerSort(e.target.value)} className="border rounded-md p-2 text-sm bg-background">
+              <option value="-created_date">Newest created</option>
+              <option value="-updated_date">Newest updated</option>
+              <option value="quote_number">Quote number A–Z</option>
+              <option value="customer_name">Customer A–Z</option>
+              <option value="-pinned">Pinned first</option>
+            </select>
+          </div>
+          <Card className="p-3 mb-6">
+            <QuotesFilterBar
+              search={search} setSearch={setSearch}
+              statusFilter={statusFilter} setStatusFilter={setStatusFilter} statuses={STATUSES} specialStatuses={['Merged', 'Cancelled']}
+              contractTypeFilter={contractTypeFilter} setContractTypeFilter={setContractTypeFilter}
+              privateLeadFilter={privateLeadFilter} setPrivateLeadFilter={setPrivateLeadFilter}
+              siteVisitFilter={siteVisitFilter} setSiteVisitFilter={setSiteVisitFilter}
+              salesRepFilter={salesRepFilter} setSalesRepFilter={setSalesRepFilter} allSalesReps={allSalesReps}
+              regionFilter={regionFilter} setRegionFilter={setRegionFilter} allRegions={allRegions}
+              dateFrom={dateFrom} setDateFrom={setDateFrom} dateTo={dateTo} setDateTo={setDateTo}
+              showRep={isAdmin || isSalesManager}
+              showRegion={isAdmin || isSalesManager}
+              onClear={() => { setSearch(''); setStatusFilter('All'); setRegionFilter('All'); setSalesRepFilter('All'); setSiteVisitFilter('All'); setContractTypeFilter('All'); setPrivateLeadFilter('All'); setDateFrom(''); setDateTo(''); }}
+              hasActiveFilters={!!(search || statusFilter !== 'All' || regionFilter !== 'All' || salesRepFilter !== 'All' || siteVisitFilter !== 'All' || contractTypeFilter !== 'All' || privateLeadFilter !== 'All' || dateFrom || dateTo)}
+              hideSearch={hideSearch}
+            />
+          </Card>
+        </>
+      )}
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
@@ -799,34 +834,7 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
         <LifecycleArchiveTab state="trashed" />
       ) : (
         <React.Fragment>
-      {/* Filters */}
-      <div className="flex items-center gap-2 mb-2">
-        <label htmlFor="quote-server-sort" className="text-sm">Sort quotes</label>
-        <select id="quote-server-sort" value={serverSort} onChange={e => setServerSort(e.target.value)} className="border rounded-md p-2 text-sm bg-background">
-          <option value="-created_date">Newest created</option>
-          <option value="-updated_date">Newest updated</option>
-          <option value="quote_number">Quote number A–Z</option>
-          <option value="customer_name">Customer A–Z</option>
-          <option value="-pinned">Pinned first</option>
-        </select>
-      </div>
-      <Card className="p-3 mb-6">
-        <QuotesFilterBar
-          search={search} setSearch={setSearch}
-          statusFilter={statusFilter} setStatusFilter={setStatusFilter} statuses={STATUSES} specialStatuses={['Merged', 'Cancelled']}
-          contractTypeFilter={contractTypeFilter} setContractTypeFilter={setContractTypeFilter}
-          privateLeadFilter={privateLeadFilter} setPrivateLeadFilter={setPrivateLeadFilter}
-          siteVisitFilter={siteVisitFilter} setSiteVisitFilter={setSiteVisitFilter}
-          salesRepFilter={salesRepFilter} setSalesRepFilter={setSalesRepFilter} allSalesReps={allSalesReps}
-          regionFilter={regionFilter} setRegionFilter={setRegionFilter} allRegions={allRegions}
-          dateFrom={dateFrom} setDateFrom={setDateFrom} dateTo={dateTo} setDateTo={setDateTo}
-          showRep={isAdmin || isSalesManager}
-          showRegion={isAdmin || isSalesManager}
-          onClear={() => { setSearch(''); setStatusFilter('All'); setRegionFilter('All'); setSalesRepFilter('All'); setSiteVisitFilter('All'); setContractTypeFilter('All'); setPrivateLeadFilter('All'); setDateFrom(''); setDateTo(''); }}
-          hasActiveFilters={!!(search || statusFilter !== 'All' || regionFilter !== 'All' || salesRepFilter !== 'All' || siteVisitFilter !== 'All' || contractTypeFilter !== 'All' || privateLeadFilter !== 'All' || dateFrom || dateTo)}
-          hideSearch={hideSearch}
-        />
-      </Card>
+
 
       {/* Filter result count */}
       {(search || statusFilter !== 'All' || regionFilter !== 'All' || salesRepFilter !== 'All' || siteVisitFilter !== 'All' || contractTypeFilter !== 'All' || privateLeadFilter !== 'All' || dateFrom || dateTo) && (

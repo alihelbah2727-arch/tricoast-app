@@ -67,7 +67,17 @@ function fmtDate(d) {
   try { return format(parseISO(d), 'MMM d'); } catch { return d; }
 }
 
-export default function SalesQuickActions() {
+const TAB_SCOPE = {
+  leads: 'lead',
+  performance: 'lead',
+  quotes: 'quote',
+  contracts: 'quote',
+  engagement: 'quote',
+  commission: 'quote',
+  winloss: 'quote',
+};
+
+export default function SalesQuickActions({ activeTab }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -75,6 +85,12 @@ export default function SalesQuickActions() {
   const isSalesRep = role === 'user';
 
   const [scope, setScope] = useState('quote');
+
+  // Keep the search scope aligned with the active Sales tab so results are
+  // always in the context of the view the rep is working in.
+  useEffect(() => {
+    if (activeTab && TAB_SCOPE[activeTab]) setScope(TAB_SCOPE[activeTab]);
+  }, [activeTab]);
   const [term, setTerm] = useState('');
   const [debounced, setDebounced] = useState('');
   const [open, setOpen] = useState(false);

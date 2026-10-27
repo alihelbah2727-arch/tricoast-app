@@ -664,6 +664,25 @@ export default function Leads({ hideSearch = false }) {
 
   return (
     <div>
+      {/* Global Filters — moved to top */}
+      <LeadsGlobalFilters
+        search={search} setSearch={setSearch}
+        statusFilter={statusFilter} setStatusFilter={setStatusFilter}
+        renoFilter={renoFilter} setRenoFilter={setRenoFilter}
+        repFilter={repFilter} setRepFilter={setRepFilter}
+        regionFilter={regionFilter} setRegionFilter={setRegionFilter}
+        dateFrom={dateFrom} setDateFrom={setDateFrom}
+        dateTo={dateTo} setDateTo={setDateTo}
+        staleOnly={staleOnly} setStaleOnly={setStaleOnly}
+        leadTypeFilter={leadTypeFilter} setLeadTypeFilter={setLeadTypeFilter}
+        renovationTypes={RENOVATION_TYPES}
+        leadTypes={LEAD_TYPES}
+        repOptions={repOptions}
+        showAdminFilters={isAdmin || isDataAdmin}
+        filteredCount={filtered.length}
+        hideSearch={hideSearch}
+      />
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
@@ -753,24 +772,7 @@ export default function Leads({ hideSearch = false }) {
         </div>
       )}
 
-      {/* Global Filters — applied to all views */}
-      <LeadsGlobalFilters
-        search={search} setSearch={setSearch}
-        statusFilter={statusFilter} setStatusFilter={setStatusFilter}
-        renoFilter={renoFilter} setRenoFilter={setRenoFilter}
-        repFilter={repFilter} setRepFilter={setRepFilter}
-        regionFilter={regionFilter} setRegionFilter={setRegionFilter}
-        dateFrom={dateFrom} setDateFrom={setDateFrom}
-        dateTo={dateTo} setDateTo={setDateTo}
-        staleOnly={staleOnly} setStaleOnly={setStaleOnly}
-        leadTypeFilter={leadTypeFilter} setLeadTypeFilter={setLeadTypeFilter}
-        renovationTypes={RENOVATION_TYPES}
-        leadTypes={LEAD_TYPES}
-        repOptions={repOptions}
-        showAdminFilters={isAdmin || isDataAdmin}
-        filteredCount={filtered.length}
-        hideSearch={hideSearch}
-      />
+
 
       {/* Analytics View */}
       {activeView === 'analytics' && (
