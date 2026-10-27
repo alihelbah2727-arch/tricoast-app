@@ -142,14 +142,6 @@ export default function SalesDashboard() {
   // Engagement. "My Commission" (scope: null) always shows for sales reps.
   const shownTabs = visibleTabs.filter(t => t.scope === null || t.scope === scope);
 
-  // Switching to a quick tab from the command strip keeps the scope unchanged
-  // so the matching tab group stays visible after the click.
-  const handleTabSelect = (tabId) => {
-    setActiveTab(tabId);
-    const t = visibleTabs.find(x => x.id === tabId);
-    if (t && t.scope) setScope(t.scope);
-  };
-
   // Reset the global status quick-filter when switching tabs so a selection
   // made on the Leads tab doesn't silently carry over to Quotes (the two use
   // different status vocabularies). The search term is intentionally preserved
@@ -193,7 +185,6 @@ export default function SalesDashboard() {
               searchValue={globalSearch}
               onSearchChange={setGlobalSearch}
               onScopeSelect={handleScopeSelect}
-              onTabSelect={handleTabSelect}
             />
             {globalScope && (
               <SalesGlobalFilters
