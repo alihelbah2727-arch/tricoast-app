@@ -41,6 +41,8 @@ function formatCurrency(val: number): string {
   return '$' + (val || 0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
+import { isQuebec, buildQuebecContractHTML } from './quebecContract.ts';
+
 const isAlberta = (region: string) => region === 'Calgary' || region === 'Edmonton';
 
 export const isBC = (region: string) => {
@@ -1572,6 +1574,7 @@ export function buildContractHTMLForQuote(quote: any, services: any[], materials
   const isAddOn = !!quote.parent_quote_id;
   if (quote.is_private) return buildPrivateContractHTML(quote, services, materials, null);
   if (isAddOn) return buildAddOnContractHTML(quote, services, materials, null);
+  if (isQuebec(quote.region)) return buildQuebecContractHTML(quote, services, materials, null, sourceQuotes);
   if (isBC(quote.region)) return buildBCContractHTML(quote, services, materials, null, sourceQuotes);
   if (isAlbertaRegion(quote.region)) return buildAlbertaContractHTML(quote, services, materials, null, sourceQuotes);
   return buildContractHTML(quote, services, materials, null, sourceQuotes);

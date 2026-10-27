@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { formatCurrency, CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { buildContractHTML, buildPrivateContractHTML, buildAlbertaContractHTML, buildBCContractHTML, isBC } from '@/lib/contractUtils';
 const isAlbertaRegion = (region) => region === 'Calgary' || region === 'Edmonton';
+import { isQuebec, buildQuebecContractHTML } from '@/lib/quebecContract';
 import { format } from 'date-fns';
 import { Loader2, CheckCircle2 } from 'lucide-react';
 
@@ -473,6 +474,8 @@ ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
             ref={iframeRef}
             srcDoc={quote.is_private
               ? buildPrivateContractHTML(quote, services, materials)
+              : isQuebec(quote.region)
+                ? buildQuebecContractHTML(quote, services, materials)
               : isBC(quote.region)
                 ? buildBCContractHTML(quote, services, materials)
                 : isAlbertaRegion(quote.region)

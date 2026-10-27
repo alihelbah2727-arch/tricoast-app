@@ -1,6 +1,8 @@
 import { buildContractHTML, buildAddOnContractHTML, buildPrivateContractHTML, buildAlbertaContractHTML, buildBCContractHTML, isBC } from '@/lib/contractUtils';
 import { buildTileInstallContractHTML, isTileInstall } from '@/lib/tileInstallContract';
 
+import { isQuebec, buildQuebecContractHTML } from '@/lib/quebecContract';
+
 const isAlbertaRegion = (region) => region === 'Calgary' || region === 'Edmonton';
 
 /**
@@ -18,6 +20,8 @@ export function buildContractHtmlForQuote(quote, services, materials, sourceQuot
       ? buildPrivateContractHTML(quote, services, materials, null, sourceQuotes)
       : isAddOn
         ? buildAddOnContractHTML(quote, services, materials, null)
+        : isQuebec(quote.region)
+          ? buildQuebecContractHTML(quote, services, materials, null, sourceQuotes)
         : isBC(quote.region)
           ? buildBCContractHTML(quote, services, materials, null, sourceQuotes)
           : isAlbertaRegion(quote.region)

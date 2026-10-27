@@ -1,5 +1,6 @@
 // deno-lint-ignore-file no-undef
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { isQuebec, buildQuebecContractHTML } from '../../shared/quebecContract.ts';
 
 const DOCRAPTOR_API_KEY = Deno.env.get('DOCRAPTOR_API_KEY');
 
@@ -75,7 +76,7 @@ Deno.serve(async (req) => {
     const tileLogoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/a5642727c_image.png';
     const hdLogoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/1ee799ab9_image.png';
 
-    const contractHtml = isTileInstall ? `<!DOCTYPE html>
+    const contractHtml = (isQuebec(quote.region) && !isTileInstall) ? buildQuebecContractHTML(quote, services, materials) : isTileInstall ? `<!DOCTYPE html>
 <html>
 <head>
 <meta charset='utf-8'>
