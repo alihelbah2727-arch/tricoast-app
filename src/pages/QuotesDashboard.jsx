@@ -48,7 +48,7 @@ const EXPORT_MAX_PAGES = 20;
 
 
 
-export default function QuotesDashboard({ hideSearch = false, openInline = false }) {
+export default function QuotesDashboard({ hideSearch = false, openInline = false, externalSearch, externalStatus }) {
   const { t, tp, formatNumber: formatCount, formatCurrency: formatMoney } = useLanguage();
   const [search, setSearch] = useState(() => {
     try { return sessionStorage.getItem('quotesSearch') || ''; } catch { return ''; }
@@ -57,6 +57,15 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
     try { sessionStorage.setItem('quotesSearch', search); } catch {}
   }, [search]);
   const [statusFilter, setStatusFilter] = useState('All');
+  // When embedded in the Sales dashboard, the global search + quick status
+  // filter above the tabs drive this list. Sync them into local state so the
+  // server-side filter query and the in-tab filter bar both reflect them.
+  useEffect(() => {
+    if (externalSearch !== undefined) setSearch(externalSearch);
+  }, [externalSearch]);
+  useEffect(() => {
+    if (externalStatus !== undefined) setStatusFilter(externalStatus);
+  }, [externalStatus]);
   const [serverSort, setServerSort] = useState('-created_date');
   const [regionFilter, setRegionFilter] = useState('All');
   const [salesRepFilter, setSalesRepFilter] = useState('All');

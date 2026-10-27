@@ -42,7 +42,7 @@ const STATUS_COLORS = {
   'No Opportunity': 'bg-slate-100 text-slate-700',
 };
 
-export default function Leads({ hideSearch = false }) {
+export default function Leads({ hideSearch = false, externalSearch, externalStatus }) {
   // Persist search + filters to sessionStorage so navigating away and coming
   // back (browser back / in-app navigation) restores the same view.
   const FILTER_KEY = 'leadsFilters';
@@ -90,6 +90,18 @@ export default function Leads({ hideSearch = false }) {
       search, statusFilter, leadTypeFilter, renoFilter, repFilter, regionFilter, dateFrom, dateTo, staleOnly,
     }));
   }, [search, statusFilter, leadTypeFilter, renoFilter, repFilter, regionFilter, dateFrom, dateTo, staleOnly]);
+
+  // When embedded in the Sales dashboard, the global search + quick status
+  // filter above the tabs drive this list. Sync them into the local state so
+  // all existing filter logic (matchesSearch, matchesOtherFilters, persistence)
+  // picks them up automatically. The Sales dashboard only passes these while a
+  // lead-focused tab is active, so there's no cross-tab contamination.
+  useEffect(() => {
+    if (externalSearch !== undefined) setSearch(externalSearch);
+  }, [externalSearch]);
+  useEffect(() => {
+    if (externalStatus !== undefined) setStatusFilter(externalStatus);
+  }, [externalStatus]);
 
   const isAdmin = currentUser?.role === 'admin';
   const isDataAdmin = currentUser?.role === 'data_admin';

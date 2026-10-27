@@ -77,12 +77,17 @@ const TAB_SCOPE = {
   winloss: 'quote',
 };
 
-export default function SalesQuickActions({ activeTab }) {
+export default function SalesQuickActions({ activeTab, searchValue, onSearchChange }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const role = user?.role;
   const isSalesRep = role === 'user';
+
+  // When `searchValue` is provided, the search input is controlled by the
+  // parent (SalesDashboard) so the term also filters the active tab's list.
+  // The dropdown quick-jump behavior is preserved either way.
+  const controlled = searchValue !== undefined;
 
   const [scope, setScope] = useState('quote');
 
@@ -91,7 +96,14 @@ export default function SalesQuickActions({ activeTab }) {
   useEffect(() => {
     if (activeTab && TAB_SCOPE[activeTab]) setScope(TAB_SCOPE[activeTab]);
   }, [activeTab]);
-  const [term, setTerm] = useState('');
+  const [internalTerm, setInternalTerm] = useState('');
+  const term = controlled ? (searchValue || '') : internalTerm;
+  // Propagate every keystroke to the parent when controlled, and keep a local
+  // copy for the uncontrolled (standalone) case.
+  const setTerm = (v) => {
+    if (controlled) onSearchChange?.(v);
+    else setInternalTerm(v);
+  };
   const [debounced, setDebounced] = useState('');
   const [open, setOpen] = useState(false);
   const [activeLead, setActiveLead] = useState(null);     // full Lead record for the dialog

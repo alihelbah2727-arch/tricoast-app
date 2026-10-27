@@ -18,6 +18,7 @@ const WinLossChart = lazy(() => import('@/components/sales/WinLossChart'));
 const CommissionTracker = lazy(() => import('@/components/sales/CommissionTracker'));
 const DashboardDailyBriefing = lazy(() => import('@/components/dashboard/DashboardDailyBriefing'));
 const SalesQuickActions = lazy(() => import('@/components/sales/SalesQuickActions'));
+const SalesGlobalFilters = lazy(() => import('@/components/sales/SalesGlobalFilters'));
 
 const ALL_TABS = [
   { id: 'leads',        label: 'Leads',             icon: UserCheck,      roles: 'all' },
@@ -100,6 +101,17 @@ export default function SalesDashboard() {
 
   const [activeTab, setActiveTab] = useState(visibleTabs[0]?.id || 'leads');
 
+  // Global search + quick status filter live above the tabs so they filter the
+  // active tab's list (leads or quotes) without first navigating into the tab.
+  const [globalSearch, setGlobalSearch] = useState('');
+  const [globalStatus, setGlobalStatus] = useState('All');
+
+  // The scope (lead vs. quote) follows the active tab so the quick-filter strip
+  // shows controls appropriate to the record type being viewed.
+  const globalScope = activeTab === 'leads' || activeTab === 'performance' ? 'lead'
+    : activeTab === 'quotes' || activeTab === 'contracts' || activeTab === 'engagement' || activeTab === 'commission' || activeTab === 'winloss' ? 'quote'
+    : null;
+
   // Honor a ?tab= deep link (e.g. the consultant Dashboard's "My Commission"
   // quick link → /sales?tab=commission) so the requested tab is preselected.
   const [searchParams] = useSearchParams();
@@ -109,6 +121,13 @@ export default function SalesDashboard() {
       setActiveTab(requested);
     }
   }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Reset the global status quick-filter when switching tabs so a selection
+  // made on the Leads tab doesn't silently carry over to Quotes (the two use
+  // different status vocabularies). The search term is intentionally preserved
+  // across tab switches — a rep often searches for the same customer across
+  // both record types.
+  React.useEffect(() => { setGlobalStatus('All'); }, [activeTab]);
 
   const greeting = (() => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; })();
 
@@ -140,7 +159,18 @@ export default function SalesDashboard() {
             (transform creates a stacking context). */}
         <div className="relative z-30 mb-10 animate-rise" style={{ animationDelay: '.2s' }}>
           <Suspense fallback={<PageLoader />}>
-            <SalesQuickActions activeTab={activeTab} />
+            <SalesQuickActions
+              activeTab={activeTab}
+              searchValue={globalSearch}
+              onSearchChange={setGlobalSearch}
+            />
+            {globalScope && (
+              <SalesGlobalFilters
+                scope={globalScope}
+                status={globalStatus}
+                onStatusChange={setGlobalStatus}
+              />
+            )}
           </Suspense>
         </div>
 
@@ -182,8 +212,8 @@ export default function SalesDashboard() {
             </div>
 
             <Suspense fallback={<TabLoader />}>
-              {activeTab === 'leads'       && <LeadsCRM hideSearch />}
-              {activeTab === 'quotes'      && <QuotesDashboard hideSearch openInline />}
+              {activeTab === 'leads'       && <LeadsCRM hideSearch externalSearch={globalSearch} externalStatus={globalStatus} />}
+              {activeTab === 'quotes'      && <QuotesDashboard hideSearch openInline externalSearch={globalSearch} externalStatus={globalStatus} />}
               {activeTab === 'contracts'   && <SignedContracts />}
               {activeTab === 'engagement'  && <QuoteEngagementDashboard />}
               {activeTab === 'commission'  && <CommissionTracker />}
