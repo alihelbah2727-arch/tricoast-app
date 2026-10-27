@@ -3,7 +3,7 @@ import React, { useState, Suspense, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import {
-  UserCheck, FileText, FileSignature, Star,
+  FileSignature, Star,
   TrendingUp, Target, Zap, PhoneCall, ChevronDown
 } from 'lucide-react';
 import { lazyRetry as lazy } from '@/lib/lazyRetry';
@@ -20,9 +20,10 @@ const DashboardDailyBriefing = lazy(() => import('@/components/dashboard/Dashboa
 const SalesQuickActions = lazy(() => import('@/components/sales/SalesQuickActions'));
 const SalesGlobalFilters = lazy(() => import('@/components/sales/SalesGlobalFilters'));
 
+// Leads and Quotes are no longer tabs — the command strip's Lead/Quote scope
+// toggle switches between those two record views. The tabs below are the
+// secondary sales views that don't map to a raw record list.
 const ALL_TABS = [
-  { id: 'leads',        label: 'Leads',             icon: UserCheck,      roles: 'all' },
-  { id: 'quotes',       label: 'Quotes',            icon: FileText,       roles: 'all' },
   { id: 'contracts',    label: 'Signed Contracts',  icon: FileSignature,  roles: 'all' },
   { id: 'engagement',   label: 'Quote Engagement',  icon: Star,           roles: 'all' },
   { id: 'commission',   label: 'My Commission',     icon: TrendingUp,     roles: ['user'] },
@@ -99,17 +100,18 @@ export default function SalesDashboard() {
     return false;
   });
 
-  const [activeTab, setActiveTab] = useState(visibleTabs[0]?.id || 'leads');
+  // Default to the Leads record view (driven by the scope toggle, not a tab).
+  const [activeTab, setActiveTab] = useState('leads');
 
   // Global search + quick status filter live above the tabs so they filter the
   // active tab's list (leads or quotes) without first navigating into the tab.
   const [globalSearch, setGlobalSearch] = useState('');
   const [globalStatus, setGlobalStatus] = useState('All');
 
-  // The scope (lead vs. quote) follows the active tab so the quick-filter strip
-  // shows controls appropriate to the record type being viewed.
-  const globalScope = activeTab === 'leads' || activeTab === 'performance' ? 'lead'
-    : activeTab === 'quotes' || activeTab === 'contracts' || activeTab === 'engagement' || activeTab === 'commission' || activeTab === 'winloss' ? 'quote'
+  // The global quick-filter strip only applies to the Lead/Quote record views
+  // (the scope-toggle views). The secondary tabs have their own filtering UI.
+  const globalScope = activeTab === 'leads' ? 'lead'
+    : activeTab === 'quotes' ? 'quote'
     : null;
 
   // Honor a ?tab= deep link (e.g. the consultant Dashboard's "My Commission"
@@ -117,7 +119,7 @@ export default function SalesDashboard() {
   const [searchParams] = useSearchParams();
   React.useEffect(() => {
     const requested = searchParams.get('tab');
-    if (requested && visibleTabs.some(t => t.id === requested) && requested !== activeTab) {
+    if (requested && requested !== activeTab && (requested === 'leads' || requested === 'quotes' || visibleTabs.some(t => t.id === requested))) {
       setActiveTab(requested);
     }
   }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
