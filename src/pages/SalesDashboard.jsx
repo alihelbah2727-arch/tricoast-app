@@ -98,6 +98,14 @@ export default function SalesDashboard() {
     }
     if (Array.isArray(t.roles)) return t.roles.includes(role);
     return false;
+  }).filter(t => {
+    // Win/Loss and Lead Performance are lead-pipeline analytics — only
+    // shown while the Leads record view is active (or while one of those
+    // two is itself active, so the selected tab doesn't vanish mid-view).
+    if (t.id === 'winloss' || t.id === 'performance') {
+      return activeTab === 'leads' || activeTab === 'winloss' || activeTab === 'performance';
+    }
+    return true;
   });
 
   // Default to the Leads record view (driven by the scope toggle, not a tab).
