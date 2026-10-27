@@ -43,9 +43,13 @@ const getTaxLabel = (region) => {
   return 'HST';
 };
 
-export default function QuotePreview() {
-  const { id } = useParams();
+export default function QuotePreview({ id: propId, embedded, onExit }) {
+  const { id: paramId } = useParams();
+  const id = propId || paramId;
   const navigate = useNavigate();
+  // When rendered inside the dashboard modal, route changes would navigate the
+  // whole app away — fall back to the modal's exit handler instead.
+  const go = (path) => (embedded ? (onExit ? onExit(path) : undefined) : navigate(path));
   const approveMode = new URLSearchParams(window.location.search).get('approve') === 'true';
   const autoContract = new URLSearchParams(window.location.search).get('contract') === 'true';
   const { user } = useAuth();
@@ -305,7 +309,7 @@ export default function QuotePreview() {
         link_url: `${window.location.origin}/quote-preview/${id}`,
       }).catch(() => {});
     }
-    navigate('/approvals');
+    go('/approvals');
   };
 
   const handleRejectQuote = async () => {
@@ -331,7 +335,7 @@ export default function QuotePreview() {
         link_url: `${window.location.origin}/quote-preview/${id}`,
       }).catch(() => {});
     }
-    navigate('/approvals');
+    go('/approvals');
   };
 
   const handleInviteCustomer = async () => {
@@ -1286,13 +1290,13 @@ export default function QuotePreview() {
           {/* Quote actions group */}
           <div className="flex gap-2 flex-wrap items-center">
             {!isAfsAddon && (
-              <Button variant="default" onClick={() => navigate(`/quote/${id}`)} className="gap-2">
+              <Button variant="default" onClick={() => go(`/quote/${id}`)} className="gap-2">
                 <Edit className="w-4 h-4" /> {ti('preview.editQuote')}
               </Button>
             )}
             {isAfsAddon && quote?.parent_quote_id && (
               <Button
-                onClick={() => navigate(`/quote/${quote.parent_quote_id}?afs=1&addonId=${id}`)}
+                onClick={() => go(`/quote/${quote.parent_quote_id}?afs=1&addonId=${id}`)}
                 className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600"
                 title={ti('preview.editAfsAddonTitle')}
               >
@@ -1310,7 +1314,7 @@ export default function QuotePreview() {
                {translatingFr ? ti('preview.translating') : frenchMode ? ti('preview.backToEnglish') : ti('preview.translateFr')}
             </Button>
             {quote?.parent_quote_id && quote?.renovation_type !== 'AFS Add-on' && (
-              <Button variant="outline" onClick={() => navigate(`/quote/${quote.parent_quote_id}`)} className="gap-2" title={ti('preview.backToParentQuoteTitle')}>
+              <Button variant="outline" onClick={() => go(`/quote/${quote.parent_quote_id}`)} className="gap-2" title={ti('preview.backToParentQuoteTitle')}>
                 <ArrowLeft className="w-4 h-4" /> {ti('preview.backToParentQuote')}
               </Button>
             )}

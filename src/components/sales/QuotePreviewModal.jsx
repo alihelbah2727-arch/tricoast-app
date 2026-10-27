@@ -8,9 +8,11 @@ import { Loader2, ExternalLink, FileText, Package, ArrowLeft, Eye } from 'lucide
 import { formatCurrency, getAddOnType, ADD_ON_TYPE_BADGES } from '@/lib/quoteUtils';
 import { format, parseISO } from 'date-fns';
 
-// Lazy-load the full Quote Builder so the preview-only path (and the
-// standalone /quotes page that never opens this modal) doesn't pay for it.
+// Lazy-load the full Quote Builder and Quote Preview so the summary-only path
+// (and the standalone /quotes page that never opens this modal) doesn't pay
+// for either of them until the user asks for them.
 const QuoteBuilder = lazy(() => import('@/pages/QuoteBuilder'));
+const QuotePreview = lazy(() => import('@/pages/QuotePreview'));
 
 const STATUS_COLORS = {
   'New': 'bg-blue-50 text-blue-700 border-blue-200',
@@ -44,9 +46,18 @@ function EmbeddedEditor({ quoteId, isAfs, onExitToSummary }) {
   );
 }
 
+function EmbeddedPreview({ quoteId, onExitToSummary }) {
+  return (
+    <Suspense fallback={<div className="flex justify-center py-16"><Loader2 className="w-7 h-7 animate-spin text-muted-foreground" /></div>}>
+      <QuotePreview id={quoteId} embedded onExit={onExitToSummary} />
+    </Suspense>
+  );
+}
+
 export default function QuotePreviewModal({ quoteId, onClose }) {
   const queryClient = useQueryClient();
   const [editorMode, setEditorMode] = useState(false);
+  const [previewMode, setPreviewMode] = useState(false);
 
   const { data: quote, isLoading } = useQuery({
     queryKey: ['quote-preview-modal', quoteId],
@@ -75,11 +86,12 @@ export default function QuotePreviewModal({ quoteId, onClose }) {
     staleTime: 30_000,
   });
 
-  // Reset editor mode and invalidate the quotes list when the modal closes so
-  // any edits made in the embedded editor are reflected on return.
+  // Reset editor/preview mode and invalidate the quotes list when the modal
+  // closes so any edits made in the embedded editor are reflected on return.
   useEffect(() => {
     if (!quoteId) {
       setEditorMode(false);
+      setPreviewMode(false);
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
     }
   }, [quoteId, queryClient]);
@@ -91,7 +103,7 @@ export default function QuotePreviewModal({ quoteId, onClose }) {
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent
         className={
-          editorMode
+          (editorMode || previewMode)
             ? 'max-w-[96vw] w-[96vw] h-[94vh] max-h-[94vh] flex flex-col p-0 overflow-hidden'
             : 'max-w-3xl w-[95vw] flex flex-col max-h-[88vh] p-0'
         }
@@ -108,6 +120,20 @@ export default function QuotePreviewModal({ quoteId, onClose }) {
             </div>
             <div className="flex-1 overflow-y-auto">
               <EmbeddedEditor quoteId={quoteId} isAfs={isAfs} onExitToSummary={() => setEditorMode(false)} />
+            </div>
+          </>
+        ) : previewMode ? (
+          <>
+            <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-[#ddd4c7] bg-background shrink-0">
+              <Button variant="ghost" size="sm" onClick={() => setPreviewMode(false)} className="gap-1.5 -ml-2">
+                <ArrowLeft className="w-4 h-4" /> Back to summary
+              </Button>
+              <div className="text-xs text-muted-foreground truncate">
+                {quote ? `Previewing ${quote.quote_number}` : 'Loading…'}
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto">
+              <EmbeddedPreview quoteId={quoteId} onExitToSummary={() => setPreviewMode(false)} />
             </div>
           </>
         ) : (
@@ -243,10 +269,8 @@ export default function QuotePreviewModal({ quoteId, onClose }) {
                 </div>
                 <div className="flex gap-2">
                   <Button variant="outline" onClick={onClose}>Close</Button>
-                  <Button variant="outline" asChild className="gap-2">
-                    <a href={`/quote-preview/${quote.id}`} target="_blank" rel="noopener noreferrer">
-                      <Eye className="w-4 h-4" /> Preview
-                    </a>
+                  <Button variant="outline" onClick={() => setPreviewMode(true)} className="gap-2">
+                    <Eye className="w-4 h-4" /> Preview
                   </Button>
                   <Button onClick={() => setEditorMode(true)} className="gap-2">
                     <ExternalLink className="w-4 h-4" /> Open full editor
