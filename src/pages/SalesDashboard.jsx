@@ -153,7 +153,7 @@ export default function SalesDashboard() {
         <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg,rgba(251,247,239,.82) 0%,rgba(251,247,239,.93) 70%,#fbf7ef 100%)' }} />
       </div>
 
-      <div className="relative px-6 lg:px-16 pt-10 pb-16 max-w-[1659px] mx-auto">
+      <div className="relative px-4 md:px-6 lg:px-10 pt-10 pb-16 w-full">
         {/* Top: greeting + More */}
         <div className="relative z-20 flex flex-wrap items-end justify-between gap-4 mb-9 animate-rise">
           <div className="animate-rise" style={{ animationDelay: '.1s' }}>
