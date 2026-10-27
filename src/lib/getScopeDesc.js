@@ -2,26 +2,21 @@
  * Shared utility to resolve the display description for a service line item
  * for a given trade. Used by ScopePanel, ScopeSection, and buildTradeScopeHtml.
  *
- * Priority for Plumbing / Electrical / HVAC:
- * 1. Trade-specific Service Catalog description (plumbing_description,
- *    electrical_description, hvac_description) — always wins when it exists so
- *    the scope document reflects the catalog description for that trade.
- * 2. scope_description JSON keyed by trade (manual override) — fallback when no
- *    catalog trade description exists.
- * 3. Generic description or line_item_name as final fallback.
- *
- * Priority for Labour (unchanged):
- * 1. scope_description JSON keyed by trade
- * 2. labour_description
- * 3. Generic description or line_item_name
+ * Priority (all trades):
+ * 1. scope_description JSON keyed by trade — the per-trade manual override
+ *    edited and saved by Scheduling. This MUST win over the catalog copy so
+ *    the scope preview/PDF sent to subcontractors reflects the saved edit
+ *    rather than the stale catalog description stamped at quote-build time.
+ * 2. Trade-specific Service Catalog description (plumbing_description,
+ *    electrical_description, hvac_description) — fallback when no override
+ *    exists, so scope documents still pull the catalog's current trade wording.
+ * 3. labour_description (Labour trade fallback).
+ * 4. Generic description or line_item_name as final fallback.
  */
 export function getScopeDesc(s, trade) {
-  // Plumbing / Electrical / HVAC: the Service Catalog trade-specific
-  // description always takes priority over a manual scope override.
-  if (trade === 'Plumbing' && s.plumbing_description) return s.plumbing_description;
-  if (trade === 'Electrical' && s.electrical_description) return s.electrical_description;
-  if (trade === 'HVAC' && s.hvac_description) return s.hvac_description;
-
+  // The scheduling-edited per-trade override always wins — without this,
+  // a saved description edit is silently dropped from the scope preview/PDF
+  // because the catalog trade description used to take priority.
   if (s.scope_description) {
     try {
       const parsed = typeof s.scope_description === 'string'
@@ -30,6 +25,11 @@ export function getScopeDesc(s, trade) {
       if (parsed[trade]) return parsed[trade];
     } catch {}
   }
+
+  // Trade-specific Service Catalog description as the fallback.
+  if (trade === 'Plumbing' && s.plumbing_description) return s.plumbing_description;
+  if (trade === 'Electrical' && s.electrical_description) return s.electrical_description;
+  if (trade === 'HVAC' && s.hvac_description) return s.hvac_description;
   if (trade === 'Labour' && s.labour_description) return s.labour_description;
   return s.description || s.line_item_name || '';
 }
