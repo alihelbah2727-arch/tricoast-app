@@ -47,7 +47,16 @@ export function useServiceCatalog(renovationType, region) {
 
   const matchReno = (c) =>
     !c.renovation_type || c.renovation_type === 'All' || !effectiveReno || c.renovation_type === effectiveReno;
-  const matchRegion = (c) => regionMatches(c.region, region);
+  // Quebec has no dedicated service catalog — fall back to the Ontario catalog
+  // so Quebec quotes see every Ontario service for the selected renovation type.
+  const isQuebecRegion = (r) => {
+    if (!r) return false;
+    const k = r.trim().toLowerCase();
+    return ['quebec', 'québec', 'qc', 'montreal', 'montréal', 'quebec city', 'québec city'].includes(k);
+  };
+  const matchRegion = (c) =>
+    regionMatches(c.region, region) ||
+    (isQuebecRegion(region) && regionMatches(c.region, 'Ontario'));
 
   const filteredTypes = catalog
     .filter(c => matchReno(c) && matchRegion(c) && c.service_type)
