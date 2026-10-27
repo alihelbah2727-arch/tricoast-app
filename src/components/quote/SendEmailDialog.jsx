@@ -76,10 +76,7 @@ I've attached your Home Depot contract, which reflects the details from your app
 
 To move forward and secure your place in our upcoming schedule, please complete the following:
 
-Review the contract
-Page 1: Sign and date
-Page 2: Initial and date
-Email the signed copy back to me
+Please Scroll through the contract, once reviewed you can confirm and sign at the bottom.
 
 Payment Schedule
 
