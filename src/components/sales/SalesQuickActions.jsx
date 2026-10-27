@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
-import { Search, FileText, UserCheck, CalendarClock, Loader2, ArrowRight, X } from 'lucide-react';
+import { Search, FileText, UserCheck, CalendarClock, Loader2, ArrowRight, X, FileSignature, Star } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -68,7 +68,12 @@ const TAB_SCOPE = {
   commission: 'quote',
 };
 
-export default function SalesQuickActions({ activeTab, scope: scopeProp, searchValue, onSearchChange, onScopeSelect }) {
+const QUICK_TABS = [
+  { id: 'contracts',  label: 'Contracts',  icon: FileSignature },
+  { id: 'engagement', label: 'Engagement', icon: Star },
+];
+
+export default function SalesQuickActions({ activeTab, scope: scopeProp, searchValue, onSearchChange, onScopeSelect, onTabSelect }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -201,6 +206,31 @@ export default function SalesQuickActions({ activeTab, scope: scopeProp, searchV
                 >
                   <Icon className="w-3.5 h-3.5" />
                   {s.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Quick secondary tabs — Signed Contracts + Quote Engagement,
+              placed beside the Lead/Quote scope toggle by the search bar. */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            {QUICK_TABS.map(t => {
+              const Icon = t.icon;
+              const active = activeTab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => onTabSelect?.(t.id)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-[11px] text-sm font-bold transition-[background-color,color,box-shadow] border ${
+                    active
+                      ? 'bg-[#25231f] text-white border-[#25231f] shadow-[0_3px_10px_rgba(37,35,31,.25)]'
+                      : 'bg-white text-[#6d675c] border-[#ddd4c7] hover:text-[#25231f] hover:border-[#25231f]'
+                  }`}
+                  title={t.label}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  {t.label}
                 </button>
               );
             })}
