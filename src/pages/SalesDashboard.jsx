@@ -135,8 +135,10 @@ export default function SalesDashboard() {
           {moreItems.length > 0 && <MoreMenu items={moreItems} />}
         </div>
 
-        {/* Command strip */}
-        <div className="mb-10 animate-rise" style={{ animationDelay: '.2s' }}>
+        {/* Command strip — z-30 keeps the search dropdown above the briefing
+            grid below, which otherwise wins because both rows use animate-rise
+            (transform creates a stacking context). */}
+        <div className="relative z-30 mb-10 animate-rise" style={{ animationDelay: '.2s' }}>
           <Suspense fallback={<PageLoader />}>
             <SalesQuickActions />
           </Suspense>
