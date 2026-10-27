@@ -692,6 +692,7 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
         showAdminFilters={isAdmin || isDataAdmin}
         filteredCount={filtered.length}
         hideSearch={hideSearch}
+        hideStatus={hideSearch}
       />
 
       {/* Header */}

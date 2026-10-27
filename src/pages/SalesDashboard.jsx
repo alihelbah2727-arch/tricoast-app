@@ -122,6 +122,13 @@ export default function SalesDashboard() {
     }
   }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Selecting a search scope in the command strip switches the active tab so
+  // the Quote/Lead toggle doubles as a record-type switcher.
+  const handleScopeSelect = (scopeKey) => {
+    const tabId = scopeKey === 'lead' ? 'leads' : 'quotes';
+    if (visibleTabs.some(t => t.id === tabId)) setActiveTab(tabId);
+  };
+
   // Reset the global status quick-filter when switching tabs so a selection
   // made on the Leads tab doesn't silently carry over to Quotes (the two use
   // different status vocabularies). The search term is intentionally preserved
@@ -163,6 +170,7 @@ export default function SalesDashboard() {
               activeTab={activeTab}
               searchValue={globalSearch}
               onSearchChange={setGlobalSearch}
+              onScopeSelect={handleScopeSelect}
             />
             {globalScope && (
               <SalesGlobalFilters

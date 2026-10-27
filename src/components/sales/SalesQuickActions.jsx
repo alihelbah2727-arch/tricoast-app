@@ -68,7 +68,7 @@ const TAB_SCOPE = {
   winloss: 'quote',
 };
 
-export default function SalesQuickActions({ activeTab, searchValue, onSearchChange }) {
+export default function SalesQuickActions({ activeTab, searchValue, onSearchChange, onScopeSelect }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -80,13 +80,9 @@ export default function SalesQuickActions({ activeTab, searchValue, onSearchChan
   // The dropdown quick-jump behavior is preserved either way.
   const controlled = searchValue !== undefined;
 
-  const [scope, setScope] = useState('quote');
-
-  // Keep the search scope aligned with the active Sales tab so results are
-  // always in the context of the view the rep is working in.
-  useEffect(() => {
-    if (activeTab && TAB_SCOPE[activeTab]) setScope(TAB_SCOPE[activeTab]);
-  }, [activeTab]);
+  // Scope is derived from the active tab (single source of truth). Clicking a
+  // scope button switches the tab via `onScopeSelect`, which re-derives scope.
+  const scope = TAB_SCOPE[activeTab] || 'quote';
   const [internalTerm, setInternalTerm] = useState('');
   const term = controlled ? (searchValue || '') : internalTerm;
   // Propagate every keystroke to the parent when controlled, and keep a local
@@ -108,8 +104,9 @@ export default function SalesQuickActions({ activeTab, searchValue, onSearchChan
     return () => clearTimeout(t);
   }, [term]);
 
-  // Reset the dropdown + term when switching scope so stale results don't show.
-  useEffect(() => { setTerm(''); setDebounced(''); setOpen(false); }, [scope]);
+  // Reset the dropdown + term when switching scope (i.e. crossing record-type
+  // boundaries) so stale results don't show.
+  useEffect(() => { setTerm(''); setDebounced(''); setOpen(false); }, [scope]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const searchQuery = useMemo(() => {
     if (!debounced) return null;
@@ -196,7 +193,7 @@ export default function SalesQuickActions({ activeTab, searchValue, onSearchChan
                 <button
                   key={s.key}
                   type="button"
-                  onClick={() => setScope(s.key)}
+                  onClick={() => onScopeSelect?.(s.key)}
                   className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-[11px] text-sm font-bold transition-[background-color,color,box-shadow] ${
                     active ? 'bg-[#e65f2e] text-white shadow-[0_3px_10px_rgba(230,95,46,.35)]' : 'text-[#6d675c] hover:text-[#25231f]'
                   }`}

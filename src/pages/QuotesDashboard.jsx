@@ -718,9 +718,10 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
               dateFrom={dateFrom} setDateFrom={setDateFrom} dateTo={dateTo} setDateTo={setDateTo}
               showRep={isAdmin || isSalesManager}
               showRegion={isAdmin || isSalesManager}
-              onClear={() => { setSearch(''); setStatusFilter('All'); setRegionFilter('All'); setSalesRepFilter('All'); setSiteVisitFilter('All'); setContractTypeFilter('All'); setPrivateLeadFilter('All'); setDateFrom(''); setDateTo(''); }}
+              onClear={() => { setSearch(''); if (!hideSearch) setStatusFilter('All'); setRegionFilter('All'); setSalesRepFilter('All'); setSiteVisitFilter('All'); setContractTypeFilter('All'); setPrivateLeadFilter('All'); setDateFrom(''); setDateTo(''); }}
               hasActiveFilters={!!(search || statusFilter !== 'All' || regionFilter !== 'All' || salesRepFilter !== 'All' || siteVisitFilter !== 'All' || contractTypeFilter !== 'All' || privateLeadFilter !== 'All' || dateFrom || dateTo)}
               hideSearch={hideSearch}
+              hideStatus={hideSearch}
             />
           </Card>
         </>

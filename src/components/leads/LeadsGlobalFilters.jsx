@@ -24,11 +24,14 @@ export default function LeadsGlobalFilters({
   showAdminFilters = false,
   filteredCount,
   hideSearch = false, // when embedded in the Sales dashboard, the top unified search covers text search
+  hideStatus = false, // when embedded, the Sales dashboard's global filter strip covers status
 }) {
   const filtersActive = search || statusFilter !== 'All' || renoFilter !== 'all' || leadTypeFilter !== 'all' || repFilter !== 'all' || regionFilter !== 'all' || dateFrom || dateTo || staleOnly;
 
   const clearAll = () => {
-    setSearch(''); setStatusFilter('All'); setRenoFilter('all'); setLeadTypeFilter('all'); setRepFilter('all');
+    setSearch('');
+    if (!hideStatus) setStatusFilter('All'); // status is owned by the global strip when embedded
+    setRenoFilter('all'); setLeadTypeFilter('all'); setRepFilter('all');
     setRegionFilter('all'); setDateFrom(''); setDateTo(''); setStaleOnly(false);
   };
 
@@ -118,23 +121,26 @@ export default function LeadsGlobalFilters({
         </div>
       </div>
 
-      {/* Row 2: status pills + 48h toggle + clear */}
+      {/* Row 2: status pills (hidden when embedded — the Sales dashboard's
+          global filter strip is the single status control) + 48h toggle + clear */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex flex-wrap gap-1.5">
-          {['All', ...LEAD_STATUSES].map(s => (
-            <button
-              key={s}
-              onClick={() => setStatusFilter(s)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                statusFilter === s
-                  ? 'bg-secondary text-secondary-foreground shadow-sm'
-                  : 'bg-muted text-muted-foreground hover:bg-muted/80'
-              }`}
-            >
-              {s}
-            </button>
-          ))}
-        </div>
+        {!hideStatus && (
+          <div className="flex flex-wrap gap-1.5">
+            {['All', ...LEAD_STATUSES].map(s => (
+              <button
+                key={s}
+                onClick={() => setStatusFilter(s)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                  statusFilter === s
+                    ? 'bg-secondary text-secondary-foreground shadow-sm'
+                    : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                }`}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="flex items-center gap-2 flex-wrap">
           <button
             onClick={() => setStaleOnly(v => !v)}

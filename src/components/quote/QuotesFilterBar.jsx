@@ -62,6 +62,7 @@ export default function QuotesFilterBar({
   showRep, showRegion,
   onClear, hasActiveFilters,
   hideSearch = false, // when embedded in the Sales dashboard, the top unified search covers text search
+  hideStatus = false, // when embedded, the Sales dashboard's global filter strip covers status
 }) {
   const siteVisitLabel = siteVisitFilter === 'All' ? 'All Site Visits' : siteVisitFilter === 'Booked' ? 'Booked' : 'Not Booked';
   const repLabel = salesRepFilter === 'All' ? 'All Sales Reps' : salesRepFilter;
@@ -70,18 +71,21 @@ export default function QuotesFilterBar({
 
   return (
     <div className="flex flex-col gap-2">
-      {/* Row 1: status segmented bar */}
-      <Segmented>
-        {statuses.map(s => (
-          <SegButton
-            key={s}
-            active={statusFilter === s}
-            onClick={() => setStatusFilter(s)}
-            tone="secondary"
-            label={s === 'Sold Paid in Full' ? 'Sold Paid' : s}
-          />
-        ))}
-      </Segmented>
+      {/* Row 1: status segmented bar. Hidden when embedded — the Sales
+          dashboard's global filter strip is the single status control. */}
+      {!hideStatus && (
+        <Segmented>
+          {statuses.map(s => (
+            <SegButton
+              key={s}
+              active={statusFilter === s}
+              onClick={() => setStatusFilter(s)}
+              tone="secondary"
+              label={s === 'Sold Paid in Full' ? 'Sold Paid' : s}
+            />
+          ))}
+        </Segmented>
+      )}
 
       {/* Row 2: type + privacy segmented bars */}
       <div className="flex flex-wrap items-center gap-2">
