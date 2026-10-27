@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 // header stays light — the dialog code only downloads when a result is opened.
 const LeadDetailDialog = lazy(() => import('@/components/leads/LeadDetailDialog'));
 const CustomerProfileDialog = lazy(() => import('@/components/customers/CustomerProfileDialog'));
+const QuotePreviewModal = lazy(() => import('@/components/sales/QuotePreviewModal'));
 
 // A small, bounded page of matches — the search is filtered server-side ($regex)
 // so only matching records are fetched, and only after the user types.
@@ -79,6 +80,7 @@ export default function SalesQuickActions() {
   const [open, setOpen] = useState(false);
   const [activeLead, setActiveLead] = useState(null);     // full Lead record for the dialog
   const [activeCustomer, setActiveCustomer] = useState(null);
+  const [activeQuoteId, setActiveQuoteId] = useState(null); // quote id for the inline preview modal
   const [visitsOpen, setVisitsOpen] = useState(false);
 
   // Debounce the search term so a finished search starts ONE read, not a read
@@ -136,7 +138,9 @@ export default function SalesQuickActions() {
   function handleSelect(item) {
     setOpen(false);
     if (scope === 'quote') {
-      navigate(`/quote/${item.id}`);
+      // Open inline as a modal so the rep stays on the dashboard instead of
+      // navigating to the full quote editor page.
+      setActiveQuoteId(item.id);
       setTerm(''); setDebounced('');
     } else if (scope === 'lead') {
       // Load the full lead record only on selection — the search returned only
@@ -284,6 +288,13 @@ export default function SalesQuickActions() {
             customer={activeCustomer}
             onClose={() => setActiveCustomer(null)}
           />
+        </Suspense>
+      )}
+
+      {/* Quote preview modal (lazy) — opens inline instead of leaving the dashboard */}
+      {activeQuoteId && (
+        <Suspense fallback={null}>
+          <QuotePreviewModal quoteId={activeQuoteId} onClose={() => setActiveQuoteId(null)} />
         </Suspense>
       )}
 
