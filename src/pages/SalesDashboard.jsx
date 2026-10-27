@@ -21,14 +21,14 @@ const SalesQuickActions = lazy(() => import('@/components/sales/SalesQuickAction
 const SalesGlobalFilters = lazy(() => import('@/components/sales/SalesGlobalFilters'));
 
 // Leads and Quotes are no longer tabs — the command strip's Lead/Quote scope
-// toggle switches between those two record views. The tabs below are the
-// secondary sales views that don't map to a raw record list.
+// toggle switches between those two record views. The tab bar now shows the
+// two primary secondary views (Signed Contracts, Quote Engagement) next to
+// those record views. Commission / Win-Loss / Lead Performance remain
+// accessible from the More menu (and via ?tab= deep links) but are no longer
+// rendered as underlying tabs.
 const ALL_TABS = [
-  { id: 'contracts',    label: 'Signed Contracts',  icon: FileSignature,  roles: 'all', scope: 'quote' },
-  { id: 'engagement',   label: 'Quote Engagement',  icon: Star,           roles: 'all', scope: 'quote' },
-  { id: 'commission',   label: 'My Commission',     icon: TrendingUp,     roles: ['user'], scope: null },
-  { id: 'winloss',      label: 'Win / Loss',        icon: TrendingUp,     roles: ['admin', 'data_admin', 'sales_manager'], scope: 'lead' },
-  { id: 'performance',  label: 'Lead Performance',  icon: TrendingUp,     roles: ['admin', 'data_admin', 'sales_manager'], scope: 'lead' },
+  { id: 'contracts',    label: 'Signed Contracts',  icon: FileSignature,  roles: 'all' },
+  { id: 'engagement',   label: 'Quote Engagement',  icon: Star,           roles: 'all' },
 ];
 
 const HERO_IMG = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/99d1858fe_generated_c779c49b.jpg';
@@ -92,10 +92,7 @@ export default function SalesDashboard() {
   const isDataAdmin = role === 'data_admin';
 
   const visibleTabs = ALL_TABS.filter(t => {
-    if (t.roles === 'all') {
-      if (isDataAdmin && ['contracts'].includes(t.id)) return false;
-      return true;
-    }
+    if (t.roles === 'all') return true;
     if (Array.isArray(t.roles)) return t.roles.includes(role);
     return false;
   });
@@ -131,16 +128,11 @@ export default function SalesDashboard() {
 
   // Selecting a search scope in the command strip switches the active tab so
   // the Quote/Lead toggle doubles as a record-type switcher, and records the
-  // scope so the matching secondary tab group is shown.
+  // scope so the command strip highlights the active record type.
   const handleScopeSelect = (scopeKey) => {
     setScope(scopeKey);
     setActiveTab(scopeKey === 'lead' ? 'leads' : 'quotes');
   };
-
-  // Secondary tabs shown follow the active record-type scope: lead scope shows
-  // Win/Loss + Lead Performance, quote scope shows Signed Contracts + Quote
-  // Engagement. "My Commission" (scope: null) always shows for sales reps.
-  const shownTabs = visibleTabs.filter(t => t.scope === null || t.scope === scope);
 
   // Reset the global status quick-filter when switching tabs so a selection
   // made on the Leads tab doesn't silently carry over to Quotes (the two use
@@ -152,6 +144,9 @@ export default function SalesDashboard() {
   const greeting = (() => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; })();
 
   const moreItems = [];
+  if (isSalesRep) moreItems.push({ label: 'My Commission', icon: TrendingUp, onClick: () => navigate('/sales?tab=commission') });
+  if (isAdmin || isDataAdmin || isSalesManager) moreItems.push({ label: 'Win / Loss', icon: TrendingUp, onClick: () => navigate('/sales?tab=winloss') });
+  if (isAdmin || isDataAdmin || isSalesManager) moreItems.push({ label: 'Lead Performance', icon: TrendingUp, onClick: () => navigate('/sales?tab=performance') });
   if (isAdmin || isSalesManager) moreItems.push({ label: 'Manager Overview', icon: Target, onClick: () => navigate('/sales-manager') });
   if (isDataAdmin || isAdmin) moreItems.push({ label: 'Lead Automation', icon: Zap, onClick: () => navigate('/lead-automation') });
   moreItems.push({ label: 'AI Calling', icon: PhoneCall, onClick: () => navigate('/ai-calling') });
@@ -212,7 +207,7 @@ export default function SalesDashboard() {
           {/* Right: tabs + work */}
           <div className="min-w-0">
             <div className="flex gap-1.5 flex-wrap border-b border-[#ddd4c7] mb-6">
-              {shownTabs.map(tab => {
+              {visibleTabs.map(tab => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
                 return (
