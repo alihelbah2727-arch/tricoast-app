@@ -18,6 +18,7 @@ const WinLossChart = lazy(() => import('@/components/sales/WinLossChart'));
 const CommissionTracker = lazy(() => import('@/components/sales/CommissionTracker'));
 const DashboardDailyBriefing = lazy(() => import('@/components/dashboard/DashboardDailyBriefing'));
 const SalesQuickActions = lazy(() => import('@/components/sales/SalesQuickActions'));
+const QuoteInlinePanel = lazy(() => import('@/components/quote/QuoteInlinePanel'));
 
 const ALL_TABS = [
   { id: 'leads',        label: 'Leads',             icon: UserCheck,      roles: 'all' },
@@ -99,6 +100,9 @@ export default function SalesDashboard() {
   });
 
   const [activeTab, setActiveTab] = useState(visibleTabs[0]?.id || 'leads');
+  // Inline quote inspector: opening a quote from the Quotes tab slides a panel
+  // over the dashboard instead of navigating to the full builder page.
+  const [inlineQuote, setInlineQuote] = useState(null);
 
   // Honor a ?tab= deep link (e.g. the consultant Dashboard's "My Commission"
   // quick link → /sales?tab=commission) so the requested tab is preselected.
@@ -183,7 +187,7 @@ export default function SalesDashboard() {
 
             <Suspense fallback={<TabLoader />}>
               {activeTab === 'leads'       && <LeadsCRM hideSearch />}
-              {activeTab === 'quotes'      && <QuotesDashboard hideSearch />}
+              {activeTab === 'quotes'      && <QuotesDashboard hideSearch onOpenQuote={setInlineQuote} />}
               {activeTab === 'contracts'   && <SignedContracts />}
               {activeTab === 'engagement'  && <QuoteEngagementDashboard />}
               {activeTab === 'commission'  && <CommissionTracker />}
@@ -193,6 +197,16 @@ export default function SalesDashboard() {
           </div>
         </div>
       </div>
+
+      {/* Inline quote inspector — slides over the dashboard so a rep can review
+          a quote without leaving the Sales workspace. */}
+      <Suspense fallback={null}>
+        <QuoteInlinePanel
+          quote={inlineQuote}
+          open={!!inlineQuote}
+          onOpenChange={(o) => { if (!o) setInlineQuote(null); }}
+        />
+      </Suspense>
     </div>
   );
 }
