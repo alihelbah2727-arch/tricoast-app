@@ -505,6 +505,7 @@ Deno.serve(async (req) => {
           }
         }
 
+        let assignmentError: string | null = null;
         if (!assignedEmail) {
           try {
             const assignment = await autoAssignRep(base44, {
@@ -519,7 +520,10 @@ Deno.serve(async (req) => {
             matchedRule = assignment.matched_rule;
             console.log(`Auto-assigned to ${assignedName} (${assignedEmail}) via rule=${matchedRule}`);
           } catch (e) {
-            console.log('Auto-assignment failed:', (e as Error).message);
+            // Don't swallow silently — flag the lead so it surfaces in the
+            // queue instead of sitting unassigned with no explanation.
+            assignmentError = (e as Error).message || String(e);
+            console.log('Auto-assignment failed:', assignmentError);
           }
         }
 
@@ -557,6 +561,9 @@ Deno.serve(async (req) => {
               : '',
             isRepeatCustomer
               ? `🔥 HIGH-VALUE REPEAT CUSTOMER — previously completed ${previousRenovationType}, now requesting ${extracted.renovation_type}. Auto-routed to Sales Manager.`
+              : '',
+            assignmentError
+              ? `⚠️ AUTO-ASSIGNMENT FAILED — routing engine threw an error ("${assignmentError}"). Lead created unassigned and needs manual assignment. Please assign a rep.`
               : '',
             extracted.notes || '',
             otherLinks.length ? `Links from email:\n${otherLinks.map((u) => '- ' + u).join('\n')}` : '',
