@@ -35,6 +35,28 @@ function safeFormatDate(raw) {
   }
 }
 
+// Resolve the commission amount for a sold quote. The stored `commission_amount`
+// is the source of truth, but some sold quotes never had it populated — it is
+// only computed when a payment milestone is verified or finance sets the
+// percent, so a job sold before either happened reads $0. When the stored value
+// is missing, fall back to the same whole-quote rule the backend
+// (populateCommissionOnVerification) uses: commission_percent (default 9%) on
+// the pre-tax subtotal, with the Tub-to-Shower flat $250 floor under $9,000.
+// Add-ons / credit-back quotes inherit commission from their parent job, so $0
+// is correct for them and they are excluded from the fallback.
+function resolveCommissionAmount(q) {
+  const stored = Number(q?.commission_amount) || 0;
+  if (stored > 0) return stored;
+  if (!q) return 0;
+  if (q.parent_quote_id || q.renovation_type === 'AFS Add-on') return 0;
+  const subtotal = Number(q.subtotal) || Number(q.total) || 0;
+  if (subtotal <= 0) return 0;
+  const isT2S = (q.renovation_type || '') === 'Tub to Shower Conversion';
+  if (isT2S && subtotal < 9000) return 250;
+  const percent = Number(q.commission_percent) || 9;
+  return Math.round((subtotal * (percent / 100)) * 100) / 100;
+}
+
 function MilestoneStatus({ verified, date, amount }) {
   if (!amount) return <span className="text-muted-foreground text-xs">—</span>;
   if (verified) return (
@@ -290,7 +312,7 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
       if (!map[key]) map[key] = { rep, quotes: [], totalCommission: 0, verifiedCommission: 0, pendingCommission: 0, deductions: 0, netCommission: 0 };
 
       const report = reportMap[q.id] || {};
-      const commissionTotal = q.commission_amount || 0;
+      const commissionTotal = resolveCommissionAmount(q);
       const ded = deductionByQuote[q.id] || 0;
 
       // Split commission across milestones proportionally based on payment amounts
