@@ -24,6 +24,23 @@ function normalizeProvince(raw: string): string {
   return PROVINCE_MAP[upper] || raw.trim();
 }
 
+// The User entity splits Alberta into "Calgary" and "Edmonton" (its region enum
+// has no single "Alberta" value). Map a normalized province to the set of
+// User.region values that belong to it, so intake can match reps in-province
+// instead of falling through to an out-of-province rep.
+const PROVINCE_REGIONS: Record<string, string[]> = {
+  'Alberta': ['Calgary', 'Edmonton'],
+  'British Columbia': ['British Columbia'],
+  'Ontario': ['Ontario'],
+  'Quebec': ['Quebec'],
+  'Manitoba': ['Manitoba'],
+  'Saskatchewan': ['Saskatchewan'],
+};
+
+function userRegionsForProvince(province: string): string[] {
+  return PROVINCE_REGIONS[province] || (province ? [province] : []);
+}
+
 // Map HD lead type to our renovation_type enum
 const LEAD_TYPE_MAP: Record<string, string> = {
   '3PC BATHROOM': '3PC Bathroom',
@@ -216,8 +233,17 @@ Deno.serve(async (req) => {
       const storeReps = storeNumber
         ? salesReps.filter((r: any) => (r.assigned_stores || []).includes(storeNumber))
         : [];
-      const regionReps = province ? salesReps.filter((r: any) => r.region === province) : [];
-      const eligibleReps = storeReps.length > 0 ? storeReps : regionReps.length > 0 ? regionReps : salesReps;
+      // In-province reps. Alberta is stored on users as "Calgary"/"Edmonton"
+      // (not "Alberta"), so match the province against all of its user regions.
+      const regionValues = userRegionsForProvince(province);
+      const regionReps = regionValues.length > 0
+        ? salesReps.filter((r: any) => regionValues.includes(r.region))
+        : [];
+      // Stay in-region: if no store rep and no in-province rep exists, do NOT
+      // hand the lead to an out-of-province rep — mark assignment failed so an
+      // admin assigns it manually. (This is what stopped Edmonton store 7248
+      // leads from going to Ontario reps.)
+      const eligibleReps = storeReps.length > 0 ? storeReps : regionReps;
 
       if (eligibleReps.length > 0) {
         // Load recent leads to pick the rep with fewest assigned
