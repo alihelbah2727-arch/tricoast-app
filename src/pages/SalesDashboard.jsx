@@ -24,8 +24,8 @@ const SalesGlobalFilters = lazy(() => import('@/components/sales/SalesGlobalFilt
 // toggle switches between those two record views. The tabs below are the
 // secondary sales views that don't map to a raw record list.
 const ALL_TABS = [
-  { id: 'contracts',    label: 'Signed Contracts',  icon: FileSignature,  roles: 'all', scope: 'quote' },
-  { id: 'engagement',   label: 'Quote Engagement',  icon: Star,           roles: 'all', scope: 'quote' },
+  { id: 'contracts',    label: 'Signed Contracts',  icon: FileSignature,  roles: 'all', scope: null },
+  { id: 'engagement',   label: 'Quote Engagement',  icon: Star,           roles: 'all', scope: null },
   { id: 'commission',   label: 'My Commission',     icon: TrendingUp,     roles: ['user'], scope: null },
   { id: 'winloss',      label: 'Win / Loss',        icon: TrendingUp,     roles: ['admin', 'data_admin', 'sales_manager'], scope: 'lead' },
   { id: 'performance',  label: 'Lead Performance',  icon: TrendingUp,     roles: ['admin', 'data_admin', 'sales_manager'], scope: 'lead' },
@@ -212,6 +212,26 @@ export default function SalesDashboard() {
           {/* Right: tabs + work */}
           <div className="min-w-0">
             <div className="flex gap-1.5 flex-wrap border-b border-[#ddd4c7] mb-6">
+              {[
+                { id: 'leads', label: 'Leads', icon: undefined },
+                { id: 'quotes', label: 'Quotes', icon: undefined },
+              ].map(tab => {
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => handleScopeSelect(tab.id === 'leads' ? 'lead' : 'quote')}
+                    className={`inline-flex items-center gap-2 px-4 py-3 -mb-px border-0 border-b-[3px] rounded-t-[10px] text-sm font-bold transition-[color,background-color,border-color] ${
+                      isActive
+                        ? 'text-[#e65f2e] border-[#e65f2e]'
+                        : 'text-[#6d675c] border-transparent hover:text-[#25231f] hover:bg-[#f3ece0]'
+                    } focus-visible:outline-2 focus-visible:outline focus-visible:outline-[#e65f2e] focus-visible:outline-offset-[-2px]`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
               {shownTabs.map(tab => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
