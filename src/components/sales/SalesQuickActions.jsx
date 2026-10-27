@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
-import { Search, FileText, UserCheck, Users, CalendarClock, Loader2, ArrowRight, X } from 'lucide-react';
+import { Search, FileText, UserCheck, CalendarClock, Loader2, ArrowRight, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -14,7 +14,6 @@ import { toast } from 'sonner';
 // Lazy-load the heavy detail dialogs so the Sales Dashboard's always-rendered
 // header stays light — the dialog code only downloads when a result is opened.
 const LeadDetailDialog = lazy(() => import('@/components/leads/LeadDetailDialog'));
-const CustomerProfileDialog = lazy(() => import('@/components/customers/CustomerProfileDialog'));
 const QuotePreviewModal = lazy(() => import('@/components/sales/QuotePreviewModal'));
 
 // A small, bounded page of matches — the search is filtered server-side ($regex)
@@ -26,7 +25,6 @@ const VISITS_DAYS = 7;
 const SCOPES = [
   { key: 'quote', label: 'Quote', icon: FileText, placeholder: 'Search quotes by #, customer, rep…' },
   { key: 'lead', label: 'Lead', icon: UserCheck, placeholder: 'Search leads by #, name, phone…' },
-  { key: 'customer', label: 'Customer', icon: Users, placeholder: 'Search customers by name, email…' },
 ];
 
 function buildRegex(term) {
@@ -52,13 +50,6 @@ function leadSearchQuery(term, user, isSalesRep) {
   if (isSalesRep) q.assigned_to_email = user.email;
   return q;
 }
-function customerSearchQuery(term) {
-  const re = buildRegex(term);
-  return {
-    $or: ['name', 'email', 'phone', 'address', 'region', 'assigned_to_name'].map(f => ({ [f]: re })),
-  };
-}
-
 function fmtMoney(n) {
   return (n || 0).toLocaleString('en-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 });
 }
@@ -107,7 +98,6 @@ export default function SalesQuickActions({ activeTab, searchValue, onSearchChan
   const [debounced, setDebounced] = useState('');
   const [open, setOpen] = useState(false);
   const [activeLead, setActiveLead] = useState(null);     // full Lead record for the dialog
-  const [activeCustomer, setActiveCustomer] = useState(null);
   const [activeQuoteId, setActiveQuoteId] = useState(null); // quote id for the inline preview modal
   const [visitsOpen, setVisitsOpen] = useState(false);
 
@@ -124,12 +114,11 @@ export default function SalesQuickActions({ activeTab, searchValue, onSearchChan
   const searchQuery = useMemo(() => {
     if (!debounced) return null;
     if (scope === 'quote') return quoteSearchQuery(debounced, user, isSalesRep);
-    if (scope === 'lead') return leadSearchQuery(debounced, user, isSalesRep);
-    return customerSearchQuery(debounced);
+    return leadSearchQuery(debounced, user, isSalesRep);
   }, [debounced, scope, user, isSalesRep]);
 
-  const entity = scope === 'quote' ? 'Quote' : scope === 'lead' ? 'Lead' : 'Customer';
-  const sortOpts = scope === 'customer' ? 'name' : '-created_date';
+  const entity = scope === 'quote' ? 'Quote' : 'Lead';
+  const sortOpts = '-created_date';
 
   const { data: results = [], isFetching } = useQuery({
     queryKey: ['sales-quick-search', scope, debounced, user?.email],
@@ -174,8 +163,6 @@ export default function SalesQuickActions({ activeTab, searchValue, onSearchChan
       // Load the full lead record only on selection — the search returned only
       // the minimal fields needed to pick a match.
       loadAndOpenLead(item.id);
-    } else {
-      setActiveCustomer(item);
     }
   }
 
@@ -305,16 +292,6 @@ export default function SalesQuickActions({ activeTab, searchValue, onSearchChan
             }}
             allLeads={[]}
             initialTab="overview"
-          />
-        </Suspense>
-      )}
-
-      {/* Customer profile dialog (lazy) */}
-      {activeCustomer && (
-        <Suspense fallback={null}>
-          <CustomerProfileDialog
-            customer={activeCustomer}
-            onClose={() => setActiveCustomer(null)}
           />
         </Suspense>
       )}
