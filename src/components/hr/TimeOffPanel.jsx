@@ -59,8 +59,10 @@ function AddLeaveForm({ employee, onSaved }) {
         coverage_notes: form.coverage_notes,
       });
 
-      // Sync employee status to "On Leave" if the leave is active or upcoming
-      if (computedStatus === 'Active' || computedStatus === 'Scheduled') {
+      // Only mark the employee "On Leave" when the leave is active today. A
+      // future (Scheduled) leave keeps them Active until the start date arrives;
+      // the daily Sync Employee Leave Status job flips the status on that day.
+      if (computedStatus === 'Active') {
         await base44.entities.Employee.update(employee.id, { status: 'On Leave' });
       }
 
