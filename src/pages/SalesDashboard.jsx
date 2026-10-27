@@ -21,6 +21,7 @@ const LeadPerformance = lazy(() => import('./LeadPerformance'));
 const WinLossChart = lazy(() => import('@/components/sales/WinLossChart'));
 const CommissionTracker = lazy(() => import('@/components/sales/CommissionTracker'));
 const DashboardDailyBriefing = lazy(() => import('@/components/dashboard/DashboardDailyBriefing'));
+const SalesQuickActions = lazy(() => import('@/components/sales/SalesQuickActions'));
 
 const ALL_TABS = [
   { id: 'leads',        label: 'Leads',             icon: UserCheck,      roles: 'all' },
@@ -90,6 +91,12 @@ export default function SalesDashboard() {
             AI Calling
           </Button>
         </div>
+      </div>
+
+      <div className="mb-5">
+        <Suspense fallback={<div className="flex justify-center py-6"><div className="w-7 h-7 border-[3px] border-muted border-t-primary rounded-full animate-spin" /></div>}>
+          <SalesQuickActions />
+        </Suspense>
       </div>
 
       <Suspense fallback={<div className="flex justify-center py-12"><div className="w-7 h-7 border-[3px] border-muted border-t-primary rounded-full animate-spin" /></div>}>
