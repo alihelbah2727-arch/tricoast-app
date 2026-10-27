@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, ExternalLink, FileText, Package, ArrowLeft } from 'lucide-react';
+import { Loader2, ExternalLink, FileText, Package, ArrowLeft, Eye } from 'lucide-react';
 import { formatCurrency, getAddOnType, ADD_ON_TYPE_BADGES } from '@/lib/quoteUtils';
 import { format, parseISO } from 'date-fns';
 
@@ -243,6 +243,11 @@ export default function QuotePreviewModal({ quoteId, onClose }) {
                 </div>
                 <div className="flex gap-2">
                   <Button variant="outline" onClick={onClose}>Close</Button>
+                  <Button variant="outline" asChild className="gap-2">
+                    <a href={`/quote-preview/${quote.id}`} target="_blank" rel="noopener noreferrer">
+                      <Eye className="w-4 h-4" /> Preview
+                    </a>
+                  </Button>
                   <Button onClick={() => setEditorMode(true)} className="gap-2">
                     <ExternalLink className="w-4 h-4" /> Open full editor
                   </Button>
