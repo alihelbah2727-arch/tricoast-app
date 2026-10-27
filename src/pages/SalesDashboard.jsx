@@ -1,18 +1,14 @@
-// SalesDashboard — tabs for quotes, leads, contracts, engagement, commission, and performance
-import React, { useState } from 'react';
+// SalesDashboard — task-first hub: shared command strip, daily briefing + pipeline tabs
+import React, { useState, Suspense, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
-import { Button } from '@/components/ui/button';
 import {
   UserCheck, FileText, FileSignature, Star,
-  TrendingUp, Target, Zap, PhoneCall
+  TrendingUp, Target, Zap, PhoneCall, ChevronDown
 } from 'lucide-react';
-import { format } from 'date-fns';
-
-import { Suspense } from 'react';
 import { lazyRetry as lazy } from '@/lib/lazyRetry';
-// Lazy-load tab content so visiting /sales only downloads the active tab's
-// code — not all 7 tabs and their transitive dependencies at once.
+
+// Lazy-load tab content so visiting /sales only downloads the active tab's code.
 const LeadsCRM = lazy(() => import('./LeadsCRM'));
 const QuotesDashboard = lazy(() => import('./QuotesDashboard'));
 const SignedContracts = lazy(() => import('./SignedContracts'));
@@ -32,6 +28,57 @@ const ALL_TABS = [
   { id: 'winloss',      label: 'Win / Loss',        icon: TrendingUp,     roles: ['admin', 'data_admin', 'sales_manager'] },
   { id: 'performance',  label: 'Lead Performance',  icon: TrendingUp,     roles: ['admin', 'data_admin', 'sales_manager'] },
 ];
+
+const HERO_IMG = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/99d1858fe_generated_c779c49b.jpg';
+const FONT_STACK = '"Avenir Next","Nunito","Segoe UI",system-ui,sans-serif';
+
+function PageLoader() {
+  return <div className="flex justify-center py-6"><div className="w-7 h-7 border-[3px] border-[#ddd4c7] border-t-[#e65f2e] rounded-full animate-spin" /></div>;
+}
+function TabLoader() {
+  return <div className="flex justify-center py-20"><div className="w-7 h-7 border-[3px] border-[#ddd4c7] border-t-[#e65f2e] rounded-full animate-spin" /></div>;
+}
+
+function MoreMenu({ items }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDoc = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown', onDoc);
+    return () => document.removeEventListener('mousedown', onDoc);
+  }, [open]);
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        className="inline-flex items-center gap-2 px-[18px] py-2.5 border border-[#ddd4c7] rounded-xl bg-white font-bold text-sm text-[#25231f] transition-[box-shadow,color] hover:shadow-[0_4px_14px_rgba(37,35,31,.1)] hover:text-[#e65f2e] active:bg-[#fdeee6] focus-visible:outline-2 focus-visible:outline focus-visible:outline-[#e65f2e] focus-visible:outline-offset-2"
+      >
+        More
+        <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="absolute right-0 mt-2 w-60 bg-white border border-[#ddd4c7] rounded-xl shadow-[0_12px_30px_rgba(37,35,31,.12)] p-1.5 z-50">
+          {items.map((it, i) => {
+            const Icon = it.icon;
+            return (
+              <button
+                key={i}
+                type="button"
+                onClick={() => { setOpen(false); it.onClick(); }}
+                className="w-full inline-flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-bold text-[#25231f] hover:bg-[#fdeee6] hover:text-[#e65f2e] transition-colors"
+              >
+                <Icon className="w-4 h-4" />
+                {it.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function SalesDashboard() {
   const { user } = useAuth();
@@ -63,79 +110,86 @@ export default function SalesDashboard() {
     }
   }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const greeting = (() => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; })();
+
+  const moreItems = [];
+  if (isAdmin || isSalesManager) moreItems.push({ label: 'Manager Overview', icon: Target, onClick: () => navigate('/sales-manager') });
+  if (isDataAdmin || isAdmin) moreItems.push({ label: 'Lead Automation', icon: Zap, onClick: () => navigate('/lead-automation') });
+  moreItems.push({ label: 'AI Calling', icon: PhoneCall, onClick: () => navigate('/ai-calling') });
+
   return (
-    <div className="space-y-0 -mt-1">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
-        <div>
-          <h1 className="text-2xl font-bold">
-            {(() => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; })()}, {user?.full_name?.split(' ')[0] || 'there'} 👋
-          </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">{format(new Date(), 'EEEE, MMMM d, yyyy')}</p>
+    <div className="relative -mt-1 bg-[#fbf7ef] text-[#25231f]" style={{ fontFamily: FONT_STACK }}>
+      {/* Hero */}
+      <div className="absolute inset-x-0 top-0 h-[420px] z-0 overflow-hidden pointer-events-none">
+        <img src={HERO_IMG} alt="" className="w-full h-full object-cover" />
+        <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg,rgba(251,247,239,.82) 0%,rgba(251,247,239,.93) 70%,#fbf7ef 100%)' }} />
+      </div>
+
+      <div className="relative px-6 lg:px-16 pt-10 pb-16 max-w-[1659px] mx-auto">
+        {/* Top: greeting + More */}
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-9 animate-rise">
+          <div className="animate-rise" style={{ animationDelay: '.1s' }}>
+            <h1 className="text-[52px] leading-[1.1] font-extrabold tracking-[-.5px] text-[#25231f]">Sales</h1>
+            <p className="text-base text-[#6d675c] mt-2">Search once, then work the pipeline.</p>
+          </div>
+          {moreItems.length > 0 && <MoreMenu items={moreItems} />}
         </div>
-        <div className="flex items-center gap-2">
-          {(isAdmin || isSalesManager) && (
-            <Button variant="outline" onClick={() => navigate('/sales-manager')} className="gap-2">
-              <Target className="w-4 h-4" />
-              Manager Overview
-            </Button>
-          )}
-          {(isDataAdmin || isAdmin) && (
-            <Button variant="outline" onClick={() => navigate('/lead-automation')} className="gap-2">
-              <Zap className="w-4 h-4" />
-              Lead Automation
-            </Button>
-          )}
-          <Button variant="outline" onClick={() => navigate('/ai-calling')} className="gap-2">
-            <PhoneCall className="w-4 h-4" />
-            AI Calling
-          </Button>
+
+        {/* Command strip */}
+        <div className="mb-10 animate-rise" style={{ animationDelay: '.2s' }}>
+          <Suspense fallback={<PageLoader />}>
+            <SalesQuickActions />
+          </Suspense>
         </div>
-      </div>
 
-      <div className="mb-5">
-        <Suspense fallback={<div className="flex justify-center py-6"><div className="w-7 h-7 border-[3px] border-muted border-t-primary rounded-full animate-spin" /></div>}>
-          <SalesQuickActions />
-        </Suspense>
-      </div>
+        {/* Two-column work area */}
+        <div className="grid lg:grid-cols-[minmax(0,560px)_1fr] gap-9 items-start animate-rise" style={{ animationDelay: '.35s' }}>
+          {/* Left: daily briefing */}
+          <div className="bg-white border border-[#ddd4c7] rounded-[22px] shadow-[0_10px_30px_rgba(37,35,31,.07)] p-7">
+            <h2 className="text-2xl font-extrabold text-[#25231f] leading-tight">Daily briefing</h2>
+            <p className="text-sm text-[#6d675c] mb-4">{greeting}, {user?.full_name?.split(' ')[0] || 'there'} 👋</p>
+            <div className="border-t border-[#ddd4c7] pt-4">
+              <Suspense fallback={<PageLoader />}>
+                <DashboardDailyBriefing />
+              </Suspense>
+            </div>
+          </div>
 
-      <Suspense fallback={<div className="flex justify-center py-12"><div className="w-7 h-7 border-[3px] border-muted border-t-primary rounded-full animate-spin" /></div>}>
-        <DashboardDailyBriefing />
-      </Suspense>
+          {/* Right: tabs + work */}
+          <div className="min-w-0">
+            <div className="flex gap-1.5 flex-wrap border-b border-[#ddd4c7] mb-6">
+              {visibleTabs.map(tab => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`inline-flex items-center gap-2 px-4 py-3 -mb-px border-0 border-b-[3px] rounded-t-[10px] text-sm font-bold transition-[color,background-color,border-color] ${
+                      isActive
+                        ? 'text-[#e65f2e] border-[#e65f2e]'
+                        : 'text-[#6d675c] border-transparent hover:text-[#25231f] hover:bg-[#f3ece0]'
+                    } focus-visible:outline-2 focus-visible:outline focus-visible:outline-[#e65f2e] focus-visible:outline-offset-[-2px]`}
+                  >
+                    <Icon className="w-4 h-4" />
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
 
-      {/* Tab Bar */}
-      <div className="flex gap-1 flex-wrap border-b mb-6 pb-0">
-        {visibleTabs.map(tab => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors whitespace-nowrap ${
-                isActive
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground/40'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Tab Content — lazy-loaded per tab */}
-      <div>
-        <Suspense fallback={<div className="flex justify-center py-20"><div className="w-7 h-7 border-[3px] border-muted border-t-primary rounded-full animate-spin" /></div>}>
-          {activeTab === 'leads'       && <LeadsCRM />}
-          {activeTab === 'quotes'      && <QuotesDashboard />}
-          {activeTab === 'contracts'   && <SignedContracts />}
-          {activeTab === 'engagement'  && <QuoteEngagementDashboard />}
-          {activeTab === 'commission'  && <CommissionTracker />}
-          {activeTab === 'winloss'     && <WinLossChart />}
-          {activeTab === 'performance' && <LeadPerformance />}
-        </Suspense>
+            <Suspense fallback={<TabLoader />}>
+              {activeTab === 'leads'       && <LeadsCRM />}
+              {activeTab === 'quotes'      && <QuotesDashboard />}
+              {activeTab === 'contracts'   && <SignedContracts />}
+              {activeTab === 'engagement'  && <QuoteEngagementDashboard />}
+              {activeTab === 'commission'  && <CommissionTracker />}
+              {activeTab === 'winloss'     && <WinLossChart />}
+              {activeTab === 'performance' && <LeadPerformance />}
+            </Suspense>
+          </div>
+        </div>
       </div>
     </div>
   );

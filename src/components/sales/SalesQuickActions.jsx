@@ -165,11 +165,11 @@ export default function SalesQuickActions() {
   const SearchIcon = activeScope.icon;
 
   return (
-    <div className="rounded-xl border bg-card shadow-sm">
-      <div className="flex flex-col lg:flex-row lg:items-center gap-3 p-3">
+    <div className="rounded-[22px] border border-[#ddd4c7] bg-white shadow-[0_18px_50px_rgba(37,35,31,.12),0_0_0_4px_rgba(230,95,46,.14)]">
+      <div className="flex flex-col lg:flex-row lg:items-center gap-3 p-3.5">
         {/* Scope toggle + search */}
         <div className="flex items-center gap-2 flex-1 min-w-0">
-          <div className="flex items-center rounded-lg border border-input bg-muted/30 p-0.5 shrink-0">
+          <div className="flex items-center rounded-[14px] bg-[#f3ece0] p-1 shrink-0">
             {SCOPES.map(s => {
               const Icon = s.icon;
               const active = scope === s.key;
@@ -178,8 +178,8 @@ export default function SalesQuickActions() {
                   key={s.key}
                   type="button"
                   onClick={() => setScope(s.key)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
-                    active ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                  className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-[11px] text-sm font-bold transition-[background-color,color,box-shadow] ${
+                    active ? 'bg-[#e65f2e] text-white shadow-[0_3px_10px_rgba(230,95,46,.35)]' : 'text-[#6d675c] hover:text-[#25231f]'
                   }`}
                   title={`Search ${s.label.toLowerCase()}s`}
                 >
@@ -191,14 +191,14 @@ export default function SalesQuickActions() {
           </div>
 
           <div className="relative flex-1 min-w-0">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+            <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-[#e65f2e] pointer-events-none" />
             <Input
               value={term}
               onChange={e => { setTerm(e.target.value); setOpen(true); }}
               onFocus={() => setOpen(true)}
               onBlur={() => setTimeout(() => setOpen(false), 150)}
               placeholder={activeScope.placeholder}
-              className="pl-9 pr-8 h-10"
+              className="pl-12 pr-4 h-[52px] text-base font-semibold border-[#ddd4c7] bg-[#fffdf9] text-[#25231f] focus-visible:border-[#e65f2e] focus-visible:ring-[3px] focus-visible:ring-[rgba(230,95,46,.2)]"
               aria-label={`Search ${activeScope.label.toLowerCase()}s`}
             />
             {term && (
@@ -254,8 +254,8 @@ export default function SalesQuickActions() {
         </div>
 
         {/* Upcoming visits quick action — targeted query fires only on open */}
-        <Button variant="outline" onClick={() => setVisitsOpen(true)} className="gap-2 shrink-0 h-10">
-          <CalendarClock className="w-4 h-4 text-primary" />
+        <Button variant="outline" onClick={() => setVisitsOpen(true)} className="gap-2 shrink-0 h-[52px] px-[18px] border-[#ddd4c7] hover:border-[#e65f2e] hover:text-[#e65f2e] hover:shadow-[0_4px_14px_rgba(230,95,46,.15)] active:bg-[#fdeee6] font-bold">
+          <CalendarClock className="w-4 h-4 text-[#e65f2e]" />
           Upcoming visits
         </Button>
       </div>
