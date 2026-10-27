@@ -61,14 +61,14 @@ function fmtDate(d) {
 const TAB_SCOPE = {
   leads: 'lead',
   performance: 'lead',
+  winloss: 'lead',
   quotes: 'quote',
   contracts: 'quote',
   engagement: 'quote',
   commission: 'quote',
-  winloss: 'quote',
 };
 
-export default function SalesQuickActions({ activeTab, searchValue, onSearchChange, onScopeSelect }) {
+export default function SalesQuickActions({ activeTab, scope: scopeProp, searchValue, onSearchChange, onScopeSelect }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -80,9 +80,9 @@ export default function SalesQuickActions({ activeTab, searchValue, onSearchChan
   // The dropdown quick-jump behavior is preserved either way.
   const controlled = searchValue !== undefined;
 
-  // Scope is derived from the active tab (single source of truth). Clicking a
-  // scope button switches the tab via `onScopeSelect`, which re-derives scope.
-  const scope = TAB_SCOPE[activeTab] || 'quote';
+  // Scope is owned by the parent (SalesDashboard) so it persists across
+  // secondary-tab clicks; fall back to the tab-derived mapping for standalone use.
+  const scope = scopeProp || TAB_SCOPE[activeTab] || 'quote';
   const [internalTerm, setInternalTerm] = useState('');
   const term = controlled ? (searchValue || '') : internalTerm;
   // Propagate every keystroke to the parent when controlled, and keep a local

@@ -24,11 +24,11 @@ const SalesGlobalFilters = lazy(() => import('@/components/sales/SalesGlobalFilt
 // toggle switches between those two record views. The tabs below are the
 // secondary sales views that don't map to a raw record list.
 const ALL_TABS = [
-  { id: 'contracts',    label: 'Signed Contracts',  icon: FileSignature,  roles: 'all' },
-  { id: 'engagement',   label: 'Quote Engagement',  icon: Star,           roles: 'all' },
-  { id: 'commission',   label: 'My Commission',     icon: TrendingUp,     roles: ['user'] },
-  { id: 'winloss',      label: 'Win / Loss',        icon: TrendingUp,     roles: ['admin', 'data_admin', 'sales_manager'] },
-  { id: 'performance',  label: 'Lead Performance',  icon: TrendingUp,     roles: ['admin', 'data_admin', 'sales_manager'] },
+  { id: 'contracts',    label: 'Signed Contracts',  icon: FileSignature,  roles: 'all', scope: 'quote' },
+  { id: 'engagement',   label: 'Quote Engagement',  icon: Star,           roles: 'all', scope: 'quote' },
+  { id: 'commission',   label: 'My Commission',     icon: TrendingUp,     roles: ['user'], scope: null },
+  { id: 'winloss',      label: 'Win / Loss',        icon: TrendingUp,     roles: ['admin', 'data_admin', 'sales_manager'], scope: 'lead' },
+  { id: 'performance',  label: 'Lead Performance',  icon: TrendingUp,     roles: ['admin', 'data_admin', 'sales_manager'], scope: 'lead' },
 ];
 
 const HERO_IMG = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/99d1858fe_generated_c779c49b.jpg';
@@ -102,6 +102,11 @@ export default function SalesDashboard() {
 
   // Default to the Leads record view (driven by the scope toggle, not a tab).
   const [activeTab, setActiveTab] = useState('leads');
+  // Persisted record-type scope ('lead' | 'quote') — drives which secondary
+  // tabs are shown and which scope the command strip highlights. Clicking a
+  // secondary tab changes `activeTab` but leaves `scope` intact so the tab
+  // group for that record type stays visible.
+  const [scope, setScope] = useState('lead');
 
   // Global search + quick status filter live above the tabs so they filter the
   // active tab's list (leads or quotes) without first navigating into the tab.
@@ -125,11 +130,17 @@ export default function SalesDashboard() {
   }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Selecting a search scope in the command strip switches the active tab so
-  // the Quote/Lead toggle doubles as a record-type switcher.
+  // the Quote/Lead toggle doubles as a record-type switcher, and records the
+  // scope so the matching secondary tab group is shown.
   const handleScopeSelect = (scopeKey) => {
-    const tabId = scopeKey === 'lead' ? 'leads' : 'quotes';
-    if (visibleTabs.some(t => t.id === tabId)) setActiveTab(tabId);
+    setScope(scopeKey);
+    setActiveTab(scopeKey === 'lead' ? 'leads' : 'quotes');
   };
+
+  // Secondary tabs shown follow the active record-type scope: lead scope shows
+  // Win/Loss + Lead Performance, quote scope shows Signed Contracts + Quote
+  // Engagement. "My Commission" (scope: null) always shows for sales reps.
+  const shownTabs = visibleTabs.filter(t => t.scope === null || t.scope === scope);
 
   // Reset the global status quick-filter when switching tabs so a selection
   // made on the Leads tab doesn't silently carry over to Quotes (the two use
@@ -170,6 +181,7 @@ export default function SalesDashboard() {
           <Suspense fallback={<PageLoader />}>
             <SalesQuickActions
               activeTab={activeTab}
+              scope={scope}
               searchValue={globalSearch}
               onSearchChange={setGlobalSearch}
               onScopeSelect={handleScopeSelect}
@@ -200,7 +212,7 @@ export default function SalesDashboard() {
           {/* Right: tabs + work */}
           <div className="min-w-0">
             <div className="flex gap-1.5 flex-wrap border-b border-[#ddd4c7] mb-6">
-              {visibleTabs.map(tab => {
+              {shownTabs.map(tab => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
                 return (
