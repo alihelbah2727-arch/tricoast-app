@@ -127,7 +127,7 @@ export default function SalesDashboard() {
 
       <div className="relative px-6 lg:px-16 pt-10 pb-16 max-w-[1659px] mx-auto">
         {/* Top: greeting + More */}
-        <div className="flex flex-wrap items-end justify-between gap-4 mb-9 animate-rise">
+        <div className="relative z-20 flex flex-wrap items-end justify-between gap-4 mb-9 animate-rise">
           <div className="animate-rise" style={{ animationDelay: '.1s' }}>
             <h1 className="text-[52px] leading-[1.1] font-extrabold tracking-[-.5px] text-[#25231f]">Sales</h1>
             <p className="text-base text-[#6d675c] mt-2">Search once, then work the pipeline.</p>
