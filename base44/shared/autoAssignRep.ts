@@ -12,7 +12,9 @@
  *      include the lead's renovation_type. Round-robin the lightest-loaded available
  *      rep, avoiding the rep who took the most recent lead of the same type.
  *   3. RepCapacityConfig — active, on-capacity reps in the lead's region (lightest load).
- *   4. Fallback — any active non-admin rep, lightest load.
+ *   4. No match — the lead is left unassigned so it surfaces in the Lead Automation
+ *      intake tab for manual management and assignment. There is no automatic
+ *      fallback to an arbitrary non-admin user.
  *
  * Open-load is computed from recent Lead records whose status is an open state.
  */
@@ -93,7 +95,7 @@ export interface LeadRouteContext {
 export interface AssignmentResult {
   rep_email: string | null;
   rep_name: string | null;
-  matched_rule: 'lead_type' | 'store' | 'capacity_region' | 'fallback' | 'none';
+  matched_rule: 'lead_type' | 'store' | 'capacity_region' | 'none';
 }
 
 function norm(email?: string | null): string {
@@ -433,14 +435,8 @@ export async function autoAssignRep(
     }
   }
 
-  // 4. Fallback — any active non-admin rep, lightest load
-  const fallbackEmails = users
-    .filter((u: any) => u.email && u.role !== 'admin' && u.is_active !== false)
-    .map((u: any) => u.email);
-  const chosen = pickLightest(fallbackEmails);
-  if (chosen) {
-    return { rep_email: chosen, rep_name: nameByEmail(chosen), matched_rule: 'fallback' };
-  }
-
+  // 4. No eligible rep — leave unassigned so the lead surfaces in the Lead
+  //    Automation intake tab for manual review/assignment. Do NOT fall back to
+  //    an arbitrary non-admin user; that silently routes leads to the wrong rep.
   return { rep_email: null, rep_name: null, matched_rule: 'none' };
 }
