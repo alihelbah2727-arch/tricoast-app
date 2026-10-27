@@ -21,7 +21,6 @@ import BulkImportDialog from '@/components/leads/BulkImportDialog';
 import LeadFormFields from '@/components/leads/LeadFormFields';
 import UpcomingActivities from '@/components/leads/UpcomingActivities';
 import NonactionedLeadsBanner from '@/components/leads/NonactionedLeadsBanner';
-import MissingLocationBackfill from '@/components/leads/MissingLocationBackfill';
 import LeadsGlobalFilters from '@/components/leads/LeadsGlobalFilters';
 import LeadsSummaryCard from '@/components/leads/LeadsSummaryCard';
 import NewQuoteDialog from '@/components/quote/NewQuoteDialog';
@@ -794,12 +793,6 @@ export default function Leads({ hideSearch = false }) {
       )}
 
       {activeView === 'leads' && <>
-      {/* Backfill: existing leads missing city / postal code */}
-      <MissingLocationBackfill
-        leads={leads}
-        onUpdated={() => queryClient.invalidateQueries({ queryKey: ['leads'] })}
-      />
-
       {/* Action items & stale-lead alerts — side by side so they don't stack and split the table */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6 items-start">
         {!isDataAdmin && (
