@@ -38,9 +38,10 @@ export default function LeadsGlobalFilters({
         <span className="font-medium uppercase tracking-wide">Global filters — applied to all views</span>
       </div>
 
-      {/* Row 1: search + dropdowns */}
-      <div className="flex flex-col sm:flex-row sm:items-end gap-3">
-        <div className="relative flex-1">
+      {/* Row 1: search + dropdowns — wraps so the search keeps a usable width
+          and dropdown labels never truncate, even in a narrow column. */}
+      <div className="flex flex-col sm:flex-row sm:items-end sm:flex-wrap gap-3">
+        <div className="relative flex-1 min-w-[220px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
             placeholder="Search by name, email, phone, lead ID or lead #..."
@@ -50,7 +51,7 @@ export default function LeadsGlobalFilters({
           />
         </div>
         <Select value={leadTypeFilter} onValueChange={setLeadTypeFilter}>
-          <SelectTrigger className="w-full sm:w-44 h-9 text-sm">
+          <SelectTrigger className="w-full sm:w-52 h-9 text-sm shrink-0">
             <SelectValue placeholder="Lead Type" />
           </SelectTrigger>
           <SelectContent>
@@ -59,7 +60,7 @@ export default function LeadsGlobalFilters({
           </SelectContent>
         </Select>
         <Select value={renoFilter} onValueChange={setRenoFilter}>
-          <SelectTrigger className="w-full sm:w-48 h-9 text-sm">
+          <SelectTrigger className="w-full sm:w-56 h-9 text-sm shrink-0">
             <SelectValue placeholder="Renovation Type" />
           </SelectTrigger>
           <SelectContent>
@@ -69,7 +70,7 @@ export default function LeadsGlobalFilters({
         </Select>
         {showAdminFilters && (
           <Select value={repFilter} onValueChange={setRepFilter}>
-            <SelectTrigger className="w-full sm:w-44 h-9 text-sm">
+            <SelectTrigger className="w-full sm:w-48 h-9 text-sm shrink-0">
               <SelectValue placeholder="All Reps" />
             </SelectTrigger>
             <SelectContent>
@@ -82,7 +83,7 @@ export default function LeadsGlobalFilters({
         )}
         {showAdminFilters && (
           <Select value={regionFilter} onValueChange={setRegionFilter}>
-            <SelectTrigger className="w-full sm:w-40 h-9 text-sm">
+            <SelectTrigger className="w-full sm:w-44 h-9 text-sm shrink-0">
               <SelectValue placeholder="All Regions" />
             </SelectTrigger>
             <SelectContent>
@@ -91,21 +92,21 @@ export default function LeadsGlobalFilters({
             </SelectContent>
           </Select>
         )}
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1 shrink-0">
           <span className="text-[10px] text-muted-foreground">Date Range</span>
           <div className="flex gap-1.5">
             <input
               type="date"
               value={dateFrom}
               onChange={e => setDateFrom(e.target.value)}
-              className="h-9 w-full sm:w-32 text-sm border border-input rounded-md px-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+              className="h-9 w-full sm:w-36 text-sm border border-input rounded-md px-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
               max={dateTo || undefined}
             />
             <input
               type="date"
               value={dateTo}
               onChange={e => setDateTo(e.target.value)}
-              className="h-9 w-full sm:w-32 text-sm border border-input rounded-md px-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+              className="h-9 w-full sm:w-36 text-sm border border-input rounded-md px-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
               min={dateFrom || undefined}
             />
           </div>
