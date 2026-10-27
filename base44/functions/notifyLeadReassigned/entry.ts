@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.43';
 import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
 import { getTriCoastLogoImg } from '../../shared/triCoastLogo.ts';
+import { getLeadAssignmentWatchers } from '../../shared/leadAssignmentWatchers.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
@@ -96,9 +97,11 @@ Deno.serve(async (req) => {
     }
 
     const ccEmails = await getNotificationCCEmails(base44);
+    const watchers = getLeadAssignmentWatchers(newRepEmail);
     const cc = Array.from(new Set([
       ...(assigned_by_email ? [assigned_by_email] : []),
-      ...ccEmails.filter((e: string) => e.toLowerCase() !== newRepEmail),
+      ...watchers,
+      ...ccEmails.filter((e: string) => e.toLowerCase() !== newRepEmail && !watchers.includes(e.toLowerCase())),
     ]));
 
     const subject = `New Lead Assigned: ${lead.customer_name || 'New Lead'}`;

@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
 import { autoAssignRep } from '../../shared/autoAssignRep.ts';
 import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
 import { getTriCoastLogoImg } from '../../shared/triCoastLogo.ts';
+import { getLeadAssignmentWatchers } from '../../shared/leadAssignmentWatchers.ts';
 import { findDuplicateClient } from '../../shared/duplicateClientMatch.ts';
 import { deriveLeadTypes } from '../../shared/leadTypeMapper.ts';
 import { isLeadTypeAllowed } from '../../shared/leadTypeIntake.ts';
@@ -579,13 +580,18 @@ Deno.serve(async (req) => {
               ? `🔥 HIGH-VALUE REPEAT CUSTOMER Lead: ${leadData.customer_name}`
               : `New Lead Assigned: ${leadData.customer_name}`;
           const ccEmails = await getNotificationCCEmails(base44);
+          const watchers = getLeadAssignmentWatchers(assignedEmail);
+          const repCc = Array.from(new Set([
+            ...watchers,
+            ...ccEmails.filter((e) => e.toLowerCase() !== (assignedEmail || '').toLowerCase() && !watchers.includes(e.toLowerCase())),
+          ]));
           const duplicateNoticeHtml = duplicateClient
             ? `<p style="border-left: 4px solid #d97706; padding: 12px 16px; background: #fffbeb; color: #92400e; margin-bottom: 16px;"><strong>🔁 Duplicate client detected</strong><br />This new lead appears to be a duplicate of an existing client (<strong>${duplicateClient.customer_name || 'existing record'}</strong>, Lead #${duplicateClient.lead_number || (duplicateClient.id || '').slice(0, 8)}). Match reason: <strong>${duplicateReason || 'client match'}</strong>. The lead has been <strong>linked to the existing client record</strong> and <strong>kept with the original rep</strong> (${assignedName || assignedEmail}) — please verify the two records are linked in Tri Coast OS.</p>`
             : '';
           try {
             await sendBrandedEmail({
               to: assignedEmail,
-              cc: ccEmails,
+              cc: repCc,
               subject: assignmentSubject,
               bodyHtml: `
 <p>Hi ${assignedName || assignedEmail},</p>

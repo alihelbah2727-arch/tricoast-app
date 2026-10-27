@@ -380,6 +380,23 @@ Deno.serve(async (req) => {
         subject,
         body,
       });
+
+      // Send a copy of the assignment notification to any configured watchers
+      // (e.g. Tamara Olmstead for Rick Wilson) so they stay informed too.
+      try {
+        const { getLeadAssignmentWatchers } = await import('../../shared/leadAssignmentWatchers.ts');
+        const watchers = assignmentFailed ? [] : getLeadAssignmentWatchers(assignedEmail);
+        for (const watcherEmail of watchers) {
+          if (watcherEmail === notifyEmail) continue;
+          await base44.asServiceRole.integrations.Core.SendEmail({
+            to: watcherEmail,
+            subject: `[CC] ${subject}`,
+            body,
+          });
+        }
+      } catch (watcherErr) {
+        console.error('[hdLeadIntake] Watcher copy notification error:', watcherErr);
+      }
     } catch (emailErr) {
       console.error('[hdLeadIntake] Email notification error:', emailErr);
     }

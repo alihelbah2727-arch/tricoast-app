@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { Resend } from 'npm:resend@4.0.0';
 import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
 import { getTriCoastLogoImg } from '../../shared/triCoastLogo.ts';
+import { getLeadAssignmentWatchers } from '../../shared/leadAssignmentWatchers.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -44,9 +45,11 @@ Deno.serve(async (req) => {
           (Array.isArray(data.email_attachments) && data.email_attachments.length > 0) ||
           ['Home Depot', 'Home Depot API', 'Outlook Email', 'Repeat Customer'].includes(data.source);
         if (assignedToEmail && !isHandledIngestion) {
+          const watchers = getLeadAssignmentWatchers(assignedToEmail);
           const repCc = Array.from(new Set([
             notifyEmail,
-            ...ccEmails.filter((e: string) => e !== assignedToEmail && e !== notifyEmail),
+            ...watchers,
+            ...ccEmails.filter((e: string) => e !== assignedToEmail && e !== notifyEmail && !watchers.includes(e.toLowerCase())),
           ]));
           const leadLink = 'https://tricoast-os.base44.app/leads';
           const repHtml = `<!DOCTYPE html>
