@@ -44,7 +44,7 @@ const EXPORT_MAX_PAGES = 20;
 
 
 
-export default function QuotesDashboard({ hideSearch = false, onOpenQuote }) {
+export default function QuotesDashboard({ hideSearch = false }) {
   const { t, tp, formatNumber: formatCount, formatCurrency: formatMoney } = useLanguage();
   const [search, setSearch] = useState(() => {
     try { return sessionStorage.getItem('quotesSearch') || ''; } catch { return ''; }
@@ -946,7 +946,7 @@ export default function QuotesDashboard({ hideSearch = false, onOpenQuote }) {
                         </tr>
                         {/* Child quote rows */}
                         {isExpanded && customerQuotes.map(q => (
-                          <QuoteRow key={q.id} q={q} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} toggleActiveMutation={toggleActiveMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} togglePinMutation={togglePinMutation} setInactiveWarningQuote={setInactiveWarningQuote} reportMap={reportMap} indented selectable={isAdmin} selected={selectedQuoteIds.has(q.id)} onToggleSelect={toggleQuoteSelect} mergedTypes={mergedTypesMap[q.id]} onOpenQuote={onOpenQuote} />
+                          <QuoteRow key={q.id} q={q} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} toggleActiveMutation={toggleActiveMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} togglePinMutation={togglePinMutation} setInactiveWarningQuote={setInactiveWarningQuote} reportMap={reportMap} indented selectable={isAdmin} selected={selectedQuoteIds.has(q.id)} onToggleSelect={toggleQuoteSelect} mergedTypes={mergedTypesMap[q.id]} />
                         ))}
                       </React.Fragment>
                     );
@@ -959,9 +959,9 @@ export default function QuotesDashboard({ hideSearch = false, onOpenQuote }) {
                     const isExpanded = expandedParents.has(q.id);
                     return (
                       <React.Fragment key={q.id}>
-                        <QuoteRow q={q} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} toggleActiveMutation={toggleActiveMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} togglePinMutation={togglePinMutation} setInactiveWarningQuote={setInactiveWarningQuote} reportMap={reportMap} selectable={isAdmin} selected={selectedQuoteIds.has(q.id)} onToggleSelect={toggleQuoteSelect} mergedTypes={mergedTypesMap[q.id]} addOnCount={hasChildren ? children.length : 0} expanded={isExpanded} onToggleExpand={() => toggleParentExpand(q.id)} onOpenQuote={onOpenQuote} />
+                        <QuoteRow q={q} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} toggleActiveMutation={toggleActiveMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} togglePinMutation={togglePinMutation} setInactiveWarningQuote={setInactiveWarningQuote} reportMap={reportMap} selectable={isAdmin} selected={selectedQuoteIds.has(q.id)} onToggleSelect={toggleQuoteSelect} mergedTypes={mergedTypesMap[q.id]} addOnCount={hasChildren ? children.length : 0} expanded={isExpanded} onToggleExpand={() => toggleParentExpand(q.id)} />
                         {hasChildren && isExpanded && children.map(cq => (
-                          <QuoteRow key={cq.id} q={cq} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} toggleActiveMutation={toggleActiveMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} togglePinMutation={togglePinMutation} setInactiveWarningQuote={setInactiveWarningQuote} reportMap={reportMap} indented selectable={isAdmin} selected={selectedQuoteIds.has(cq.id)} onToggleSelect={toggleQuoteSelect} mergedTypes={mergedTypesMap[cq.id]} onOpenQuote={onOpenQuote} />
+                          <QuoteRow key={cq.id} q={cq} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} toggleActiveMutation={toggleActiveMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} togglePinMutation={togglePinMutation} setInactiveWarningQuote={setInactiveWarningQuote} reportMap={reportMap} indented selectable={isAdmin} selected={selectedQuoteIds.has(cq.id)} onToggleSelect={toggleQuoteSelect} mergedTypes={mergedTypesMap[cq.id]} />
                         ))}
                       </React.Fragment>
                     );

@@ -42,18 +42,14 @@ export default function QuoteRow({
   addOnCount = 0,
   expanded = false,
   onToggleExpand,
-  onOpenQuote,
 }) {
   // AFS add-on quotes open straight into the AFS configurator.
   const isAfs = getAddOnType(q) === 'afs';
   const quoteUrl = `/quote/${q.id}${isAfs ? '?afs=1' : ''}`;
-  // When an inline opener is supplied (e.g. the Sales Dashboard embed), open the
-  // quote in place instead of navigating away from the dashboard.
-  const openQuote = () => { if (onOpenQuote) return onOpenQuote(q); navigate(quoteUrl); };
   return (
     <tr
       className={`border-b last:border-0 hover:bg-muted/30 transition-colors ${isPurchaser || isDataAdmin ? 'cursor-default' : 'cursor-pointer'} ${q.is_active === false ? 'opacity-60 bg-muted/20' : ''} ${indented ? 'bg-white' : ''} ${selected ? 'bg-primary/5' : ''}`}
-      onClick={() => !isPurchaser && !isDataAdmin && openQuote()}
+      onClick={() => !isPurchaser && !isDataAdmin && navigate(quoteUrl)}
     >
       {selectable && (
         <td className="px-1 py-3 text-center" onClick={e => e.stopPropagation()}>
@@ -96,7 +92,7 @@ export default function QuoteRow({
               <Button variant="ghost" size="icon" className="h-7 w-7"><MoreHorizontal className="w-3.5 h-3.5" /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
-              <DropdownMenuItem onClick={openQuote}><FileText className="w-4 h-4 mr-2" /> Open</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate(quoteUrl)}><FileText className="w-4 h-4 mr-2" /> Open</DropdownMenuItem>
               <DropdownMenuItem onClick={() => navigate(`/quote-preview/${q.id}`)}><Eye className="w-4 h-4 mr-2" /> Preview</DropdownMenuItem>
               <DropdownMenuItem disabled={duplicateMutation.isPending} onClick={() => duplicateMutation.mutate(q)}><Copy className="w-4 h-4 mr-2" /> {duplicateMutation.isPending ? 'Duplicating…' : 'Duplicate'}</DropdownMenuItem>
               <DropdownMenuItem onClick={() => togglePinMutation?.mutate({ quoteId: q.id, pinned: !q.pinned })}>
