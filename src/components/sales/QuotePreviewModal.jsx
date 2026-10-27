@@ -1,6 +1,5 @@
 import React, { useEffect, useState, Suspense, lazy } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -37,26 +36,10 @@ function MetaItem({ label, value }) {
   );
 }
 
-/**
- * Any navigation inside the embedded Quote Builder that leaves the /quote/:id
- * route (Back, Preview, Material Order, etc.) hits this catch-all and returns
- * the modal to the summary view instead of changing the real app route.
- */
-function EditorExit({ onExit }) {
-  useEffect(() => { onExit(); }, [onExit]);
-  return null;
-}
-
 function EmbeddedEditor({ quoteId, isAfs, onExitToSummary }) {
-  const initialEntry = `/quote/${quoteId}${isAfs ? '?afs=1' : ''}`;
   return (
     <Suspense fallback={<div className="flex justify-center py-16"><Loader2 className="w-7 h-7 animate-spin text-muted-foreground" /></div>}>
-      <MemoryRouter initialEntries={[initialEntry]}>
-        <Routes>
-          <Route path="/quote/:id" element={<QuoteBuilder />} />
-          <Route path="*" element={<EditorExit onExit={onExitToSummary} />} />
-        </Routes>
-      </MemoryRouter>
+      <QuoteBuilder id={quoteId} afs={isAfs} embedded onExit={onExitToSummary} />
     </Suspense>
   );
 }

@@ -100,15 +100,17 @@ const PAYMENT_MILESTONE_FIELDS = [
   'addon_payment_date', 'addon_payment_verified',
 ];
 
-export default function QuoteBuilder() {
-  const { id } = useParams();
-  return <QuoteBuilderScreen key={id} />;
+export default function QuoteBuilder({ id: idProp, afs: afsProp, addonId: addonIdProp, embedded, onExit }) {
+  const params = useParams();
+  const id = idProp ?? params.id;
+  return <QuoteBuilderScreen key={id} id={id} afsProp={afsProp} addonIdProp={addonIdProp} embedded={embedded} onExit={onExit} />;
 }
 
-function QuoteBuilderScreen() {
-  const { id } = useParams();
+function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
   const isNew = id === 'new';
-  const navigate = useNavigate();
+  const navigateReal = useNavigate();
+  const exitNav = useCallback(() => { onExit?.(); }, [onExit]);
+  const navigate = embedded ? exitNav : navigateReal;
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const { preferences: descriptionPreferences, refresh: refreshDescriptionPreferences } = useServiceDescriptionPreferences();
@@ -205,7 +207,7 @@ function QuoteBuilderScreen() {
 
   // Register unsaved-changes guard with the Layout nav system
   useEffect(() => {
-    if (!registerGuard) return;
+    if (embedded || !registerGuard) return;
     const unregister = registerGuard((path) => {
       if (isDirty()) {
         setPendingNavigation(path);
@@ -215,7 +217,7 @@ function QuoteBuilderScreen() {
       return true;
     });
     return unregister;
-  }, [registerGuard, hasUnsavedChanges]);
+  }, [registerGuard, hasUnsavedChanges, embedded]);
   const [savingVersion, setSavingVersion] = useState(false);
   const [versionLabel, setVersionLabel] = useState('');
   const [showVersionLabelDialog, setShowVersionLabelDialog] = useState(false);
@@ -229,8 +231,8 @@ function QuoteBuilderScreen() {
   // Auto-open the AFS configurator when arriving via the "Edit AFS Add-on"
   // action on an add-on's preview (?afs=1&addonId=<id>), which points back at
   // the parent quote so the configurator opens in update mode for that add-on.
-  const [materialAfsOpen, setMaterialAfsOpen] = useState(() => searchParams.get('afs') === '1');
-  const afsAddonId = searchParams.get('addonId') || undefined;
+  const [materialAfsOpen, setMaterialAfsOpen] = useState(() => afsProp === true || searchParams.get('afs') === '1');
+  const afsAddonId = addonIdProp !== undefined ? addonIdProp : (searchParams.get('addonId') || undefined);
   const [showCatalogOverview, setShowCatalogOverview] = useState(false);
   const [showPreviewSaveDialog, setShowPreviewSaveDialog] = useState(false);
 
@@ -312,12 +314,12 @@ function QuoteBuilderScreen() {
   // never the Quote Builder. If someone lands on /quote/:id for an AFS add-on,
   // send them to its preview instead.
   useEffect(() => {
-    if (isNew) return;
+    if (isNew || embedded) return;
     const q = existingQuote?.[0];
     if (q && q.parent_quote_id && q.renovation_type === 'AFS Add-on') {
       navigate(`/quote-preview/${id}`, { replace: true });
     }
-  }, [existingQuote, id, isNew, navigate]);
+  }, [existingQuote, id, isNew, navigate, embedded]);
 
   // Unfiltered quote list for the merge dialog — must include all active non-merged quotes regardless of current UI filters
   const { data: allMergeableQuotes = [] } = useQuery({
@@ -743,6 +745,7 @@ function QuoteBuilderScreen() {
 
   // Warn on browser tab close / refresh
   useEffect(() => {
+    if (embedded) return undefined;
     const handler = (e) => {
       if (isDirty()) {
         e.preventDefault();
@@ -751,11 +754,11 @@ function QuoteBuilderScreen() {
     };
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
-  }, [hasUnsavedChanges]);
+  }, [hasUnsavedChanges, embedded]);
 
   // Intercept browser back button when unsaved changes exist
   useEffect(() => {
-    if (!isDirty()) return;
+    if (embedded || !isDirty()) return;
     window.history.pushState(null, '', window.location.href);
     const handler = () => {
       window.history.pushState(null, '', window.location.href);
