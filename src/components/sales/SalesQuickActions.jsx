@@ -103,7 +103,11 @@ export default function SalesQuickActions() {
 
   const { data: results = [], isFetching } = useQuery({
     queryKey: ['sales-quick-search', scope, debounced, user?.email],
-    queryFn: () => base44.entities[entity].filter(searchQuery, { sort: sortOpts, limit: SEARCH_LIMIT }),
+    // filter() with an options object returns a page {items, ...}, not an array.
+    queryFn: async () => {
+      const page = await base44.entities[entity].filter(searchQuery, { sort: sortOpts, limit: SEARCH_LIMIT });
+      return page?.items ?? [];
+    },
     enabled: !!searchQuery && !!user,
     refetchOnWindowFocus: false,
     staleTime: 30_000,
@@ -121,7 +125,10 @@ export default function SalesQuickActions() {
 
   const { data: visits = [], isLoading: visitsLoading, isFetching: visitsFetching } = useQuery({
     queryKey: ['sales-quick-visits', user?.email, todayStr, weekEndStr],
-    queryFn: () => base44.entities.Lead.filter(visitsQuery, { sort: 'site_visit_date', limit: VISITS_LIMIT }),
+    queryFn: async () => {
+      const page = await base44.entities.Lead.filter(visitsQuery, { sort: 'site_visit_date', limit: VISITS_LIMIT });
+      return page?.items ?? [];
+    },
     enabled: visitsOpen && !!user,
     refetchOnWindowFocus: false,
   });
