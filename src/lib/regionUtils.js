@@ -59,3 +59,18 @@ export function regionMatches(catalogRegion, quoteRegion) {
     catalogNorm === quotePricing        // parent region fallback (e.g. catalog: "Quebec", quote: "Montreal")
   );
 }
+
+/**
+ * True if a catalog row matches the quote's region. Quebec has no dedicated
+ * service catalog, so Quebec quotes also match Ontario catalog rows — letting
+ * Quebec quotes pull every Ontario service for the selected renovation type.
+ */
+export function regionMatchesWithFallback(catalogRegion, quoteRegion) {
+  if (regionMatches(catalogRegion, quoteRegion)) return true;
+  const isQuebec = (r) => {
+    if (!r) return false;
+    const k = r.trim().toLowerCase();
+    return ['quebec', 'québec', 'qc', 'montreal', 'montréal', 'quebec city', 'québec city'].includes(k);
+  };
+  return isQuebec(quoteRegion) && regionMatches(catalogRegion, 'Ontario');
+}

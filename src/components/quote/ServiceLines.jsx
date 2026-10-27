@@ -13,7 +13,7 @@ import SuggestLineItemDialog from '@/components/quote/SuggestLineItemDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import ApprovalPill from '@/components/ApprovalPill';
 import { CONSTRUCTION_ORDER, effectiveRenoType, adjustedUnitPrice } from '@/lib/quoteUtils';
-import { regionMatches } from '@/lib/regionUtils';
+import { regionMatches, regionMatchesWithFallback } from '@/lib/regionUtils';
 import { toast } from 'sonner';
 import LineItemWordingHover from '@/components/quote/LineItemWordingHover';
 import { serviceKeyFor } from '@/lib/useServiceDescriptionPreferences';
@@ -247,7 +247,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
   const filteredServiceTypes = safeCatalog
     .filter(c => {
       const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !effectiveReno || c.renovation_type === effectiveReno;
-      const matchRegion = regionMatches(c.region, region);
+      const matchRegion = regionMatchesWithFallback(c.region, region);
       return matchRenovation && matchRegion && c.service_type;
     })
     .map(c => c.service_type);
@@ -256,7 +256,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
   const existingServiceTypes = serviceItems.map(s => s.service_type).filter(Boolean);
   // Fallback: if reno-type filter yields nothing but catalog has loaded, show all catalog service types
   const allCatalogServiceTypes = safeCatalog
-    .filter(c => regionMatches(c.region, region) && c.service_type)
+    .filter(c => regionMatchesWithFallback(c.region, region) && c.service_type)
     .map(c => c.service_type);
 
   const baseServiceTypes = filteredServiceTypes.length > 0
@@ -323,7 +323,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
         const matchItem = c.line_item === value || c.name === value;
         const matchServiceType = !updated[idx].service_type || labelKey(c.service_type) === labelKey(updated[idx].service_type);
         const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !effectiveReno || c.renovation_type === effectiveReno;
-        const matchRegion = regionMatches(c.region, region);
+        const matchRegion = regionMatchesWithFallback(c.region, region);
         return matchItem && matchServiceType && matchRenovation && matchRegion;
       });
         if (catalogItem) {
@@ -599,7 +599,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
     return safeCatalog.filter(c => {
       const matchServiceType = key && labelKey(c.service_type) === key;
       const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !effectiveReno || c.renovation_type === effectiveReno;
-      const matchRegion = regionMatches(c.region, region);
+      const matchRegion = regionMatchesWithFallback(c.region, region);
       return matchServiceType && matchRenovation && matchRegion;
     });
   };
@@ -987,7 +987,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
   // Gallery catalog items filtered by service type / reno / region
   const galleryCatalog = safeCatalog.filter(c => {
     const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !effectiveReno || c.renovation_type === effectiveReno;
-    const matchRegion = regionMatches(c.region, region);
+    const matchRegion = regionMatchesWithFallback(c.region, region);
     const matchType = !optionalServiceType || labelKey(c.service_type) === labelKey(optionalServiceType);
     const matchSearch = !optionalSearch || (c.line_item || '').toLowerCase().includes(optionalSearch.toLowerCase());
     return matchRenovation && matchRegion && matchType && matchSearch && c.line_item;
