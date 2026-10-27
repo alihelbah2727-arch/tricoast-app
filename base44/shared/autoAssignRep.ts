@@ -122,6 +122,15 @@ export async function autoAssignRep(
     return u?.full_name || '';
   };
 
+  // Region of a rep, resolved from the User record. Used to keep lead-type and
+  // store-fallback routing inside the lead's region — an out-of-region rep must
+  // never inherit a lead just because the in-region store rep is unavailable.
+  const regionOf = (email: string | null): string => {
+    if (!email) return '';
+    const u = userByEmail.get(norm(email));
+    return (u?.region as string) || '';
+  };
+
   // Open-lead count per rep
   const openCount: Record<string, number> = {};
   for (const l of recentLeads) {
@@ -354,7 +363,8 @@ export async function autoAssignRep(
           if (ts > lastAt[k]) lastAt[k] = ts;
         }
       }
-      const avail = reps.filter(eligible);
+      let avail = reps.filter(eligible);
+      if (ctx.region) avail = avail.filter((e) => regionOf(e) === ctx.region);
       if (avail.length > 0) {
         const totalTypeCount = avail.reduce((s, e) => s + typeCount[norm(e)], 0);
         let chosen: string | null = null;
@@ -390,14 +400,16 @@ export async function autoAssignRep(
           if (e) typeReps.add(e);
         }
       }
-      if (typeReps.size > 0) {
+      let typeRepList = Array.from(typeReps);
+      if (ctx.region) typeRepList = typeRepList.filter((e) => regionOf(e) === ctx.region);
+      if (typeRepList.length > 0) {
         const recentForType = recentLeads.find(
           (l: any) =>
             l.assigned_to_email &&
             l.renovation_type &&
             String(l.renovation_type).toLowerCase() === type
         );
-        const chosen = roundRobin(Array.from(typeReps), recentForType?.assigned_to_email || null);
+        const chosen = roundRobin(typeRepList, recentForType?.assigned_to_email || null);
         if (chosen) {
           return { rep_email: chosen, rep_name: nameByEmail(chosen), matched_rule: 'lead_type' };
         }
