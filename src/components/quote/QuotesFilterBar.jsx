@@ -61,6 +61,7 @@ export default function QuotesFilterBar({
   dateFrom, setDateFrom, dateTo, setDateTo,
   showRep, showRegion,
   onClear, hasActiveFilters,
+  hideSearch = false, // when embedded in the Sales dashboard, the top unified search covers text search
 }) {
   const siteVisitLabel = siteVisitFilter === 'All' ? 'All Site Visits' : siteVisitFilter === 'Booked' ? 'Booked' : 'Not Booked';
   const repLabel = salesRepFilter === 'All' ? 'All Sales Reps' : salesRepFilter;
@@ -111,17 +112,21 @@ export default function QuotesFilterBar({
         )}
       </div>
 
-      {/* Row 3: search + dropdown filters + date + clear */}
+      {/* Row 3: search + dropdown filters + date + clear. The text search input
+          is hidden when this bar lives inside the Sales dashboard, where the top
+          unified search already finds records — the filters below still apply. */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input
-            placeholder="Search customer, quote #, email, phone, address, rep, store..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            className="pl-8 h-8 text-sm"
-          />
-        </div>
+        {!hideSearch && (
+          <div className="relative flex-1 min-w-[200px]">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Search customer, quote #, email, phone, address, rep, store..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="pl-8 h-8 text-sm"
+            />
+          </div>
+        )}
 
         <FilterDropdown icon={CalendarClock} label={siteVisitLabel} active={siteVisitFilter !== 'All'}>
           <DropdownMenuLabel className="text-xs text-muted-foreground">Site Visit</DropdownMenuLabel>

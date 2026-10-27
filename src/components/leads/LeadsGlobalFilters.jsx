@@ -23,6 +23,7 @@ export default function LeadsGlobalFilters({
   repOptions = [], // array of [email, name]
   showAdminFilters = false,
   filteredCount,
+  hideSearch = false, // when embedded in the Sales dashboard, the top unified search covers text search
 }) {
   const filtersActive = search || statusFilter !== 'All' || renoFilter !== 'all' || leadTypeFilter !== 'all' || repFilter !== 'all' || regionFilter !== 'all' || dateFrom || dateTo || staleOnly;
 
@@ -39,17 +40,21 @@ export default function LeadsGlobalFilters({
       </div>
 
       {/* Row 1: search + dropdowns — wraps so the search keeps a usable width
-          and dropdown labels never truncate, even in a narrow column. */}
+          and dropdown labels never truncate, even in a narrow column. The text
+          search input is hidden when this filter bar lives inside the Sales
+          dashboard, where the top unified search already finds records. */}
       <div className="flex flex-col sm:flex-row sm:items-end sm:flex-wrap gap-3">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input
-            placeholder="Search by name, email, phone, lead ID or lead #..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            className="pl-9"
-          />
-        </div>
+        {!hideSearch && (
+          <div className="relative flex-1 min-w-[220px]">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Search by name, email, phone, lead ID or lead #..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+        )}
         <Select value={leadTypeFilter} onValueChange={setLeadTypeFilter}>
           <SelectTrigger className="w-full sm:w-52 h-9 text-sm shrink-0">
             <SelectValue placeholder="Lead Type" />

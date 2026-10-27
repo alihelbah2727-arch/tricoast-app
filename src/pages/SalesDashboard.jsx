@@ -182,8 +182,8 @@ export default function SalesDashboard() {
             </div>
 
             <Suspense fallback={<TabLoader />}>
-              {activeTab === 'leads'       && <LeadsCRM />}
-              {activeTab === 'quotes'      && <QuotesDashboard />}
+              {activeTab === 'leads'       && <LeadsCRM hideSearch />}
+              {activeTab === 'quotes'      && <QuotesDashboard hideSearch />}
               {activeTab === 'contracts'   && <SignedContracts />}
               {activeTab === 'engagement'  && <QuoteEngagementDashboard />}
               {activeTab === 'commission'  && <CommissionTracker />}

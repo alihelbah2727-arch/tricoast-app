@@ -43,7 +43,7 @@ const STATUS_COLORS = {
   'No Opportunity': 'bg-slate-100 text-slate-700',
 };
 
-export default function Leads() {
+export default function Leads({ hideSearch = false }) {
   // Persist search + filters to sessionStorage so navigating away and coming
   // back (browser back / in-app navigation) restores the same view.
   const FILTER_KEY = 'leadsFilters';
@@ -769,6 +769,7 @@ export default function Leads() {
         repOptions={repOptions}
         showAdminFilters={isAdmin || isDataAdmin}
         filteredCount={filtered.length}
+        hideSearch={hideSearch}
       />
 
       {/* Analytics View */}

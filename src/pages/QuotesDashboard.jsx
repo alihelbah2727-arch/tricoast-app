@@ -44,7 +44,7 @@ const EXPORT_MAX_PAGES = 20;
 
 
 
-export default function QuotesDashboard() {
+export default function QuotesDashboard({ hideSearch = false }) {
   const { t, tp, formatNumber: formatCount, formatCurrency: formatMoney } = useLanguage();
   const [search, setSearch] = useState(() => {
     try { return sessionStorage.getItem('quotesSearch') || ''; } catch { return ''; }
@@ -816,6 +816,7 @@ export default function QuotesDashboard() {
           showRegion={isAdmin || isSalesManager}
           onClear={() => { setSearch(''); setStatusFilter('All'); setRegionFilter('All'); setSalesRepFilter('All'); setSiteVisitFilter('All'); setContractTypeFilter('All'); setPrivateLeadFilter('All'); setDateFrom(''); setDateTo(''); }}
           hasActiveFilters={!!(search || statusFilter !== 'All' || regionFilter !== 'All' || salesRepFilter !== 'All' || siteVisitFilter !== 'All' || contractTypeFilter !== 'All' || privateLeadFilter !== 'All' || dateFrom || dateTo)}
+          hideSearch={hideSearch}
         />
       </Card>
 
