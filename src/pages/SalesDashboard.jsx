@@ -91,6 +91,11 @@ export default function SalesDashboard() {
   const isSalesManager = role === 'sales_manager';
   const isDataAdmin = role === 'data_admin';
 
+  // Default to the Leads record view (driven by the scope toggle, not a tab).
+  // Declared before visibleTabs because the win/loss & performance filter
+  // below depends on the active tab.
+  const [activeTab, setActiveTab] = useState('leads');
+
   const visibleTabs = ALL_TABS.filter(t => {
     if (t.roles === 'all') {
       if (isDataAdmin && ['contracts'].includes(t.id)) return false;
@@ -107,9 +112,6 @@ export default function SalesDashboard() {
     }
     return true;
   });
-
-  // Default to the Leads record view (driven by the scope toggle, not a tab).
-  const [activeTab, setActiveTab] = useState('leads');
 
   // Global search + quick status filter live above the tabs so they filter the
   // active tab's list (leads or quotes) without first navigating into the tab.
