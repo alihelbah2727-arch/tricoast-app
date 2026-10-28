@@ -213,6 +213,9 @@ export async function mockApp(page, fixtures = {}) {
         }
         return json(route, { ok: true });
       }
+      if (fn === 'pollOutlookInboxForLeads') {
+        return json(route, { data: fixtures.pollInboxResult || { success: true, results: [] } });
+      }
       if (fn === 'getQuoteStats' || fn === 'getSystemOverview' || fn === 'getQAOverview') return json(route, {});
       return json(route, {});
     }

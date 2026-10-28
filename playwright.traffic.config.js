@@ -23,6 +23,7 @@ export default defineConfig({
     'material-orders.e2e.js',
     'permissions-deep.e2e.js',
     'ai-calling.e2e.js',
+    'lead-automation.e2e.js',
   ],
   workers: 1,
   timeout: 45000,
