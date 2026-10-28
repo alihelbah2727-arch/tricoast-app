@@ -53,7 +53,7 @@ permissions:
 
 jobs:
   regression:
-    name: Playwright regression (18 tests)
+    name: Playwright regression (128 tests)
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -134,7 +134,7 @@ jobs:
           echo "Playwright QA import    : ${{ steps.pw_report.outputs.status }}"
 
       - name: Upload Playwright HTML report
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
@@ -143,7 +143,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Upload failure artifacts (screenshots + traces)
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: test-results
