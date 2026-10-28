@@ -1,10 +1,10 @@
 // SalesDashboard — task-first hub: shared command strip, daily briefing + pipeline tabs
-import React, { useState, Suspense, useEffect, useRef } from 'react';
+import React, { useState, Suspense, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import {
   FileSignature, Star,
-  TrendingUp, Target, Zap, PhoneCall, ChevronDown, BarChart2, MapPin, Calendar
+  TrendingUp, Target, Zap, PhoneCall, BarChart2, MapPin, Calendar
 } from 'lucide-react';
 import { lazyRetry as lazy } from '@/lib/lazyRetry';
 
@@ -42,47 +42,6 @@ function PageLoader() {
 }
 function TabLoader() {
   return <div className="flex justify-center py-20"><div className="w-7 h-7 border-[3px] border-[#ddd4c7] border-t-[#e65f2e] rounded-full animate-spin" /></div>;
-}
-
-function MoreMenu({ items }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-  useEffect(() => {
-    if (!open) return;
-    const onDoc = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    document.addEventListener('mousedown', onDoc);
-    return () => document.removeEventListener('mousedown', onDoc);
-  }, [open]);
-  return (
-    <div className="relative" ref={ref}>
-      <button
-        type="button"
-        onClick={() => setOpen(o => !o)}
-        className="inline-flex items-center gap-2 px-[18px] py-2.5 border border-[#f0e8db] rounded-xl bg-white font-bold text-sm text-[#25231f] transition-[box-shadow,color,background] hover:shadow-[0_8px_20px_rgba(37,35,31,.16)] hover:text-[#f35f20] active:bg-[#fdeee6] focus-visible:outline-2 focus-visible:outline focus-visible:outline-[#f35f20] focus-visible:outline-offset-2"
-      >
-        More
-        <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
-      </button>
-      {open && (
-        <div className="absolute right-0 mt-2 w-60 bg-white border border-[#ddd4c7] rounded-xl shadow-[0_12px_30px_rgba(37,35,31,.12)] p-1.5 z-50">
-          {items.map((it, i) => {
-            const Icon = it.icon;
-            return (
-              <button
-                key={i}
-                type="button"
-                onClick={() => { setOpen(false); it.onClick(); }}
-                className="w-full inline-flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-bold text-[#25231f] hover:bg-[#fdeee6] hover:text-[#f35f20] transition-colors"
-              >
-                <Icon className="w-4 h-4" />
-                {it.label}
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
 }
 
 export default function SalesDashboard() {
@@ -154,10 +113,12 @@ export default function SalesDashboard() {
 
   const greeting = (() => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; })();
 
-  const moreItems = [];
-  if (isAdmin || isSalesManager) moreItems.push({ label: 'Manager Overview', icon: Target, onClick: () => navigate('/sales-manager') });
-  if (isDataAdmin || isAdmin) moreItems.push({ label: 'Lead Automation', icon: Zap, onClick: () => navigate('/lead-automation') });
-  moreItems.push({ label: 'AI Calling', icon: PhoneCall, onClick: () => navigate('/ai-calling') });
+  // Inline nav actions rendered next to the search bar (replaces the old
+  // "More" dropdown). Role-gated the same way the dropdown was.
+  const navActions = [];
+  if (isAdmin || isSalesManager) navActions.push({ label: 'Manager Overview', icon: Target, onClick: () => navigate('/sales-manager') });
+  if (isDataAdmin || isAdmin) navActions.push({ label: 'Lead Automation', icon: Zap, onClick: () => navigate('/lead-automation') });
+  navActions.push({ label: 'AI Calling', icon: PhoneCall, onClick: () => navigate('/ai-calling') });
 
   return (
     <div className="relative -mt-1 bg-[#fdfaf4] text-[#25231f]" style={{ fontFamily: FONT_STACK }}>
@@ -174,7 +135,6 @@ export default function SalesDashboard() {
             <h1 className="text-[44px] leading-[1.05] font-extrabold tracking-[-.5px] text-white">Sales</h1>
             <p className="text-[15px] text-[#fdfaf4] mt-0.5">Search once, then work the pipeline.</p>
           </div>
-          {moreItems.length > 0 && <MoreMenu items={moreItems} />}
         </div>
 
         {/* Command strip — z-30 keeps the search dropdown above the briefing
@@ -188,6 +148,7 @@ export default function SalesDashboard() {
               searchValue={globalSearch}
               onSearchChange={setGlobalSearch}
               onScopeSelect={handleScopeSelect}
+              navActions={navActions}
             />
             {globalScope && (
               <SalesGlobalFilters

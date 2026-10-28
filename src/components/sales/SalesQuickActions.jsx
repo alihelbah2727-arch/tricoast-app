@@ -68,7 +68,7 @@ const TAB_SCOPE = {
   commission: 'quote',
 };
 
-export default function SalesQuickActions({ activeTab, scope: scopeProp, searchValue, onSearchChange, onScopeSelect }) {
+export default function SalesQuickActions({ activeTab, scope: scopeProp, searchValue, onSearchChange, onScopeSelect, navActions = [] }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -274,6 +274,23 @@ export default function SalesQuickActions({ activeTab, scope: scopeProp, searchV
           <CalendarClock className="w-4 h-4 text-[#e65f2e]" />
           Upcoming visits
         </Button>
+
+        {/* Inline nav actions (Manager Overview, Lead Automation, AI Calling) —
+            replaces the old "More" dropdown, rendered beside the search bar. */}
+        {navActions.map((act, i) => {
+          const Icon = act.icon;
+          return (
+            <Button
+              key={i}
+              variant="outline"
+              onClick={act.onClick}
+              className="gap-2 shrink-0 h-[46px] px-[16px] border-[#ddd4c7] hover:border-[#e65f2e] hover:text-[#e65f2e] hover:shadow-[0_4px_14px_rgba(230,95,46,.15)] active:bg-[#fdeee6] font-bold"
+            >
+              <Icon className="w-4 h-4 text-[#e65f2e]" />
+              {act.label}
+            </Button>
+          );
+        })}
       </div>
 
       {/* Lead detail dialog (lazy) */}
