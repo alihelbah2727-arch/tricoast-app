@@ -2,7 +2,7 @@ import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Eraser, Trash2, Save, Loader2, Pen, Ruler, Send, ImageIcon, Search, User, Undo2, Upload, Sparkles, ScanLine } from 'lucide-react';
+import { Eraser, Trash2, Save, Loader2, Pen, Ruler, Send, ImageIcon, Search, User, Undo2, Upload, Sparkles, ScanLine, Spline, Circle } from 'lucide-react';
 import RoomScanner from './RoomScanner';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -14,6 +14,11 @@ import RoomTemplates from './RoomTemplates';
 
 const COLORS = ['#1e293b', '#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#8b5cf6', '#ec4899', '#ffffff'];
 const THICKNESSES = [2, 4, 8, 14];
+const TOOLS = [
+  { key: 'line', label: 'Line', icon: Ruler },
+  { key: 'free', label: 'Free Draw', icon: Spline },
+  { key: 'circle', label: 'Circle', icon: Circle },
+];
 const SCALE_OPTIONS = [
   { label: '1ft = 20px', value: 20 },
   { label: '1ft = 40px', value: 40 },
@@ -58,6 +63,7 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
   const overlayRef = useRef(null);
 
   // ── Tool state ─────────────────────────────────────────────────────────────
+  const [tool, setTool] = useState('line');
   const [color, setColor] = useState('#1e293b');
   const [thickness, setThickness] = useState(4);
   const [isEraser, setIsEraser] = useState(false);
@@ -71,6 +77,16 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
   const [segments, setSegments] = useState([]);
   const segmentsRef = useRef([]);
   useEffect(() => { segmentsRef.current = segments; }, [segments]);
+
+  // Freehand strokes: { id, points:[{x,y}...], color, thickness }
+  const [strokes, setStrokes] = useState([]);
+  const strokesRef = useRef([]);
+  useEffect(() => { strokesRef.current = strokes; }, [strokes]);
+
+  // Circles / ellipses: { id, cx, cy, rx, ry, color, thickness }
+  const [shapes, setShapes] = useState([]);
+  const shapesRef = useRef([]);
+  useEffect(() => { shapesRef.current = shapes; }, [shapes]);
 
   // ── Drawing in progress ────────────────────────────────────────────────────
   const isDrawing = useRef(false);
@@ -103,6 +119,7 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
   const pixelsPerFootRef = useRef(pixelsPerFoot);
   const activeRoomIdRef = useRef(activeRoomId);
   const activeRoomColorRef = useRef(ROOM_COLORS[0]);
+  const toolRef = useRef('line');
 
   useEffect(() => { colorRef.current = color; }, [color]);
   useEffect(() => { thicknessRef.current = thickness; }, [thickness]);
@@ -110,6 +127,7 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
   useEffect(() => { straightenModeRef.current = straightenMode; }, [straightenMode]);
   useEffect(() => { pixelsPerFootRef.current = pixelsPerFoot; }, [pixelsPerFoot]);
   useEffect(() => { activeRoomIdRef.current = activeRoomId; }, [activeRoomId]);
+  useEffect(() => { toolRef.current = tool; }, [tool]);
   useEffect(() => {
     const room = rooms.find(r => r.id === activeRoomId);
     if (room) activeRoomColorRef.current = room.color;
@@ -164,7 +182,7 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
       thickness: 4,
     }));
 
-    undoStack.current.push([...segmentsRef.current]);
+    undoStack.current.push({ segments: [...segmentsRef.current], strokes: [...strokesRef.current], shapes: [...shapesRef.current] });
     setRooms(prev => [...prev, ...newRooms]);
     setSegments(prev => [...prev, ...newSegs]);
     if (newRooms.length > 0) setActiveRoomId(newRooms[0].id);
@@ -220,6 +238,30 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
     drawGrid(ctx, canvas);
 
     const pixPerFt = pixelsPerFootRef.current;
+
+    // Draw freehand strokes (rendered under wall segments)
+    strokesRef.current.forEach(st => {
+      if (!st.points || st.points.length < 2) return;
+      ctx.beginPath();
+      ctx.moveTo(st.points[0].x, st.points[0].y);
+      for (let i = 1; i < st.points.length; i++) ctx.lineTo(st.points[i].x, st.points[i].y);
+      ctx.strokeStyle = st.color;
+      ctx.lineWidth = st.thickness;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+    });
+
+    // Draw circles / ellipses (rendered under wall segments)
+    shapesRef.current.forEach(sh => {
+      const rx = Math.max(0.5, sh.rx);
+      const ry = Math.max(0.5, sh.ry);
+      ctx.beginPath();
+      ctx.ellipse(sh.cx, sh.cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = sh.color;
+      ctx.lineWidth = sh.thickness;
+      ctx.stroke();
+    });
 
     // Draw segments grouped by room
     const roomMap = {};
@@ -301,14 +343,18 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
   // Redraw whenever segments or rooms change
   useEffect(() => {
     redrawCanvas(segments, rooms);
-  }, [segments, rooms, editingSegId]);
+  }, [segments, rooms, editingSegId, strokes, shapes]);
 
   // ── Init on open ───────────────────────────────────────────────────────────
   useEffect(() => {
     if (!open) return;
     setStraightenMode(true);
     straightenModeRef.current = true;
+    setTool('line');
+    toolRef.current = 'line';
     setSegments([]);
+    setStrokes([]);
+    setShapes([]);
     setRooms([{ id: 1, name: 'Room 1', color: ROOM_COLORS[0] }]);
     setActiveRoomId(1);
     undoStack.current = [];
@@ -430,8 +476,8 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
     const canvas = canvasRef.current;
     const pos = getPos(e, canvas);
 
-    // Check if clicking a label to edit
-    if (straightenModeRef.current && !isEraserRef.current) {
+    // Check if clicking a label to edit (line tool only)
+    if (toolRef.current === 'line' && straightenModeRef.current && !isEraserRef.current) {
       const hitSeg = hitTestLabel(pos, canvas);
       if (hitSeg) {
         const pixPerFt = pixelsPerFootRef.current;
@@ -455,10 +501,9 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
     setEditingSegId(null);
 
     if (isEraserRef.current) {
-      // Erase the nearest segment
+      // Erase nearest segment, freehand stroke, or circle/ellipse
       const ERASE_RADIUS = 16;
       const remaining = segmentsRef.current.filter(seg => {
-        // Check distance from point to segment
         const dx = seg.end.x - seg.start.x;
         const dy = seg.end.y - seg.start.y;
         const len2 = dx * dx + dy * dy;
@@ -468,16 +513,27 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
         const nearY = seg.start.y + t * dy;
         return Math.hypot(pos.x - nearX, pos.y - nearY) > ERASE_RADIUS;
       });
-      if (remaining.length !== segmentsRef.current.length) {
-        undoStack.current.push([...segmentsRef.current]);
+      const remainingStrokes = strokesRef.current.filter(st =>
+        !st.points.some(p => Math.hypot(p.x - pos.x, p.y - pos.y) <= ERASE_RADIUS));
+      const remainingShapes = shapesRef.current.filter(sh => {
+        const ddx = pos.x - sh.cx, ddy = pos.y - sh.cy;
+        const inside = (ddx * ddx) / (sh.rx * sh.rx) + (ddy * ddy) / (sh.ry * sh.ry) <= 1;
+        return !inside;
+      });
+      if (remaining.length !== segmentsRef.current.length ||
+          remainingStrokes.length !== strokesRef.current.length ||
+          remainingShapes.length !== shapesRef.current.length) {
+        undoStack.current.push({ segments: [...segmentsRef.current], strokes: [...strokesRef.current], shapes: [...shapesRef.current] });
         setSegments(remaining);
+        setStrokes(remainingStrokes);
+        setShapes(remainingShapes);
       }
       return;
     }
 
     // Start drawing
     let start = pos;
-    if (straightenModeRef.current) {
+    if (toolRef.current === 'line' && straightenModeRef.current) {
       const snap = getNearestEndpoint(pos);
       if (snap) start = snap;
     }
@@ -491,7 +547,7 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
     const canvas = canvasRef.current;
     const pos = getPos(e, canvas);
 
-    if (straightenModeRef.current && !isEraserRef.current) {
+    if (toolRef.current === 'line' && straightenModeRef.current && !isEraserRef.current) {
       const snap = getNearestEndpoint(pos);
       if (snap && !isDrawing.current) {
         drawSnapIndicator(snap);
@@ -505,10 +561,44 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
     if (!isDrawing.current) return;
     e.preventDefault();
 
-    strokePoints.current.push(pos);
+    if (toolRef.current === 'free') {
+      strokePoints.current.push(pos);
+      const ov = overlayRef.current;
+      const ctx = ov.getContext('2d');
+      ctx.clearRect(0, 0, ov.width, ov.height);
+      const pts = strokePoints.current;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.strokeStyle = colorRef.current;
+      ctx.lineWidth = thicknessRef.current;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      return;
+    }
 
+    if (toolRef.current === 'circle') {
+      strokePoints.current = [pos];
+      const ov = overlayRef.current;
+      const ctx = ov.getContext('2d');
+      ctx.clearRect(0, 0, ov.width, ov.height);
+      const start = drawStart.current;
+      const cx = (start.x + pos.x) / 2;
+      const cy = (start.y + pos.y) / 2;
+      const rx = Math.abs(pos.x - start.x) / 2;
+      const ry = Math.abs(pos.y - start.y) / 2;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, Math.max(0.5, rx), Math.max(0.5, ry), 0, 0, Math.PI * 2);
+      ctx.strokeStyle = colorRef.current;
+      ctx.lineWidth = thicknessRef.current;
+      ctx.stroke();
+      return;
+    }
+
+    // Line tool
+    strokePoints.current.push(pos);
     if (straightenModeRef.current) {
-      // Show dashed preview line
       let end = pos;
       const snap = getNearestEndpoint(pos);
       if (snap && Math.hypot(snap.x - drawStart.current.x, snap.y - drawStart.current.y) > 5) end = snap;
@@ -522,6 +612,35 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
     setIsDrawingState(false);
     clearOverlay();
 
+    if (toolRef.current === 'free') {
+      const pts = strokePoints.current;
+      strokePoints.current = [];
+      if (pts.length < 2) return;
+      undoStack.current.push({ segments: [...segmentsRef.current], strokes: [...strokesRef.current], shapes: [...shapesRef.current] });
+      setStrokes(prev => [...prev, { id: nextSegId++, points: pts, color: colorRef.current, thickness: thicknessRef.current }]);
+      return;
+    }
+
+    if (toolRef.current === 'circle') {
+      const start = drawStart.current;
+      const end = strokePoints.current[strokePoints.current.length - 1] || start;
+      strokePoints.current = [];
+      const rx = Math.abs(end.x - start.x) / 2;
+      const ry = Math.abs(end.y - start.y) / 2;
+      if (rx < 4 && ry < 4) return;
+      undoStack.current.push({ segments: [...segmentsRef.current], strokes: [...strokesRef.current], shapes: [...shapesRef.current] });
+      setShapes(prev => [...prev, {
+        id: nextSegId++,
+        cx: (start.x + end.x) / 2,
+        cy: (start.y + end.y) / 2,
+        rx, ry,
+        color: colorRef.current,
+        thickness: thicknessRef.current,
+      }]);
+      return;
+    }
+
+    // Line tool
     const points = strokePoints.current;
     strokePoints.current = [];
     if (points.length < 2) return;
@@ -530,7 +649,6 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
     const rawEnd = points[points.length - 1];
 
     if (!straightenModeRef.current) {
-      // Freehand — not tracked as vector, skip for now (we only support vector segments)
       return;
     }
 
@@ -560,7 +678,7 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
       thickness: thicknessRef.current,
     };
 
-    undoStack.current.push([...segmentsRef.current]);
+    undoStack.current.push({ segments: [...segmentsRef.current], strokes: [...strokesRef.current], shapes: [...shapesRef.current] });
     setSegments(prev => [...prev, newSeg]);
   }, []);
 
@@ -598,7 +716,10 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
   // ── Undo ──────────────────────────────────────────────────────────────────
   const handleUndo = useCallback(() => {
     if (undoStack.current.length === 0) return;
-    setSegments(undoStack.current.pop());
+    const snap = undoStack.current.pop();
+    setSegments(snap.segments || []);
+    setStrokes(snap.strokes || []);
+    setShapes(snap.shapes || []);
     setTracedSegIds(new Set());
     setShowTraceReview(false);
   }, []);
@@ -714,7 +835,7 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
       color: col,
       thickness: 4,
     }));
-    undoStack.current.push([...segmentsRef.current]);
+    undoStack.current.push({ segments: [...segmentsRef.current], strokes: [...strokesRef.current], shapes: [...shapesRef.current] });
     setRooms(prev => [...prev, newRoom]);
     setSegments(prev => [...prev, ...newSegs]);
     setActiveRoomId(id);
@@ -734,7 +855,7 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
       color: col,
       thickness: thicknessRef.current,
     }));
-    undoStack.current.push([...segmentsRef.current]);
+    undoStack.current.push({ segments: [...segmentsRef.current], strokes: [...strokesRef.current], shapes: [...shapesRef.current] });
     setSegments(prev => [...prev, ...newSegs]);
     setStraightenMode(true);
   };
@@ -766,6 +887,8 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
   // ── Clear ─────────────────────────────────────────────────────────────────
   const clearCanvas = () => {
     setSegments([]);
+    setStrokes([]);
+    setShapes([]);
     setRooms([{ id: 1, name: 'Room 1', color: ROOM_COLORS[0] }]);
     setActiveRoomId(1);
     nextRoomId.current = 2;
@@ -853,18 +976,37 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
 
             <div className="w-px h-6 bg-border" />
 
+            {/* Tool selector: Line / Free Draw / Circle */}
+            <div className="flex items-center gap-1.5">
+              {TOOLS.map(t => {
+                const Icon = t.icon;
+                const active = tool === t.key && !isEraser;
+                return (
+                  <button key={t.key} onClick={() => { setTool(t.key); setIsEraser(false); }}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${active ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:border-foreground'}`}
+                    title={t.label}>
+                    <Icon className="w-3.5 h-3.5" /> {t.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="w-px h-6 bg-border" />
+
             <button onClick={() => setIsEraser(e => !e)}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${isEraser ? 'bg-secondary text-secondary-foreground border-secondary' : 'border-border text-muted-foreground hover:border-foreground'}`}>
               <Eraser className="w-3.5 h-3.5" /> Eraser
             </button>
 
-            <button onClick={() => setStraightenMode(s => !s)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${straightenMode ? 'bg-blue-50 text-blue-700 border-blue-300' : 'border-border text-muted-foreground hover:border-foreground'}`}
-              title="Auto-straighten lines + endpoint snapping">
-              <Ruler className="w-3.5 h-3.5" /> Auto-Straighten
-            </button>
+            {tool === 'line' && (
+              <button onClick={() => setStraightenMode(s => !s)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${straightenMode ? 'bg-blue-50 text-blue-700 border-blue-300' : 'border-border text-muted-foreground hover:border-foreground'}`}
+                title="Auto-straighten lines + endpoint snapping">
+                <Ruler className="w-3.5 h-3.5" /> Auto-Straighten
+              </button>
+            )}
 
-            {straightenMode && (
+            {tool === 'line' && straightenMode && (
               <Select value={String(pixelsPerFoot)} onValueChange={v => setPixelsPerFoot(Number(v))}>
                 <SelectTrigger className="h-7 text-xs w-28 border-blue-300 text-blue-700 bg-blue-50">
                   <SelectValue />
@@ -881,7 +1023,7 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
 
             <RoomTemplates onApply={applyTemplate} />
 
-            {straightenMode && (
+            {tool === 'line' && straightenMode && (
               <div className="text-xs text-blue-600 bg-blue-50 border border-blue-200 rounded-lg px-2 py-1">
                 💡 Click a label to edit
               </div>
