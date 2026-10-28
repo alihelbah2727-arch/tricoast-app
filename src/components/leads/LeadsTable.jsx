@@ -7,7 +7,27 @@ import { format } from 'date-fns';
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
 import QuickActionsToolbar from '@/components/leads/QuickActionsToolbar';
 import MergedDuplicatesSummary from '@/components/leads/MergedDuplicatesSummary';
+import LeadOriginBadge from '@/components/leads/LeadOriginBadge';
 import { resolveLeadType } from '@/lib/leadTypeMap';
+
+// Renders the Automated/Manual badge plus the creator's name (for manual
+// leads) or the lead source (for automated leads). `created_by` is the
+// creator's email for person-created leads and a `service+<id>` string for
+// automation-created leads — see leadIntakeScope.js.
+function LeadOriginCell({ lead, usersByEmail }) {
+  const isAutomated = String(lead.created_by || '').startsWith('service+');
+  const creator = !isAutomated
+    ? (usersByEmail[String(lead.created_by || '').toLowerCase()]?.full_name || lead.created_by)
+    : null;
+  return (
+    <div className="flex flex-col gap-0.5 min-w-0">
+      <LeadOriginBadge lead={lead} />
+      {isAutomated
+        ? (lead.source ? <span className="text-[10px] text-muted-foreground truncate">{lead.source}</span> : null)
+        : (creator ? <span className="text-[10px] text-muted-foreground truncate" title={lead.created_by}>{creator}</span> : null)}
+    </div>
+  );
+}
 
 function MissingInfoBadge({ missingFields, size = 'w-3 h-3' }) {
   if (!missingFields.length) return null;
@@ -53,7 +73,7 @@ function SortIcon({ column, sortCol, sortDir }) {
 // rows fall back to their parent's real booking ID in that case.
 const isHashBookingId = (v) => !v || /^[0-9a-f]{24}$/i.test(String(v));
 
-function LeadRow({ lead, isChild, parentBookingId, isAdmin, allQuotes, allReports, allMaterialOrders, onlineOrderDateByQuote, onOpen, onEdit, onDelete, onQuickEmail, onQuickLogCall, onQuickCreateQuote, onQuickMoveToSold, duplicateLeads, expanded, onToggleExpand, canBulkDelete, isSelected, onToggleSelect }) {
+function LeadRow({ lead, isChild, parentBookingId, isAdmin, allQuotes, allReports, allMaterialOrders, onlineOrderDateByQuote, usersByEmail, onOpen, onEdit, onDelete, onQuickEmail, onQuickLogCall, onQuickCreateQuote, onQuickMoveToSold, duplicateLeads, expanded, onToggleExpand, canBulkDelete, isSelected, onToggleSelect }) {
   const quotes = allQuotes.filter(q => q.lead_id === lead.id);
   const latestQuote = quotes[0];
   const report = allReports.find(r => r.quote_id === latestQuote?.id);
@@ -161,6 +181,9 @@ function LeadRow({ lead, isChild, parentBookingId, isAdmin, allQuotes, allReport
         <td className="px-2 py-3 text-xs text-muted-foreground truncate">
           {lead.assigned_to_name || '—'}
         </td>
+        <td className="px-2 py-3">
+          <LeadOriginCell lead={lead} usersByEmail={usersByEmail} />
+        </td>
         <td className="px-2 py-3 text-xs text-muted-foreground">
           {lead.created_date ? format(new Date(lead.created_date), 'MMM d yy') : '—'}
         </td>
@@ -196,7 +219,7 @@ function LeadRow({ lead, isChild, parentBookingId, isAdmin, allQuotes, allReport
   );
 }
 
-export default function LeadsTable({ leads, allChildren = [], allQuotes, allReports = [], allMaterialOrders = [], onlineOrderDateByQuote = {}, isAdmin, onOpen, onEdit, onDelete, onBulkDelete, onQuickEmail, onQuickLogCall, onQuickCreateQuote, onQuickMoveToSold, autoExpandIds }) {
+export default function LeadsTable({ leads, allChildren = [], allQuotes, allReports = [], allMaterialOrders = [], onlineOrderDateByQuote = {}, usersByEmail = {}, isAdmin, onOpen, onEdit, onDelete, onBulkDelete, onQuickEmail, onQuickLogCall, onQuickCreateQuote, onQuickMoveToSold, autoExpandIds }) {
   const [sortCol, setSortCol] = useState('created_date');
   const [sortDir, setSortDir] = useState('desc');
   const [expandedRows, setExpandedRows] = useState({});
@@ -356,6 +379,7 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
                 {lead.store_number && <span>Store {lead.store_number}</span>}
                 {lead.assigned_to_name && <span>Rep: {lead.assigned_to_name}</span>}
                 {(() => { const lt = resolveLeadType(lead, allQuotes.filter(q => q.lead_id === lead.id)); return lt ? <Badge variant="outline" className="text-xs">{lt}</Badge> : null; })()}
+                <LeadOriginCell lead={lead} usersByEmail={usersByEmail} />
               </div>
               {latestQuote && (
                 <div className="text-xs">
@@ -430,6 +454,7 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
               <th className="w-[130px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('lead_type')}><div className="flex items-center gap-1">Lead Type<SortIcon column="lead_type" sortCol={sortCol} sortDir={sortDir} /></div></th>
               <th className="w-[80px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('store_number')}><div className="flex items-center gap-1">Store<SortIcon column="store_number" sortCol={sortCol} sortDir={sortDir} /></div></th>
               <th className="w-[110px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('assigned_to_name')}><div className="flex items-center gap-1">Assigned<SortIcon column="assigned_to_name" sortCol={sortCol} sortDir={sortDir} /></div></th>
+              <th className="w-[130px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Origin</th>
               <th className="w-[90px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('created_date')}><div className="flex items-center gap-1">Created<SortIcon column="created_date" sortCol={sortCol} sortDir={sortDir} /></div></th>
               <th className="w-[160px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Notes</th>
               <th className="w-[210px] px-2 py-3 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider pr-3 sticky right-0 z-10 bg-muted/50 border-l border-border">Actions</th>
@@ -448,6 +473,7 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
                   allReports={allReports}
                   allMaterialOrders={allMaterialOrders}
                   onlineOrderDateByQuote={onlineOrderDateByQuote}
+                  usersByEmail={usersByEmail}
                   onOpen={onOpen}
                   onEdit={onEdit}
                   onDelete={onDelete}

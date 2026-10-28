@@ -196,6 +196,15 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
     return list.sort((a, b) => (a.full_name || '').localeCompare(b.full_name || ''));
   }, [allUsers, currentUser]);
 
+  // Lookup of user by email (lowercased) so the leads table can resolve the
+  // creator's display name from the lead's created_by field.
+  const usersByEmail = useMemo(() => {
+    const m = {};
+    (allUsers || []).forEach(u => { if (u.email) m[u.email.toLowerCase()] = u; });
+    if (currentUser?.email && !m[currentUser.email.toLowerCase()]) m[currentUser.email.toLowerCase()] = currentUser;
+    return m;
+  }, [allUsers, currentUser]);
+
   // Rep capacity/availability rules (Lead Automation)
   const { data: repCapacityConfigs = [] } = useQuery({
     queryKey: ['rep-capacity-configs'],
@@ -812,6 +821,7 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
           allReports={allReports}
           allMaterialOrders={allMaterialOrders}
           onlineOrderDateByQuote={onlineOrderDateByQuote}
+          usersByEmail={usersByEmail}
           isAdmin={isAdmin || isDataAdmin}
           onOpen={lead => setSelectedLeadId(lead?.id || null)}
           onOpenTab={(lead, tab) => { setSelectedLeadInitialTab(tab || 'overview'); setSelectedLeadId(lead?.id || null); }}
