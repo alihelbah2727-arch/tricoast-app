@@ -455,6 +455,21 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
   });
   const contractLocked = !!contractLock || quote.contract_value_locked === true;
 
+  // Fetch source quotes for merged quotes. Declared before the `totals` memo
+  // (which reads it) to avoid a temporal-dead-zone ReferenceError.
+  const mergedFromIds = (existingQuote?.[0]?.merged_from_quote_ids) || [];
+  const { data: sourceQuotes = [] } = useQuery({
+    queryKey: ['sourceQuotes', mergedFromIds.join(',')],
+    // One $in read instead of a filtered request per source quote — same data,
+    // a single round-trip. Re-ordered to the stored merged_from_quote_ids order.
+    queryFn: async () => {
+      const rows = await base44.entities.Quote.filter({ id: { $in: mergedFromIds } });
+      const byId = new Map(rows.map(r => [r.id, r]));
+      return mergedFromIds.map(mid => byId.get(mid)).filter(Boolean);
+    },
+    enabled: mergedFromIds.length > 0,
+  });
+
   // Calculate totals early (before saveQuote) so it's available in dependency array
   const calculatedTotals = useMemo(() => {
     return calculateQuoteTotals(
@@ -837,19 +852,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
     enabled: !isNew && !!existingQuote,
   });
 
-  // Fetch source quotes for merged quotes
-  const mergedFromIds = (existingQuote?.[0]?.merged_from_quote_ids) || [];
-  const { data: sourceQuotes = [] } = useQuery({
-    queryKey: ['sourceQuotes', mergedFromIds.join(',')],
-    // One $in read instead of a filtered request per source quote — same data,
-    // a single round-trip. Re-ordered to the stored merged_from_quote_ids order.
-    queryFn: async () => {
-      const rows = await base44.entities.Quote.filter({ id: { $in: mergedFromIds } });
-      const byId = new Map(rows.map(r => [r.id, r]));
-      return mergedFromIds.map(mid => byId.get(mid)).filter(Boolean);
-    },
-    enabled: mergedFromIds.length > 0,
-  });
+
 
   const quoteLoaded = useRef(false);
   const lastLoadedQuoteUpdatedDate = useRef(null);
