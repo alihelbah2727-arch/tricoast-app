@@ -1,3 +1,4 @@
+// Lead detail dialog — full lead workspace (summary, activity, call history, quotes).
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
