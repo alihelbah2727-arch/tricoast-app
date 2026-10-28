@@ -52,7 +52,7 @@ export default function QuoteRow({
   const openQuote = () => (onOpenQuote ? onOpenQuote(q) : navigate(quoteUrl));
   return (
     <tr
-      className={`border-b last:border-0 hover:bg-muted/30 transition-colors ${isPurchaser || isDataAdmin ? 'cursor-default' : 'cursor-pointer'} ${q.is_active === false ? 'opacity-60 bg-muted/20' : ''} ${indented ? 'bg-white' : ''} ${selected ? 'bg-primary/5' : ''}`}
+      className={`group border-b last:border-0 hover:bg-muted/30 transition-colors ${isPurchaser || isDataAdmin ? 'cursor-default' : 'cursor-pointer'} ${q.is_active === false ? 'opacity-60 bg-muted/20' : ''} ${indented ? 'bg-white' : ''} ${selected ? 'bg-primary/5' : ''}`}
       onClick={() => !isPurchaser && !isDataAdmin && openQuote()}
     >
       {selectable && (
@@ -214,7 +214,6 @@ export default function QuoteRow({
           )}
         </div>
       </td>
-      {!isPurchaser && <td className="px-2 py-3 text-xs font-semibold text-right">{formatCurrency(q.total)}</td>}
       <td className="px-2 py-3" onClick={e => e.stopPropagation()}>
         {(q.status === 'Sold' || q.status === 'Sold Paid in Full') ? (() => {
           const r = reportMap[q.id] || {};
@@ -238,6 +237,11 @@ export default function QuoteRow({
           );
         })() : <span className="text-xs text-muted-foreground">—</span>}
       </td>
+      {!isPurchaser && (
+        <td className={`px-2 py-3 text-xs font-semibold text-right sticky right-0 z-20 border-l border-border ${selected ? 'bg-primary/5' : indented ? 'bg-white' : q.is_active === false ? 'bg-muted/20' : 'bg-card'} group-hover:bg-muted/30`}>
+          {formatCurrency(q.total)}
+        </td>
+      )}
     </tr>
   );
 }

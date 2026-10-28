@@ -947,8 +947,8 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
                   <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[140px]">{t('quotes.comments')}</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[120px]">{t('quotes.type')}</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[130px]">{t('quotes.status')}</th>
-                  {!isPurchaser && <th className="text-right text-xs font-semibold text-muted-foreground px-2 py-3 w-[90px]">{t('quotes.total')}</th>}
                   <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[100px]">{t('quotes.payments')}</th>
+                  {!isPurchaser && <th className="text-right text-xs font-semibold text-muted-foreground px-2 py-3 w-[90px] sticky right-0 z-20 bg-muted border-l border-border">{t('quotes.total')}</th>}
                 </tr>
               </thead>
               <tbody>
