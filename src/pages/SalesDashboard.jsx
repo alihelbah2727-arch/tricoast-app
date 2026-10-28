@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import {
   FileSignature, Star,
-  TrendingUp, Target, Zap, PhoneCall, ChevronDown
+  TrendingUp, Target, Zap, PhoneCall, ChevronDown, BarChart2, MapPin, Calendar
 } from 'lucide-react';
 import { lazyRetry as lazy } from '@/lib/lazyRetry';
 
@@ -29,6 +29,9 @@ const ALL_TABS = [
   { id: 'commission',   label: 'My Commission',     icon: TrendingUp,     roles: ['user'], scope: null },
   { id: 'winloss',      label: 'Win / Loss',        icon: TrendingUp,     roles: ['admin', 'data_admin', 'sales_manager'], scope: 'lead' },
   { id: 'performance',  label: 'Lead Performance',  icon: TrendingUp,     roles: ['admin', 'data_admin', 'sales_manager'], scope: 'lead' },
+  { id: 'analytics',    label: 'Analytics',         icon: BarChart2,      roles: ['admin', 'data_admin', 'sales_manager'], scope: 'lead' },
+  { id: 'regions',      label: 'Regions',            icon: MapPin,         roles: ['admin'], scope: 'lead' },
+  { id: 'calendar',     label: 'Calendar',          icon: Calendar,       roles: ['admin', 'data_admin', 'sales_manager'], scope: 'lead' },
 ];
 
 const HERO_IMG = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/3eec0d704_generated_b43f1efe.jpg';
@@ -115,7 +118,7 @@ export default function SalesDashboard() {
 
   // The global quick-filter strip only applies to the Lead/Quote record views
   // (the scope-toggle views). The secondary tabs have their own filtering UI.
-  const globalScope = activeTab === 'leads' ? 'lead'
+  const globalScope = ['leads', 'analytics', 'regions', 'calendar'].includes(activeTab) ? 'lead'
     : activeTab === 'quotes' ? 'quote'
     : null;
 
@@ -241,6 +244,9 @@ export default function SalesDashboard() {
               {activeTab === 'commission'  && <CommissionTracker />}
               {activeTab === 'winloss'     && <WinLossChart />}
               {activeTab === 'performance' && <LeadPerformance />}
+              {activeTab === 'analytics'   && <LeadsCRM hideSearch forcedView="analytics" externalSearch={globalSearch} externalStatus={globalStatus} />}
+              {activeTab === 'regions'      && <LeadsCRM hideSearch forcedView="regions" externalSearch={globalSearch} externalStatus={globalStatus} />}
+              {activeTab === 'calendar'    && <LeadsCRM hideSearch forcedView="calendar" externalSearch={globalSearch} externalStatus={globalStatus} />}
             </Suspense>
           </div>
         </div>

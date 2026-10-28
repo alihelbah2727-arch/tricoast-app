@@ -42,7 +42,7 @@ const STATUS_COLORS = {
   'No Opportunity': 'bg-slate-100 text-slate-700',
 };
 
-export default function Leads({ hideSearch = false, externalSearch, externalStatus }) {
+export default function Leads({ hideSearch = false, externalSearch, externalStatus, forcedView }) {
   // Persist search + filters to sessionStorage so navigating away and coming
   // back (browser back / in-app navigation) restores the same view.
   const FILTER_KEY = 'leadsFilters';
@@ -64,7 +64,7 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
   const [form, setForm] = useState(EMPTY_FORM);
   const [selectedLeadId, setSelectedLeadId] = useState(null);
   const [selectedLeadInitialTab, setSelectedLeadInitialTab] = useState('overview');
-  const [activeView, setActiveView] = useState('leads');
+  const [activeView, setActiveView] = useState(forcedView || 'leads');
   const [duplicateWarning, setDuplicateWarning] = useState(null);
   const [showImport, setShowImport] = useState(false);
   const [quotePrompt, setQuotePrompt] = useState(null); // { leadId, quoteId }
@@ -103,8 +103,13 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
     if (externalStatus !== undefined) setStatusFilter(externalStatus);
   }, [externalStatus]);
 
+  // When embedded as a forced view (Sales dashboard analytics/regions/calendar
+  // tabs), lock the view so the internal toggle can't switch away from it.
+  useEffect(() => { if (forcedView) setActiveView(forcedView); }, [forcedView]);
+
   const isAdmin = currentUser?.role === 'admin';
   const isDataAdmin = currentUser?.role === 'data_admin';
+  const isForced = !!forcedView;
 
   // Fetch all leads
   const { data: leads = [], isLoading } = useQuery({
@@ -695,7 +700,8 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
         hideStatus={hideSearch}
       />
 
-      {/* Header */}
+      {/* Header — hidden when a Sales tab forces a specific view */}
+      {!isForced && (
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Leads</h1>
@@ -769,6 +775,7 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
           </Button>
         </div>
       </div>
+      )}
 
       {/* Funnel filter banner (from ERP & POS tab) */}
       {funnelLabel && (
