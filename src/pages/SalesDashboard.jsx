@@ -169,7 +169,7 @@ export default function SalesDashboard() {
 
       <div className="relative px-4 md:px-6 lg:px-10 pt-8 pb-12 w-full">
         {/* Top: greeting + More */}
-        <div className="relative z-20 flex flex-wrap items-end justify-between gap-3 mb-5" style={{ animation: 'salesrise .8s ease-out both' }}>
+        <div className="relative z-40 flex flex-wrap items-end justify-between gap-3 mb-5" style={{ animation: 'salesrise .8s ease-out both' }}>
           <div className="relative inline-block px-6 py-3 rounded-[16px]" style={{ background: 'rgba(37,35,31,.5)' }}>
             <h1 className="text-[44px] leading-[1.05] font-extrabold tracking-[-.5px] text-white">Sales</h1>
             <p className="text-[15px] text-[#fdfaf4] mt-0.5">Search once, then work the pipeline.</p>
