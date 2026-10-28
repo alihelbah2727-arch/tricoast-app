@@ -742,6 +742,7 @@ export default function MasterCalendar() {
           )}
         </div>
 
+        {role !== 'user' && (
         <Select value={repFilter} onValueChange={setRepFilter}>
           <SelectTrigger className="h-9 w-[150px]"><SelectValue placeholder="All reps" /></SelectTrigger>
           <SelectContent>
@@ -749,6 +750,7 @@ export default function MasterCalendar() {
             {reps.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
           </SelectContent>
         </Select>
+        )}
         <Select value={regionFilter} onValueChange={setRegionFilter}>
           <SelectTrigger className="h-9 w-[150px]"><SelectValue placeholder="All regions" /></SelectTrigger>
           <SelectContent>
