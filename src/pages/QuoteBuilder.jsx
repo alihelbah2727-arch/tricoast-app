@@ -613,6 +613,29 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
 
       if (isNew) {
         quoteData.status = 'Pending';
+        // Duplicate-number guard: the /quote/new?leadId= path pre-fills
+        // quote_number as TC-{bookingId}. If a quote with that number already
+        // exists (created by createQuoteFromLead or a prior save), open it
+        // instead of minting a sibling record that splits line items across
+        // duplicates (TC-701803588 had 4). The backend createQuoteFromLead has
+        // the same hard guard; this catches the direct-frontend create path.
+        if (quoteData.quote_number) {
+          try {
+            const dup = await base44.entities.Quote.filter({
+              quote_number: quoteData.quote_number,
+              is_active: true,
+              is_deleted: { $ne: true },
+              lifecycle_state: { $nin: ['archived', 'trashed'] },
+            }, '-created_date', 1);
+            const dupItems = dup?.items || dup || [];
+            if (dupItems.length > 0) {
+              toast.info(`A quote ${quoteData.quote_number} already exists for this lead — opening it.`);
+              queryClient.invalidateQueries({ queryKey: ['quotes'] });
+              navigate(`/quote/${dupItems[0].id}`, { replace: true });
+              return;
+            }
+          } catch {}
+        }
         const created = await base44.entities.Quote.create(quoteData);
         quoteId = created.id;
         if (tempKey) {

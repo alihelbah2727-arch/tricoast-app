@@ -55,6 +55,31 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Hard guard (NOT bypassable by force): a lead's booking_id maps 1:1 to a
+    // TC-{bookingId} quote number. Re-converting the same lead — whether through
+    // the New Quote dialog (force=true), the site-visit workflow, or a retry —
+    // must never mint a second quote record with the same number, or the rep
+    // ends up looking at an empty quote while yesterday's line items sit on a
+    // sibling record (TC-701803588 had 4 such duplicates). Return the existing
+    // active quote instead of creating a new one.
+    const prospectiveNumber = generateQuoteNumber(lead.booking_id);
+    if (prospectiveNumber) {
+      const existingByNumber = await retryWithBackoff(() => base44.asServiceRole.entities.Quote.filter({
+        quote_number: prospectiveNumber,
+        is_active: true,
+        is_deleted: { $ne: true },
+        lifecycle_state: { $nin: ['archived', 'trashed'] },
+      }));
+      if (existingByNumber && existingByNumber.length > 0) {
+        return Response.json({
+          message: 'A quote with this number already exists for this lead — opening it instead of creating a duplicate',
+          skipped: true,
+          quote_id: existingByNumber[0].id,
+          quote_number: existingByNumber[0].quote_number,
+        });
+      }
+    }
+
     // Soft guard: don't create duplicate quote (bypass with force=true)
     if (lead.quote_created_from_site_visit && !force) {
       return Response.json({ message: 'Quote already created for this lead', skipped: true });
