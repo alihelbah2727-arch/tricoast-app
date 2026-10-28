@@ -45,6 +45,9 @@ const EVENT_TYPES = {
   gantt_task:        { label: 'Gantt Task',        dot: 'bg-lime-500',     chip: 'bg-lime-50 text-lime-700',     icon: CalendarRange },
 };
 
+// The only event-type filters consultants (role 'user') need on this calendar.
+const CONSULTANT_TYPES = ['site_visit', 'job_start', 'ai_block', 'follow_up'];
+
 // Event types that can be dragged on the calendar grid to reschedule
 const DRAGGABLE_TYPES = new Set(['job_start', 'trade_start', 'material_eta', 'site_visit', 'follow_up', 'delivery_date', 'tentative_date']);
 
@@ -98,7 +101,7 @@ export default function MasterCalendar() {
   const { user } = useAuth();
   const [month, setMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(new Date());
-  const [enabledTypes, setEnabledTypes] = useState(() => Object.keys(EVENT_TYPES));
+  const [enabledTypes, setEnabledTypes] = useState(() => user?.role === 'user' ? CONSULTANT_TYPES : Object.keys(EVENT_TYPES));
   const [role, setRole] = useState(null);
   const [viewMode, setViewMode] = useState('month');
   const [search, setSearch] = useState('');
@@ -118,6 +121,17 @@ export default function MasterCalendar() {
   useEffect(() => {
     setRole(user?.role || null);
   }, [user]);
+
+  // When the role resolves to consultant, constrain the enabled event types to
+  // the consultant subset so non-relevant events never render even if the
+  // initial state was computed before the role was known.
+  useEffect(() => {
+    if (user?.role === 'user') {
+      setEnabledTypes(prev => prev.filter(t => CONSULTANT_TYPES.includes(t)));
+    }
+  }, [user?.role]);
+
+  const allowedTypes = role === 'user' ? CONSULTANT_TYPES : Object.keys(EVENT_TYPES);
 
   const { data, isLoading, refetch } = useQuery({
     queryKey: ['masterCalendarEvents'],
@@ -811,7 +825,8 @@ export default function MasterCalendar() {
 
       {/* Legend / type filters */}
       <div className="flex flex-wrap gap-2">
-        {Object.entries(EVENT_TYPES).map(([key, cfg]) => {
+        {allowedTypes.map(key => {
+          const cfg = EVENT_TYPES[key];
           const active = enabledTypes.includes(key);
           return (
             <button
