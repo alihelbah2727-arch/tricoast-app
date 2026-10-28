@@ -36,8 +36,8 @@ export default function LeadsGlobalFilters({
   };
 
   return (
-    <Card className="p-4 mb-6 space-y-3">
-      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+    <Card className="px-3 py-2.5 mb-4 gap-2.5 flex flex-col">
+      <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
         <SlidersHorizontal className="w-3.5 h-3.5" />
         <span className="font-medium uppercase tracking-wide">Global filters — applied to all views</span>
       </div>
@@ -46,7 +46,7 @@ export default function LeadsGlobalFilters({
           and dropdown labels never truncate, even in a narrow column. The text
           search input is hidden when this filter bar lives inside the Sales
           dashboard, where the top unified search already finds records. */}
-      <div className="flex flex-col sm:flex-row sm:items-end sm:flex-wrap gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:flex-wrap gap-2">
         {!hideSearch && (
           <div className="relative flex-1 min-w-[220px]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -59,7 +59,7 @@ export default function LeadsGlobalFilters({
           </div>
         )}
         <Select value={leadTypeFilter} onValueChange={setLeadTypeFilter}>
-          <SelectTrigger className="w-full sm:w-52 h-9 text-sm shrink-0">
+          <SelectTrigger className="w-full sm:w-44 h-8 text-xs shrink-0">
             <SelectValue placeholder="Lead Type" />
           </SelectTrigger>
           <SelectContent>
@@ -68,7 +68,7 @@ export default function LeadsGlobalFilters({
           </SelectContent>
         </Select>
         <Select value={renoFilter} onValueChange={setRenoFilter}>
-          <SelectTrigger className="w-full sm:w-56 h-9 text-sm shrink-0">
+          <SelectTrigger className="w-full sm:w-48 h-8 text-xs shrink-0">
             <SelectValue placeholder="Renovation Type" />
           </SelectTrigger>
           <SelectContent>
@@ -78,7 +78,7 @@ export default function LeadsGlobalFilters({
         </Select>
         {showAdminFilters && (
           <Select value={repFilter} onValueChange={setRepFilter}>
-            <SelectTrigger className="w-full sm:w-48 h-9 text-sm shrink-0">
+            <SelectTrigger className="w-full sm:w-40 h-8 text-xs shrink-0">
               <SelectValue placeholder="All Reps" />
             </SelectTrigger>
             <SelectContent>
@@ -91,7 +91,7 @@ export default function LeadsGlobalFilters({
         )}
         {showAdminFilters && (
           <Select value={regionFilter} onValueChange={setRegionFilter}>
-            <SelectTrigger className="w-full sm:w-44 h-9 text-sm shrink-0">
+            <SelectTrigger className="w-full sm:w-40 h-8 text-xs shrink-0">
               <SelectValue placeholder="All Regions" />
             </SelectTrigger>
             <SelectContent>
@@ -100,24 +100,21 @@ export default function LeadsGlobalFilters({
             </SelectContent>
           </Select>
         )}
-        <div className="flex flex-col gap-1 shrink-0">
-          <span className="text-[10px] text-muted-foreground">Date Range</span>
-          <div className="flex gap-1.5">
-            <input
-              type="date"
-              value={dateFrom}
-              onChange={e => setDateFrom(e.target.value)}
-              className="h-9 w-full sm:w-36 text-sm border border-input rounded-md px-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
-              max={dateTo || undefined}
-            />
-            <input
-              type="date"
-              value={dateTo}
-              onChange={e => setDateTo(e.target.value)}
-              className="h-9 w-full sm:w-36 text-sm border border-input rounded-md px-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
-              min={dateFrom || undefined}
-            />
-          </div>
+        <div className="flex gap-1.5 shrink-0">
+          <input
+            type="date"
+            value={dateFrom}
+            onChange={e => setDateFrom(e.target.value)}
+            className="h-8 w-full sm:w-32 text-xs border border-input rounded-md px-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+            max={dateTo || undefined}
+          />
+          <input
+            type="date"
+            value={dateTo}
+            onChange={e => setDateTo(e.target.value)}
+            className="h-8 w-full sm:w-32 text-xs border border-input rounded-md px-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+            min={dateFrom || undefined}
+          />
         </div>
       </div>
 
@@ -125,12 +122,12 @@ export default function LeadsGlobalFilters({
           global filter strip is the single status control) + 48h toggle + clear */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
         {!hideStatus && (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1">
             {['All', ...LEAD_STATUSES].map(s => (
               <button
                 key={s}
                 onClick={() => setStatusFilter(s)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
                   statusFilter === s
                     ? 'bg-secondary text-secondary-foreground shadow-sm'
                     : 'bg-muted text-muted-foreground hover:bg-muted/80'
@@ -144,7 +141,7 @@ export default function LeadsGlobalFilters({
         <div className="flex items-center gap-2 flex-wrap">
           <button
             onClick={() => setStaleOnly(v => !v)}
-            className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
               staleOnly
                 ? 'bg-amber-100 text-amber-800 border border-amber-300 shadow-sm'
                 : 'bg-muted text-muted-foreground hover:bg-muted/80'
@@ -166,7 +163,7 @@ export default function LeadsGlobalFilters({
 
       {/* Row 3: filter result count */}
       {filtersActive && (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Showing <span className="font-semibold text-foreground">{filteredCount}</span> lead{filteredCount !== 1 ? 's' : ''} matching your filters
         </p>
       )}
