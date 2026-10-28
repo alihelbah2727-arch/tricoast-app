@@ -15,13 +15,13 @@ confirms them.
 
 | Metric    | Count |
 |-----------|-------|
-| Spec files implemented | 16 |
-| Tests implemented      | 90 |
-| Tests collected (Playwright `--list`) | 90 |
+| Spec files implemented | 17 |
+| Tests implemented      | 101 |
+| Tests collected (Playwright `--list`) | 101 |
 | Tests passed   | 0 (not run — browser blocked) |
 | Tests failed   | 0 (no real run; earlier 45 "failures" were all the missing-Chromium error, not logic) |
 | Tests skipped  | 0 |
-| Tests blocked  | 90 (Chromium binary absent in this sandbox) |
+| Tests blocked  | 101 (Chromium binary absent in this sandbox) |
 
 ### Discrepancy note (45 vs 46)
 An earlier summary claimed "28 new" tests in Batch 1. The authoritative
@@ -121,6 +121,20 @@ issued. This strengthens, not weakens, the assertion.
   Call"; a live call's "Send to voicemail" → cancelQueuedLeadCall (reason
   voicemail)
 
+### Batch 8 (11 tests, 1 file) — Lead automation: intake filter, duplicates, stats
+- `lead-automation.e2e.js` (11) — admin sees page + tab strip, sales rep sees
+  "You do not have access"; Lead Intake tab shows only email-parsed leads
+  (intake filter excludes source 'Online' manual leads); intake summary counts
+  (N leads · N automated · N manual · N assigned · N unassigned); Fetch new
+  leads → pollOutlookInboxForLeads + toast "Fetched N new lead(s)"; intake
+  search narrows client-side (no $regex read); Duplicates Review detects a
+  same-email group ("Same email address" · 2 leads) and a same-address group
+  across unit-number + suffix-spelling differences ("Same service address");
+  Link under → Lead PUT with parent_lead_id + toast "Linked as child lead";
+  Dismiss hides the group and reveals "No duplicate clients detected"; the
+  five automation stat cards (Reps / Stores / Emails Parsed / Leads Assigned /
+  Duplicates Caught) render with computed counts
+
 ## Static verification performed (Batch 6)
 
 - `LeadsTable.jsx` — the per-row Trash button (`{isAdmin && (<Button ...
@@ -206,6 +220,61 @@ issued. This strengthens, not weakens, the assertion.
   the invoked function + payload. Existing tests unaffected (gated, default
   payloads are inert).
 
+## Static verification performed (Batch 8)
+
+- `LeadAutomation.jsx` — role gate: `currentUser.role !== 'admin' && !==
+  'data_admin'` → "You do not have access to this page." (a `<div>` with that
+  exact text, no `h1`). An admin sees the `<h1>Lead Automation</h1>`, the "Go to
+  Leads Dashboard" `<Link to="/leads">` (role link, name from text), and 7
+  `TabsTrigger` tabs (Rep Capacity / Routing Rules / Lead Intake / Intake
+  Controls / AI Call Gaps / Duplicates Review / AI Calling) with `defaultValue=
+  "capacity"`. Radix Tabs unmount inactive content, so only the active tab's
+  component issues reads/writes; switching tabs mounts the target component.
+- `LeadIntakeTab.jsx` — loads via `Lead.list('-created_date', 500)` (positional
+  → array) then `filterIntakeLeads(leads)` (from `leadIntakeScope.js`): a lead
+  is intake iff `source ∈ {Home Depot, Outlook Email, Repeat Customer}` AND
+  (`created_by` starts with `service+` OR (`booking_id` && source==='Home
+  Depot')). Seeded intake leads use `source: 'Home Depot'` + `created_by:
+  'service+…'`; the manual lead uses `source: 'Online'` → excluded. The
+  summary `<p>` renders `{filtered.length} leads · {automatedCount} automated
+  · {manualCount} manual · {assignedCount} assigned · {unassigned} unassigned`
+  — tests assert fragments (`/3 leads/`, `/2 assigned/`, `/1 unassigned/`) that
+  are unique to that `<p>`. "Fetch new leads" `<Button>` calls
+  `base44.functions.invoke('pollOutlookInboxForLeads', {})` then reads
+  `res.data || {}` and `result.results[].parse.results[]` for `{created:true}`;
+  `created=1` → sonner toast "Fetched 1 new lead.". Search is client-side
+  (`byOrigin.filter(...includes(q))`), no `$regex` server read — confirmed.
+  The search input placeholder is "Search leads, stores, reps…".
+- `DuplicatesReview.jsx` — `findDuplicateGroups` (exported, mirrors
+  `shared/duplicateClientMatch.ts`) groups leads by union-find: email
+  (priority 0), phone (1), address fingerprint (2, unit-insensitive + suffix
+  canonicalization so "10 Main St Unit 5" == "10 Main Street"), and same-name
+  + different-contact anchored by region/city/postal/weak-address (3). The
+  group card renders `<Badge>… {g.reason} · {g.leads.length} leads</Badge>`,
+  so "Same email address" + "/2 leads/" pin the email test; "Same service
+  address" pins the address test. Same-email fixtures use distinct phones +
+  distinct addresses so email is the sole match (priority 0); the address
+  fixtures use distinct emails + distinct phones so address is the sole match.
+  "Link under" (`<Button>` accessible name from "Link under {parent}") calls
+  `linkMutation.mutate` → `Lead.update(child.id, { parent_lead_id: parent.id })`
+  → PUT /Lead/{child}, captured in `writes` with `body.parent_lead_id`; the
+  `useToast` toast "Linked as child lead" renders in the Radix `<Toaster />`.
+  "Dismiss" sets `dismissed[g.id]` in localStorage + state; `allGroups` filters
+  it out → the all-clear "No duplicate clients detected. Nice work!" `<div>`
+  renders and the group card count drops to 0.
+- `LeadAutomationStats.jsx` — runs on mount (above the tabs) via 3 queries:
+  `User.list('role', 500)`, `StoreCatalog.list('-created_date', 500)`,
+  `Lead.list('-created_date', 1000)`, all positional → arrays. The 5 cards
+  (Reps / Stores / Emails Parsed / Leads Assigned / Duplicates Caught) render
+  labels in `<div className="text-xs…">{c.label}</div>`; tests assert each
+  label text is visible. `repCount` counts `role==='user'||'consultant'` only,
+  so the admin in the fixture is excluded.
+- `mockApp.mjs` — added a `pollOutlookInboxForLeads` handler returning
+  `{ data: fixtures.pollInboxResult || { success: true, results: [] } }` so
+  the page's `res.data` reads the payload; `fixtures.pollInboxResult.results`
+  with a `parse.results[{created:true}]` entry yields `created=1`. The handler
+  is gated to that fn only; existing tests unaffected.
+
 ## Static verification performed (Batch 5)
 
 - `MaterialOrders.jsx` — sold jobs render as `QuoteMaterialCard` rows filtered
@@ -275,7 +344,7 @@ issued. This strengthens, not weakens, the assertion.
 | 5 | Material orders | list/search/empty, PO edit save + validation, ETA change reason, merge POs | done (static) |
 | 6 | Permissions (deep) | per-role create/update/delete action gating (Leads delete/bulk, Approvals bulk/delete + Scope Reviews tab) | done (static) |
 | 7 | AI Calling | queue enqueue, outcome processing, opt-out, scheduling constraints | done (static) |
-| 8 | Lead automation | intake parsing, duplicate detection, auto-assignment routing | planned |
+| 8 | Lead automation | intake parsing, duplicate detection, auto-assignment routing | done (static) |
 | 9 | Failure handling | 429 on writes, network errors, partial saves, concurrency | planned |
 | 10 | Customer portal / public quote / contract signing | public-facing flows | planned |
 
