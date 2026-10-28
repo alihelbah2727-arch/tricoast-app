@@ -119,6 +119,18 @@ Deno.serve(async (req) => {
     const tax_amount = subtotal * (tax_rate / 100);
     const total = subtotal + tax_amount;
 
+    // The merged quote's total is the SUM of its source quotes' totals — not the
+    // recalculation from the de-duplicated line items above. De-duplicating a
+    // line shared across sources drops it from the recalculation, shrinking the
+    // merged total below what the customer was actually quoted (the sum of the
+    // individual jobs). The combined value is what the customer signed up for, so
+    // the merged contract must preserve it; de-duplication is a display concern only.
+    const combinedTotal = quotes.reduce((s, q) => s + (q.total || 0), 0);
+    const combinedSubtotal = quotes.reduce((s, q) => s + (q.subtotal || 0), 0);
+    const combinedTax = quotes.reduce((s, q) => s + (q.tax_amount || 0), 0);
+    const combinedService = quotes.reduce((s, q) => s + (q.service_total || 0), 0);
+    const combinedMaterial = quotes.reduce((s, q) => s + (q.material_total || 0), 0);
+
     const notes = quotes
       .filter(q => q.notes)
       .map(q => `[${q.quote_number}]: ${q.notes}`)
@@ -149,14 +161,14 @@ Deno.serve(async (req) => {
       condo_charge_enabled: quotes.some(q => q.condo_charge_enabled),
       materials_markup_pct: primary.materials_markup_pct || 0,
       tax_rate,
-      service_total,
-      material_total,
+      service_total: combinedService,
+      material_total: combinedMaterial,
       management_fee,
       condo_charge,
       materials_markup: 0,
-      subtotal,
-      tax_amount,
-      total,
+      subtotal: combinedSubtotal,
+      tax_amount: combinedTax,
+      total: combinedTotal,
       commission_amount: 0,
       merged_from_quote_ids: quoteIds,
     });

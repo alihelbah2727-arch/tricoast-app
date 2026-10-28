@@ -473,20 +473,20 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
   }, [serviceItems, materialItems, quote.management_fee_enabled, quote.materials_markup_pct, quote.tax_rate, quote.condo_charge_enabled, scopeLineItems, quote.contingency_enabled, quote.contingency_amount, quote.permit_enabled, quote.permit_amount, quote.renovation_type]);
 
   // A locked contract keeps its agreed value everywhere it is displayed or saved.
+  // A merged quote's total IS the sum of its source quotes' totals — the merge
+  // de-duplicates shared line items, so recalculating from the parent's own lines
+  // shrinks the total below what the customer was actually quoted.
   const totals = useMemo(() => {
+    let base = calculatedTotals;
+    const valid = (sourceQuotes || []).filter(Boolean);
+    if ((quote.merged_from_quote_ids || []).length > 0 && valid.length > 0) {
+      const sum = (f) => valid.reduce((s, sq) => s + (sq[f] || 0), 0);
+      base = { ...calculatedTotals, serviceTotal: sum('service_total'), materialTotal: sum('material_total'), managementFee: sum('management_fee'), condoCharge: sum('condo_charge'), subtotal: sum('subtotal'), taxAmount: sum('tax_amount'), total: sum('total') };
+    }
     const agreed = contractLock?.original;
-    if (!contractLocked || !agreed) return calculatedTotals;
-    return {
-      ...calculatedTotals,
-      serviceTotal: agreed.service_total ?? calculatedTotals.serviceTotal,
-      materialTotal: agreed.material_total ?? calculatedTotals.materialTotal,
-      managementFee: agreed.management_fee ?? calculatedTotals.managementFee,
-      condoCharge: agreed.condo_charge ?? calculatedTotals.condoCharge,
-      subtotal: agreed.subtotal ?? calculatedTotals.subtotal,
-      taxAmount: agreed.tax_amount ?? calculatedTotals.taxAmount,
-      total: agreed.total ?? calculatedTotals.total,
-    };
-  }, [calculatedTotals, contractLocked, contractLock]);
+    if (!contractLocked || !agreed) return base;
+    return { ...base, serviceTotal: agreed.service_total ?? base.serviceTotal, materialTotal: agreed.material_total ?? base.materialTotal, managementFee: agreed.management_fee ?? base.managementFee, condoCharge: agreed.condo_charge ?? base.condoCharge, subtotal: agreed.subtotal ?? base.subtotal, taxAmount: agreed.tax_amount ?? base.taxAmount, total: agreed.total ?? base.total };
+  }, [calculatedTotals, quote.merged_from_quote_ids, sourceQuotes, contractLocked, contractLock]);
 
   // Commission is derived state — recalculated whenever totals, slabs, the rep's
   // rate, or the documentation block change. Held in state (not a mutated memo)
