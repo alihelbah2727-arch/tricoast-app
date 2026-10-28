@@ -31,7 +31,7 @@ const ALL_TABS = [
   { id: 'performance',  label: 'Lead Performance',  icon: TrendingUp,     roles: ['admin', 'data_admin', 'sales_manager'], scope: 'lead' },
 ];
 
-const HERO_IMG = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/99d1858fe_generated_c779c49b.jpg';
+const HERO_IMG = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/3eec0d704_generated_b43f1efe.jpg';
 const FONT_STACK = '"Avenir Next","Nunito","Segoe UI",system-ui,sans-serif';
 
 function PageLoader() {
@@ -55,7 +55,7 @@ function MoreMenu({ items }) {
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
-        className="inline-flex items-center gap-2 px-[18px] py-2.5 border border-[#ddd4c7] rounded-xl bg-white font-bold text-sm text-[#25231f] transition-[box-shadow,color] hover:shadow-[0_4px_14px_rgba(37,35,31,.1)] hover:text-[#e65f2e] active:bg-[#fdeee6] focus-visible:outline-2 focus-visible:outline focus-visible:outline-[#e65f2e] focus-visible:outline-offset-2"
+        className="inline-flex items-center gap-2 px-[18px] py-2.5 border border-[#f0e8db] rounded-xl bg-white font-bold text-sm text-[#25231f] transition-[box-shadow,color,background] hover:shadow-[0_8px_20px_rgba(37,35,31,.16)] hover:text-[#f35f20] active:bg-[#fdeee6] focus-visible:outline-2 focus-visible:outline focus-visible:outline-[#f35f20] focus-visible:outline-offset-2"
       >
         More
         <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
@@ -69,7 +69,7 @@ function MoreMenu({ items }) {
                 key={i}
                 type="button"
                 onClick={() => { setOpen(false); it.onClick(); }}
-                className="w-full inline-flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-bold text-[#25231f] hover:bg-[#fdeee6] hover:text-[#e65f2e] transition-colors"
+                className="w-full inline-flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-bold text-[#25231f] hover:bg-[#fdeee6] hover:text-[#f35f20] transition-colors"
               >
                 <Icon className="w-4 h-4" />
                 {it.label}
@@ -157,19 +157,19 @@ export default function SalesDashboard() {
   moreItems.push({ label: 'AI Calling', icon: PhoneCall, onClick: () => navigate('/ai-calling') });
 
   return (
-    <div className="relative -mt-1 bg-[#fbf7ef] text-[#25231f]" style={{ fontFamily: FONT_STACK }}>
-      {/* Hero */}
-      <div className="absolute inset-x-0 top-0 h-[420px] z-0 overflow-hidden pointer-events-none">
+    <div className="relative -mt-1 bg-[#fdfaf4] text-[#25231f]" style={{ fontFamily: FONT_STACK }}>
+      {/* Hero — bright renovation photo with a soft white fade into the work surface */}
+      <div className="absolute inset-x-0 top-0 h-[640px] z-0 overflow-hidden pointer-events-none" style={{ animation: 'salesfade 1.4s ease-out both' }}>
         <img src={HERO_IMG} alt="" className="w-full h-full object-cover" />
-        <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg,rgba(251,247,239,.82) 0%,rgba(251,247,239,.93) 70%,#fbf7ef 100%)' }} />
+        <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg,rgba(253,250,244,0) 0%,rgba(253,250,244,.15) 45%,rgba(253,250,244,.82) 82%,#fdfaf4 100%)' }} />
       </div>
 
-      <div className="relative px-4 md:px-6 lg:px-10 pt-10 pb-16 w-full">
+      <div className="relative px-4 md:px-6 lg:px-10 pt-12 pb-16 w-full">
         {/* Top: greeting + More */}
-        <div className="relative z-20 flex flex-wrap items-end justify-between gap-4 mb-9 animate-rise">
-          <div className="animate-rise" style={{ animationDelay: '.1s' }}>
-            <h1 className="text-[52px] leading-[1.1] font-extrabold tracking-[-.5px] text-[#25231f]">Sales</h1>
-            <p className="text-base text-[#6d675c] mt-2">Search once, then work the pipeline.</p>
+        <div className="relative z-20 flex flex-wrap items-end justify-between gap-4 mb-9" style={{ animation: 'salesrise .8s ease-out both' }}>
+          <div className="relative inline-block px-8 py-[22px] rounded-[20px]" style={{ background: 'rgba(37,35,31,.5)' }}>
+            <h1 className="text-[60px] leading-[1.1] font-extrabold tracking-[-.5px] text-white">Sales</h1>
+            <p className="text-[17px] text-[#fdfaf4] mt-2">Search once, then work the pipeline.</p>
           </div>
           {moreItems.length > 0 && <MoreMenu items={moreItems} />}
         </div>
@@ -177,7 +177,7 @@ export default function SalesDashboard() {
         {/* Command strip — z-30 keeps the search dropdown above the briefing
             grid below, which otherwise wins because both rows use animate-rise
             (transform creates a stacking context). */}
-        <div className="relative z-30 mb-10 animate-rise" style={{ animationDelay: '.2s' }}>
+        <div className="relative z-30 mb-10" style={{ animation: 'salesrise .8s .2s ease-out both' }}>
           <Suspense fallback={<PageLoader />}>
             <SalesQuickActions
               activeTab={activeTab}
@@ -197,12 +197,12 @@ export default function SalesDashboard() {
         </div>
 
         {/* Two-column work area */}
-        <div className="grid lg:grid-cols-[minmax(0,560px)_1fr] gap-9 items-start animate-rise" style={{ animationDelay: '.35s' }}>
+        <div className="grid lg:grid-cols-[minmax(0,5fr)_7fr] gap-6 items-start" style={{ animation: 'salesrise .8s .35s ease-out both' }}>
           {/* Left: daily briefing */}
-          <div className="bg-white border border-[#ddd4c7] rounded-[22px] shadow-[0_10px_30px_rgba(37,35,31,.07)] p-7">
+          <div className="bg-white border border-[#f0e8db] rounded-[18px] shadow-[0_10px_30px_rgba(37,35,31,.08)] p-7">
             <h2 className="text-2xl font-extrabold text-[#25231f] leading-tight">Daily briefing</h2>
             <p className="text-sm text-[#6d675c] mb-4">{greeting}, {user?.full_name?.split(' ')[0] || 'there'} 👋</p>
-            <div className="border-t border-[#ddd4c7] pt-4">
+            <div className="border-t border-[#f0e8db] pt-4">
               <Suspense fallback={<PageLoader />}>
                 <DashboardDailyBriefing />
               </Suspense>
@@ -211,7 +211,7 @@ export default function SalesDashboard() {
 
           {/* Right: tabs + work */}
           <div className="min-w-0">
-            <div className="flex gap-1.5 flex-wrap border-b border-[#ddd4c7] mb-6">
+            <div className="flex gap-1.5 flex-wrap border-b border-[#f0e8db] mb-6">
               {shownTabs.map(tab => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
@@ -222,9 +222,9 @@ export default function SalesDashboard() {
                     onClick={() => setActiveTab(tab.id)}
                     className={`inline-flex items-center gap-2 px-4 py-3 -mb-px border-0 border-b-[3px] rounded-t-[10px] text-sm font-bold transition-[color,background-color,border-color] ${
                       isActive
-                        ? 'text-[#e65f2e] border-[#e65f2e]'
+                        ? 'text-[#f35f20] border-[#f35f20]'
                         : 'text-[#6d675c] border-transparent hover:text-[#25231f] hover:bg-[#f3ece0]'
-                    } focus-visible:outline-2 focus-visible:outline focus-visible:outline-[#e65f2e] focus-visible:outline-offset-[-2px]`}
+                    } focus-visible:outline-2 focus-visible:outline focus-visible:outline-[#f35f20] focus-visible:outline-offset-[-2px]`}
                   >
                     <Icon className="w-4 h-4" />
                     {tab.label}
