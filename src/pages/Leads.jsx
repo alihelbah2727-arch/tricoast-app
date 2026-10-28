@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
-import { Plus, UserCheck, LayoutList, Calendar, AlertTriangle, Upload, Hammer, FileText, Filter, FileDown } from 'lucide-react';
+import { Plus, UserCheck, AlertTriangle, Upload, Hammer, FileText, Filter, FileDown } from 'lucide-react';
 import LeadsTable from '@/components/leads/LeadsTable';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -28,7 +28,6 @@ import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 import { SOURCES, LEAD_STATUSES, CANADIAN_REGIONS, DEFAULT_RENOVATION_TYPES, EMPTY_FORM, generatePrivateLeadNumber } from '@/lib/leadFormConfig';
 import LeadsAnalytics from '@/components/leads/LeadsAnalytics';
 import RegionDashboard from '@/components/leads/RegionDashboard';
-import { BarChart2, MapPin } from 'lucide-react';
 import { LEAD_TYPES } from '@/lib/leadTypeMap';
 import { useAllUsers } from '@/lib/useAllUsers';
 
@@ -715,43 +714,6 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
           )}
         </div>
         <div className="flex items-center gap-2">
-          {/* View toggle */}
-          <div className="flex bg-muted rounded-lg p-1 gap-1">
-            <button
-              onClick={() => setActiveView('leads')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
-                activeView === 'leads' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <LayoutList className="w-3.5 h-3.5" /> Leads
-            </button>
-            <button
-              onClick={() => setActiveView('calendar')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
-                activeView === 'calendar' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <Calendar className="w-3.5 h-3.5" /> Calendar
-            </button>
-            <button
-              onClick={() => setActiveView('analytics')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
-                activeView === 'analytics' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <BarChart2 className="w-3.5 h-3.5" /> Analytics
-            </button>
-            {isAdmin && (
-              <button
-                onClick={() => setActiveView('regions')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
-                  activeView === 'regions' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                <MapPin className="w-3.5 h-3.5" /> Regions
-              </button>
-            )}
-          </div>
           {isAdmin && (
             <Button variant="outline" onClick={() => setShowImport(true)} className="gap-2">
               <Upload className="w-4 h-4" /> Import CSV
