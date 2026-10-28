@@ -6,8 +6,9 @@ import { makeLead, makeUser, resetIds } from './lib/fixtures.mjs';
  * Leads CRM — critical list, search, filter, and detail workflows (Batch 1).
  *
  * Fully mocked against the real build. Asserts the leads list renders seeded
- * records, the server-side search issues a $regex filter, the status quick-
- * filter narrows results, and the empty state renders when no leads exist.
+ * records, the search narrows results CLIENT-SIDE (Leads.jsx loads all leads
+ * once and filters in the browser — it does NOT issue a per-keystroke server-
+ * side $regex query), and the empty state renders when no leads exist.
  * No production record is read or written.
  */
 
@@ -49,7 +50,7 @@ test.describe('Leads CRM — list rendering', () => {
 });
 
 test.describe('Leads CRM — search', () => {
-  test('typing in search issues a server-side $regex filter', async ({ page }) => {
+  test('search filters the list in place — client-side, no server-side $regex query', async ({ page }) => {
     const leads = [
       makeLead({ customer_name: 'Alice Anderson' }),
       makeLead({ customer_name: 'Bob Brooks' }),
@@ -57,13 +58,21 @@ test.describe('Leads CRM — search', () => {
     const f = await mockApp(page, { user: makeUser({ role: 'admin' }), leads });
     await f.open('/leads');
 
+    // Wait for the initial list load to settle.
+    await expect(page.getByText('Bob Brooks')).toBeVisible();
+
     const search = page.getByPlaceholder(/search/i).first();
     await search.fill('Alice');
 
-    // A $regex query against Lead must have been issued.
-    await expect.poll(() =>
-      f.reads.filter((r) => r.entity === 'Lead' && r.q && r.q.$or && JSON.stringify(r.q.$or).includes('$regex')).length,
-    ).toBeGreaterThan(0);
+    // Client-side filter narrows the list.
+    await expect(page.getByText('Alice Anderson')).toBeVisible();
+
+    // No server-side $regex query should have been issued — Leads.jsx loads
+    // all leads once and filters the already-loaded records in the browser.
+    const regexReads = f.reads.filter(
+      (r) => r.entity === 'Lead' && r.q && r.q.$or && JSON.stringify(r.q.$or).includes('$regex'),
+    );
+    expect(regexReads).toEqual([]);
     expect(f.errors).toEqual([]);
   });
 

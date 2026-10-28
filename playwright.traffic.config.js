@@ -17,6 +17,7 @@ export default defineConfig({
     'sales-dashboard.e2e.js',
     'master-calendar.e2e.js',
     'customers.e2e.js',
+    'quote-builder-workflows.e2e.js',
   ],
   workers: 1,
   timeout: 45000,
