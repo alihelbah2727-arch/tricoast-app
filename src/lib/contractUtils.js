@@ -977,15 +977,15 @@ export const buildAlbertaContractHTML = (quote, services, materials, signatureDa
   <table style="width:100%;border-collapse:collapse;margin-top:6px;">
     <tr>
       <td style="border:1px solid #999;padding:5px;width:33%;vertical-align:top;">
-        <div style="font-size:9px;font-weight:700;margin-bottom:4px;">Deposit (At Contract Date)</div>
+        <div style="font-size:9px;font-weight:700;margin-bottom:4px;">Paid upon signing</div>
         <div style="font-size:12px;font-weight:600;">${formatCurrency(deposit)}</div>
       </td>
       <td style="border:1px solid #999;padding:5px;width:33%;vertical-align:top;border-left:none;">
-        <div style="font-size:9px;font-weight:700;margin-bottom:4px;">Payment #1 (At Start Date)</div>
+        <div style="font-size:9px;font-weight:700;margin-bottom:4px;">Paid upon delivery</div>
         <div style="font-size:12px;font-weight:600;">${formatCurrency(payment1)}</div>
       </td>
       <td style="border:1px solid #999;padding:5px;width:34%;vertical-align:top;border-left:none;">
-        <div style="font-size:9px;font-weight:700;margin-bottom:4px;">Payment #2 (At Completion)</div>
+        <div style="font-size:9px;font-weight:700;margin-bottom:4px;">Paid upon completion</div>
         <div style="font-size:12px;font-weight:600;">${formatCurrency(payment2)}</div>
       </td>
     </tr>
