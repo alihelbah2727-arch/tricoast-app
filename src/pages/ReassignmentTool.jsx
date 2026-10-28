@@ -71,29 +71,52 @@ export default function ReassignmentTool() {
     [users]
   );
 
-  // Rep rollups: every rep (live or orphan) that owns quotes/leads, tagged with isLive
+  // Rep rollups: every rep (live or orphan) that owns or originated quotes/leads.
+  // A departed user is surfaced not only when records are still assigned to them,
+  // but also when they CREATED records (created_by) — so a deleted user's
+  // portfolio (e.g. leads a sales manager created and assigned to others) still
+  // appears in the Departed Reps tab for review/reassignment.
   const reps = useMemo(() => {
     const map = {};
+    const nameFromEmail = (email) => {
+      const local = (email.split('@')[0] || '').replace(/[._+-]+/g, ' ').trim();
+      if (!local) return '';
+      return local.split(' ').filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
+    };
     const touch = (email, name) => {
       const e = (email || '').toLowerCase().trim();
       if (!e) return null;
-      if (!map[e]) map[e] = { email: e, name: name || '', quotes: 0, leads: 0, quoteStatuses: {}, leadStatuses: {}, isLive: liveEmails.has(e) };
+      if (!map[e]) map[e] = { email: e, name: name || '', quoteIds: new Set(), leadIds: new Set(), quoteStatuses: {}, leadStatuses: {}, isLive: liveEmails.has(e) };
       if (!map[e].name && name) map[e].name = name;
       return map[e];
     };
-    quotes.forEach(q => {
-      const r = touch(q.sales_rep_email, q.sales_rep_name);
-      if (!r) return;
-      r.quotes++;
+    const addQuote = (r, q) => {
+      if (!r || r.quoteIds.has(q.id)) return;
+      r.quoteIds.add(q.id);
       r.quoteStatuses[q.status] = (r.quoteStatuses[q.status] || 0) + 1;
+    };
+    const addLead = (r, l) => {
+      if (!r || r.leadIds.has(l.id)) return;
+      r.leadIds.add(l.id);
+      r.leadStatuses[l.status] = (r.leadStatuses[l.status] || 0) + 1;
+    };
+    quotes.forEach(q => {
+      addQuote(touch(q.sales_rep_email, q.sales_rep_name), q);
+      const creator = (q.created_by || '').toLowerCase().trim();
+      if (creator && !liveEmails.has(creator) && creator !== (q.sales_rep_email || '').toLowerCase().trim()) {
+        addQuote(touch(creator, nameFromEmail(creator)), q);
+      }
     });
     leads.forEach(l => {
-      const r = touch(l.assigned_to_email, l.assigned_to_name);
-      if (!r) return;
-      r.leads++;
-      r.leadStatuses[l.status] = (r.leadStatuses[l.status] || 0) + 1;
+      addLead(touch(l.assigned_to_email, l.assigned_to_name), l);
+      const creator = (l.created_by || '').toLowerCase().trim();
+      if (creator && !liveEmails.has(creator) && creator !== (l.assigned_to_email || '').toLowerCase().trim()) {
+        addLead(touch(creator, nameFromEmail(creator)), l);
+      }
     });
-    return Object.values(map).sort((a, b) => (b.quotes + b.leads) - (a.quotes + a.leads));
+    return Object.values(map)
+      .map(r => ({ ...r, quotes: r.quoteIds.size, leads: r.leadIds.size }))
+      .sort((a, b) => (b.quotes + b.leads) - (a.quotes + a.leads));
   }, [quotes, leads, liveEmails]);
 
   const orphans = useMemo(() => reps.filter(r => !r.isLive), [reps]);
@@ -127,13 +150,13 @@ export default function ReassignmentTool() {
       const [qRes, lRes] = await Promise.all([
         orph.quotes > 0
           ? base44.entities.Quote.updateMany(
-              { sales_rep_email: orph.email },
+              { $or: [ { sales_rep_email: orph.email }, { created_by: orph.email } ] },
               { $set: { sales_rep_email: tEmail, sales_rep_name: tName } }
             )
           : Promise.resolve({ modifiedCount: 0 }),
         orph.leads > 0
           ? base44.entities.Lead.updateMany(
-              { assigned_to_email: orph.email },
+              { $or: [ { assigned_to_email: orph.email }, { created_by: orph.email } ] },
               { $set: { assigned_to_email: tEmail, assigned_to_name: tName } }
             )
           : Promise.resolve({ modifiedCount: 0 }),
@@ -148,8 +171,19 @@ export default function ReassignmentTool() {
     }
   };
 
-  const orphanQuotes = (email) => quotes.filter(q => (q.sales_rep_email || '').toLowerCase().trim() === email);
-  const orphanLeads = (email) => leads.filter(l => (l.assigned_to_email || '').toLowerCase().trim() === email);
+  // A departed rep's records are those currently assigned to them OR that they
+  // created (created_by) — so a deleted user's originated portfolio is included
+  // even when those records are now sitting under a different (live) rep.
+  const orphanQuotes = (email) => quotes.filter(q => {
+    const rep = (q.sales_rep_email || '').toLowerCase().trim();
+    const cr = (q.created_by || '').toLowerCase().trim();
+    return rep === email || cr === email;
+  });
+  const orphanLeads = (email) => leads.filter(l => {
+    const rep = (l.assigned_to_email || '').toLowerCase().trim();
+    const cr = (l.created_by || '').toLowerCase().trim();
+    return rep === email || cr === email;
+  });
 
   // Reassign a single quote or lead to a different rep — lets admins split
   // a departed rep's jobs across multiple people instead of one bulk move.
@@ -334,7 +368,11 @@ export default function ReassignmentTool() {
                             <div key={q.id} className="flex items-center gap-2 bg-card border rounded-md px-2 py-1.5">
                               <div className="flex-1 min-w-0">
                                 <p className="text-sm font-medium truncate">{q.customer_name || q.quote_number || q.id}</p>
-                                <p className="text-[11px] text-muted-foreground">{q.quote_number || '—'} · {q.status || '—'}</p>
+                                <p className="text-[11px] text-muted-foreground truncate">
+                                  {q.quote_number || '—'} · {q.status || '—'}
+                                  {(q.sales_rep_email || '').toLowerCase().trim() !== orph.email && q.sales_rep_email
+                                    ? ` · now: ${q.sales_rep_email}` : ''}
+                                </p>
                               </div>
                               <select
                                 className="h-8 text-xs border border-input rounded-md px-2 bg-transparent max-w-[200px] focus:outline-none focus:ring-1 focus:ring-ring"
@@ -374,8 +412,10 @@ export default function ReassignmentTool() {
                             <div key={l.id} className="flex items-center gap-2 bg-card border rounded-md px-2 py-1.5">
                               <div className="flex-1 min-w-0">
                                 <p className="text-sm font-medium truncate">{l.customer_name || l.id}</p>
-                                <p className="text-[11px] text-muted-foreground">
+                                <p className="text-[11px] text-muted-foreground truncate">
                                   Lead #{l.lead_number || '—'} · {l.renovation_type || '—'} · {l.status || '—'}
+                                  {(l.assigned_to_email || '').toLowerCase().trim() !== orph.email && l.assigned_to_email
+                                    ? ` · now: ${l.assigned_to_email}` : ''}
                                 </p>
                               </div>
                               <select
