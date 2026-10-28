@@ -189,6 +189,30 @@ export async function mockApp(page, fixtures = {}) {
         const ids = body && Array.isArray(body.poIds) ? body.poIds : [];
         return json(route, { data: { childCount: Math.max(0, ids.length - 1), mergedPONumber: 'PO-MERGED', mergedPOId: ids[0] || 'merged' } });
       }
+      // AI Calling dashboard + action functions (Batch 7). The dashboard page
+      // reads `data?.data || data`, so we wrap the payload in { data } to match
+      // the live SDK response shape. Action functions default to { ok: true };
+      // a test can inject a failure for one fn via fixtures.aiCallActionFail.
+      if (fn === 'getAICallingDashboard') {
+        return json(route, { data: fixtures.aiCallingDashboard || { summary: {}, queue: [], live_calls: [] } });
+      }
+      if (fn === 'getAICallDetails') {
+        return json(route, { data: fixtures.aiCallDetails || { log: {}, lead: {}, can_view_recording: false, assignments: [] } });
+      }
+      if (fn === 'getAICallRecordingUrl') {
+        return json(route, { data: { url: '' } });
+      }
+      const aiActionFns = ['startLeadQualificationCall', 'retryFailedLeadCall', 'cancelQueuedLeadCall', 'clearAICallQueue', 'bulkDeleteAICallQueueRows'];
+      if (aiActionFns.includes(fn)) {
+        if (fixtures.aiCallActionFail && fixtures.aiCallActionFail.fn === fn) {
+          return json(route, { ok: false, reason: fixtures.aiCallActionFail.reason });
+        }
+        if (fn === 'bulkDeleteAICallQueueRows') {
+          const ids = body && Array.isArray(body.queue_ids) ? body.queue_ids : [];
+          return json(route, { ok: true, deleted: ids.length, skipped: 0 });
+        }
+        return json(route, { ok: true });
+      }
       if (fn === 'getQuoteStats' || fn === 'getSystemOverview' || fn === 'getQAOverview') return json(route, {});
       return json(route, {});
     }

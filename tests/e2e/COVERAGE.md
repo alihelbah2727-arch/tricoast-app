@@ -15,13 +15,13 @@ confirms them.
 
 | Metric    | Count |
 |-----------|-------|
-| Spec files implemented | 15 |
-| Tests implemented      | 79 |
-| Tests collected (Playwright `--list`) | 79 |
+| Spec files implemented | 16 |
+| Tests implemented      | 90 |
+| Tests collected (Playwright `--list`) | 90 |
 | Tests passed   | 0 (not run — browser blocked) |
 | Tests failed   | 0 (no real run; earlier 45 "failures" were all the missing-Chromium error, not logic) |
 | Tests skipped  | 0 |
-| Tests blocked  | 79 (Chromium binary absent in this sandbox) |
+| Tests blocked  | 90 (Chromium binary absent in this sandbox) |
 
 ### Discrepancy note (45 vs 46)
 An earlier summary claimed "28 new" tests in Batch 1. The authoritative
@@ -109,6 +109,18 @@ issued. This strengthens, not weakens, the assertion.
   delete on Custom Line Items, rep sees Approve/Reject but no delete/bulk,
   sales_manager has no Scope Reviews tab (admin does)
 
+### Batch 7 (11 tests, 1 file) — AI Calling: queue enqueue, opt-out, outcomes
+- `ai-calling.e2e.js` (11) — queue renders rows (status/attempts/priority) +
+  empty state; Call Now → startLeadQualificationCall (source manual_call_now);
+  Retry → retryFailedLeadCall (force:true); Cancel → cancelQueuedLeadCall (no
+  reason); Do Not Call → cancelQueuedLeadCall (reason do_not_call); bulk select
+  + Delete selected → bulkDeleteAICallQueueRows (toast "Deleted N rows");
+  Clear Queue → clearAICallQueue; call-details drawer renders a voicemail log
+  as "Voicemail" (never the stale "Qualified") and hides the score ("/100"
+  absent); a failed action toasts "Call Now failed: This lead is marked Do Not
+  Call"; a live call's "Send to voicemail" → cancelQueuedLeadCall (reason
+  voicemail)
+
 ## Static verification performed (Batch 6)
 
 - `LeadsTable.jsx` — the per-row Trash button (`{isAdmin && (<Button ...
@@ -144,6 +156,55 @@ issued. This strengthens, not weakens, the assertion.
   that adds a client guard can add a test then).
 - `mockApp.mjs` — no changes needed; role is driven by `fixtures.user.role`,
   which overrides `DEFAULT_USER` (admin) per test.
+
+## Static verification performed (Batch 7)
+
+- `AICalling.jsx` — the dashboard loads via `useQuery(['aiCallingDashboard',
+  filters], () => base44.functions.invoke('getAICallingDashboard', filters))`
+  and reads `data?.data || data || { summary, queue, live_calls }`. The queue
+  table maps `dashboard.queue` rows; each row's action buttons are plain
+  `<button type="button" title="…">` elements gated only by `busy === '<label>'`
+  (initially `''`, so not disabled): Call Now → `act('startLeadQualificationCall',
+  { queue_id, source: 'manual_call_now' }, 'Call Now')`; Retry →
+  `retryFailedLeadCall` `{ queue_id, force: true }`; Cancel → `cancelQueuedLeadCall`
+  `{ queue_id }`; DNC → `cancelQueuedLeadCall` `{ queue_id, reason: 'do_not_call' }`.
+  The details button renders only when `q.last_call_id` is set. `act()` reads
+  `res?.data || res` and checks `d?.ok` — success toasts + invalidates the
+  dashboard query; failure toasts `${label} failed: ${friendlyReason(d.reason)}`
+  where `REASON_LABELS.do_not_call = 'This lead is marked Do Not Call'`.
+- Bulk bar — selecting rows sets `selected` (array of ids); the "Delete
+  selected" button calls `bulkDeleteAICallQueueRows` `{ queue_ids: selected }`
+  after a `window.confirm`; success reads `d.deleted` and toasts `Deleted N
+  rows`. Tests accept the confirm via `page.on('dialog', d => d.accept())`.
+  "Clear Queue" calls `act('clearAICallQueue', { filters }, 'Clear Queue')`
+  — with no filters set, `filters === {}` so the body is `{}`.
+- `CallDetailsDrawer` — calls `getAICallDetails` then, only when
+  `data.can_view_recording && log.vapi_call_id`, `getAICallRecordingUrl`. The
+  fixture sets `can_view_recording: false` so the recording fetch is skipped.
+  `effectiveCallOutcome(log)` maps `call_status === 'voicemail'` → 'Voicemail'
+  via `NON_CONTACT_OUTCOMES`; `isNonContactCall` returns true, so the score
+  cell renders `—` (the `${log.qualification_score || 0}/100` branch is NOT
+  taken). The test asserts "Voicemail" is visible, the summary text is
+  visible, and `/100` has count 0 — pinning the non-contact guard.
+- Live call card — `dashboard.live_calls` rows render with a "Send to
+  voicemail" `<button>` (accessible name from text content) that calls
+  `act('cancelQueuedLeadCall', { queue_id: c.queue_id, reason: 'voicemail' },
+  'Send to voicemail')`. The "In Progress" section's `refetchInterval` is
+  5000ms when `live_calls.length > 0`, so the live test re-fetches but the
+  harness returns the same payload — no flakiness.
+- `StoreSelector.jsx` — mounted on the dashboard; queries `StoreCatalog.filter`
+  and `AICallingSettings.list` (both empty in the harness → no settings, no
+  stores). It renders collapsed by default (`open` state false) so it does
+  not issue any writes on mount. No mock changes needed beyond the empty db.
+- `mockApp.mjs` — extended the `/functions/` handler: `getAICallingDashboard`
+  returns `{ data: fixtures.aiCallingDashboard || {summary,queue,live_calls} }`;
+  `getAICallDetails` returns `{ data: fixtures.aiCallDetails || {…} }`;
+  `getAICallRecordingUrl` returns `{ data: { url: '' } }`; the five action
+  functions return `{ ok: true }` (bulk delete echoes `deleted: ids.length`),
+  or `{ ok: false, reason }` when `fixtures.aiCallActionFail.fn` matches. All
+  action POSTs are still captured in `writes` (`{ fn, body }`) so tests assert
+  the invoked function + payload. Existing tests unaffected (gated, default
+  payloads are inert).
 
 ## Static verification performed (Batch 5)
 
@@ -213,7 +274,7 @@ issued. This strengthens, not weakens, the assertion.
 | 4 | Quote lifecycle | status transitions, role gating, approval/rejection, save failures, persistence | done (static) |
 | 5 | Material orders | list/search/empty, PO edit save + validation, ETA change reason, merge POs | done (static) |
 | 6 | Permissions (deep) | per-role create/update/delete action gating (Leads delete/bulk, Approvals bulk/delete + Scope Reviews tab) | done (static) |
-| 7 | AI Calling | queue enqueue, outcome processing, opt-out, scheduling constraints | planned |
+| 7 | AI Calling | queue enqueue, outcome processing, opt-out, scheduling constraints | done (static) |
 | 8 | Lead automation | intake parsing, duplicate detection, auto-assignment routing | planned |
 | 9 | Failure handling | 429 on writes, network errors, partial saves, concurrency | planned |
 | 10 | Customer portal / public quote / contract signing | public-facing flows | planned |
