@@ -8,7 +8,11 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 export function parsePrice(text) {
   if (text == null) return null;
   const t = String(text);
-  const m = t.replace(/[^0-9.,]/g, '').match(/(\d{1,3}(?:,\d{3})*(?:\.\d+)?|\d+\.\d+|\d+)/);
+  // Match against the ORIGINAL text, not a stripped copy: stripping every
+  // non-numeric char first merges the two ends of a price range
+  // ("$10.00 - $20.00" -> "10.0020.00" -> 10.002) so the parser returns the
+  // wrong number. Matching in place stops the first number at the separator.
+  const m = t.match(/(\d{1,3}(?:,\d{3})*(?:\.\d+)?|\d+\.\d+|\d+)/);
   if (!m) return null;
   const num = parseFloat(m[1].replace(/,/g, ''));
   return isNaN(num) ? null : num;

@@ -21,9 +21,13 @@ export function addressVariants(raw: string): string[] {
 
   // Strip a leading unit designator: "UNIT 32 2688 150 ST" -> "2688 150 ST", "#12 ", "Suite 5 "
   let noUnit = original.replace(/^\s*(?:unit|suite|apt|apartment|ste|#)\s*[\w-]+[\s,]+/i, "");
-  // "1002 1455 GEORGE ST" / "1803-1710 BAYSHORE": a leading unit number followed by a street number.
-  noUnit = noUnit.replace(/^\s*\d{1,5}[\s-]+(?=\d{1,6}\s+[A-Za-z])/, "");
   add(noUnit);
+  // "1002 1455 GEORGE ST" / "1803-1710 BAYSHORE": a leading unit number followed
+  // by a street number. Applied to the ORIGINAL (not noUnit) so a unit
+  // designator that was already stripped doesn't cause the street number to be
+  // stripped too ("UNIT 32 2688 150 ST" must keep 2688, not collapse to "150 ST").
+  const noLeadingUnitNum = original.replace(/^\s*\d{1,5}[\s-]+(?=\d{1,6}\s+[A-Za-z])/, "");
+  add(noLeadingUnitNum);
 
   const stripPostal = (s: string) => s.replace(/\b[A-Za-z]\d[A-Za-z][ -]?\d[A-Za-z]\d\b/g, "").replace(/,\s*,/g, ",");
   add(stripPostal(original));

@@ -14,8 +14,10 @@ const base = (o) => ({ id: 'l1', customer_name: 'Jane Doe', email: 'jane@x.com',
 
 describe('findDuplicateClient — precedence', () => {
   it('returns null when no existing lead matches', () => {
-    const c = base({ id: 'new' });
-    expect(findDuplicateClient(c, [base({ id: 'o1', email: 'other@x.com', phone: '9999999999', address: '99 Other Ave' })])).toBeNull();
+    // Different name AND different region, so neither the name+contact rule
+    // (needs the same name) nor any strong rule can fire.
+    const c = base({ id: 'new', customer_name: 'Alice Adams' });
+    expect(findDuplicateClient(c, [base({ id: 'o1', customer_name: 'Bob Brown', email: 'other@x.com', phone: '9999999999', address: '99 Other Ave', region: 'British Columbia' })])).toBeNull();
   });
 
   it('matches on identical email first (priority 0)', () => {
@@ -85,19 +87,24 @@ describe('findDuplicateClient — boundary cases', () => {
   });
 
   it('does not match a vague address with no street number', () => {
-    const c = base({ id: 'new', email: 'new@x.com', phone: '111', address: 'Main Street' });
-    const existing = [base({ id: 'o1', email: 'o@x.com', phone: '222', address: 'Main Street' })];
+    // Distinct names so the name+contact rule can't fire; the address rule
+    // alone must not match a numberless street ("Main Street" has no street
+    // number, so its address fingerprint is invalid).
+    const c = base({ id: 'new', customer_name: 'Alice', email: 'new@x.com', phone: '111', address: 'Main Street' });
+    const existing = [base({ id: 'o1', customer_name: 'Bob', email: 'o@x.com', phone: '222', address: 'Main Street' })];
     expect(findDuplicateClient(c, existing)).toBeNull();
   });
 });
 
 describe('findDuplicateClientGroups', () => {
   it('groups leads sharing an email into one transitive cluster', () => {
+    // Distinct names so the name+contact rule can't union everyone; only the
+    // shared email should cluster a, b, c (d is unrelated).
     const leads = [
-      base({ id: 'a', email: 'shared@x.com', phone: '1', address: 'A St' }),
-      base({ id: 'b', email: 'shared@x.com', phone: '2', address: 'B St' }),
-      base({ id: 'c', email: 'shared@x.com', phone: '3', address: 'C St' }),
-      base({ id: 'd', email: 'alone@x.com', phone: '4', address: 'D St' }),
+      base({ id: 'a', customer_name: 'Alice', email: 'shared@x.com', phone: '1', address: 'A St' }),
+      base({ id: 'b', customer_name: 'Bob', email: 'shared@x.com', phone: '2', address: 'B St' }),
+      base({ id: 'c', customer_name: 'Carol', email: 'shared@x.com', phone: '3', address: 'C St' }),
+      base({ id: 'd', customer_name: 'Dave', email: 'alone@x.com', phone: '4', address: 'D St' }),
     ];
     const groups = findDuplicateClientGroups(leads);
     expect(groups.length).toBeGreaterThanOrEqual(1);
@@ -107,9 +114,10 @@ describe('findDuplicateClientGroups', () => {
   });
 
   it('returns an empty list when there are no duplicates', () => {
+    // Distinct names, emails, phones, and addresses — no rule can fire.
     const leads = [
-      base({ id: 'a', email: 'a@x.com', phone: '1', address: 'A St' }),
-      base({ id: 'b', email: 'b@x.com', phone: '2', address: 'B St' }),
+      base({ id: 'a', customer_name: 'Alice', email: 'a@x.com', phone: '1', address: 'A St' }),
+      base({ id: 'b', customer_name: 'Bob', email: 'b@x.com', phone: '2', address: 'B St' }),
     ];
     expect(findDuplicateClientGroups(leads)).toEqual([]);
   });

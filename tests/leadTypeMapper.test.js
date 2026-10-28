@@ -56,7 +56,14 @@ describe('deriveLeadTypes', () => {
 
   it('maps supply & install / purchase order to INSTALL', () => {
     expect(deriveLeadTypes('Supply & Install')).toEqual({ lead_type: 'INSTALL', renovation_type: 'Home Renos' });
-    expect(deriveLeadTypes('supply and install kitchen')).toEqual({ lead_type: 'INSTALL', renovation_type: 'Home Renos' });
+    expect(deriveLeadTypes('Purchase Order')).toEqual({ lead_type: 'INSTALL', renovation_type: 'Home Renos' });
+  });
+
+  it('lets a specific category (kitchen) win over the generic supply & install rule', () => {
+    // "kitchen" is checked before "supply & install", so a kitchen supply &
+    // install job is a Kitchen lead, not a generic INSTALL — routing depends
+    // on the most specific match winning.
+    expect(deriveLeadTypes('supply and install kitchen')).toEqual({ lead_type: 'Kitchen', renovation_type: 'Full Kitchen Renovation' });
   });
 
   it('returns nulls for an unrecognized generic service name (held out of routing)', () => {
