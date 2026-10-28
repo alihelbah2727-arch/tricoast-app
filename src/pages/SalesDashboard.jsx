@@ -161,7 +161,7 @@ export default function SalesDashboard() {
       {/* Hero — bright renovation photo with a soft white fade into the work surface */}
       <div className="absolute inset-x-0 top-0 h-[420px] z-0 overflow-hidden pointer-events-none" style={{ animation: 'salesfade 1.4s ease-out both' }}>
         <img src={HERO_IMG} alt="" className="w-full h-full object-cover" />
-        <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg,rgba(253,250,244,0) 0%,rgba(253,250,244,.15) 45%,rgba(253,250,244,.82) 82%,#fdfaf4 100%)' }} />
+        <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg,rgba(253,250,244,0) 0%,rgba(253,250,244,.55) 35%,rgba(253,250,244,.92) 55%,#fdfaf4 68%)' }} />
       </div>
 
       <div className="relative px-4 md:px-6 lg:px-10 pt-8 pb-12 w-full">
