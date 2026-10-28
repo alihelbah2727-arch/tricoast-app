@@ -47,7 +47,10 @@
           "material-orders.e2e.js",
           "permissions-deep.e2e.js",
           "ai-calling.e2e.js",
-          "lead-automation.e2e.js"
+          "lead-automation.e2e.js",
+          "failure-handling.e2e.js",
+          "public-flows.e2e.js",
+          "admin-dashboard.e2e.js"
         ],
         "timeout": 45000
       }
@@ -81,7 +84,10 @@
           "material-orders.e2e.js",
           "permissions-deep.e2e.js",
           "ai-calling.e2e.js",
-          "lead-automation.e2e.js"
+          "lead-automation.e2e.js",
+          "failure-handling.e2e.js",
+          "public-flows.e2e.js",
+          "admin-dashboard.e2e.js"
         ],
         "timeout": 45000,
         "use": {
@@ -133,6 +139,191 @@
     }
   },
   "suites": [
+    {
+      "title": "admin-dashboard.e2e.js",
+      "file": "admin-dashboard.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Admin dashboard analytics",
+          "file": "admin-dashboard.e2e.js",
+          "line": 84,
+          "column": 6,
+          "specs": [
+            {
+              "title": "At a Glance KPIs reflect the mocked sold-quote dataset",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7b26799aa08edcbca09e-7bbc9c917cf5b411243a",
+              "file": "admin-dashboard.e2e.js",
+              "line": 85,
+              "column": 3
+            },
+            {
+              "title": "Executive Pulse renders Lead Conversion, Avg Margin, Avg Cycle Time, Contractor Compliance",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7b26799aa08edcbca09e-76a3782b5d23798effbd",
+              "file": "admin-dashboard.e2e.js",
+              "line": 102,
+              "column": 3
+            },
+            {
+              "title": "Projected Revenue reflects the pending-pipeline aggregate",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7b26799aa08edcbca09e-299c06fe0448a804144a",
+              "file": "admin-dashboard.e2e.js",
+              "line": 116,
+              "column": 3
+            },
+            {
+              "title": "the Sold Quotes tile opens a drilldown listing the sold jobs",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7b26799aa08edcbca09e-efc90bab2db6ebb3b82b",
+              "file": "admin-dashboard.e2e.js",
+              "line": 127,
+              "column": 3
+            },
+            {
+              "title": "the Pending Approvals tile opens its own drilldown",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7b26799aa08edcbca09e-6464a2f5b05bdf7cef30",
+              "file": "admin-dashboard.e2e.js",
+              "line": 142,
+              "column": 3
+            },
+            {
+              "title": "Visual Insights section renders for admin",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7b26799aa08edcbca09e-118ca5089b861b740008",
+              "file": "admin-dashboard.e2e.js",
+              "line": 154,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Role isolation on the dashboard",
+          "file": "admin-dashboard.e2e.js",
+          "line": 167,
+          "column": 6,
+          "specs": [
+            {
+              "title": "a regular consultant does not see admin KPI sections",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7b26799aa08edcbca09e-853a1039af6c1257d7d8",
+              "file": "admin-dashboard.e2e.js",
+              "line": 168,
+              "column": 3
+            },
+            {
+              "title": "a finance user sees Finance at a Glance, not the admin tiles",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7b26799aa08edcbca09e-2ff34c2186d751b389c4",
+              "file": "admin-dashboard.e2e.js",
+              "line": 180,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
     {
       "title": "ai-calling.e2e.js",
       "file": "ai-calling.e2e.js",
@@ -501,6 +692,167 @@
               "id": "252a79c9f87341363999-79e35c5b1141cc6ab25f",
               "file": "customers.e2e.js",
               "line": 49,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "failure-handling.e2e.js",
+      "file": "failure-handling.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Failure handling — 429 on writes",
+          "file": "failure-handling.e2e.js",
+          "line": 97,
+          "column": 6,
+          "specs": [
+            {
+              "title": "a 429 on Quote PUT is not retried: one PUT, input preserved, no duplicate record",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "a3ad84a03f05b547d7a9-83422c30423aaa487f20",
+              "file": "failure-handling.e2e.js",
+              "line": 98,
+              "column": 3
+            },
+            {
+              "title": "a 429 on write then a manual retry succeeds and persists the edit",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "a3ad84a03f05b547d7a9-fbd633af72f8e57eb171",
+              "file": "failure-handling.e2e.js",
+              "line": 123,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Failure handling — network failures",
+          "file": "failure-handling.e2e.js",
+          "line": 147,
+          "column": 6,
+          "specs": [
+            {
+              "title": "an aborted (network-drop) Quote PUT shows a clear error and a retry succeeds",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "a3ad84a03f05b547d7a9-e91ccd6ebd697e94349c",
+              "file": "failure-handling.e2e.js",
+              "line": 148,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Failure handling — partial saves",
+          "file": "failure-handling.e2e.js",
+          "line": 175,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Quote PUT succeeds but line-item save fails: error reported, retry completes",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "a3ad84a03f05b547d7a9-d08a9922876c0b9d8c22",
+              "file": "failure-handling.e2e.js",
+              "line": 176,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Failure handling — repeated clicks & concurrent saves",
+          "file": "failure-handling.e2e.js",
+          "line": 208,
+          "column": 6,
+          "specs": [
+            {
+              "title": "repeated save clicks fire only one PUT (synchronous mutex) and the button is disabled in flight",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "a3ad84a03f05b547d7a9-b2a5a9d725ac9fe55c9e",
+              "file": "failure-handling.e2e.js",
+              "line": 209,
+              "column": 3
+            },
+            {
+              "title": "a conflict (409) on write preserves edits and surfaces an error (no silent loss)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "a3ad84a03f05b547d7a9-ab9b982d9401d44945fe",
+              "file": "failure-handling.e2e.js",
+              "line": 237,
               "column": 3
             }
           ]
@@ -1454,6 +1806,219 @@
               "id": "f6abb48f77cac909f30e-74bdd5d5e0ab1268d74d",
               "file": "permissions-deep.e2e.js",
               "line": 172,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "public-flows.e2e.js",
+      "file": "public-flows.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Public quote view",
+          "file": "public-flows.e2e.js",
+          "line": 61,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders the QUOTATION card with customer, scope, total, and quote number",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4714dd40c450e1e854f7-df0031f375954e53719b",
+              "file": "public-flows.e2e.js",
+              "line": 62,
+              "column": 3
+            },
+            {
+              "title": "records a view-start via recordQuoteView on open",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4714dd40c450e1e854f7-d6afe6792ab730c6e5e6",
+              "file": "public-flows.e2e.js",
+              "line": 80,
+              "column": 3
+            },
+            {
+              "title": "a not-found quote shows the Quote Not Found card, not the quotation",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4714dd40c450e1e854f7-548104170afdf01b325d",
+              "file": "public-flows.e2e.js",
+              "line": 94,
+              "column": 3
+            },
+            {
+              "title": "hides optional services and parentless dependent services from the scope",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4714dd40c450e1e854f7-a88e628a081136aa1df8",
+              "file": "public-flows.e2e.js",
+              "line": 103,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Contract signing",
+          "file": "public-flows.e2e.js",
+          "line": 133,
+          "column": 6,
+          "specs": [
+            {
+              "title": "a typed name + read confirmation submits the signature and shows Contract Signed",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4714dd40c450e1e854f7-bb9d7f385f6cfe0689a9",
+              "file": "public-flows.e2e.js",
+              "line": 134,
+              "column": 3
+            },
+            {
+              "title": "an already-signed quote shows the Contract Signed confirmation without a submit",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4714dd40c450e1e854f7-5f0128fb03ebda8c4717",
+              "file": "public-flows.e2e.js",
+              "line": 155,
+              "column": 3
+            },
+            {
+              "title": "a failed signature submission surfaces an error and does not show the confirmation",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4714dd40c450e1e854f7-528a81246ec8685a7683",
+              "file": "public-flows.e2e.js",
+              "line": 167,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Customer portal",
+          "file": "public-flows.e2e.js",
+          "line": 189,
+          "column": 6,
+          "specs": [
+            {
+              "title": "lists the logged-in customer quotes by email",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4714dd40c450e1e854f7-29545675a913074cfedd",
+              "file": "public-flows.e2e.js",
+              "line": 190,
+              "column": 3
+            },
+            {
+              "title": "shows a login prompt when there is no session",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4714dd40c450e1e854f7-2dc4dfb8b4dfbeaa9d1c",
+              "file": "public-flows.e2e.js",
+              "line": 204,
               "column": 3
             }
           ]
@@ -2601,10 +3166,10 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-10-28T14:58:35.924Z",
-    "duration": 344.1479999999999,
+    "startTime": "2026-10-28T18:36:26.125Z",
+    "duration": 369.837,
     "expected": 0,
-    "skipped": 101,
+    "skipped": 124,
     "unexpected": 0,
     "flaky": 0
   }

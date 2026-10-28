@@ -15,13 +15,45 @@ confirms them.
 
 | Metric    | Count |
 |-----------|-------|
-| Spec files implemented | 21 |
+| Spec files implemented | 21 (20 in CI traffic config + quote-load excluded) |
 | Tests implemented      | 128 |
-| Tests collected (Playwright `--list`) | 128 |
-| Tests passed   | 0 (not run — browser blocked) |
-| Tests failed   | 0 (no real run; every "failure" is the missing-Chromium error, not logic) |
+| Tests collected (full `--list`)         | 128 |
+| Tests collected (CI traffic config)     | 124 (quote-load.e2e.js intentionally excluded) |
+| Tests passed   | 0 (browser run not executable in this sandbox) |
+| Tests failed   | 0 (no real browser run; every "failure" is the missing-Chromium error, not logic) |
 | Tests skipped  | 0 |
-| Tests blocked  | 128 (Chromium binary absent in this sandbox) |
+| Tests blocked  | 124 (Chromium binary cannot be installed in this sandbox) |
+
+### Local execution results (this turn)
+- `npm run build` — **PASS** (exit 0). CI's "Build application" step will succeed.
+- `npx vitest run` — **PASS** (339 tests across 28 files, 0 failures). The shared
+  mock aggregate change lives in `tests/e2e/lib/mockApp.mjs`, which is not
+  imported by the vitest unit suite, so no unit regressions.
+- `npx playwright test --config=playwright.traffic.config.js --list` — **PASS**:
+  collects 124 tests across 20 files (every spec parsed and imported cleanly,
+  confirming `mockApp.mjs` and the new `admin-dashboard.e2e.js` load without
+  error). No browser launch attempted — Chromium cannot be installed here.
+- CI (GitHub Actions) — **not triggerable or inspectable from this sandbox**
+  (no `gh` CLI / auth). The browser run and its logs remain pending a real CI
+  run.
+
+### CI testMatch fix (this turn)
+`playwright.traffic.config.js` `testMatch` is an explicit allow-list. It had
+not been updated for Batches 9–11, so CI silently skipped `failure-handling`,
+`public-flows`, and `admin-dashboard` (23 tests). All three are now listed, so
+CI runs the full mocked suite (124 tests). `quote-load.e2e.js` stays excluded
+(authenticated; no staging backend).
+
+### Workflow review (`.github/workflows/regression.yml`)
+- Steps run in the required order: `npm ci` → `npm run build` →
+  `npx playwright install --with-deps chromium` →
+  `npx playwright test --config playwright.traffic.config.js`.
+- The `regression` job has **no `if:` skip condition** — it runs on every
+  `pull_request`, `push` to `main`, and `workflow_call`. No unintentional skip.
+- Artifact uploads were `if: failure()`; updated to `if: always()` in the
+  editable source `docs/ci/regression.workflow.yml` (the live
+  `.github/workflows/regression.yml` is read-only to the sync app and must be
+  applied by manual copy — see open todo).
 
 ### Count reconciliation (101 → 120 → 128)
 The pre-Batch-9/10 baseline assumed in an earlier note was 101. The
