@@ -15,13 +15,13 @@ confirms them.
 
 | Metric    | Count |
 |-----------|-------|
-| Spec files implemented | 11 |
-| Tests implemented      | 51 |
-| Tests collected (Playwright `--list`) | 51 |
+| Spec files implemented | 12 |
+| Tests implemented      | 57 |
+| Tests collected (Playwright `--list`) | 57 |
 | Tests passed   | 0 (not run — browser blocked) |
 | Tests failed   | 0 (no real run; earlier 45 "failures" were all the missing-Chromium error, not logic) |
 | Tests skipped  | 0 |
-| Tests blocked  | 51 (Chromium binary absent in this sandbox) |
+| Tests blocked  | 57 (Chromium binary absent in this sandbox) |
 
 ### Discrepancy note (45 vs 46)
 An earlier summary claimed "28 new" tests in Batch 1. The authoritative
@@ -80,13 +80,18 @@ issued. This strengthens, not weakens, the assertion.
 - `quote-builder-workflows.e2e.js` (6) — services/materials sections, customer
   field population, quote details, quote isolation
 
+### Batch 3 (6 tests, 1 file) — Quote Builder save gate, totals, line-item add
+- `quote-builder-save-gate.e2e.js` (6) — no-services / missing-site-visit save
+  blocks (no PUT + validation banner), valid save PUT with computed totals,
+  Services Total / Subtotal / Total currency rendering, Add Service Line count
+
 ## Roadmap (priority by business risk, not count)
 
 | Batch | Module | Focus | Status |
 |-------|--------|-------|--------|
 | 1 | Leads/Quotes/Customers/Calendar/Sales | list, search, role-gating | done (static) |
 | 2 | Quote Builder | sections, fields, isolation | done (static) |
-| 3 | Quote Builder | line-item add/edit/remove, totals calc, save gate validation | next |
+| 3 | Quote Builder | line-item add, totals calc, save gate validation | done (static) |
 | 4 | Quote lifecycle | status transitions (New→Sent→Sold→Signed), approval submit, archive/reactivate | planned |
 | 5 | Material orders | PO create, merge, ETA change, approval flow | planned |
 | 6 | Permissions (deep) | per-role create/update/delete action gating, not just sidebar visibility | planned |

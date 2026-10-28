@@ -42,7 +42,8 @@
           "sales-dashboard.e2e.js",
           "master-calendar.e2e.js",
           "customers.e2e.js",
-          "quote-builder-workflows.e2e.js"
+          "quote-builder-workflows.e2e.js",
+          "quote-builder-save-gate.e2e.js"
         ],
         "timeout": 45000
       }
@@ -70,7 +71,8 @@
           "sales-dashboard.e2e.js",
           "master-calendar.e2e.js",
           "customers.e2e.js",
-          "quote-builder-workflows.e2e.js"
+          "quote-builder-workflows.e2e.js",
+          "quote-builder-save-gate.e2e.js"
         ],
         "timeout": 45000,
         "use": {
@@ -646,6 +648,159 @@
           "file": "quote-builder-persistence.e2e.js",
           "line": 77,
           "column": 1
+        }
+      ]
+    },
+    {
+      "title": "quote-builder-save-gate.e2e.js",
+      "file": "quote-builder-save-gate.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Quote Builder — save gate",
+          "file": "quote-builder-save-gate.e2e.js",
+          "line": 75,
+          "column": 6,
+          "specs": [
+            {
+              "title": "blocks the save when there are no service line items (no PUT, validation banner)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "334af8beae28f344ba8a-87bac5b3f5475fc34eb1",
+              "file": "quote-builder-save-gate.e2e.js",
+              "line": 76,
+              "column": 3
+            },
+            {
+              "title": "blocks the save when the site visit date is missing (no PUT)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "334af8beae28f344ba8a-14d5e8f48c3c9d8dbd0f",
+              "file": "quote-builder-save-gate.e2e.js",
+              "line": 96,
+              "column": 3
+            },
+            {
+              "title": "a valid quote issues exactly one Quote PUT with computed totals",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "334af8beae28f344ba8a-1b50b2dac28fa4b03559",
+              "file": "quote-builder-save-gate.e2e.js",
+              "line": 113,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Quote Builder — totals panel",
+          "file": "quote-builder-save-gate.e2e.js",
+          "line": 137,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Services Total reflects the seeded service line item",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "334af8beae28f344ba8a-d63c7e5bb5e279f3e549",
+              "file": "quote-builder-save-gate.e2e.js",
+              "line": 138,
+              "column": 3
+            },
+            {
+              "title": "Subtotal and Total render formatted currency from the line items",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "334af8beae28f344ba8a-cb66fb7965f37e715b02",
+              "file": "quote-builder-save-gate.e2e.js",
+              "line": 153,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Quote Builder — line-item add",
+          "file": "quote-builder-save-gate.e2e.js",
+          "line": 171,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Add Service Line increases the visible line-item count",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "334af8beae28f344ba8a-a387098cacb6829715fb",
+              "file": "quote-builder-save-gate.e2e.js",
+              "line": 172,
+              "column": 3
+            }
+          ]
         }
       ]
     },
@@ -1376,10 +1531,10 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-10-28T11:44:25.328Z",
-    "duration": 614.1309999999999,
+    "startTime": "2026-10-28T11:55:13.052Z",
+    "duration": 542.933,
     "expected": 0,
-    "skipped": 51,
+    "skipped": 57,
     "unexpected": 0,
     "flaky": 0
   }
