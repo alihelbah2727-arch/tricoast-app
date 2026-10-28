@@ -89,6 +89,19 @@ export async function mockApp(page, fixtures = {}) {
   const writes = [];
   const errors = [];
 
+  // Mutable failure-injection knobs for Batch 9 (failure-handling) tests.
+  // Count-based so a test can fail the first N writes then let a retry
+  // succeed. `quotePutErrorStatus` controls the status (429, 409, 500…);
+  // `quotePutDelayMs` stalls a PUT so tests can exercise the in-flight mutex;
+  // `quotePutAbortCount` aborts the request to simulate a network drop.
+  const writeFail = {
+    quotePutRemaining: fixtures.quotePutFailCount || 0,
+    quotePutStatus: fixtures.quotePutErrorStatus || 429,
+    quotePutDelayMs: fixtures.quotePutDelayMs || 0,
+    quotePutAbortRemaining: fixtures.quotePutAbortCount || 0,
+    saveLineItemsRemaining: fixtures.saveLineItemsFailCount || 0,
+  };
+
   await page.addInitScript(() => sessionStorage.setItem('vite_cache_version', '16'));
   page.on('pageerror', (e) => {
     errors.push(e.message);
@@ -105,7 +118,10 @@ export async function mockApp(page, fixtures = {}) {
     if (!url.pathname.startsWith('/api/')) return route.continue();
 
     if (url.pathname.includes('public-settings')) return json(route, { id: APP, public_settings: {} });
-    if (url.pathname.endsWith('/User/me')) return json(route, user);
+    if (url.pathname.endsWith('/User/me')) {
+      if (fixtures.noUser) return json(route, { error: 'unauthorized' }, 401);
+      return json(route, user);
+    }
 
     const match = url.pathname.match(/entities\/([^/]+)(?:\/(.*))?/);
     if (match) {
@@ -146,11 +162,21 @@ export async function mockApp(page, fixtures = {}) {
         return json(route, created);
       }
       if (req.method() === 'PUT' && suffix) {
-        // Optional save-failure injection: tests that exercise the UI's
-        // write-error path set fixtures.quotePutError to an HTTP status; the
-        // harness then returns that status for every Quote PUT and skips the
-        // in-memory mutation so the record stays unchanged. Gated, off by
-        // default — existing tests are unaffected.
+        // Count-based save-failure injection (Batch 9): fail the first N Quote
+        // PUTs with a chosen status, optionally after a stall, then let the
+        // next attempt succeed. Aborting simulates a network drop. The
+        // permanent `quotePutError` fixture (Batch 4) still works afterwards.
+        if (entity === 'Quote' && writeFail.quotePutDelayMs) {
+          await new Promise((r) => setTimeout(r, writeFail.quotePutDelayMs));
+        }
+        if (entity === 'Quote' && writeFail.quotePutAbortRemaining > 0) {
+          writeFail.quotePutAbortRemaining--;
+          return route.abort();
+        }
+        if (entity === 'Quote' && writeFail.quotePutRemaining > 0) {
+          writeFail.quotePutRemaining--;
+          return json(route, { error: 'traffic volume limit exceeded' }, writeFail.quotePutStatus);
+        }
         if (entity === 'Quote' && fixtures.quotePutError) {
           return json(route, { error: 'simulated save failure' }, fixtures.quotePutError);
         }
@@ -182,6 +208,13 @@ export async function mockApp(page, fixtures = {}) {
       if (fn === 'listAllUsers') return json(route, { users: [user, ...(fixtures.users || [])] });
       if (fn === 'reactivateQuote') return json(route, { success: true });
       if (fn === 'saveQuoteLineItems') {
+        // Count-based partial-save injection (Batch 9): fail the first N
+        // calls with a 500 so the UI's "Quote PUT succeeded but line-item
+        // save failed" path is exercised; the next attempt succeeds.
+        if (writeFail.saveLineItemsRemaining > 0) {
+          writeFail.saveLineItemsRemaining--;
+          return json(route, { error: 'simulated line-item save failure' }, 500);
+        }
         const b = body || {};
         return json(route, { success: true, savedServices: (b.services || []).map((s, i) => ({ ...s, id: 'svc-' + i })), savedMaterials: b.materials || [] });
       }
@@ -215,6 +248,29 @@ export async function mockApp(page, fixtures = {}) {
       }
       if (fn === 'pollOutlookInboxForLeads') {
         return json(route, { data: fixtures.pollInboxResult || { success: true, results: [] } });
+      }
+      // Public-facing flows (Batch 10): public quote view, contract signing,
+      // customer portal. Each returns { data: … } so pages that read res.data
+      // get the payload. `signatureFail` makes submitCustomerSignature return a
+      // non-2xx so the signing error path is exercised.
+      if (fn === 'getPublicQuoteData') {
+        return json(route, { data: fixtures.publicQuoteData || {} });
+      }
+      if (fn === 'recordQuoteView') {
+        return json(route, { data: {} });
+      }
+      if (fn === 'submitCustomerSignature') {
+        if (fixtures.signatureFail) {
+          return json(route, { error: fixtures.signatureFail.error || 'failed' }, fixtures.signatureFail.status || 403);
+        }
+        const b = body || {};
+        return json(route, { data: { success: true, quote: { id: b.quote_id, customer_signature: b.customer_signature, status: 'Sold' } } });
+      }
+      if (fn === 'sendEmail') {
+        return json(route, { data: { success: true } });
+      }
+      if (fn === 'getQuotePdfUrl' || fn === 'getContractPdfUrl') {
+        return json(route, { data: { file_url: 'https://example.invalid/' + fn + '.pdf' } });
       }
       if (fn === 'getQuoteStats' || fn === 'getSystemOverview' || fn === 'getQAOverview') return json(route, {});
       return json(route, {});

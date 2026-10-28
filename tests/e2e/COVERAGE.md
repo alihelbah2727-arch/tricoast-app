@@ -1,6 +1,6 @@
 # Playwright Regression Coverage Tracker
 
-## Status: Batch 1 verified statically; execution blocked locally (no Chromium)
+## Status: Batches 1–9 verified statically; execution blocked locally (no Chromium)
 
 The Playwright suite is **fully mocked** (intercepts all `/api/` traffic, aborts
 non-localhost hosts). It cannot run in this builder sandbox because Chromium
@@ -15,13 +15,13 @@ confirms them.
 
 | Metric    | Count |
 |-----------|-------|
-| Spec files implemented | 17 |
-| Tests implemented      | 101 |
-| Tests collected (Playwright `--list`) | 101 |
+| Spec files implemented | 19 |
+| Tests implemented      | 111 |
+| Tests collected (Playwright `--list`) | 111 |
 | Tests passed   | 0 (not run — browser blocked) |
-| Tests failed   | 0 (no real run; earlier 45 "failures" were all the missing-Chromium error, not logic) |
+| Tests failed   | 0 (no real run; every "failure" is the missing-Chromium error, not logic) |
 | Tests skipped  | 0 |
-| Tests blocked  | 101 (Chromium binary absent in this sandbox) |
+| Tests blocked  | 111 (Chromium binary absent in this sandbox) |
 
 ### Discrepancy note (45 vs 46)
 An earlier summary claimed "28 new" tests in Batch 1. The authoritative
@@ -135,6 +135,19 @@ issued. This strengthens, not weakens, the assertion.
   five automation stat cards (Reps / Stores / Emails Parsed / Leads Assigned /
   Duplicates Caught) render with computed counts
 
+### Batch 9 (6 tests, 1 file) — Failure handling: 429 on writes, network failures, partial saves, concurrency
+- `failure-handling.e2e.js` (6) — a 429 on Quote PUT is not retried (mutations
+  retry:false): exactly one PUT, "system is busy" toast, no duplicate record
+  created, edited email preserved on screen, record not mutated; a 429 then a
+  manual retry succeeds and persists the edit (2 PUTs); an aborted
+  (network-drop) Quote PUT shows "Save failed — please try again" and a retry
+  succeeds; a partial save (Quote PUT 200 then saveQuoteLineItems 500) reports
+  the error, leaves the Quote mutated, and a retry completes both steps
+  (2 PUTs + 2 line-item saves); repeated synchronous save clicks fire only one
+  PUT via the `savingLockRef` mutex and the button is disabled in flight; a
+  conflict (409) on write surfaces an error and preserves edits (no silent
+  loss to the stale server value)
+
 ## Static verification performed (Batch 6)
 
 - `LeadsTable.jsx` — the per-row Trash button (`{isAdmin && (<Button ...
@@ -219,6 +232,45 @@ issued. This strengthens, not weakens, the assertion.
   action POSTs are still captured in `writes` (`{ fn, body }`) so tests assert
   the invoked function + payload. Existing tests unaffected (gated, default
   payloads are inert).
+
+## Static verification performed (Batch 9)
+
+- `QuoteBuilder.jsx` `saveQuote` (line 497) — the synchronous mutex
+  `savingLockRef.current` (checked line 498, set line 539 before the first
+  await) prevents a second save from the same session overlapping the first.
+  The Save button is `disabled={saving}` (line 1656). On a thrown write the
+  catch (line 744) shows `"The system is busy…"` for a rate-limit error
+  (`isRateLimitError`, line 749) or `"Save failed — please try again"`
+  otherwise, and `finally` (line 754) releases the mutex. Edits stay on
+  screen — `hasUnsavedChanges` is only cleared on success (line 736), so a
+  failed save never silently reverts the form. No auto-retry of writes:
+  `query-client.js` sets `mutations: { retry: false }`.
+- Partial save — the Quote `await …update` (line 647) runs before
+  `base44.functions.invoke('saveQuoteLineItems', …)` (line 663). If the
+  line-item call throws, the catch fires after the Quote was already mutated,
+  so the record is partially saved; a manual retry re-runs both steps. The
+  harness models this with `saveLineItemsFailCount` (returns 500 for the
+  first N `saveQuoteLineItems` calls).
+- `mockApp.mjs` — extended with count-based write-failure injection:
+  `quotePutFailCount` + `quotePutErrorStatus` fail the first N Quote PUTs with
+  a chosen status (429 / 409 / 500) then succeed; `quotePutDelayMs` stalls a
+  PUT so the mutex test can fire two clicks before re-render; `quotePutAbortCount`
+  aborts the request to simulate a network drop; `saveLineItemsFailCount` fails
+  the first N line-item saves. All gated and off by default; the permanent
+  `quotePutError` fixture (Batch 4) still works afterwards. Existing tests
+  unaffected.
+- Toasts — the app uses `SonnerToaster`; `getByText` with `{ exact: false }`
+  locates the substrings ("system is busy", "Save failed — please try again",
+  "Quote saved successfully").
+- Counts — `--list` reports 6 tests in `failure-handling.e2e.js`; the suite
+  total is now 111 tests in 19 files. All 6 fail in-sandbox with the
+  missing-Chromium error (confirmed by running the suite), so they are
+  marked **blocked**, not passed.
+- Remaining gap (not a defect): a partial save reports the same generic
+  "Save failed" toast regardless of which step failed — the message is not
+  step-specific. The guarantee tested is that a failure is surfaced (never
+  silent) and recovery via retry is possible; step-specific partial-save
+  messaging is left as a future enhancement.
 
 ## Static verification performed (Batch 8)
 
@@ -345,7 +397,7 @@ issued. This strengthens, not weakens, the assertion.
 | 6 | Permissions (deep) | per-role create/update/delete action gating (Leads delete/bulk, Approvals bulk/delete + Scope Reviews tab) | done (static) |
 | 7 | AI Calling | queue enqueue, outcome processing, opt-out, scheduling constraints | done (static) |
 | 8 | Lead automation | intake parsing, duplicate detection, auto-assignment routing | done (static) |
-| 9 | Failure handling | 429 on writes, network errors, partial saves, concurrency | planned |
+| 9 | Failure handling | 429 on writes, network errors, partial saves, concurrency | done (static) |
 | 10 | Customer portal / public quote / contract signing | public-facing flows | planned |
 
 **Principle:** every batch is statically verified against real source selectors
