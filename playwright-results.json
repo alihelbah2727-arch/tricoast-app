@@ -45,7 +45,8 @@
           "quote-builder-workflows.e2e.js",
           "quote-builder-save-gate.e2e.js",
           "quote-lifecycle.e2e.js",
-          "material-orders.e2e.js"
+          "material-orders.e2e.js",
+          "permissions-deep.e2e.js"
         ],
         "timeout": 45000
       }
@@ -76,7 +77,8 @@
           "quote-builder-workflows.e2e.js",
           "quote-builder-save-gate.e2e.js",
           "quote-lifecycle.e2e.js",
-          "material-orders.e2e.js"
+          "material-orders.e2e.js",
+          "permissions-deep.e2e.js"
         ],
         "timeout": 45000,
         "use": {
@@ -794,6 +796,131 @@
               "id": "d4c147ad47ff057019cb-cad53237dd8bad2935c0",
               "file": "material-orders.e2e.js",
               "line": 289,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "permissions-deep.e2e.js",
+      "file": "permissions-deep.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Leads — delete & bulk-select action gating",
+          "file": "permissions-deep.e2e.js",
+          "line": 106,
+          "column": 6,
+          "specs": [
+            {
+              "title": "admin sees the per-row delete button and the bulk-select column",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "f6abb48f77cac909f30e-881b328ee4e79ce7e4fc",
+              "file": "permissions-deep.e2e.js",
+              "line": 107,
+              "column": 3
+            },
+            {
+              "title": "rep sees no delete button and no bulk-select column",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "f6abb48f77cac909f30e-fcc8d73b4f368cc4db38",
+              "file": "permissions-deep.e2e.js",
+              "line": 122,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Approvals — role-gated line-item actions & tabs",
+          "file": "permissions-deep.e2e.js",
+          "line": 141,
+          "column": 6,
+          "specs": [
+            {
+              "title": "admin sees the select-all header and per-line delete on Custom Line Items",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "f6abb48f77cac909f30e-fd535d5c966fe33639dc",
+              "file": "permissions-deep.e2e.js",
+              "line": 142,
+              "column": 3
+            },
+            {
+              "title": "rep sees Approve/Reject on a Pending line but no delete or bulk-select",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "f6abb48f77cac909f30e-5fbd658cb4bb64ec05cc",
+              "file": "permissions-deep.e2e.js",
+              "line": 156,
+              "column": 3
+            },
+            {
+              "title": "sales_manager has no Scope Reviews tab; admin does",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "f6abb48f77cac909f30e-74bdd5d5e0ab1268d74d",
+              "file": "permissions-deep.e2e.js",
+              "line": 172,
               "column": 3
             }
           ]
@@ -1941,10 +2068,10 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-10-28T13:47:04.083Z",
-    "duration": 1065.8680000000004,
+    "startTime": "2026-10-28T13:58:04.733Z",
+    "duration": 651.1100000000001,
     "expected": 0,
-    "skipped": 74,
+    "skipped": 79,
     "unexpected": 0,
     "flaky": 0
   }

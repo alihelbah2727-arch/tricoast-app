@@ -15,13 +15,13 @@ confirms them.
 
 | Metric    | Count |
 |-----------|-------|
-| Spec files implemented | 14 |
-| Tests implemented      | 74 |
-| Tests collected (Playwright `--list`) | 74 |
+| Spec files implemented | 15 |
+| Tests implemented      | 79 |
+| Tests collected (Playwright `--list`) | 79 |
 | Tests passed   | 0 (not run — browser blocked) |
 | Tests failed   | 0 (no real run; earlier 45 "failures" were all the missing-Chromium error, not logic) |
 | Tests skipped  | 0 |
-| Tests blocked  | 74 (Chromium binary absent in this sandbox) |
+| Tests blocked  | 79 (Chromium binary absent in this sandbox) |
 
 ### Discrepancy note (45 vs 46)
 An earlier summary claimed "28 new" tests in Batch 1. The authoritative
@@ -103,6 +103,48 @@ issued. This strengthens, not weakens, the assertion.
   combined total, customer lock disables mismatched PO, merge invokes
   mergePurchaseOrders with the selected poIds
 
+### Batch 6 (5 tests, 1 file) — Deep permissions & role-gated actions
+- `permissions-deep.e2e.js` (5) — Leads admin sees per-row delete + bulk-select
+  column, rep sees neither; Approvals admin sees select-all header + per-line
+  delete on Custom Line Items, rep sees Approve/Reject but no delete/bulk,
+  sales_manager has no Scope Reviews tab (admin does)
+
+## Static verification performed (Batch 6)
+
+- `LeadsTable.jsx` — the per-row Trash button (`{isAdmin && (<Button ...
+  text-destructive ...>)}` at lines 184 & 344) and the bulk-select column
+  (`canBulkDelete = isAdmin && typeof onBulkDelete === 'function'`; the select-all
+  `<th><Checkbox/></th>` at line 419, the row checkbox at line 84, and the bulk
+  "Delete Selected" bar at line 289) are all gated on `isAdmin`. `Leads.jsx`
+  passes `isAdmin={isAdmin || isDataAdmin}` (line 815) where `isAdmin =
+  currentUser?.role === 'admin'`. A rep (`role: 'user'`) loads only leads
+  `assigned_to_email: currentUser.email` (line 124) and gets `isAdmin=false`,
+  so no delete controls render. Tests assert `button.text-destructive` count
+  (>0 admin, 0 rep) and `thead button[role="checkbox"]` count (1 admin, 0 rep);
+  both views (desktop `hidden lg:block` + mobile `block sm:hidden`) gate trash
+  by `isAdmin`, so the counts hold at the config's default 1280px viewport
+  where only the desktop table renders.
+- `Approvals.jsx` — `isAdmin = role==='admin'`, `isSalesManager =
+  role==='sales_manager'`. On the Custom Line Items tab (value="lines";
+  Tabs `defaultValue="quotes"` so the test clicks the tab first): the select-all
+  header `<th>` (line 619), the per-row checkbox (line 640), and the per-line
+  Trash button (`{isAdmin && ...}`) are admin-only. The Approve/Reject buttons
+  render for **any** role on a `Pending` line — approval authority is enforced
+  server-side, not hidden client-side, so the rep test asserts they remain
+  visible. The Scope Reviews tab trigger is wrapped in `{!isSalesManager &&
+  (<TabsTrigger .../>)}` (line 550), so it is absent for a sales_manager and
+  present for admin/rep. Data: `ServiceLineItem.filter({is_custom: true,
+  approval_status: {$ne: 'N/A'}}, {sort,limit,fields})` → `/v2/list` page shape →
+  `p.items`; the harness returns matching rows, so the line renders.
+- `Users.jsx` — the "Invite User" button (line 275) and the delete buttons
+  (lines 583, 611) are **not** role-gated in the UI; the page relies on platform
+  enforcement + the sidebar hiding the route. Encoding that as a per-role
+  visibility test would just lock in the missing client guard, so Users is
+  intentionally excluded from this batch (noted here so a future hardening pass
+  that adds a client guard can add a test then).
+- `mockApp.mjs` — no changes needed; role is driven by `fixtures.user.role`,
+  which overrides `DEFAULT_USER` (admin) per test.
+
 ## Static verification performed (Batch 5)
 
 - `MaterialOrders.jsx` — sold jobs render as `QuoteMaterialCard` rows filtered
@@ -170,7 +212,7 @@ issued. This strengthens, not weakens, the assertion.
 | 3 | Quote Builder | line-item add, totals calc, save gate validation | done (static) |
 | 4 | Quote lifecycle | status transitions, role gating, approval/rejection, save failures, persistence | done (static) |
 | 5 | Material orders | list/search/empty, PO edit save + validation, ETA change reason, merge POs | done (static) |
-| 6 | Permissions (deep) | per-role create/update/delete action gating, not just sidebar visibility | planned |
+| 6 | Permissions (deep) | per-role create/update/delete action gating (Leads delete/bulk, Approvals bulk/delete + Scope Reviews tab) | done (static) |
 | 7 | AI Calling | queue enqueue, outcome processing, opt-out, scheduling constraints | planned |
 | 8 | Lead automation | intake parsing, duplicate detection, auto-assignment routing | planned |
 | 9 | Failure handling | 429 on writes, network errors, partial saves, concurrency | planned |
