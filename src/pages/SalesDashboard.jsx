@@ -159,17 +159,17 @@ export default function SalesDashboard() {
   return (
     <div className="relative -mt-1 bg-[#fdfaf4] text-[#25231f]" style={{ fontFamily: FONT_STACK }}>
       {/* Hero — bright renovation photo with a soft white fade into the work surface */}
-      <div className="absolute inset-x-0 top-0 h-[640px] z-0 overflow-hidden pointer-events-none" style={{ animation: 'salesfade 1.4s ease-out both' }}>
+      <div className="absolute inset-x-0 top-0 h-[420px] z-0 overflow-hidden pointer-events-none" style={{ animation: 'salesfade 1.4s ease-out both' }}>
         <img src={HERO_IMG} alt="" className="w-full h-full object-cover" />
         <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg,rgba(253,250,244,0) 0%,rgba(253,250,244,.15) 45%,rgba(253,250,244,.82) 82%,#fdfaf4 100%)' }} />
       </div>
 
-      <div className="relative px-4 md:px-6 lg:px-10 pt-12 pb-16 w-full">
+      <div className="relative px-4 md:px-6 lg:px-10 pt-8 pb-12 w-full">
         {/* Top: greeting + More */}
-        <div className="relative z-20 flex flex-wrap items-end justify-between gap-4 mb-9" style={{ animation: 'salesrise .8s ease-out both' }}>
-          <div className="relative inline-block px-8 py-[22px] rounded-[20px]" style={{ background: 'rgba(37,35,31,.5)' }}>
-            <h1 className="text-[60px] leading-[1.1] font-extrabold tracking-[-.5px] text-white">Sales</h1>
-            <p className="text-[17px] text-[#fdfaf4] mt-2">Search once, then work the pipeline.</p>
+        <div className="relative z-20 flex flex-wrap items-end justify-between gap-3 mb-5" style={{ animation: 'salesrise .8s ease-out both' }}>
+          <div className="relative inline-block px-6 py-3 rounded-[16px]" style={{ background: 'rgba(37,35,31,.5)' }}>
+            <h1 className="text-[44px] leading-[1.05] font-extrabold tracking-[-.5px] text-white">Sales</h1>
+            <p className="text-[15px] text-[#fdfaf4] mt-0.5">Search once, then work the pipeline.</p>
           </div>
           {moreItems.length > 0 && <MoreMenu items={moreItems} />}
         </div>
@@ -177,7 +177,7 @@ export default function SalesDashboard() {
         {/* Command strip — z-30 keeps the search dropdown above the briefing
             grid below, which otherwise wins because both rows use animate-rise
             (transform creates a stacking context). */}
-        <div className="relative z-30 mb-10" style={{ animation: 'salesrise .8s .2s ease-out both' }}>
+        <div className="relative z-30 mb-6" style={{ animation: 'salesrise .8s .2s ease-out both' }}>
           <Suspense fallback={<PageLoader />}>
             <SalesQuickActions
               activeTab={activeTab}
