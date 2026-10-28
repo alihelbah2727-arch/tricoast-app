@@ -770,7 +770,9 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
           <span style="font-weight:700; color:#1B2A4A;">$${jobTotal.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
         </div>`;
       }).join('');
-      const grandTotal = mergedSources.reduce((sum, sq) => sum + (sq.total || 0), 0);
+      // The combined total is the merged quote's own total — summing each source's
+      // standalone total double-counts shared (de-duplicated) line items.
+      const grandTotal = total;
       const grandTotalRow = `<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0 4px 0; font-size:13px; font-weight:800; color:#1B2A4A; margin-top:4px;"><span>Combined Total</span><span style="color:#F26522;">$${grandTotal.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>`;
       return `<div style="margin-top:16px; border:1px solid #e5e7eb; border-radius:8px; padding:12px; background:#f8f9fa;"><div style="font-size:10px; font-weight:700; text-transform:uppercase; color:#888; letter-spacing:0.5px; margin-bottom:8px;">Merged From</div>${rows}${grandTotalRow}</div>`;
     })();
@@ -1794,7 +1796,10 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
           const valid = sourceQuotes.filter(Boolean);
           const typeCounts = valid.reduce((acc, sq) => { acc[sq.renovation_type] = (acc[sq.renovation_type] || 0) + 1; return acc; }, {});
           const typeIndexes = {};
-          const combinedTotal = valid.reduce((sum, sq) => sum + (sq.total || 0), 0);
+          // The combined total IS the merged quote's own total. Summing each source's
+          // standalone total double-counts line items shared (de-duplicated) across
+          // sources, so that sum never reconciled with the parent's actual total.
+          const combinedTotal = freshTotals.total || 0;
           return (
             <div style={{ background: '#f8f9fa', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '14px 16px', marginTop: '24px' }}>
               <p style={{ fontSize: '10px', fontWeight: '700', color: '#888', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '10px' }}>{t('Job Breakdown')}</p>
