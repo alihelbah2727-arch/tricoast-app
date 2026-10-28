@@ -15,13 +15,13 @@ confirms them.
 
 | Metric    | Count |
 |-----------|-------|
-| Spec files implemented | 12 |
-| Tests implemented      | 57 |
-| Tests collected (Playwright `--list`) | 57 |
+| Spec files implemented | 13 |
+| Tests implemented      | 66 |
+| Tests collected (Playwright `--list`) | 66 |
 | Tests passed   | 0 (not run — browser blocked) |
 | Tests failed   | 0 (no real run; earlier 45 "failures" were all the missing-Chromium error, not logic) |
 | Tests skipped  | 0 |
-| Tests blocked  | 57 (Chromium binary absent in this sandbox) |
+| Tests blocked  | 66 (Chromium binary absent in this sandbox) |
 
 ### Discrepancy note (45 vs 46)
 An earlier summary claimed "28 new" tests in Batch 1. The authoritative
@@ -85,6 +85,34 @@ issued. This strengthens, not weakens, the assertion.
   blocks (no PUT + validation banner), valid save PUT with computed totals,
   Services Total / Subtotal / Total currency rendering, Add Service Line count
 
+### Batch 4 (9 tests, 1 file) — Quote lifecycle, approvals, save failures
+- `quote-lifecycle.e2e.js` (9) — New→Sent transition persisted via PUT,
+  status survives reload, Sold disabled for non-admin without signed
+  contract, admin override enables Sold, Sent disabled while custom item
+  pending, failed Quote PUT surfaces error toast (record unchanged), Approvals
+  Reject persists approval_status + notifies requester, Approve routes to
+  quote preview with approve flag, sales manager managed_regions scoping
+
+## Static verification performed (Batch 4)
+
+- `QuoteStatusSelect.jsx` — STATUSES list; `SOLD_STATUSES=['Sold','Sold Paid in
+  Full']`; `soldAllowed = isAdmin || contractSigned`; `disabled` on SelectItem =
+  `(s==='Sent' && hasPendingCustomItems) || (SOLD_STATUSES.includes(s) && !soldAllowed)`.
+  Tests assert the disabled `data-disabled` attribute on the option element.
+- `QuoteBuilder.jsx` — status select wired in `QuoteDetailsFields` (line 114)
+  via `onChange={v => setQuote(p => ({...p, status: v}))}`; persisted by
+  `saveQuote` → `base44.entities.Quote.update(id, quoteData)` (line 624). The
+  Quote Details Collapsible defaults open (`detailsOpen` initial `true`, line
+  152) so the combobox is in the DOM without a click. `saveQuote` catch (line
+  721) shows `'Save failed — please try again'` on a non-rate-limit error.
+- `QuoteApprovalsTab.jsx` — Reject calls `updateQuote.mutate({id, data})` (Quote
+  PUT `approval_status='rejected'`) + `notifyApprovalDecision`; Approve calls
+  `navigate('/quote-preview/${id}?approve=true')`. Sales managers filtered
+  client-side by `managed_regions.includes(q.region)`.
+- `mockApp.mjs` — extended with an optional `fixtures.quotePutError` HTTP
+  status: when set, Quote PUTs return that status and skip the in-memory
+  mutation (gated, off by default; existing tests unaffected).
+
 ## Roadmap (priority by business risk, not count)
 
 | Batch | Module | Focus | Status |
@@ -92,7 +120,7 @@ issued. This strengthens, not weakens, the assertion.
 | 1 | Leads/Quotes/Customers/Calendar/Sales | list, search, role-gating | done (static) |
 | 2 | Quote Builder | sections, fields, isolation | done (static) |
 | 3 | Quote Builder | line-item add, totals calc, save gate validation | done (static) |
-| 4 | Quote lifecycle | status transitions (New→Sent→Sold→Signed), approval submit, archive/reactivate | planned |
+| 4 | Quote lifecycle | status transitions, role gating, approval/rejection, save failures, persistence | done (static) |
 | 5 | Material orders | PO create, merge, ETA change, approval flow | planned |
 | 6 | Permissions (deep) | per-role create/update/delete action gating, not just sidebar visibility | planned |
 | 7 | AI Calling | queue enqueue, outcome processing, opt-out, scheduling constraints | planned |

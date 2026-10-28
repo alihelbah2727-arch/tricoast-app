@@ -19,6 +19,7 @@ export default defineConfig({
     'customers.e2e.js',
     'quote-builder-workflows.e2e.js',
     'quote-builder-save-gate.e2e.js',
+    'quote-lifecycle.e2e.js',
   ],
   workers: 1,
   timeout: 45000,

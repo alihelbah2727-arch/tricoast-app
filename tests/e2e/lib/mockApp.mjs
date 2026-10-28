@@ -146,6 +146,14 @@ export async function mockApp(page, fixtures = {}) {
         return json(route, created);
       }
       if (req.method() === 'PUT' && suffix) {
+        // Optional save-failure injection: tests that exercise the UI's
+        // write-error path set fixtures.quotePutError to an HTTP status; the
+        // harness then returns that status for every Quote PUT and skips the
+        // in-memory mutation so the record stays unchanged. Gated, off by
+        // default — existing tests are unaffected.
+        if (entity === 'Quote' && fixtures.quotePutError) {
+          return json(route, { error: 'simulated save failure' }, fixtures.quotePutError);
+        }
         const existing = (db[entity] || []).find((r) => r.id === suffix);
         if (existing) Object.assign(existing, body || {});
         return json(route, existing || { id: suffix, ...(body || {}) });

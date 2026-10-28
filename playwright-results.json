@@ -43,7 +43,8 @@
           "master-calendar.e2e.js",
           "customers.e2e.js",
           "quote-builder-workflows.e2e.js",
-          "quote-builder-save-gate.e2e.js"
+          "quote-builder-save-gate.e2e.js",
+          "quote-lifecycle.e2e.js"
         ],
         "timeout": 45000
       }
@@ -72,7 +73,8 @@
           "master-calendar.e2e.js",
           "customers.e2e.js",
           "quote-builder-workflows.e2e.js",
-          "quote-builder-save-gate.e2e.js"
+          "quote-builder-save-gate.e2e.js",
+          "quote-lifecycle.e2e.js"
         ],
         "timeout": 45000,
         "use": {
@@ -950,6 +952,219 @@
       ]
     },
     {
+      "title": "quote-lifecycle.e2e.js",
+      "file": "quote-lifecycle.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Quote Builder — status transitions",
+          "file": "quote-lifecycle.e2e.js",
+          "line": 88,
+          "column": 6,
+          "specs": [
+            {
+              "title": "New → Sent is persisted via a Quote PUT on Save",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "3f605bef001f117aab02-910089044714963b3977",
+              "file": "quote-lifecycle.e2e.js",
+              "line": 89,
+              "column": 3
+            },
+            {
+              "title": "the status change survives a reload (persistence)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "3f605bef001f117aab02-d8d378821684fa824de2",
+              "file": "quote-lifecycle.e2e.js",
+              "line": 107,
+              "column": 3
+            },
+            {
+              "title": "Sold is disabled for a non-admin when the contract is not signed",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "3f605bef001f117aab02-63276f1a50b98446d014",
+              "file": "quote-lifecycle.e2e.js",
+              "line": 127,
+              "column": 3
+            },
+            {
+              "title": "an admin can select Sold without a signed contract (role override)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "3f605bef001f117aab02-7dcebc0e78ecce44e6f6",
+              "file": "quote-lifecycle.e2e.js",
+              "line": 141,
+              "column": 3
+            },
+            {
+              "title": "Sent is disabled while a custom line item is pending approval",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "3f605bef001f117aab02-66499661626a627b4730",
+              "file": "quote-lifecycle.e2e.js",
+              "line": 154,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Quote Builder — save failures",
+          "file": "quote-lifecycle.e2e.js",
+          "line": 181,
+          "column": 6,
+          "specs": [
+            {
+              "title": "a failed Quote PUT surfaces an error toast and leaves the record unchanged",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "3f605bef001f117aab02-60afe032f1023089d8fb",
+              "file": "quote-lifecycle.e2e.js",
+              "line": 182,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Approvals — quote approval flow",
+          "file": "quote-lifecycle.e2e.js",
+          "line": 213,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Reject persists approval_status=rejected and notifies the requester",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "3f605bef001f117aab02-0f3f6f2b27e49c5aabe9",
+              "file": "quote-lifecycle.e2e.js",
+              "line": 214,
+              "column": 3
+            },
+            {
+              "title": "Approve routes the admin to the quote preview with the approve flag",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "3f605bef001f117aab02-1fa9e57a4e937aa944ed",
+              "file": "quote-lifecycle.e2e.js",
+              "line": 235,
+              "column": 3
+            },
+            {
+              "title": "a sales manager only sees pending quotes in their managed regions",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "3f605bef001f117aab02-fad35c07bcf9335c33cf",
+              "file": "quote-lifecycle.e2e.js",
+              "line": 246,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
       "title": "quotes-dashboard.e2e.js",
       "file": "quotes-dashboard.e2e.js",
       "column": 0,
@@ -1531,10 +1746,10 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-10-28T11:55:13.052Z",
-    "duration": 542.933,
+    "startTime": "2026-10-28T13:36:30.735Z",
+    "duration": 662.768,
     "expected": 0,
-    "skipped": 57,
+    "skipped": 66,
     "unexpected": 0,
     "flaky": 0
   }
