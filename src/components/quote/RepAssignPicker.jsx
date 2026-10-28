@@ -30,7 +30,10 @@ export default function RepAssignPicker({ repName, repEmail, onSelect, className
       onValueChange={(email) => {
         const emp = employees.find(e => e.email === email);
         if (emp) {
-          onSelect(emp.full_name, emp.email, emp.phone || '');
+          // Normalize to lowercase so the stored rep email matches the
+          // lowercase user-account email used by RLS read rules. Without this,
+          // quotes assigned with a mixed-case email are invisible to the rep.
+          onSelect(emp.full_name, (emp.email || '').toLowerCase().trim(), emp.phone || '');
         }
       }}
       placeholder={repName || 'Select sales rep...'}
