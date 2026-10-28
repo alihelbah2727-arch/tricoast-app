@@ -198,6 +198,17 @@ export default function ReassignmentTool() {
     try {
       if (entity === 'quote') {
         await base44.entities.Quote.update(rec.id, { sales_rep_email: tEmail, sales_rep_name: tName });
+        // A quote is usually tied to a lead — carry the lead along to the same
+        // rep so the pipeline stays with the job, not stranded on the old owner.
+        if (rec.lead_id) {
+          try {
+            await base44.entities.Lead.update(rec.lead_id, {
+              assigned_to_email: tEmail,
+              assigned_to_name: tName,
+              assigned_at: new Date().toISOString(),
+            });
+          } catch (e) { /* lead may be missing or already moved — non-fatal */ }
+        }
       } else {
         await base44.entities.Lead.update(rec.id, {
           assigned_to_email: tEmail,
