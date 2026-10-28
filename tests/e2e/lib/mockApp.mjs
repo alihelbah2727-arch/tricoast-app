@@ -185,6 +185,10 @@ export async function mockApp(page, fixtures = {}) {
         const b = body || {};
         return json(route, { success: true, savedServices: (b.services || []).map((s, i) => ({ ...s, id: 'svc-' + i })), savedMaterials: b.materials || [] });
       }
+      if (fn === 'mergePurchaseOrders') {
+        const ids = body && Array.isArray(body.poIds) ? body.poIds : [];
+        return json(route, { data: { childCount: Math.max(0, ids.length - 1), mergedPONumber: 'PO-MERGED', mergedPOId: ids[0] || 'merged' } });
+      }
       if (fn === 'getQuoteStats' || fn === 'getSystemOverview' || fn === 'getQAOverview') return json(route, {});
       return json(route, {});
     }

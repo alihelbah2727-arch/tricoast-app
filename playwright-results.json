@@ -44,7 +44,8 @@
           "customers.e2e.js",
           "quote-builder-workflows.e2e.js",
           "quote-builder-save-gate.e2e.js",
-          "quote-lifecycle.e2e.js"
+          "quote-lifecycle.e2e.js",
+          "material-orders.e2e.js"
         ],
         "timeout": 45000
       }
@@ -74,7 +75,8 @@
           "customers.e2e.js",
           "quote-builder-workflows.e2e.js",
           "quote-builder-save-gate.e2e.js",
-          "quote-lifecycle.e2e.js"
+          "quote-lifecycle.e2e.js",
+          "material-orders.e2e.js"
         ],
         "timeout": 45000,
         "use": {
@@ -599,6 +601,199 @@
               "id": "58dc23ec1dbcc1513dad-05c3e40fc6801fab1df4",
               "file": "master-calendar.e2e.js",
               "line": 86,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "material-orders.e2e.js",
+      "file": "material-orders.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Material Orders list",
+          "file": "material-orders.e2e.js",
+          "line": 149,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders a sold job card with customer, quote number, and total",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d4c147ad47ff057019cb-3e4d667a60faffeee568",
+              "file": "material-orders.e2e.js",
+              "line": 159,
+              "column": 3
+            },
+            {
+              "title": "search narrows the list by customer name (client-side)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d4c147ad47ff057019cb-782f94c4558e5b2d8367",
+              "file": "material-orders.e2e.js",
+              "line": 170,
+              "column": 3
+            },
+            {
+              "title": "shows the empty state when there are no sold jobs with materials",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d4c147ad47ff057019cb-b5966afd38e5652006ae",
+              "file": "material-orders.e2e.js",
+              "line": 185,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Material Order Edit — save & validation",
+          "file": "material-orders.e2e.js",
+          "line": 198,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Save Changes persists the PO via a MaterialOrder PUT",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d4c147ad47ff057019cb-3cb6f6217842c432baa0",
+              "file": "material-orders.e2e.js",
+              "line": 199,
+              "column": 3
+            },
+            {
+              "title": "Save is blocked when the customer name is cleared (validation banner, no PUT)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d4c147ad47ff057019cb-e348db5f2c370a2d8df1",
+              "file": "material-orders.e2e.js",
+              "line": 214,
+              "column": 3
+            },
+            {
+              "title": "changing an Online material ETA opens the reason dialog and writes the line item",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d4c147ad47ff057019cb-c7c2a1c18e74aa67675a",
+              "file": "material-orders.e2e.js",
+              "line": 228,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Merge POs dialog",
+          "file": "material-orders.e2e.js",
+          "line": 259,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Merge is disabled until 2 same-customer POs are selected; combined total updates",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d4c147ad47ff057019cb-eb999e97b4a8895eeaf5",
+              "file": "material-orders.e2e.js",
+              "line": 270,
+              "column": 3
+            },
+            {
+              "title": "selecting a PO locks to its customer (mismatched disabled); merge invokes mergePurchaseOrders",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d4c147ad47ff057019cb-cad53237dd8bad2935c0",
+              "file": "material-orders.e2e.js",
+              "line": 289,
               "column": 3
             }
           ]
@@ -1746,10 +1941,10 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-10-28T13:36:30.735Z",
-    "duration": 662.768,
+    "startTime": "2026-10-28T13:47:04.083Z",
+    "duration": 1065.8680000000004,
     "expected": 0,
-    "skipped": 66,
+    "skipped": 74,
     "unexpected": 0,
     "flaky": 0
   }

@@ -15,13 +15,13 @@ confirms them.
 
 | Metric    | Count |
 |-----------|-------|
-| Spec files implemented | 13 |
-| Tests implemented      | 66 |
-| Tests collected (Playwright `--list`) | 66 |
+| Spec files implemented | 14 |
+| Tests implemented      | 74 |
+| Tests collected (Playwright `--list`) | 74 |
 | Tests passed   | 0 (not run — browser blocked) |
 | Tests failed   | 0 (no real run; earlier 45 "failures" were all the missing-Chromium error, not logic) |
 | Tests skipped  | 0 |
-| Tests blocked  | 66 (Chromium binary absent in this sandbox) |
+| Tests blocked  | 74 (Chromium binary absent in this sandbox) |
 
 ### Discrepancy note (45 vs 46)
 An earlier summary claimed "28 new" tests in Batch 1. The authoritative
@@ -93,6 +93,54 @@ issued. This strengthens, not weakens, the assertion.
   Reject persists approval_status + notifies requester, Approve routes to
   quote preview with approve flag, sales manager managed_regions scoping
 
+### Batch 5 (8 tests, 1 file) — Material orders: list, edit save, ETA change, merge
+- `material-orders.e2e.js` (8) — MaterialOrders list renders sold job card
+  (customer + quote # + allowance), client-side search narrows by customer,
+  empty state; MaterialOrderEdit Save persists via MaterialOrder PUT, Save
+  blocked on missing customer name (validation banner, no PUT), Online ETA
+  change opens reason dialog and writes MaterialLineItem (eta + reason);
+  MergePOs dialog Merge disabled until 2 same-customer POs selected with
+  combined total, customer lock disables mismatched PO, merge invokes
+  mergePurchaseOrders with the selected poIds
+
+## Static verification performed (Batch 5)
+
+- `MaterialOrders.jsx` — sold jobs render as `QuoteMaterialCard` rows filtered
+  to `groupedMaterials[q.id]?.length > 0` and (default) P1-verified; the card
+  shows `{quote.customer_name}` (span), `{quote.quote_number}` (Link), and
+  `${totalAllowance.toFixed(2)}` (e.g. "$500.00"). Empty state text is exactly
+  "No material orders found". Search input placeholder is "Search by quote,
+  customer, store, or rep..." and filters **client-side** (no per-keystroke
+  server read). MaterialOrder/Vendor/QuoteComment aren't pre-mapped in the
+  harness db, so they're supplied via `fixtures.db`.
+- `MaterialOrderEdit.jsx` — loads PO via `MaterialOrder.filter({id})` and
+  materials via `MaterialLineItem.filter({material_order_id: id})` (both
+  positional → array). "Save Changes" runs `handleSave`: validates
+  `!po.customer_name` → "Customer name is required" in `ValidationErrorBanner`,
+  then `MaterialOrder.update(id, poData)` PUT. ETA: `updateMaterial('eta', v)`
+  opens `ETAChangeDialog` only when an existing eta differs; `confirmEtaChange`
+  calls `MaterialLineItem.update(item.id, {eta, eta_change_reason, reason})`.
+  The ETA date input renders only for `source === 'Online'` and only inside the
+  "Materials" tab (Radix Tabs unmount inactive content), so the test switches
+  tabs before locating `input[type="date"][value="2026-11-01"]`.
+- `MergePOsDialog.jsx` (mounted on `/purchasing`) — "Merge POs" button (admin)
+  opens the dialog; `purchaseOrders` from `usePurchasingMaterialOrders` =
+  `MaterialOrder.list(...)`. Merge button `disabled={selectedIds.length < 2}`.
+  Selecting a PO sets `lockedCustomerName`; other-customer rows get
+  `disabled` on their Checkbox (`isDisabled`). Merge calls
+  `base44.functions.invoke('mergePurchaseOrders', { poIds: selectedIds })` and
+  reads `res.data.childCount` — the SDK's response interceptor returns the HTTP
+  body, so the harness handler returns `{ data: { childCount, mergedPONumber,
+  mergedPOId } }`. `formatCurrency` strips the leading `$` (en-CA CAD), so the
+  combined total reads "300.00".
+- `mockApp.mjs` — added a `mergePurchaseOrders` function handler returning the
+  `{data:{...}}` shape the dialog reads (gated to that fn only; other functions
+  unchanged).
+- Excluded: `MaterialOrderCreate` "Create PO" — the button is wall-clock
+  gated (`disabled` outside Mon–Fri 08–17 browser-local), so its save/validation
+  flows are unreachable on a CI run outside that window; covering it would be
+  flaky.
+
 ## Static verification performed (Batch 4)
 
 - `QuoteStatusSelect.jsx` — STATUSES list; `SOLD_STATUSES=['Sold','Sold Paid in
@@ -121,7 +169,7 @@ issued. This strengthens, not weakens, the assertion.
 | 2 | Quote Builder | sections, fields, isolation | done (static) |
 | 3 | Quote Builder | line-item add, totals calc, save gate validation | done (static) |
 | 4 | Quote lifecycle | status transitions, role gating, approval/rejection, save failures, persistence | done (static) |
-| 5 | Material orders | PO create, merge, ETA change, approval flow | planned |
+| 5 | Material orders | list/search/empty, PO edit save + validation, ETA change reason, merge POs | done (static) |
 | 6 | Permissions (deep) | per-role create/update/delete action gating, not just sidebar visibility | planned |
 | 7 | AI Calling | queue enqueue, outcome processing, opt-out, scheduling constraints | planned |
 | 8 | Lead automation | intake parsing, duplicate detection, auto-assignment routing | planned |
