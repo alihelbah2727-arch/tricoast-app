@@ -297,17 +297,16 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
     refetchOnWindowFocus: false,
   });
 
-  // The read gateway retries a 429'd quote read for up to ~14s (bounded backoff,
-  // priority queue). The "system is busy" notice must wait until AFTER that
-  // window — otherwise it flashes mid-retry and the disabled Retry button traps
-  // the user in a normal backoff.
+  // A rate-limited quote read retries in the background (see the retry config
+  // above), so the wait must be bounded on screen: after 8s the spinner gains an
+  // explanation and a Retry instead of looking like a hang with no way out.
   const [slowQuoteLoad, setSlowQuoteLoad] = useState(false);
   useEffect(() => {
     if (isNew || quoteLoadError || (quoteFetched && !quoteFetching)) {
       setSlowQuoteLoad(false);
       return undefined;
     }
-    const t = setTimeout(() => setSlowQuoteLoad(true), 20000);
+    const t = setTimeout(() => setSlowQuoteLoad(true), 8000);
     return () => clearTimeout(t);
   }, [isNew, quoteLoadError, quoteFetched, quoteFetching]);
 
@@ -1405,8 +1404,9 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
             </p>
             <div className="flex gap-3">
               <button
-                onClick={() => queryClient.cancelQueries({ queryKey: ['quote', id] }).finally(() => refetchQuote())}
-                className="text-sm text-primary hover:underline"
+                onClick={() => { if (!quoteFetching) refetchQuote(); }}
+                disabled={quoteFetching}
+                className="text-sm text-primary hover:underline disabled:opacity-50 disabled:cursor-not-allowed"
               >Retry now</button>
               <button onClick={() => navigate(-1)} className="text-sm text-muted-foreground hover:underline">Go back</button>
             </div>
