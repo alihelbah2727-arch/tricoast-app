@@ -21,6 +21,7 @@ export default defineConfig({
     'quote-builder-save-gate.e2e.js',
     'quote-lifecycle.e2e.js',
     'material-orders.e2e.js',
+    'permissions-deep.e2e.js',
   ],
   workers: 1,
   timeout: 45000,
