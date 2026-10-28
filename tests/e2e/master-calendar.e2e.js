@@ -1,0 +1,97 @@
+import { test, expect } from '@playwright/test';
+import { mockApp } from './lib/mockApp.mjs';
+import { makeLead, makeQuote, makeUser, resetIds } from './lib/fixtures.mjs';
+
+/**
+ * Master Calendar — event filters, role-gated filters, views (Batch 1).
+ *
+ * Fully mocked against the real build. Verifies the calendar renders seeded
+ * site-visit events, consultants only see the four relevant event-type filter
+ * chips (Site Visit, Job Start, AI Block, Follow-up), and the rep filter
+ * dropdown is hidden for consultants since RLS scopes them to their own.
+ */
+
+test.beforeEach(() => resetIds());
+
+test.describe('Master Calendar — admin rendering', () => {
+  test('renders the calendar with a seeded site visit', async ({ page }) => {
+    const leads = [makeLead({ customer_name: 'Cal Customer', site_visit_date: '2026-10-15' })];
+    const f = await mockApp(page, { user: makeUser({ role: 'admin' }), leads });
+    await f.open('/master-calendar');
+
+    await expect(page.getByRole('heading', { name: 'Master Calendar' })).toBeVisible();
+    // The site-visit chip includes the customer name.
+    await expect(page.getByText(/Cal Customer/)).toBeVisible();
+    expect(f.errors).toEqual([]);
+  });
+
+  test('admin sees the full set of event-type filter chips', async ({ page }) => {
+    const f = await mockApp(page, { user: makeUser({ role: 'admin' }) });
+    await f.open('/master-calendar');
+
+    await expect(page.getByRole('button', { name: 'Site Visit' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Job Start' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'AI Block' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Follow-up' })).toBeVisible();
+    // Admins also see event types consultants don't.
+    await expect(page.getByRole('button', { name: 'Material ETA' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Trade Start' })).toBeVisible();
+    expect(f.errors).toEqual([]);
+  });
+
+  test('admin sees the rep filter dropdown', async ({ page }) => {
+    const f = await mockApp(page, { user: makeUser({ role: 'admin' }) });
+    await f.open('/master-calendar');
+
+    await expect(page.getByRole('button', { name: 'All reps' })).toBeVisible();
+    expect(f.errors).toEqual([]);
+  });
+});
+
+test.describe('Master Calendar — consultant restrictions', () => {
+  test('consultant only sees the four relevant event-type filters', async ({ page }) => {
+    const f = await mockApp(page, { user: makeUser({ role: 'user', email: 'rep@example.invalid' }) });
+    await f.open('/master-calendar');
+
+    await expect(page.getByRole('button', { name: 'Site Visit' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Job Start' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'AI Block' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Follow-up' })).toBeVisible();
+    // Consultant-restricted event types must not appear.
+    await expect(page.getByRole('button', { name: 'Material ETA' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Trade Start' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Payment Due' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'PO Sent' })).toHaveCount(0);
+    expect(f.errors).toEqual([]);
+  });
+
+  test('consultant does not see the rep filter dropdown', async ({ page }) => {
+    const f = await mockApp(page, { user: makeUser({ role: 'user', email: 'rep@example.invalid' }) });
+    await f.open('/master-calendar');
+
+    await expect(page.getByRole('button', { name: 'All reps' })).toHaveCount(0);
+    expect(f.errors).toEqual([]);
+  });
+
+  test('consultant sees the calendar heading', async ({ page }) => {
+    const f = await mockApp(page, { user: makeUser({ role: 'user', email: 'rep@example.invalid' }) });
+    await f.open('/master-calendar');
+
+    await expect(page.getByRole('heading', { name: 'Master Calendar' })).toBeVisible();
+    expect(f.errors).toEqual([]);
+  });
+});
+
+test.describe('Master Calendar — view modes', () => {
+  test('switches between month, week, day, and list views', async ({ page }) => {
+    const f = await mockApp(page, { user: makeUser({ role: 'admin' }) });
+    await f.open('/master-calendar');
+
+    await page.getByRole('button', { name: 'week', exact: true }).click();
+    await page.getByRole('button', { name: 'day', exact: true }).click();
+    await page.getByRole('button', { name: 'list', exact: true }).click();
+    await page.getByRole('button', { name: 'month', exact: true }).click();
+    // No errors thrown across all four view switches.
+    expect(f.errors).toEqual([]);
+  });
+});
