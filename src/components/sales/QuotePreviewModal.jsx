@@ -1,5 +1,6 @@
 import React, { useEffect, useState, Suspense, lazy } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -56,6 +57,7 @@ function EmbeddedPreview({ quoteId, onExitToSummary }) {
 
 export default function QuotePreviewModal({ quoteId, onClose }) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [editorMode, setEditorMode] = useState(false);
   const [previewMode, setPreviewMode] = useState(false);
 
@@ -272,7 +274,7 @@ export default function QuotePreviewModal({ quoteId, onClose }) {
                   <Button variant="outline" onClick={() => setPreviewMode(true)} className="gap-2">
                     <Eye className="w-4 h-4" /> Preview
                   </Button>
-                  <Button onClick={() => setEditorMode(true)} className="gap-2">
+                  <Button onClick={() => { onClose(); navigate(`/quote/${quoteId}`); }} className="gap-2">
                     <ExternalLink className="w-4 h-4" /> Open full editor
                   </Button>
                 </div>
