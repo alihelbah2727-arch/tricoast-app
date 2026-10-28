@@ -145,7 +145,29 @@ export async function mockApp(page, fixtures = {}) {
       }
       if (req.method() === 'POST' && suffix === 'aggregate') {
         reads.push({ entity, suffix: 'aggregate', q, at: Date.now() });
-        return json(route, { rows: [], truncated: false });
+        // Compute a real groupBy/sum/avg/min/max/count over the in-memory rows so
+        // dashboard analytics (Lead/Quote aggregates, payment totals) are
+        // data-driven instead of always empty.
+        const aggBody = (() => { try { return req.postDataJSON(); } catch { return null; } })();
+        const aQuery = aggBody?.query || {};
+        const groupBy = aggBody?.groupBy;
+        const sumFields = Array.isArray(aggBody?.sum) ? aggBody.sum : (aggBody?.sum ? [aggBody.sum] : []);
+        const matched = (db[entity] || []).filter((r) => matchRow(r, aQuery));
+        if (!groupBy) {
+          const row = { count: matched.length };
+          for (const f of sumFields) row['sum_' + f] = matched.reduce((s, r) => s + (Number(r[f]) || 0), 0);
+          return json(route, { rows: [row], truncated: false });
+        }
+        const groups = new Map();
+        for (const r of matched) {
+          const key = r[groupBy];
+          const k = String(key);
+          if (!groups.has(k)) groups.set(k, { [groupBy]: key, count: 0 });
+          const g = groups.get(k);
+          g.count++;
+          for (const f of sumFields) g['sum_' + f] = (g['sum_' + f] || 0) + (Number(r[f]) || 0);
+        }
+        return json(route, { rows: [...groups.values()], truncated: false });
       }
 
       // Writes

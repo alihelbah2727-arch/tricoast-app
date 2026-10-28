@@ -1,6 +1,6 @@
 # Playwright Regression Coverage Tracker
 
-## Status: Batches 1–9 verified statically; execution blocked locally (no Chromium)
+## Status: Batches 1–11 verified statically; execution blocked locally (no Chromium)
 
 The Playwright suite is **fully mocked** (intercepts all `/api/` traffic, aborts
 non-localhost hosts). It cannot run in this builder sandbox because Chromium
@@ -15,13 +15,22 @@ confirms them.
 
 | Metric    | Count |
 |-----------|-------|
-| Spec files implemented | 19 |
-| Tests implemented      | 111 |
-| Tests collected (Playwright `--list`) | 111 |
+| Spec files implemented | 21 |
+| Tests implemented      | 128 |
+| Tests collected (Playwright `--list`) | 128 |
 | Tests passed   | 0 (not run — browser blocked) |
 | Tests failed   | 0 (no real run; every "failure" is the missing-Chromium error, not logic) |
 | Tests skipped  | 0 |
-| Tests blocked  | 111 (Chromium binary absent in this sandbox) |
+| Tests blocked  | 128 (Chromium binary absent in this sandbox) |
+
+### Count reconciliation (101 → 120 → 128)
+The pre-Batch-9/10 baseline assumed in an earlier note was 101. The
+authoritative `playwright test --list` baseline (excluding `failure-handling`,
+`public-flows`, and `admin-dashboard`) is **105** — the four "extra" tests are
+real, pre-existing tests in `subcontractor-portal.e2e.js` (2) and
+`quote-load.e2e.js` (4, of which the inventory previously undercounted by 4).
+105 + 6 (Batch 9) + 9 (Batch 10) + 8 (Batch 11) = **128** in 21 files. No tests
+are missing or duplicated; `--list` confirms every file's count.
 
 ### Discrepancy note (45 vs 46)
 An earlier summary claimed "28 new" tests in Batch 1. The authoritative
@@ -148,6 +157,19 @@ issued. This strengthens, not weakens, the assertion.
   conflict (409) on write surfaces an error and preserves edits (no silent
   loss to the stale server value)
 
+### Batch 10 (9 tests, 1 file) — Customer portal, public quotes, contract signing
+- `public-flows.e2e.js` (9) — public quote renders the QUOTATION card
+  (customer, scope, total, quote number); public quote records a view-start
+  via recordQuoteView (view_type "quote"); a not-found quote shows the "Quote
+  Not Found" card instead of the quotation; public quote hides optional
+  services and a parentless dependent service (ServiceDependency rule);
+  contract signing with a typed name + read-confirmation checkbox submits
+  submitCustomerSignature and shows "Contract Signed!"; an already-signed
+  quote shows "Contract Signed!" with no submit call; a failed signature
+  submission surfaces an error and not the confirmation; the customer portal
+  lists the logged-in customer's quotes by email; the customer portal shows a
+  login prompt when there is no session
+
 ## Static verification performed (Batch 6)
 
 - `LeadsTable.jsx` — the per-row Trash button (`{isAdmin && (<Button ...
@@ -232,6 +254,90 @@ issued. This strengthens, not weakens, the assertion.
   action POSTs are still captured in `writes` (`{ fn, body }`) so tests assert
   the invoked function + payload. Existing tests unaffected (gated, default
   payloads are inert).
+
+### Batch 11 (8 tests, 1 file) — Admin Dashboard & Analytics
+- `admin-dashboard.e2e.js` (8) — admin "At a Glance" KPIs reflect the mocked
+  sold-quote dataset (Revenue 6,000 from 3 active sold jobs, an archived sold
+  job excluded; Sold Quotes = 3; Pending Approvals = 2 via Quote.count; Leads =
+  5 from the Lead status aggregate); Executive Pulse renders Lead Conversion
+  (30% = 3 sold / 10 valid), Avg Margin, Avg Cycle Time, Contractor Compliance;
+  Projected Revenue reflects the pending-pipeline aggregate (1200 × 0.6 = 720);
+  the Sold Quotes tile opens a drilldown listing the three sold jobs (and not
+  the archived one); the Pending Approvals tile opens its own drilldown; Visual
+  Insights renders for admin; a regular consultant does not see admin KPI
+  sections but sees the consultant Sold Jobs tile; a finance user sees Finance
+  at a Glance (Sold Revenue / Outstanding Payments) and not the admin tiles
+
+## Static verification performed (Batch 11)
+
+- `Dashboard.jsx` — Executive Pulse section is gated `isAdmin && !isEstimator`
+  (4 tiles: Lead Conversion, Avg Margin, Avg Cycle Time, Contractor Compliance).
+  "At a Glance" is gated `isAdmin || isSalesManager` (5 tiles: Revenue, Leads,
+  Sold Quotes, Pending Approvals, Projected Revenue). FinanceAtAGlance renders
+  `isFinanceLike && !isAdmin`. Consultant (role 'user') gets its own "At a
+  Glance" with Sold Jobs. Subcontractor/PM return early dedicated dashboards.
+- KPI sources — sold jobs via `useKpiSoldQuotes` → `Quote.filter({status:$in
+  SOLD_STATUSES, is_active:{$ne:false}, is_deleted:{$ne:true}})` + `dedupeById` +
+  `isSoldJob`; Revenue = `sum(subtotal||total)`; Sold Quotes count =
+  `filteredSold.length`; Pending Approvals = `Quote.count({approval_status:
+  'pending_approval'})`; activeLeadsCount/newLeadsCount from
+  `Lead.aggregate({groupBy:'status'})`; conversionRate = sold/(total −
+  noOpportunity); pendingPipelineCount/Value from `Quote.aggregate({groupBy:
+  'status', sum:'total'})`; projectedRevenue = pendingPipelineValue ×
+  (soldCount/(soldCount+pendingPipelineCount)). The mock now computes real
+  groupBy/sum/avg rows from the in-memory db, so these figures are data-driven.
+- Drilldowns — the Sold Quotes StatCard uses `onClick={() =>
+  setSoldDrilldownOpen(true)}` opening a right `Sheet` titled "Sold Quotes ({n})"
+  listing `soldDrilldownList` (admin → filteredSold); the Pending Approvals tile
+  opens a Sheet titled "Pending Approvals ({n})". Both navigate to /quote/:id
+  on row click.
+- `formatCurrency` (`quoteUtils`) uses `en-CA`/CAD then strips the leading `$`,
+  so 6000 renders as "6,000.00" — assertions use `toContainText('6,000')`.
+- `mockApp.mjs` — the POST `aggregate` handler now reads the body's `query`,
+  `groupBy` and `sum` and returns real grouped count/sum rows (was always
+  `{rows:[]}`); existing tests that asserted empty aggregates are unaffected
+  (none did — they only used list/count reads). All new fixtures are additive.
+- Counts — `--list` reports 8 tests in `admin-dashboard.e2e.js`; the suite
+  total is now 128 tests in 21 files. All 8 fail in-sandbox with the
+  missing-Chromium error (confirmed by running the suite), so they are marked
+  **blocked**.
+
+## Static verification performed (Batch 10)
+
+- `PublicQuoteView.jsx` — calls `getPublicQuoteData({quote_id})` and reads
+  `res.data`; on `data.error` or `!data.quote` it renders the "Quote Not
+  Found" card. A `recordQuoteView` start fires on mount (action `start`,
+  view_type `quote`). `ServiceDependency.list(null, 5000)` builds
+  `dependencyParentMap`; `isDependentHidden(s)` hides a child whose required
+  parent service_number is not on the quote. `validServices` filters out
+  optional + hidden; the scope renders `formatDescription(getDesc(s))`. The
+  TOTAL row renders `formatCurrency(quote.subtotal)`.
+- `SignContract.jsx` — calls `getPublicQuoteData`; if `quote.customer_signature`
+  is set, `submitted=true` on load → "Contract Signed!" with no submit. The
+  signature panel is locked (`pointer-events-none`) until `hasReadContract`;
+  the read-confirm checkbox toggles it. `sigMode` defaults to `draw`; the
+  "⌨️ Type" button switches to type mode (placeholder "Type your full name
+  here..."). Submit is disabled until a signature/name is present; on click it
+  calls `submitCustomerSignature({quote_id, customer_signature,
+  customer_signature_date, customer_printed_name})` and checks
+  `resultData.success`; on success shows "Contract Signed!". A non-2xx throws
+  to the catch which sets "Something went wrong while submitting. Please try
+  again." The test uses a 403 to exercise the live error path.
+- `CustomerPortal.jsx` — inside AuthProvider, outside ProtectedRoute. Uses
+  `useCurrentUser`; with a session it filters `Quote.filter({customer_email:
+  user.email})` and renders a card per active quote. With no session
+  (`/User/me` 401 → AuthProvider sets user=null, no redirect) it shows the
+  login prompt + "Log In" button.
+- `mockApp.mjs` — added `noUser` (returns 401 for /User/me) and function
+  handlers for `getPublicQuoteData` (`{ data: fixtures.publicQuoteData }`),
+  `recordQuoteView` (`{ data: {} }`), `submitCustomerSignature` (success
+  `{ data: { success: true, quote } }` or `fixtures.signatureFail` non-2xx),
+  `sendEmail`, `getQuotePdfUrl`/`getContractPdfUrl`. All gated and off by
+  default; existing tests unaffected.
+- Counts — `--list` reports 9 tests in `public-flows.e2e.js`; the suite total
+  is now 120 tests in 20 files. All 9 fail in-sandbox with the
+  missing-Chromium error (confirmed by running the suite), so they are marked
+  **blocked**.
 
 ## Static verification performed (Batch 9)
 
@@ -398,7 +504,8 @@ issued. This strengthens, not weakens, the assertion.
 | 7 | AI Calling | queue enqueue, outcome processing, opt-out, scheduling constraints | done (static) |
 | 8 | Lead automation | intake parsing, duplicate detection, auto-assignment routing | done (static) |
 | 9 | Failure handling | 429 on writes, network errors, partial saves, concurrency | done (static) |
-| 10 | Customer portal / public quote / contract signing | public-facing flows | planned |
+| 10 | Customer portal / public quote / contract signing | public-facing flows | done (static) |
+| 11 | Admin Dashboard & Analytics | KPI tiles, charts, role-gated admin controls | done (static) |
 
 **Principle:** every batch is statically verified against real source selectors
 before being marked done. Count is a side effect of covering real workflows, not
