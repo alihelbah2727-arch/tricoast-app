@@ -206,7 +206,7 @@ export default function SalesQuickActions({ activeTab, scope: scopeProp, searchV
             })}
           </div>
 
-          <div className="relative flex-1 min-w-0">
+          <div className="relative min-w-0 w-full max-w-[420px]">
             <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-[#e65f2e] pointer-events-none" />
             <Input
               value={term}
