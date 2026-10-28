@@ -5,6 +5,9 @@ import { Badge } from '@/components/ui/badge';
 
 const OPEN_STATUSES = ['New', 'In Progress', 'On Hold', 'Pending'];
 const STALE_MS = 48 * 60 * 60 * 1000; // 48 hours
+// Leads untouched longer than this are auto-closed as No Opportunity and no
+// longer surface in this "needs attention" banner — they're too old to chase.
+const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
 function toMs(dateStr) {
   if (!dateStr) return 0;
@@ -49,7 +52,11 @@ export default function NonactionedLeadsBanner({ leads = [], leadActivities = []
       .filter(({ lastActivity, lead }) => {
         // Use lead.created_date as the baseline when no activity has been recorded yet
         const baseline = lastActivity || toMs(lead.created_date) || toMs(lead.date_lead_captured);
-        return baseline > 0 && (now - baseline) > STALE_MS;
+        if (!baseline || baseline <= 0) return false;
+        const ageMs = now - baseline;
+        // Stale (48h+) but not yet past the auto-close window (30d) — older ones
+        // are auto-closed by cleanupStaleLeads and hidden here regardless.
+        return ageMs > STALE_MS && ageMs <= MAX_AGE_MS;
       })
       .sort((a, b) => a.lastActivity - b.lastActivity);
   }, [leads, leadActivities]);
