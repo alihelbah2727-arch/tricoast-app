@@ -1624,8 +1624,10 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
                         <thead><tr>
                           <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>{t('Material')}</th>
                           <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>{t('Description')}</th>
+                          <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>{t('Qty')}</th>
                           
                           <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>{t('Price / Allowance')}</th>
+                          <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>{t('Total')}</th>
                         </tr></thead>
                         <tbody>
                           {validMaterials.map((m, i) => (
@@ -1633,7 +1635,9 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
                               <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee' }}>{t(m.material)}</td>
                               <td style={{ padding: '8px 12px', fontSize: '11px', color: '#666', borderBottom: '1px solid #eee' }}>{t(m.description)}</td>
                               
+                              <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee' }}>{m.quantity || 1}</td>
                               <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee' }}>{(m.unit_price || 0) !== 0 ? formatCurrency(m.unit_price) : ((m.material_allowance || 0) > 0 ? formatCurrency(m.material_allowance) : '—')}</td>
+                              <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee', fontWeight: '600' }}>{formatCurrency(((m.unit_price || 0) !== 0 ? m.unit_price : (m.material_allowance || 0)) * (m.quantity || 1))}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -1651,8 +1655,10 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
                           <thead><tr>
                             <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>{t('Material')}</th>
                             <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>{t('Description')}</th>
+                            <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>{t('Qty')}</th>
                             
                             <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>{t('Price / Allowance')}</th>
+                            <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>{t('Total')}</th>
                           </tr></thead>
                           <tbody>
                             {chunkMats.map((m, i) => (
@@ -1660,7 +1666,9 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
                                 <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee' }}>{t(m.material)}</td>
                                 <td style={{ padding: '8px 12px', fontSize: '11px', color: '#666', borderBottom: '1px solid #eee' }}>{t(m.description)}</td>
                                 
+                                <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee' }}>{m.quantity || 1}</td>
                                 <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee' }}>{(m.unit_price || 0) !== 0 ? formatCurrency(m.unit_price) : ((m.material_allowance || 0) > 0 ? formatCurrency(m.material_allowance) : '—')}</td>
+                                <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee', fontWeight: '600' }}>{formatCurrency(((m.unit_price || 0) !== 0 ? m.unit_price : (m.material_allowance || 0)) * (m.quantity || 1))}</td>
                               </tr>
                             ))}
                           </tbody>

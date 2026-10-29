@@ -34,6 +34,8 @@ export const FR_LABELS = {
   Allowance: 'Provision',
   'Unit Price': 'Prix unitaire',
   'Price / Allowance': 'Prix / provision',
+  Qty: 'Qté',
+  Total: 'Total',
   'Quote Totals': 'Totaux de la soumission',
   'Services Subtotal': 'Sous-total services',
   'Materials Subtotal': 'Sous-total matériaux',
