@@ -113,7 +113,7 @@ Deno.serve(async (req) => {
 <div class='page'>
   <div style='text-align:right; font-size:10px; margin-bottom:4px;'>PAGE 1 OF 4</div>
   <div class='header-row'>
-    <div class='logo-box'><img src='${tileLogoUrl}' alt='Cera Stone Ltd.' style='height:44px; max-width:120px; object-fit:contain;' /></div>
+    <div class='logo-box'><img src='${tileLogoUrl}' alt='Cera Stone Ltd.' style='height:68px; max-width:158px; object-fit:contain;' /></div>
     <div class='title-block'><img src='${hdLogoUrl}' alt='The Home Depot' style='height:38px; max-width:170px; object-fit:contain; display:block; margin:0 auto 4px;' />PROPOSAL AND AGREEMENT FOR<br>TILE INSTALLATION<small>SOLD, FURNISHED AND INSTALLED BY AN AUTHORIZED CONTRACTOR OF<br>HOME DEPOT OF CANADA INC. ('HOME DEPOT').</small></div>
     <div class='top-right-box'><div><strong>HD STORE No.</strong> ___________________</div><div><strong>CONTRACT No.</strong> __________________</div></div>
   </div>
@@ -121,7 +121,7 @@ Deno.serve(async (req) => {
     <tr><td class='label'>CUSTOMER NAME</td><td colspan='3'>${quote.customer_name || ''}</td></tr>
     <tr><td class='label'>INSTALLATION ADDRESS</td><td colspan='3'>${address}</td></tr>
     <tr><td class='label'>PHONE</td><td>${quote.customer_phone || ''}</td><td class='label'>EMAIL</td><td>${quote.customer_email || ''}</td></tr>
-    <tr><td class='label'>CONSULTANT/CONTRACTOR NAME</td><td>${quote.sales_rep_name || ''}</td><td class='label'>COMPANY NAME</td><td>Tricoast Renovations Ltd.</td></tr>
+    <tr><td class='label'>CONSULTANT/CONTRACTOR NAME</td><td>${quote.sales_rep_name || ''}</td><td class='label'>COMPANY NAME</td><td>Cerastone LTD</td></tr>
     <tr><td class='label'>PHONE No.</td><td>O:1-888-510-7366${quote.sales_rep_phone ? ' C:' + quote.sales_rep_phone : ''}</td><td class='label'>STORE</td><td>${quote.store_name || ''}${quote.store_number ? ' #' + quote.store_number : ''}</td></tr>
   </table>
   <div class='section-title'>DESCRIPTION OF MATERIALS AND WORK TO BE PERFORMED</div>
@@ -142,7 +142,7 @@ Deno.serve(async (req) => {
 <div class='page'>
   <div style='text-align:right; font-size:10px; margin-bottom:4px;'>PAGE 2 OF 4</div>
   <div class='header-row'>
-    <div class='logo-box'><img src='${tileLogoUrl}' alt='Cera Stone Ltd.' style='height:44px; max-width:120px; object-fit:contain;' /></div>
+    <div class='logo-box'><img src='${tileLogoUrl}' alt='Cera Stone Ltd.' style='height:68px; max-width:158px; object-fit:contain;' /></div>
     <div class='title-block'><img src='${hdLogoUrl}' alt='The Home Depot' style='height:38px; max-width:170px; object-fit:contain; display:block; margin:0 auto 4px;' />PROPOSAL AND AGREEMENT FOR<br>TILE INSTALLATION</div>
   </div>
   <div class='section-title'>DESCRIPTION OF PRODUCTS AND SERVICES TO BE PROVIDED:</div>
@@ -154,7 +154,7 @@ Deno.serve(async (req) => {
 <div class='page'>
   <div style='text-align:right; font-size:10px; margin-bottom:4px;'>PAGE 3 OF 4</div>
   <div class='header-row'>
-    <div class='logo-box'><img src='${tileLogoUrl}' alt='Cera Stone Ltd.' style='height:44px; max-width:120px; object-fit:contain;' /></div>
+    <div class='logo-box'><img src='${tileLogoUrl}' alt='Cera Stone Ltd.' style='height:68px; max-width:158px; object-fit:contain;' /></div>
     <div class='title-block'><img src='${hdLogoUrl}' alt='The Home Depot' style='height:38px; max-width:170px; object-fit:contain; display:block; margin:0 auto 4px;' />PROPOSAL AND AGREEMENT FOR<br>TILE INSTALLATION<small>TERMS AND CONDITIONS</small></div>
   </div>
   <div class='terms-box'>
@@ -179,7 +179,7 @@ Deno.serve(async (req) => {
 <div class='page'>
   <div style='text-align:right; font-size:10px; margin-bottom:4px;'>PAGE 4 OF 4</div>
   <div class='header-row'>
-    <div class='logo-box'><img src='${tileLogoUrl}' alt='Cera Stone Ltd.' style='height:44px; max-width:120px; object-fit:contain;' /></div>
+    <div class='logo-box'><img src='${tileLogoUrl}' alt='Cera Stone Ltd.' style='height:68px; max-width:158px; object-fit:contain;' /></div>
     <div class='title-block'><img src='${hdLogoUrl}' alt='The Home Depot' style='height:38px; max-width:170px; object-fit:contain; display:block; margin:0 auto 4px;' />PROPOSAL AND AGREEMENT FOR<br>TILE INSTALLATION<small>YOUR RIGHTS UNDER THE CONSUMER PROTECTION ACT, 2002</small></div>
   </div>
   <div class='terms-box' style='background:#fff; border:1px solid #000; padding:10px 12px; font-size:9px; line-height:1.4;'>

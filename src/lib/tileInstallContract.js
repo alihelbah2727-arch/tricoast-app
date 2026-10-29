@@ -101,9 +101,9 @@ export function buildTileInstallContractHTML(quote, services, materials, signatu
   const headerHtml = (pageLabel) => `
     <table style="width:100%; border-collapse:collapse; margin-bottom:10px;">
       <tr>
-        <td style="width:130px; vertical-align:top;">
+        <td style="width:170px; vertical-align:top;">
           <div style="border:1px solid #000; padding:4px 5px; text-align:center;">
-            <img src="${logoUrl}" alt="Cera Stone Ltd." style="height:44px; max-width:120px; object-fit:contain;" />
+            <img src="${logoUrl}" alt="Cera Stone Ltd." style="height:68px; max-width:158px; object-fit:contain;" />
           </div>
         </td>
         <td style="text-align:center; vertical-align:middle; font-weight:bold; font-size:14px; padding:0 10px;">
@@ -170,7 +170,7 @@ export function buildTileInstallContractHTML(quote, services, materials, signatu
     <tr><td class='label'>CUSTOMER NAME</td><td colspan='3'>${quote.customer_name || ''}</td></tr>
     <tr><td class='label'>INSTALLATION ADDRESS</td><td colspan='3'>${address}</td></tr>
     <tr><td class='label'>PHONE</td><td>${quote.customer_phone || ''}</td><td class='label'>EMAIL</td><td>${quote.customer_email || ''}</td></tr>
-    <tr><td class='label'>CONSULTANT/CONTRACTOR NAME</td><td>${quote.sales_rep_name || ''}</td><td class='label'>COMPANY NAME</td><td>Tricoast Renovations Ltd.</td></tr>
+    <tr><td class='label'>CONSULTANT/CONTRACTOR NAME</td><td>${quote.sales_rep_name || ''}</td><td class='label'>COMPANY NAME</td><td>Cerastone LTD</td></tr>
     <tr><td class='label'>PHONE No.</td><td>O:1-888-510-7366${quote.sales_rep_phone ? ' C:' + quote.sales_rep_phone : ''}</td><td class='label'>STORE</td><td>${quote.store_name || ''}${quote.store_number ? ' #' + quote.store_number : ''}</td></tr>
   </table>
   <div class='section-title'>DESCRIPTION OF MATERIALS AND WORK TO BE PERFORMED</div>
