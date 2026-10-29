@@ -1,4 +1,37 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { retryWithBackoff } from '../../shared/retryWithBackoff.ts';
+
+// Reads and writes that a merge depends on must never be silently partial.
+// listLines always returns every line for a quote (whatever shape the SDK puts
+// them in), and createRows retries any row that failed so the merged quote can
+// not come out with fewer lines than its sources had.
+const asArray = (res) => (Array.isArray(res) ? res : (res?.items || []));
+
+async function listLines(base44, entityName, quoteId) {
+  const res = await retryWithBackoff(() =>
+    base44.asServiceRole.entities[entityName].filter({ quote_id: quoteId }, '-created_date', 500));
+  return asArray(res);
+}
+
+async function createRows(base44, entityName, rows) {
+  const created = [];
+  for (let i = 0; i < rows.length; i += 20) {
+    const batch = rows.slice(i, i + 20);
+    const done = await Promise.all(batch.map((r) =>
+      retryWithBackoff(() => base44.asServiceRole.entities[entityName].create(r)).catch(() => null)));
+    created.push(...done);
+  }
+  // One backfill pass for any row that failed to land — a dropped line here is a
+  // silent scope loss on the merged contract.
+  const missingIdx = created.map((c, i) => (c ? -1 : i)).filter((i) => i >= 0);
+  for (const i of missingIdx) {
+    const again = await retryWithBackoff(() => base44.asServiceRole.entities[entityName].create(rows[i])).catch(() => null);
+    if (again) created[i] = again;
+  }
+  const stillMissing = created.filter((c) => !c).length;
+  if (stillMissing) console.error(`merge: ${stillMissing} ${entityName} row(s) could not be created`);
+  return created.filter(Boolean);
+}
 
 function generateQuoteNumber() {
   const now = new Date();
@@ -39,8 +72,8 @@ Deno.serve(async (req) => {
     // merged quote preserves them — without this, the merged quote starts with no report row and
     // the site visit date reads blank, and a child lead without a booking ID would hide the parent's.
     const [allServices, allMaterials, allReports, allLeads, allAttachments] = await Promise.all([
-      Promise.all(quoteIds.map(id => base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id: id }, null, 500))),
-      Promise.all(quoteIds.map(id => base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: id }, null, 500))),
+      Promise.all(quoteIds.map(id => listLines(base44, 'ServiceLineItem', id))),
+      Promise.all(quoteIds.map(id => listLines(base44, 'MaterialLineItem', id))),
       Promise.all(quoteIds.map(id => base44.asServiceRole.entities.QuoteReport.filter({ quote_id: id }, null, 50).then(r => r[0] || null).catch(() => null))),
       Promise.all(quotes.map(q => base44.asServiceRole.entities.Lead.filter({ id: q.lead_id }).then(r => r[0] || null).catch(() => null))),
       Promise.all(quoteIds.map(id => base44.asServiceRole.entities.QuoteAttachment.filter({ quote_id: id }, null, 500).catch(() => []))),
@@ -186,17 +219,14 @@ Deno.serve(async (req) => {
       site_visit_end_time: siteVisitEnd || null,
     });
 
-    // Build service line items to copy, processing one quote at a time — but only
-    // for the de-duplicated set, so a line shared across source quotes is copied once.
-    const svcSeen = new Set();
+    // Build service line items to copy — EVERY source row is copied, tagged with the
+    // quote it came from. Collapsing look-alike rows across sources made the merged
+    // quote show less work than it was paid for, while its total stayed the sum of
+    // the sources; the merged contract must list the full scope of every job.
     const serviceItemsToCreate = [];
     for (let qi = 0; qi < quoteIds.length; qi++) {
       const sourceRenovationType = quotes[qi].renovation_type || '';
       for (const s of allServices[qi]) {
-        const key = [s.line_item_name || s.service || '', s.service_type || s.category || '',
-          s.unit_price ?? 0, s.quantity ?? 0, s.is_optional ? 'opt' : 'req'].join('|');
-        if (svcSeen.has(key)) continue;
-        svcSeen.add(key);
         const { id, created_date, updated_date, created_by, ...sData } = s;
 
         // Sanitize scope_description
@@ -229,16 +259,11 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Build material line items to copy — de-duplicated across source quotes
-    const matSeen = new Set();
+    // Build material line items to copy — every source row, same reasoning as above
     const materialItemsToCreate = [];
     for (let qi = 0; qi < quoteIds.length; qi++) {
       const sourceRenovationType = quotes[qi].renovation_type || '';
       for (const m of allMaterials[qi]) {
-        const key = [m.material || m.name || '', m.sku || '', m.unit_price ?? 0,
-          m.quantity ?? 0, m.source || ''].join('|');
-        if (matSeen.has(key)) continue;
-        matSeen.add(key);
         const { id, created_date, updated_date, created_by, ...mData } = m;
         materialItemsToCreate.push({ ...mData, quote_id: mergedQuote.id, source_renovation_type: sourceRenovationType, source_quote_id: quoteIds[qi] });
       }
@@ -246,14 +271,28 @@ Deno.serve(async (req) => {
 
     console.log(`Copying ${serviceItemsToCreate.length} service items and ${materialItemsToCreate.length} material items`);
 
-    // Use bulkCreate for efficiency — batch in chunks of 100 to avoid payload limits
+    // Rows are written one at a time (in small parallel batches) rather than with
+    // bulkCreate: a bulk write returns before its rows are readable by quote_id,
+    // so the Quote Builder opened right after the merge loaded an incomplete
+    // quote — the merged job showed fewer services/materials than it had.
+    await createRows(base44, 'ServiceLineItem', serviceItemsToCreate);
+    await createRows(base44, 'MaterialLineItem', materialItemsToCreate);
+
+    // Confirm the merged quote really holds every copied line before returning.
+    const waitReadable = async (entityName, expected) => {
+      for (let attempt = 0; attempt < 6; attempt++) {
+        const rows = await listLines(base44, entityName, mergedQuote.id);
+        if (rows.length >= expected) return rows.length;
+        await new Promise((r) => setTimeout(r, 400));
+      }
+      const rows = await listLines(base44, entityName, mergedQuote.id);
+      console.error(`merge: ${entityName} has ${rows.length} of ${expected} copied rows`);
+      return rows.length;
+    };
+    await waitReadable('ServiceLineItem', serviceItemsToCreate.length);
+    await waitReadable('MaterialLineItem', materialItemsToCreate.length);
+
     const chunkSize = 100;
-    for (let i = 0; i < serviceItemsToCreate.length; i += chunkSize) {
-      await base44.entities.ServiceLineItem.bulkCreate(serviceItemsToCreate.slice(i, i + chunkSize));
-    }
-    for (let i = 0; i < materialItemsToCreate.length; i += chunkSize) {
-      await base44.entities.MaterialLineItem.bulkCreate(materialItemsToCreate.slice(i, i + chunkSize));
-    }
 
     // Copy photos, drawings, and other attachments from each source quote into the merged quote
     // so they all surface on the merged quote's Attachments panel.

@@ -12,33 +12,26 @@ export default async function(req) {
     const { quoteId, services: rawServices, materials: rawMaterials, manageLineIds } = body || {};
     if (!quoteId || quoteId === 'new') return Response.json({ error: 'quoteId required' }, { status: 400 });
 
-    // ── De-duplicate incoming line items ─────────────────────────────────────────
-    // The Quote Builder's frontend state can hold the same line twice (double "Add"
-    // click, a template that overlaps existing lines, or a realtime-sync echo
-    // re-inserting a row). Because saveQuoteLineItems wipes & recreates from this
-    // array, any duplicate here is persisted to the database. Collapse rows that are
-    // identical across all meaningful fields into a single row (keeping the first),
-    // so a quote never stores two copies of the same line. Rows that differ in price,
-    // quantity, type, or optionality are intentionally kept apart.
-    const svcKey = (s) =>
-      [s.line_item_name || s.service || '', s.service_type || s.category || '',
-       s.unit_price ?? 0, s.quantity ?? 0, s.is_optional ? 'opt' : 'req'].join('|');
-    const matKey = (m) =>
-      [m.material || m.name || '', m.sku || '', m.unit_price ?? 0,
-       m.quantity ?? 0, m.source || ''].join('|');
-    const dedupe = (rows, keyFn) => {
+    // ── De-duplicate incoming line items by IDENTITY, not by content ─────────────
+    // A row can be submitted twice by mistake (a double "Add" click, a template
+    // overlapping an existing line). Only the SAME row is collapsed here — matched
+    // by its record id, or by the editor's row key for a row not saved yet. Two
+    // distinct rows that merely look alike (two identical vanity units, the same
+    // fee charged twice on purpose) are real scope and must be kept: collapsing on
+    // content silently deleted a legitimate line on every save.
+    const dedupe = (rows) => {
       const seen = new Set();
       const out = [];
-      for (const r of (Array.isArray(rows) ? rows : [])) {
-        const k = keyFn(r);
-        if (seen.has(k)) continue;
+      (Array.isArray(rows) ? rows : []).forEach((r, i) => {
+        const k = r?.id ? `id:${r.id}` : r?._key ? `key:${r._key}` : `idx:${i}`;
+        if (seen.has(k)) return;
         seen.add(k);
         out.push(r);
-      }
+      });
       return out;
     };
-    const services = dedupe(rawServices, svcKey);
-    const materials = dedupe(rawMaterials, matKey);
+    const services = dedupe(rawServices);
+    const materials = dedupe(rawMaterials);
 
     // Authorize against the parent quote
     const parents = await retryWithBackoff(() => base44.asServiceRole.entities.Quote.filter({ id: quoteId }));
@@ -105,35 +98,54 @@ export default async function(req) {
     // are kept untouched; the editor's next load shows them.
     const managedSvcIds = Array.isArray(manageLineIds?.services) ? new Set(manageLineIds.services) : null;
     const managedMatIds = Array.isArray(manageLineIds?.materials) ? new Set(manageLineIds.materials) : null;
-    const svcToDelete = managedSvcIds ? oldServices.filter((s) => managedSvcIds.has(s.id)) : oldServices;
     const matManaged = oldMaterials.filter((m) => m.source !== 'AFS Archive');
-    const matToDelete = managedMatIds ? matManaged.filter((m) => managedMatIds.has(m.id)) : matManaged;
+
+    // Rows present in the payload keep their record id (they are UPDATED in place
+    // below, never deleted and re-created); only a managed row the editor no longer
+    // lists is removed.
+    const incomingSvcIds = new Set(services.map((s) => s?.id).filter(Boolean));
+    const incomingMatIds = new Set(materials.map((m) => m?.id).filter(Boolean));
+    const svcToDelete = oldServices.filter((s) =>
+      (managedSvcIds ? managedSvcIds.has(s.id) : true) && !incomingSvcIds.has(s.id));
+    const matToDelete = matManaged.filter((m) =>
+      (managedMatIds ? managedMatIds.has(m.id) : true) && !incomingMatIds.has(m.id));
     const keptServices = oldServices.filter((s) => !svcToDelete.includes(s));
     const keptMaterials = matManaged.filter((m) => !matToDelete.includes(m));
+    const oldSvcById = new Map(oldServices.map((s) => [s.id, s]));
+    const oldMatById = new Map(oldMaterials.map((m) => [m.id, m]));
 
-    // Services: wipe the caller's old lines, then recreate (service role bypasses RLS
-    // so lines created by another user/admin actually get deleted — no accumulation).
-    // Each delete/create is wrapped with retry so a transient rate-limit doesn't
-    // fail the whole save — the user's edit is too important to drop on a 429.
+    // Services: delete only the managed rows the editor dropped, UPDATE the ones it
+    // still lists in place (ids reused), create only genuinely new rows. Service
+    // role bypasses RLS so lines created by another user/admin are actually
+    // removed. Updating in place — instead of wipe + recreate — is what makes a
+    // save idempotent: an overlapping save can no longer insert a second copy of
+    // every line ("duplicated services"), and no line vanishes from the quote for
+    // the duration of the save ("items missing"). Retry wraps every write so a
+    // transient 429 doesn't drop the user's edit.
     await Promise.all(svcToDelete.map((s) => retryWithBackoff(() => base44.asServiceRole.entities.ServiceLineItem.delete(s.id)).catch(() => {})));
-    const createdServices = await Promise.all((Array.isArray(services) ? services : []).map((s) => {
+    const savedServices = await Promise.all((Array.isArray(services) ? services : []).map((s) => {
       const { _key, id, created_date, updated_date, created_by, ...sData } = s;
-      return retryWithBackoff(() => base44.asServiceRole.entities.ServiceLineItem.create({
-        ...sData, quote_id: quoteId, is_optional: s.is_optional ?? false,
-      }));
+      const payload = { ...sData, quote_id: quoteId, is_optional: s.is_optional ?? false };
+      if (id && oldSvcById.has(id)) {
+        return retryWithBackoff(() => base44.asServiceRole.entities.ServiceLineItem.update(id, payload));
+      }
+      return retryWithBackoff(() => base44.asServiceRole.entities.ServiceLineItem.create(payload));
     }));
+    savedServices.push(...keptServices);
 
-    const savedServices = [...createdServices, ...keptServices];
-
-    // Materials: wipe + recreate — but preserve AFS Archive snapshots (they are
-    // read-only record-keeping owned by the AFS configurator, not editable
-    // material lines for this quote) and any row this save does not manage.
+    // Materials: same rule — delete only managed rows the editor dropped, update the
+    // rest in place, create new ones. AFS Archive snapshots are read-only
+    // record-keeping owned by the AFS configurator, so they are never touched.
     await Promise.all(matToDelete.map((m) => retryWithBackoff(() => base44.asServiceRole.entities.MaterialLineItem.delete(m.id)).catch(() => {})));
-    const createdMaterials = await Promise.all((Array.isArray(materials) ? materials : []).map((m) => {
+    const savedMaterials = await Promise.all((Array.isArray(materials) ? materials : []).map((m) => {
       const { _key, id, created_date, updated_date, created_by, ...mData } = m;
-      return retryWithBackoff(() => base44.asServiceRole.entities.MaterialLineItem.create({ ...mData, quote_id: quoteId }));
+      const payload = { ...mData, quote_id: quoteId };
+      if (id && oldMatById.has(id)) {
+        return retryWithBackoff(() => base44.asServiceRole.entities.MaterialLineItem.update(id, payload));
+      }
+      return retryWithBackoff(() => base44.asServiceRole.entities.MaterialLineItem.create(payload));
     }));
-    const savedMaterials = [...createdMaterials, ...keptMaterials];
+    savedMaterials.push(...keptMaterials);
 
     // ── Explicit audit log with the REAL caller ─────────────────────────────────
     // The entity-event webhook (logQuoteActivity) logs under the service role because

@@ -23,6 +23,7 @@ import { formatCurrency, generateQuoteNumber, getAddOnType } from '@/lib/quoteUt
 import { buildChildQuotesByParent } from '@/lib/purchasingAddOnLink';
 import { evaluateDocumentationStatus, canMarkSoldWithImages, SOLD_REQUIRES_IMAGE_MESSAGE } from '@/lib/attachmentUtils';
 import { computeArchivedSet } from '@/lib/jobArchived';
+import { fetchCompleteRecords } from '@/lib/kpiFetch';
 import { useScopedQuoteReports } from '@/lib/useScopedQuoteReports';
 import DeletedArchiveTab from '@/components/quote/DeletedArchiveTab';
 import LifecycleArchiveTab from '@/components/quote/LifecycleArchiveTab';
@@ -356,6 +357,7 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
         approval_status, approval_notes, approved_by, approval_requested_at,
         scheduling_notified, scheduling_ready, scheduling_ready_checked_at, scheduling_ready_missing,
         trade_start_dates, materials_completion_notified,
+        merged_from_quote_ids,
         ...rest } = quote;
       const newQuote = await base44.entities.Quote.create({
         ...rest,
@@ -363,19 +365,26 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
         status: 'New',
         quote_date: new Date().toISOString().split('T')[0],
         approval_status: 'not_required',
+        // A duplicate is a standalone quote — it must not inherit the merge or
+        // add-on linkage of the record it was copied from.
+        merged_from_quote_ids: [],
+        parent_quote_id: '',
       });
-      const services = await base44.entities.ServiceLineItem.filter({ quote_id: id });
-      for (const s of services) {
+      // Read every line (paged, never silently capped) and copy them in parallel so
+      // a big quote duplicates complete and quickly — the old one-at-a-time loop
+      // could stop halfway and leave a duplicate with only part of the scope.
+      const services = await fetchCompleteRecords('ServiceLineItem', { quote_id: id });
+      await Promise.all(services.map((s) => {
         const { id: sid, created_date: scd, updated_date: sud, created_by: scb, ...sRest } = s;
-        await base44.entities.ServiceLineItem.create({ ...sRest, quote_id: newQuote.id });
-      }
+        return base44.entities.ServiceLineItem.create({ ...sRest, quote_id: newQuote.id });
+      }));
       // Copy every material line item, resetting PO/fulfillment state so the
       // duplicate is a fresh quote rather than a snapshot of the original's
       // purchasing. Written one record at a time: a bulk write returns before the
       // new rows are readable by quote_id, which left the copied materials
       // invisible to the duplicate's own materials list.
-      const materials = await base44.entities.MaterialLineItem.filter({ quote_id: id });
-      for (const m of materials) {
+      const materials = await fetchCompleteRecords('MaterialLineItem', { quote_id: id });
+      await Promise.all(materials.map((m) => {
         const {
           id: mid, created_date: mcd, updated_date: mud, created_by: mcb,
           material_order_id, po_sent_date, po_sent_to,
@@ -383,21 +392,22 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
           received_on_site, rough_material_list_id, needs_review, review_reason,
           ...mRest
         } = m;
-        await base44.entities.MaterialLineItem.create({
+        return base44.entities.MaterialLineItem.create({
           ...mRest,
           quote_id: newQuote.id,
           online_order_status: 'N/A',
           received_on_site: false,
         });
-      }
-      const attachments = await base44.entities.QuoteAttachment.filter({ quote_id: id });
-      for (const a of attachments) {
+      }));
+      const attachments = await fetchCompleteRecords('QuoteAttachment', { quote_id: id });
+      await Promise.all(attachments.map((a) => {
         const { id: aid, created_date: acd, updated_date: aud, created_by_id: acbi, ...aRest } = a;
-        await base44.entities.QuoteAttachment.create({ ...aRest, quote_id: newQuote.id });
-      }
+        return base44.entities.QuoteAttachment.create({ ...aRest, quote_id: newQuote.id });
+      }));
       return newQuote;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['quotes'] }),
+    onError: (err) => toast.error(err?.message || 'The quote could not be duplicated completely.'),
   });
 
   const addOnMutation = useMutation({
@@ -417,18 +427,19 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
         status: 'Pending',
         quote_date: new Date().toISOString().split('T')[0],
         approval_status: 'not_required',
+        merged_from_quote_ids: [],
         service_total: 0, material_total: 0, management_fee: 0, subtotal: 0, total: 0, monthly_loan_estimate: 0, commission_amount: 0,
       });
-      const services = await base44.entities.ServiceLineItem.filter({ quote_id: id });
-      for (const s of services) {
+      const services = await fetchCompleteRecords('ServiceLineItem', { quote_id: id });
+      await Promise.all(services.map((s) => {
         const { id: sid, created_date: scd, updated_date: sud, created_by: scb, ...sRest } = s;
-        await base44.entities.ServiceLineItem.create({ ...sRest, quote_id: newQuote.id });
-      }
-      const materials = await base44.entities.MaterialLineItem.filter({ quote_id: id });
-      for (const m of materials) {
+        return base44.entities.ServiceLineItem.create({ ...sRest, quote_id: newQuote.id });
+      }));
+      const materials = await fetchCompleteRecords('MaterialLineItem', { quote_id: id });
+      await Promise.all(materials.map((m) => {
         const { id: mid, created_date: mcd, updated_date: mud, created_by: mcb, ...mRest } = m;
-        await base44.entities.MaterialLineItem.create({ ...mRest, quote_id: newQuote.id });
-      }
+        return base44.entities.MaterialLineItem.create({ ...mRest, quote_id: newQuote.id });
+      }));
       // Return parent services + materials so we can show the credit dialog
       return { newQuote, parentServices: services, parentMaterials: materials };
     },

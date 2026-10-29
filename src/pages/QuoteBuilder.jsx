@@ -20,6 +20,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CancelQuoteDialog } from '@/components/quote/CancelQuoteDialog';
 import { useCommentSidebar } from '@/lib/CommentSidebarContext';
+import useLateLineItems from '@/hooks/useLateLineItems';
 import CalculatorDialog from '@/components/quote/CalculatorDialog';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
@@ -973,6 +974,11 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
     // (removeRow) and persisted by the next save's setQueryData; only the id-change
     // reset effect handles full blanking. Mirrors the ServiceLines load effect.
   }, [existingMaterials, isNew]);
+
+  // Show rows that landed on the quote after this editor loaded (merge still
+  // copying, advisor, another session) instead of hiding them until a reload.
+  useLateLineItems({ isNew, ready: existingServicesReady, serverRows: existingServices, loadedIds: loadedLineIds.current.services, append: extra => setServiceItems_raw(prev => [...prev, ...extra.map(s => ({ ...s, _key: s.id }))]) });
+  useLateLineItems({ isNew, ready: existingMaterialsRawReady, serverRows: existingMaterials, loadedIds: loadedLineIds.current.materials, append: extra => setMaterialItems_raw(prev => [...prev, ...extra.map(m => ({ ...m, _key: m.id }))]) });
 
   useEffect(() => {
     if (existingReport.length > 0) {
