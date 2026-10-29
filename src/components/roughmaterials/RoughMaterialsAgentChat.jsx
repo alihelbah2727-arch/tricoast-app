@@ -41,6 +41,7 @@ export default function RoughMaterialsAgentChat({ quote, listId, itemCount = 0, 
     try {
       await base44.functions.invoke('rmAgentChat', { list_id: listId, message, scope });
       queryClient.invalidateQueries({ queryKey: ['roughMaterialAgentChat', listId] });
+      queryClient.invalidateQueries({ queryKey: ['roughMaterialAgentGuidance', listId] });
     } catch (e) {
       setText(message);
       toast.error(e?.response?.data?.error || e?.message || 'The RM Agent could not reply');
