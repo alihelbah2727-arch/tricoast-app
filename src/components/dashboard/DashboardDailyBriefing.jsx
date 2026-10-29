@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import React, { useMemo, useState, useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { useNavigate } from 'react-router-dom';
@@ -68,6 +69,27 @@ export default function DashboardDailyBriefing() {
     enabled: !!user,
   });
 
+  // Real-time: the briefing recounts as soon as a lead, quote or material order
+  // changes elsewhere in the app, so the numbers never sit stale on screen.
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (!user) return undefined;
+    let timer = null;
+    const refresh = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        queryClient.invalidateQueries({ queryKey: ['briefing-totals'] });
+        queryClient.invalidateQueries({ queryKey: ['briefing-lists'] });
+      }, 700);
+    };
+    const unsubscribers = [
+      base44.entities.Quote.subscribe(refresh),
+      base44.entities.Lead.subscribe(refresh),
+      roles.canSeeOrders ? base44.entities.MaterialOrder.subscribe(refresh) : null,
+    ].filter(Boolean);
+    return () => { clearTimeout(timer); unsubscribers.forEach((unsub) => unsub()); };
+  }, [user, roles.canSeeOrders, queryClient]);
+
   const alerts = useMemo(() => {
     const items = [];
     if (stats.flaggedQuotes > 0) items.push({ level: 'high', msg: `${stats.flaggedQuotes} quote${stats.flaggedQuotes > 1 ? 's' : ''} flagged for documentation issues`, sheetKey: 'flaggedQuotes', title: 'Flagged Quotes', type: 'flaggedQuotes' });
@@ -96,6 +118,9 @@ export default function DashboardDailyBriefing() {
           <div className="flex items-center gap-2">
             <ClipboardList className="w-5 h-5 text-primary" />
             <h3 className="text-base font-bold text-foreground">Daily Briefing</h3>
+            <span className="flex items-center gap-1 text-[11px] font-semibold text-emerald-600" title="Updates in real time">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Live
+            </span>
             {alerts.filter(a => a.level === 'high').length > 0 && (
               <span className="flex items-center gap-1 text-xs font-semibold text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded-full">
                 <AlertCircle className="w-3 h-3" /> {alerts.filter(a => a.level === 'high').length} urgent

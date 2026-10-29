@@ -72,9 +72,16 @@ export default function SalesDashboard() {
   // group for that record type stays visible.
   const [scope, setScope] = useState('quote');
 
-  // The briefing starts minimized so the quote list gets the full width (its
-  // status column was being clipped) and the page has no dead space.
-  const [briefingOpen, setBriefingOpen] = useState(false);
+  // The briefing stays expanded until the user collapses it; the choice is
+  // remembered so a tab switch or reload never folds it back on its own.
+  const [briefingOpen, setBriefingOpen] = useState(() => {
+    try { return localStorage.getItem('sales-briefing-open') !== 'false'; } catch { return true; }
+  });
+  const toggleBriefing = () => setBriefingOpen(v => {
+    const next = !v;
+    try { localStorage.setItem('sales-briefing-open', String(next)); } catch { /* storage unavailable */ }
+    return next;
+  });
 
   // Global search + quick status filter live above the tabs so they filter the
   // active tab's list (leads or quotes) without first navigating into the tab.
@@ -184,7 +191,7 @@ export default function SalesDashboard() {
               </div>
               <button
                 type="button"
-                onClick={() => setBriefingOpen(v => !v)}
+                onClick={toggleBriefing}
                 aria-expanded={briefingOpen}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[10px] text-xs font-bold text-[#6d675c] hover:text-[#f35f20] hover:bg-[#f3ece0] transition-colors shrink-0"
               >
