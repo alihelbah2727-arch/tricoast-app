@@ -50,6 +50,7 @@ export default function QADashboard() {
       queryClient.invalidateQueries({ queryKey: ['qa-overview'] });
       queryClient.invalidateQueries({ queryKey: ['qa-bugs'] });
       queryClient.invalidateQueries({ queryKey: ['qa-cases'] });
+      queryClient.invalidateQueries({ queryKey: ['qa-manual-runs'] });
     };
     const subscriptions = [];
     try {
@@ -77,6 +78,12 @@ export default function QADashboard() {
 
   const handleChanged = () => {
     queryClient.invalidateQueries({ queryKey: ['qa-overview'] });
+    queryClient.invalidateQueries({ queryKey: ['qa-manual-runs'] });
+  };
+
+  const handleRefresh = () => {
+    refetch();
+    queryClient.invalidateQueries({ queryKey: ['qa-manual-runs'] });
   };
 
   return (
@@ -100,7 +107,7 @@ export default function QADashboard() {
               {ENVIRONMENTS.map((env) => <SelectItem key={env} value={env}>{env}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Button variant="outline" size="icon" onClick={() => refetch()} aria-label="Refresh">
+          <Button variant="outline" size="icon" onClick={handleRefresh} aria-label="Refresh">
             {isFetching ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
           </Button>
           {canManageSettings && (

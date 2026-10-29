@@ -83,6 +83,7 @@ export default function QAExecuteDialog({ open, onOpenChange, testCase, onSaved 
 
   const handleSave = async () => {
     setSaving(true);
+    let savedRunId = '';
     try {
       const now = new Date().toISOString();
       const actorEmail = (user?.email || '').toLowerCase();
@@ -108,6 +109,7 @@ export default function QAExecuteDialog({ open, onOpenChange, testCase, onSaved 
         app_version: qa.appVersion,
         browser_info: typeof navigator !== 'undefined' ? navigator.userAgent : '',
       });
+      savedRunId = run?.id || '';
 
       await base44.entities.QATestCase.update(testCase.id, {
         status: result,
@@ -168,7 +170,15 @@ export default function QAExecuteDialog({ open, onOpenChange, testCase, onSaved 
       onOpenChange?.(false);
       onSaved?.();
     } catch (error) {
-      toast.error('Could not record the test run.');
+      const detail = error?.message || '';
+      if (savedRunId) {
+        // The run itself is stored — say so instead of implying nothing was saved.
+        toast.error(`Run saved, but the test case could not be updated${detail ? ` — ${detail}` : '.'}`);
+        onOpenChange?.(false);
+        onSaved?.();
+      } else {
+        toast.error(detail ? `Could not record the test run — ${detail}` : 'Could not record the test run.');
+      }
     } finally {
       setSaving(false);
     }

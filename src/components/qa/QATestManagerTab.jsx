@@ -50,6 +50,8 @@ export default function QATestManagerTab() {
   const refresh = async () => {
     await refetch();
     queryClient.invalidateQueries({ queryKey: ['qa-overview'] });
+    // A recorded run lands in the Regression tab's recent-runs list, so refresh it too.
+    queryClient.invalidateQueries({ queryKey: ['qa-manual-runs'] });
   };
 
   return (

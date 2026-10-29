@@ -6,9 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Loader2, Upload, PlayCircle, RefreshCw, CheckCircle2, FlaskRound } from 'lucide-react';
 import { percent } from '@/lib/qaConfig';
-import { MetricCard, ResultBadge, EmptyState, EnvironmentBadge } from '@/components/qa/QAMetric';
-import SignedMedia from '@/components/qa/SignedMedia';
+import { MetricCard, EmptyState } from '@/components/qa/QAMetric';
 import QARegressionResultList from '@/components/qa/QARegressionResultList';
+import QAManualRunRow from '@/components/qa/QAManualRunRow';
 
 export default function QARegressionTab({ overview, environment, onChanged }) {
   const queryClient = useQueryClient();
@@ -178,34 +178,9 @@ export default function QARegressionTab({ overview, environment, onChanged }) {
             <EmptyState icon={PlayCircle} title="No manual runs yet" description="Run a test case from the Test Manager." />
           </div>
         ) : (
-          <div className="max-h-[420px] divide-y divide-border overflow-y-auto">
+          <div className="max-h-[520px] divide-y divide-border overflow-y-auto">
             {manual.map((run) => (
-              <div key={run.id} className="space-y-2 px-4 py-2.5">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="font-mono text-xs text-muted-foreground">{run.test_id || 'TC'}</span>
-                  <span className="min-w-0 flex-1 truncate text-sm text-foreground" title={run.test_case_title}>
-                    {run.test_case_title}
-                  </span>
-                  <ResultBadge result={run.result} />
-                  <EnvironmentBadge environment={run.environment} />
-                  <span className="text-xs text-muted-foreground">{run.executed_by_name || run.executed_by_email}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {run.executed_at ? new Date(run.executed_at).toLocaleDateString() : ''}
-                  </span>
-                </div>
-                {(run.attachments || []).length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {run.attachments.map((item) => (
-                      <SignedMedia
-                        key={item.file_uri}
-                        fileUri={item.file_uri}
-                        name={item.name}
-                        className="h-14 w-14 rounded-md border border-border"
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
+              <QAManualRunRow key={run.id} run={run} />
             ))}
           </div>
         )}
