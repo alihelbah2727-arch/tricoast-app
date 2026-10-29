@@ -36,6 +36,18 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Learnings are switched off: PM edits no longer write new AgentLearningNote
+    // records. Approval above still runs, and existing notes stay in place.
+    const LEARNINGS_ENABLED = false;
+    if (!LEARNINGS_ENABLED) {
+      return Response.json({
+        success: true,
+        approved: !!approve,
+        note: null,
+        learnings_disabled: true,
+      });
+    }
+
     let original: any[] = [];
     try {
       original = list.original_snapshot ? JSON.parse(list.original_snapshot) : [];

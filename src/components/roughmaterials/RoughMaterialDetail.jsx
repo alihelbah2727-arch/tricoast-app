@@ -196,7 +196,12 @@ export default function RoughMaterialDetail({ listId, onBack }) {
       const res = r?.data || r;
       queryClient.invalidateQueries({ queryKey: ['roughMaterialList', listId] });
       queryClient.invalidateQueries({ queryKey: ['roughMaterialLists'] });
-      if (res?.note) {
+      if (res?.learnings_disabled) {
+        toast({
+          title: 'Approved',
+          description: 'Learnings are turned off, so nothing new was saved to the advisor.',
+        });
+      } else if (res?.note) {
         toast({
           title: 'Learnings captured',
           description: `${res.changes} correction(s) saved to the advisor's memory.`,

@@ -147,7 +147,9 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
       const res = r?.data || r;
       queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quote?.quote_number] });
       syncAdvisor();
-      if (res?.note) {
+      if (res?.learnings_disabled) {
+        toast.success('Approved');
+      } else if (res?.note) {
         toast.success(`Learnings captured — ${res.changes} correction(s) saved to the advisor's memory`);
       } else {
         toast.success('Approved — no changes to learn from');
