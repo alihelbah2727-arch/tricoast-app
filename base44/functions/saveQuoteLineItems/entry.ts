@@ -9,7 +9,7 @@ export default async function(req) {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await req.json();
-    const { quoteId, services: rawServices, materials: rawMaterials } = body || {};
+    const { quoteId, services: rawServices, materials: rawMaterials, manageLineIds } = body || {};
     if (!quoteId || quoteId === 'new') return Response.json({ error: 'quoteId required' }, { status: 400 });
 
     // ── De-duplicate incoming line items ─────────────────────────────────────────
@@ -96,32 +96,58 @@ export default async function(req) {
       }
     }
 
-    // Services: wipe the old lines, then recreate (service role bypasses RLS so
-    // lines created by another user/admin actually get deleted — no accumulation).
+    // ── Delete only the rows this editor actually loaded ─────────────────────────
+    // Wipe-and-recreate is only safe for rows the caller knew about. Rows written
+    // after the editor opened — the merge pipeline still copying line items onto a
+    // freshly merged quote, the rough-materials advisor, another session — are not
+    // in the payload because they were never on screen, so deleting them destroyed
+    // work silently (a merged quote lost 10 of its materials that way). Those rows
+    // are kept untouched; the editor's next load shows them.
+    const managedSvcIds = Array.isArray(manageLineIds?.services) ? new Set(manageLineIds.services) : null;
+    const managedMatIds = Array.isArray(manageLineIds?.materials) ? new Set(manageLineIds.materials) : null;
+    const svcToDelete = managedSvcIds ? oldServices.filter((s) => managedSvcIds.has(s.id)) : oldServices;
+    const matManaged = oldMaterials.filter((m) => m.source !== 'AFS Archive');
+    const matToDelete = managedMatIds ? matManaged.filter((m) => managedMatIds.has(m.id)) : matManaged;
+    const keptServices = oldServices.filter((s) => !svcToDelete.includes(s));
+    const keptMaterials = matManaged.filter((m) => !matToDelete.includes(m));
+
+    // Services: wipe the caller's old lines, then recreate (service role bypasses RLS
+    // so lines created by another user/admin actually get deleted — no accumulation).
     // Each delete/create is wrapped with retry so a transient rate-limit doesn't
     // fail the whole save — the user's edit is too important to drop on a 429.
-    await Promise.all(oldServices.map((s) => retryWithBackoff(() => base44.asServiceRole.entities.ServiceLineItem.delete(s.id)).catch(() => {})));
-    const savedServices = await Promise.all((Array.isArray(services) ? services : []).map((s) => {
+    await Promise.all(svcToDelete.map((s) => retryWithBackoff(() => base44.asServiceRole.entities.ServiceLineItem.delete(s.id)).catch(() => {})));
+    const createdServices = await Promise.all((Array.isArray(services) ? services : []).map((s) => {
       const { _key, id, created_date, updated_date, created_by, ...sData } = s;
       return retryWithBackoff(() => base44.asServiceRole.entities.ServiceLineItem.create({
         ...sData, quote_id: quoteId, is_optional: s.is_optional ?? false,
       }));
     }));
 
+    const savedServices = [...createdServices, ...keptServices];
+
     // Materials: wipe + recreate — but preserve AFS Archive snapshots (they are
     // read-only record-keeping owned by the AFS configurator, not editable
-    // material lines for this quote).
-    await Promise.all(oldMaterials.filter((m) => m.source !== 'AFS Archive').map((m) => retryWithBackoff(() => base44.asServiceRole.entities.MaterialLineItem.delete(m.id)).catch(() => {})));
-    const savedMaterials = await Promise.all((Array.isArray(materials) ? materials : []).map((m) => {
+    // material lines for this quote) and any row this save does not manage.
+    await Promise.all(matToDelete.map((m) => retryWithBackoff(() => base44.asServiceRole.entities.MaterialLineItem.delete(m.id)).catch(() => {})));
+    const createdMaterials = await Promise.all((Array.isArray(materials) ? materials : []).map((m) => {
       const { _key, id, created_date, updated_date, created_by, ...mData } = m;
       return retryWithBackoff(() => base44.asServiceRole.entities.MaterialLineItem.create({ ...mData, quote_id: quoteId }));
     }));
+    const savedMaterials = [...createdMaterials, ...keptMaterials];
 
     // ── Explicit audit log with the REAL caller ─────────────────────────────────
     // The entity-event webhook (logQuoteActivity) logs under the service role because
     // we write via asServiceRole, so this is the only record of who actually edited.
-    const newSvcNames = (Array.isArray(services) ? services : []).map((s) => s.line_item_name || s.service || '').filter(Boolean);
-    const newMatNames = (Array.isArray(materials) ? materials : []).map((m) => m.material || m.name || '').filter(Boolean);
+    // Kept (unmanaged) rows still exist after the save, so they count as present —
+    // otherwise the log would report them as removed.
+    const newSvcNames = [
+      ...(Array.isArray(services) ? services : []).map((s) => s.line_item_name || s.service || ''),
+      ...keptServices.map((s) => s.line_item_name || s.service || ''),
+    ].filter(Boolean);
+    const newMatNames = [
+      ...(Array.isArray(materials) ? materials : []).map((m) => m.material || m.name || ''),
+      ...keptMaterials.map((m) => m.material || m.name || ''),
+    ].filter(Boolean);
     const removedSvc = oldSvcNames.filter((n) => !newSvcNames.includes(n));
     const addedSvc = newSvcNames.filter((n) => !oldSvcNames.includes(n));
     const removedMat = oldMatNames.filter((n) => !newMatNames.includes(n));

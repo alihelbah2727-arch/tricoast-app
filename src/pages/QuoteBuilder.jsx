@@ -67,38 +67,7 @@ import QuoteEmailChain from '@/components/quote/QuoteEmailChain';
 import ContractValueLockPanel from '@/components/quote/ContractValueLockPanel';
 
 
-const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Home Renos', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
-const STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
-const VALID_STATUSES = new Set(STATUSES);
-const CANADIAN_REGIONS = [
-  'Alberta', 'Calgary', 'Edmonton', 'Red Deer',
-  'British Columbia', 'Vancouver - Mainland', 'Victoria', 'Kelowna',
-  'Manitoba',
-  'New Brunswick',
-  'Newfoundland and Labrador',
-  'Northwest Territories',
-  'Nova Scotia',
-  'Nunavut',
-  'Ontario', 'GTA', 'Ottawa',
-  'Prince Edward Island',
-  'Quebec', 'Montreal', 'Quebec City',
-  'Saskatchewan',
-  'Yukon',
-];
-
-// Payment milestone fields are owned by the Finance flow (auto-populated when a
-// quote is marked Sold, verified from the Payments screen). The quote builder
-// only displays them, so they are stripped from its save payload — writing back
-// a not-yet-loaded or stale copy would wipe payments finance has to verify.
-const PAYMENT_MILESTONE_FIELDS = [
-  'payment_1_amount', 'payment_1_date', 'payment_1_verified', 'payment_1_status',
-  'payment_1_declined_notes', 'payment_1_reprocess_date',
-  'payment_2_amount', 'payment_2_date', 'payment_2_verified', 'payment_2_status',
-  'payment_2_declined_notes', 'payment_2_reprocess_date',
-  'payment_3_amount', 'payment_3_date', 'payment_3_verified', 'payment_3_status',
-  'payment_3_declined_notes', 'payment_3_reprocess_date',
-  'addon_payment_date', 'addon_payment_verified',
-];
+import { DEFAULT_RENO_TYPES, STATUSES, VALID_STATUSES, CANADIAN_REGIONS, PAYMENT_MILESTONE_FIELDS } from '@/lib/quoteBuilderConstants';
 
 export default function QuoteBuilder({ id: idProp, afs: afsProp, addonId: addonIdProp, embedded, onExit }) {
   const params = useParams();
@@ -197,6 +166,11 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
   // reach the backend — duplicating every line. This ref is checked + set in the
   // same synchronous stretch, closing that race.
   const savingLockRef = useRef(false);
+  // Line items this editor has actually loaded (or created). A save may only delete
+  // rows in this set: rows written after the editor opened — e.g. the merge pipeline
+  // still copying line items onto a freshly merged quote — were never on screen, so
+  // wiping them would silently destroy them.
+  const loadedLineIds = useRef({ services: new Set(), materials: new Set() });
   // isDirty gates the leave/Back prompts. Keyed on hasUnsavedChanges (cleared by
   // every successful save, including auto-save) so navigating away after an
   // auto-save no longer pops the "save before leaving?" dialog. If auto-save
@@ -679,6 +653,11 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
           quoteId,
           services: validServices.map(stripLine),
           materials: validMaterials.map(stripLine),
+          // Only the rows this editor loaded may be replaced/deleted.
+          manageLineIds: {
+            services: [...loadedLineIds.current.services],
+            materials: [...loadedLineIds.current.materials],
+          },
         });
         savedServices = lineRes?.data?.savedServices || [];
         savedMaterials = lineRes?.data?.savedMaterials || [];
@@ -738,6 +717,8 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
         queryClient.invalidateQueries({ queryKey: ['quoteReport', quoteId] });
         queryClient.invalidateQueries({ queryKey: ['attachments', quoteId] });
       }
+      (savedServices || []).forEach(s => s && s.id && loadedLineIds.current.services.add(s.id));
+      (savedMaterials || []).forEach(m => m && m.id && loadedLineIds.current.materials.add(m.id));
       queryClient.setQueryData(['serviceLines', quoteId], savedServices);
       queryClient.setQueryData(['materialLines', quoteId], savedMaterials);
 
@@ -969,6 +950,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
         .map(s => ({ ...s, _key: s.id }));
       // Replace state entirely to avoid duplicates
       setServiceItems_raw(sorted);
+      sorted.forEach(s => s.id && loadedLineIds.current.services.add(s.id));
     }
     // NOTE: Do NOT wipe serviceItems when existingServices is empty after initial load —
     // the query cache can briefly be empty after a save (queryClient.setQueryData race),
@@ -981,6 +963,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
       initialMaterialsLoaded.current = true;
       // Replace state entirely to avoid duplicates
       setMaterialItems_raw(existingMaterials.map(m => ({ ...m, _key: m.id })));
+      existingMaterials.forEach(m => m.id && loadedLineIds.current.materials.add(m.id));
     }
     // NOTE: Do NOT wipe materialItems when existingMaterials is empty after the
     // initial load. A background refetch that returns [] — common when the quote
