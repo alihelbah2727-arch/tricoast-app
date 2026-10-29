@@ -26,7 +26,7 @@ const EMPTY_FORM = {
   title_fr: '', line_item_fr: '', description_fr: '', labour_description_fr: '', plumbing_description_fr: '',
   electrical_description_fr: '', hvac_description_fr: '',
   labour: 0, plumbing: 0, electrical: 0, hvac: 0,
-  _customTitle: '', _useCustom: false, _titleReno: {},
+  _customTitle: '', _useCustom: false,
 };
 
 const FR_PAIRS = [
@@ -90,19 +90,15 @@ export default function ServiceCatalogFormDialog({ open, onOpenChange, editing, 
     });
   }, []);
 
-  // Toggle a service type in the multi-select. Only the clicked service type is
-  // selected — the renovation type it belongs to stays untouched in the
-  // Renovation Type grid, so ticking one service never ticks other boxes. The
-  // renovation pairing is remembered in _titleReno and applied at save time so
-  // the new service still lands under its own renovation.
+  // Toggle a service type in the multi-select. Selecting a service auto-adds
+  // its renovation type so the combo is always valid. The custom title is
+  // tracked separately and merged into `titles` at save time.
   const onToggleService = useCallback((title, rt) => {
     setForm(p => {
       const arr = p.titles || [];
-      const isOn = arr.includes(title);
-      const nextTitles = isOn ? arr.filter(x => x !== title) : [...arr, title];
-      const nextTitleReno = { ...(p._titleReno || {}) };
-      if (isOn) delete nextTitleReno[title]; else nextTitleReno[title] = rt;
-      return { ...p, titles: nextTitles, _titleReno: nextTitleReno };
+      const nextTitles = arr.includes(title) ? arr.filter(x => x !== title) : [...arr, title];
+      const nextReno = (p.renovation_types || []).includes(rt) ? p.renovation_types : [...(p.renovation_types || []), rt];
+      return { ...p, titles: nextTitles, renovation_types: nextReno };
     });
   }, []);
   // Toggle a renovation type. When deselecting, also remove all service types
@@ -123,17 +119,6 @@ export default function ServiceCatalogFormDialog({ open, onOpenChange, editing, 
   const toggleRegion = useCallback((r) => toggleMulti('regions', r), [toggleMulti]);
   const onCustomTitleChange = useCallback((val) => setForm(p => ({ ...p, _customTitle: val })), []);
   const onToggleCustom = useCallback((checked) => setForm(p => ({ ...p, _useCustom: checked })), []);
-
-  // Renovation types actually saved: the ones ticked by hand plus the renovation
-  // each selected service type belongs to.
-  const effectiveRenoTypes = useMemo(() => {
-    const set = new Set(form.renovation_types || []);
-    (form.titles || []).forEach(t => {
-      const rt = (form._titleReno || {})[t];
-      if (rt) set.add(rt);
-    });
-    return [...set];
-  }, [form.renovation_types, form.titles, form._titleReno]);
 
   const translateEmptyFrench = async (source) => {
     const need = FR_PAIRS.filter(([fr, en]) => !String(source[fr] || '').trim() && String(source[en] || '').trim());
@@ -194,7 +179,7 @@ export default function ServiceCatalogFormDialog({ open, onOpenChange, editing, 
       ];
       if (allTitles.length === 0) { toast.error('Please select at least one service type'); return; }
       if (form._useCustom && !(form._customTitle || '').trim()) { toast.error('Please enter a custom service type name'); return; }
-      if (effectiveRenoTypes.length === 0) { toast.error('Please select at least one renovation type'); return; }
+      if (form.renovation_types.length === 0) { toast.error('Please select at least one renovation type'); return; }
     }
     setSaving(true);
     try {
@@ -259,7 +244,7 @@ export default function ServiceCatalogFormDialog({ open, onOpenChange, editing, 
           ...(customTitle ? [customTitle] : []),
         ];
         const titlesToUse = allTitles.length > 0 ? [...new Set(allTitles)] : [''];
-        const renoTypesToUse = effectiveRenoTypes.length > 0 ? effectiveRenoTypes : [''];
+        const renoTypesToUse = formData.renovation_types.length > 0 ? formData.renovation_types : [''];
         const regionsToUse = formData.regions.length > 0 ? formData.regions : [''];
         const baseData = { ...formData };
         delete baseData.renovation_types;
@@ -267,7 +252,6 @@ export default function ServiceCatalogFormDialog({ open, onOpenChange, editing, 
         delete baseData.titles;
         delete baseData._customTitle;
         delete baseData._useCustom;
-        delete baseData._titleReno;
         // Build every title × renovation × region combo, then drop any combo
         // that already exists in the catalog (same title + line_item +
         // renovation_type + region) so re-adding an item doesn't spawn
@@ -327,14 +311,14 @@ export default function ServiceCatalogFormDialog({ open, onOpenChange, editing, 
       ...(form.titles || []),
       ...(form._useCustom && (form._customTitle || '').trim() ? [(form._customTitle || '').trim()] : []),
     ];
-    const hasReno = effectiveRenoTypes.length > 0;
+    const hasReno = form.renovation_types.length > 0;
     if (allTitles.length === 0 || !hasReno) return 'Add Service';
     const tCount = allTitles.length;
-    const rCount = effectiveRenoTypes.length;
+    const rCount = form.renovation_types.length;
     const regCount = form.regions.length > 0 ? form.regions.length : 1;
     const total = tCount * rCount * regCount;
     return total > 1 ? `Add Services (${total} records)` : 'Add Service';
-  }, [form.titles, form._useCustom, form._customTitle, effectiveRenoTypes, form.regions]);
+  }, [form.titles, form._useCustom, form._customTitle, form.renovation_types, form.regions]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
