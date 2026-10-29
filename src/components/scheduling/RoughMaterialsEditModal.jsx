@@ -5,7 +5,7 @@ import { base44 } from '@/api/base44Client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Hammer, Loader2, Plus, Trash2, Save, ExternalLink, CheckCircle2, Mail, Sparkles, FileText, MapPin, MessageSquarePlus, Wrench, User, ArrowDownAZ } from 'lucide-react';
+import { Hammer, Loader2, Plus, Trash2, Save, ExternalLink, CheckCircle2, Mail, Sparkles, FileText, MapPin, MessageSquarePlus, Wrench, User, ArrowDownAZ, Bot } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { formatQuoteFullAddress } from '@/lib/formatQuoteAddress';
 import { useNavigate } from 'react-router-dom';
@@ -17,6 +17,7 @@ import JobScopeAttachmentsContent from '@/components/scheduling/JobScopeAttachme
 import ConfidenceReasonRow from '@/components/roughmaterials/ConfidenceReasonRow';
 import RoughMaterialNamePicker from '@/components/roughmaterials/RoughMaterialNamePicker';
 import SendDiscussionNoteDialog from '@/components/roughmaterials/SendDiscussionNoteDialog';
+import RoughMaterialsAgentChat from '@/components/roughmaterials/RoughMaterialsAgentChat';
 import ResizeDivider from '@/components/scheduling/ResizeDivider';
 
 const MIN_SCOPE_WIDTH = 280;
@@ -37,6 +38,7 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
   const [emailDialogOpen, setEmailDialogOpen] = useState(false);
   const [scopeViewerOpen, setScopeViewerOpen] = useState(false); // inline side panel
   const [showNote, setShowNote] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
   const [scopeWidth, setScopeWidth] = useState(DEFAULT_SCOPE_WIDTH); // px width of the inline side panel
   const rowRef = useRef(null);
 
@@ -230,6 +232,16 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
             )}
             <span className="text-sm font-normal text-muted-foreground ml-1">{quote?.quote_number}</span>
             <div className="ml-auto flex items-center gap-1.5">
+              {latestList && (
+                <Button
+                  variant={chatOpen ? 'secondary' : 'outline'}
+                  size="sm"
+                  className={`h-8 gap-1.5 text-xs ${chatOpen ? '' : 'text-amber-700 border-amber-200 hover:bg-amber-50'}`}
+                  onClick={() => setChatOpen(v => !v)}
+                >
+                  <Bot className="w-3.5 h-3.5" /> {chatOpen ? 'Hide RM Agent' : 'RM Agent'}
+                </Button>
+              )}
               <Button
                 variant="outline"
                 size="sm"
@@ -471,6 +483,18 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
                   <div className="flex-1 min-h-0 overflow-y-auto">
                     <JobScopeAttachmentsContent quote={quote} generalLabour />
                   </div>
+                </aside>
+              )}
+
+              {chatOpen && latestList && (
+                <aside className="shrink-0 w-[340px] max-w-[40vw] flex flex-col min-h-0 pl-3 border-l">
+                  <RoughMaterialsAgentChat
+                    quote={quote}
+                    listId={latestList.id}
+                    itemCount={items.length}
+                    total={totalAmount}
+                    lowCount={items.filter(i => i.confidence === 'low').length}
+                  />
                 </aside>
               )}
             </div>
