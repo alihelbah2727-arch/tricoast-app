@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import {
   FileSignature, Star,
-  TrendingUp, Target, Zap, PhoneCall, BarChart2, MapPin, Calendar
+  TrendingUp, Target, Zap, PhoneCall, BarChart2, MapPin, Calendar, ChevronDown, ChevronUp
 } from 'lucide-react';
 import { lazyRetry as lazy } from '@/lib/lazyRetry';
 
@@ -18,6 +18,7 @@ const WinLossChart = lazy(() => import('@/components/sales/WinLossChart'));
 const CommissionTracker = lazy(() => import('@/components/sales/CommissionTracker'));
 const DashboardDailyBriefing = lazy(() => import('@/components/dashboard/DashboardDailyBriefing'));
 const SalesQuickActions = lazy(() => import('@/components/sales/SalesQuickActions'));
+const SalesSearchField = lazy(() => import('@/components/sales/SalesSearchField'));
 const SalesGlobalFilters = lazy(() => import('@/components/sales/SalesGlobalFilters'));
 
 // Leads and Quotes are no longer tabs — the command strip's Lead/Quote scope
@@ -62,13 +63,18 @@ export default function SalesDashboard() {
     return false;
   });
 
-  // Default to the Leads record view (driven by the scope toggle, not a tab).
-  const [activeTab, setActiveTab] = useState('leads');
+  // Quotes is the landing view — reps land on their quotes and toggle to Lead
+  // only when they need the lead pipeline.
+  const [activeTab, setActiveTab] = useState('quotes');
   // Persisted record-type scope ('lead' | 'quote') — drives which secondary
   // tabs are shown and which scope the command strip highlights. Clicking a
   // secondary tab changes `activeTab` but leaves `scope` intact so the tab
   // group for that record type stays visible.
-  const [scope, setScope] = useState('lead');
+  const [scope, setScope] = useState('quote');
+
+  // The briefing starts minimized so the quote list gets the full width (its
+  // status column was being clipped) and the page has no dead space.
+  const [briefingOpen, setBriefingOpen] = useState(false);
 
   // Global search + quick status filter live above the tabs so they filter the
   // active tab's list (leads or quotes) without first navigating into the tab.
@@ -88,6 +94,9 @@ export default function SalesDashboard() {
     const requested = searchParams.get('tab');
     if (requested && requested !== activeTab && (requested === 'leads' || requested === 'quotes' || visibleTabs.some(t => t.id === requested))) {
       setActiveTab(requested);
+      // Keep the Lead/Quote toggle in step with a deep-linked record view.
+      if (requested === 'leads') setScope('lead');
+      if (requested === 'quotes') setScope('quote');
     }
   }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -97,6 +106,9 @@ export default function SalesDashboard() {
   const handleScopeSelect = (scopeKey) => {
     setScope(scopeKey);
     setActiveTab(scopeKey === 'lead' ? 'leads' : 'quotes');
+    // Crossing record types invalidates the term (a lead name means nothing in
+    // the quote search), so start the new search clean.
+    setGlobalSearch('');
   };
 
   // Secondary tabs shown follow the active record-type scope: lead scope shows
@@ -140,13 +152,10 @@ export default function SalesDashboard() {
         {/* Command strip — z-30 keeps the search dropdown above the briefing
             grid below, which otherwise wins because both rows use animate-rise
             (transform creates a stacking context). */}
-        <div className="relative z-30 mb-6" style={{ animation: 'salesrise .8s .2s ease-out both' }}>
+        <div className="relative z-30 mb-4" style={{ animation: 'salesrise .8s .2s ease-out both' }}>
           <Suspense fallback={<PageLoader />}>
             <SalesQuickActions
-              activeTab={activeTab}
               scope={scope}
-              searchValue={globalSearch}
-              onSearchChange={setGlobalSearch}
               onScopeSelect={handleScopeSelect}
               navActions={navActions}
             />
@@ -160,22 +169,41 @@ export default function SalesDashboard() {
           </Suspense>
         </div>
 
-        {/* Two-column work area */}
-        <div className="grid lg:grid-cols-[minmax(0,5fr)_7fr] gap-6 items-start" style={{ animation: 'salesrise .8s .35s ease-out both' }}>
-          {/* Left: daily briefing */}
-          <div className="bg-white border border-[#f0e8db] rounded-[18px] shadow-[0_10px_30px_rgba(37,35,31,.08)] p-7">
-            <h2 className="text-2xl font-extrabold text-[#25231f] leading-tight">Daily briefing</h2>
-            <p className="text-sm text-[#6d675c] mb-4">{greeting}, {user?.full_name?.split(' ')[0] || 'there'} 👋</p>
-            <div className="border-t border-[#f0e8db] pt-4">
-              <Suspense fallback={<PageLoader />}>
-                <DashboardDailyBriefing />
-              </Suspense>
+        {/* Work area — the briefing collapses to one line, which gives the record
+            list the full width so its status column is never cropped. */}
+        <div
+          className={`grid gap-6 items-start ${briefingOpen ? 'lg:grid-cols-[minmax(0,3fr)_9fr]' : 'grid-cols-1'}`}
+          style={{ animation: 'salesrise .8s .35s ease-out both' }}
+        >
+          {/* Left: daily briefing (collapsible) */}
+          <div className={`bg-white border border-[#f0e8db] rounded-[18px] shadow-[0_10px_30px_rgba(37,35,31,.08)] ${briefingOpen ? 'p-7' : 'px-5 py-3'}`}>
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className={`font-extrabold text-[#25231f] leading-tight ${briefingOpen ? 'text-2xl' : 'text-base'}`}>Daily briefing</h2>
+                <p className={briefingOpen ? 'text-sm text-[#6d675c] mb-4' : 'text-xs text-[#6d675c]'}>{greeting}, {user?.full_name?.split(' ')[0] || 'there'} 👋</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBriefingOpen(v => !v)}
+                aria-expanded={briefingOpen}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[10px] text-xs font-bold text-[#6d675c] hover:text-[#f35f20] hover:bg-[#f3ece0] transition-colors shrink-0"
+              >
+                {briefingOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                {briefingOpen ? 'Minimize' : 'Expand'}
+              </button>
             </div>
+            {briefingOpen && (
+              <div className="border-t border-[#f0e8db] pt-4">
+                <Suspense fallback={<PageLoader />}>
+                  <DashboardDailyBriefing />
+                </Suspense>
+              </div>
+            )}
           </div>
 
-          {/* Right: tabs + work */}
+          {/* Right: tabs + search + work */}
           <div className="min-w-0">
-            <div className="flex gap-1.5 flex-wrap border-b border-[#f0e8db] mb-6">
+            <div className="flex gap-1.5 flex-wrap border-b border-[#f0e8db] mb-4">
               {shownTabs.map(tab => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
@@ -196,6 +224,19 @@ export default function SalesDashboard() {
                 );
               })}
             </div>
+
+            {/* Search sits directly above the list it filters */}
+            {globalScope && (
+              <div className="relative z-20 mb-3">
+                <Suspense fallback={<PageLoader />}>
+                  <SalesSearchField
+                    scope={globalScope}
+                    value={globalSearch}
+                    onChange={setGlobalSearch}
+                  />
+                </Suspense>
+              </div>
+            )}
 
             <Suspense fallback={<TabLoader />}>
               {activeTab === 'leads'       && <LeadsCRM hideSearch externalSearch={globalSearch} externalStatus={globalStatus} />}

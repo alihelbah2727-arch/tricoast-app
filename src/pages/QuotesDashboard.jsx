@@ -943,8 +943,8 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
                   <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[165px]">{t('quotes.quoteNumber')}</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[150px]">{t('quotes.customer')}</th>
                   {(isAdmin || isSalesManager || isEstimator || isFinance) && <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[110px]">{t('quotes.salesRep')}</th>}
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[140px]">{t('quotes.notes')}</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[140px]">{t('quotes.comments')}</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[110px]">{t('quotes.notes')}</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[110px]">{t('quotes.comments')}</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[120px]">{t('quotes.type')}</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[130px]">{t('quotes.status')}</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[100px]">{t('quotes.payments')}</th>
