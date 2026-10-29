@@ -5,7 +5,7 @@ import { base44 } from '@/api/base44Client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Hammer, Loader2, Plus, Trash2, Save, ExternalLink, CheckCircle2, Mail, Sparkles, FileText, MapPin, MessageSquarePlus, Wrench, User } from 'lucide-react';
+import { Hammer, Loader2, Plus, Trash2, Save, ExternalLink, CheckCircle2, Mail, Sparkles, FileText, MapPin, MessageSquarePlus, Wrench, User, ArrowDownAZ } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { formatQuoteFullAddress } from '@/lib/formatQuoteAddress';
 import { useNavigate } from 'react-router-dom';
@@ -30,6 +30,7 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
   const { user } = useAuth();
   const [saving, setSaving] = useState(null); // item id being saved
   const [deleting, setDeleting] = useState(null);
+  const [resorting, setResorting] = useState(false);
   const [localItems, setLocalItems] = useState(null); // null = use query data
   const [approving, setApproving] = useState(false);
   const [approved, setApproved] = useState(false);
@@ -167,6 +168,43 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
     syncAdvisor();
   };
 
+  /**
+   * Manual re-sort: puts the rows in description order (A→Z, numbers read as
+   * numbers, blank descriptions last) and persists the new position so the
+   * order sticks for the email, the exports and the Advisor. Nothing reorders
+   * on its own — a newly added row stays where it landed until this is pressed.
+   */
+  const resortItems = async () => {
+    if (items.length < 2) return;
+    const describe = (item) => String(item.description || '').trim();
+    const sorted = [...items].sort((a, b) => {
+      const aText = describe(a);
+      const bText = describe(b);
+      if (!aText && !bText) return 0;
+      if (!aText) return 1;
+      if (!bText) return -1;
+      return aText.localeCompare(bText, undefined, { numeric: true, sensitivity: 'base' });
+    });
+    if (sorted.every((item, i) => item.id === items[i].id)) {
+      toast.info('Already in order');
+      return;
+    }
+    const renumbered = sorted.map((item, i) => ({ ...item, sort_order: i + 1 }));
+    setResorting(true);
+    setLocalItems(renumbered);
+    try {
+      await base44.entities.RoughMaterialItem.bulkUpdate(
+        renumbered.filter(item => item.id).map(item => ({ id: item.id, sort_order: item.sort_order }))
+      );
+      syncAdvisor();
+      toast.success('List re-sorted and saved');
+    } catch {
+      setLocalItems(prev => prev ?? fetchedItems);
+      toast.error('Could not save the new order');
+    }
+    setResorting(false);
+  };
+
   const totalAmount = items.reduce((sum, item) => {
     const qty = (Number(item.store_qty) || 0) + (Number(item.shop_qty) || 0);
     return sum + qty * (Number(item.unit_price) || 0);
@@ -250,6 +288,20 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
                     {items.length} items · Generated {new Date(latestList.created_date).toLocaleDateString()}
                   </p>
                   <div className="flex items-center gap-1.5">
+                    {items.length > 1 && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-1.5 text-xs"
+                        onClick={resortItems}
+                        disabled={resorting}
+                        title="Put the list in A–Z order by description and save it"
+                      >
+                        {resorting
+                          ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          : <ArrowDownAZ className="w-3.5 h-3.5" />} Re-sort A–Z
+                      </Button>
+                    )}
                     <Button
                       variant="outline"
                       size="sm"
