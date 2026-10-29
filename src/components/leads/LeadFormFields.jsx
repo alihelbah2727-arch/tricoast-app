@@ -122,10 +122,6 @@ export default function LeadFormFields({
             )}
           </div>
           <div>
-            <Label>Service Name</Label>
-            <Input value={form.project_type} onChange={e => setForm(p => ({ ...p, project_type: e.target.value }))} placeholder="e.g. Supply & Install" />
-          </div>
-          <div>
             <Label>Email *</Label>
             <Input type="email" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} placeholder="email@example.com" />
           </div>
