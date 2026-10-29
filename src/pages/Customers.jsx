@@ -11,7 +11,7 @@ import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { isSalesConsultant, withoutLeadAssignment } from '@/lib/leadAssignment';
+import { canWriteLeadAssignment, isSalesConsultant, withoutLeadAssignment } from '@/lib/leadAssignment';
 
 export default function Customers() {
   const [search, setSearch] = useState('');
@@ -71,10 +71,11 @@ export default function Customers() {
         assigned_to_email: currentUser?.email || '',
         assigned_to_name: currentUser?.full_name || '',
       };
-      // Consultants cannot write the assignment fields: create the lead
-      // unassigned and claim it for them server-side.
-      const claimSelf = isSalesConsultant(currentUser);
-      const lead = await base44.entities.Lead.create(claimSelf ? withoutLeadAssignment(leadPayload) : leadPayload);
+      // Only the roles the Lead entity allows may send the assignment fields;
+      // everyone else saves without them (a consultant then claims the lead).
+      const canAssign = canWriteLeadAssignment(currentUser);
+      const claimSelf = !canAssign && isSalesConsultant(currentUser);
+      const lead = await base44.entities.Lead.create(canAssign ? leadPayload : withoutLeadAssignment(leadPayload));
       if (claimSelf) {
         try { await base44.functions.invoke('claimLeadAssignment', { lead_id: lead.id }); } catch {}
       }

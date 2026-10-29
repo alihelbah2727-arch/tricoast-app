@@ -11,7 +11,7 @@ import { UserCheck, FilePlus, Search, Loader2, ArrowLeft, Calendar, Hammer, File
 import { Link } from 'react-router-dom';
 import LeadFormFields from '@/components/leads/LeadFormFields';
 import { EMPTY_FORM } from '@/lib/leadFormConfig';
-import { isSalesConsultant, withoutLeadAssignment } from '@/lib/leadAssignment';
+import { canWriteLeadAssignment, isSalesConsultant, withoutLeadAssignment } from '@/lib/leadAssignment';
 
 const emptyNewLeadForm = (user) => ({
   ...EMPTY_FORM,
@@ -187,8 +187,11 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
         date_lead_captured: new Date().toISOString().split('T')[0],
         parent_lead_id: parentLead ? parentLead.id : undefined,
       };
-      const claimSelf = isSalesConsultant(user);
-      const lead = await base44.entities.Lead.create(claimSelf ? withoutLeadAssignment(leadPayload) : leadPayload);
+      // Only the roles the Lead entity allows may send the assignment fields;
+      // everyone else saves without them (a consultant then claims the lead).
+      const canAssign = canWriteLeadAssignment(user);
+      const claimSelf = !canAssign && isSalesConsultant(user);
+      const lead = await base44.entities.Lead.create(canAssign ? leadPayload : withoutLeadAssignment(leadPayload));
       if (claimSelf) {
         try { await base44.functions.invoke('claimLeadAssignment', { lead_id: lead.id }); } catch {}
       }
