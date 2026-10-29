@@ -22,14 +22,14 @@ function fmt(n) {
 function StatCard({ icon: Icon, label, value, color = 'text-foreground', bgColor = 'bg-white', onClick }) {
   return (
     <div
-      className={`p-3 rounded-lg ${bgColor} border shadow-sm ${onClick ? 'cursor-pointer hover:shadow-md transition-shadow' : ''}`}
+      className={`min-w-0 p-3 rounded-lg ${bgColor} border shadow-sm ${onClick ? 'cursor-pointer hover:shadow-md transition-shadow' : ''}`}
       onClick={onClick}
     >
-      <div className="flex items-center gap-2 mb-1">
-        <Icon className={`w-4 h-4 ${color}`} />
-        <span className="text-xs font-medium text-muted-foreground">{label}</span>
+      <div className="flex items-start gap-2 mb-1 min-w-0">
+        <Icon className={`w-4 h-4 shrink-0 mt-0.5 ${color}`} />
+        <span className="min-w-0 text-xs font-medium text-muted-foreground leading-tight break-words">{label}</span>
       </div>
-      <p className={`text-xl font-bold ${color}`}>{value}</p>
+      <p className={`text-xl font-bold leading-tight ${color}`}>{value}</p>
     </div>
   );
 }
@@ -149,7 +149,7 @@ export default function DashboardDailyBriefing() {
         {expanded && (
           <div className="px-5 pb-5 space-y-4">
             {/* KPI Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(120px,1fr))]">
               <StatCard icon={TrendingUp} label="Sold This Week" value={stats.soldThisWeek} color="text-emerald-600" onClick={() => openSheet('Sold This Week', 'soldThisWeek', 'quote')} />
               {!isDataAdmin && <StatCard icon={DollarSign} label="Week Revenue" value={fmt(stats.weekRevenue)} color="text-primary" onClick={() => openSheet('Sold This Week', 'soldThisWeek', 'quote')} />}
               <StatCard icon={FileText} label="Quotes Pending" value={stats.pendingQuotes} color="text-amber-600" onClick={() => openSheet('Pending Quotes', 'pendingQuotes', 'quote')} />
@@ -157,7 +157,7 @@ export default function DashboardDailyBriefing() {
             </div>
 
             {/* Second row — conditional on role */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(120px,1fr))]">
               {(isAdmin || isDataAdmin || isSalesManager || isSalesRep) && (
                 <>
                   <StatCard icon={UserCheck} label="New Leads Today" value={stats.newLeadsToday} color="text-blue-600" onClick={() => openSheet('New Leads Today', 'newLeadsToday', 'lead')} />
