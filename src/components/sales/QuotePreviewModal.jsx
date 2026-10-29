@@ -274,7 +274,7 @@ export default function QuotePreviewModal({ quoteId, onClose }) {
                   <Button variant="outline" onClick={() => setPreviewMode(true)} className="gap-2">
                     <Eye className="w-4 h-4" /> Preview
                   </Button>
-                  <Button onClick={() => { onClose(); navigate(`/quote/${quoteId}`); }} className="gap-2">
+                  <Button onClick={() => setEditorMode(true)} className="gap-2">
                     <ExternalLink className="w-4 h-4" /> Open full editor
                   </Button>
                 </div>
