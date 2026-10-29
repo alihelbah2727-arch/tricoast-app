@@ -135,7 +135,14 @@ export default function QuotePreviewModal({ quoteId, onClose }) {
               </div>
             </div>
             <div className="flex-1 overflow-y-auto">
-              <EmbeddedPreview quoteId={quoteId} onExitToSummary={() => setPreviewMode(false)} />
+              <EmbeddedPreview quoteId={quoteId} onExitToSummary={(path) => {
+                if (typeof path === 'string' && path.startsWith('/quote/')) {
+                  setPreviewMode(false);
+                  setEditorMode(true);
+                } else {
+                  setPreviewMode(false);
+                }
+              }} />
             </div>
           </>
         ) : (
