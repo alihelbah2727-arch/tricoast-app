@@ -32,6 +32,7 @@ import AICallHistory from '@/components/leads/AICallHistory';
 import AICallHistorySummary from '@/components/leads/AICallHistorySummary';
 import LeadPrintReport from '@/components/leads/LeadPrintReport';
 import LeadEmailThread from '@/components/leads/LeadEmailThread';
+import LeadAddressLink from '@/components/leads/LeadAddressLink';
 import { LEAD_TYPES, renovationTypesForLeadType } from '@/lib/leadTypeMap';
 import { canAssignLeads, withoutLeadAssignment } from '@/lib/leadAssignment';
 
@@ -628,15 +629,12 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                 <Phone className="w-3.5 h-3.5" /> {lead.phone}
               </a>
             )}
-            {lead.address && (
-              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <MapPin className="w-3.5 h-3.5" />
-                {[lead.address,
-                  [lead.city, lead.region].filter(Boolean).join(', '),
-                  lead.postal_code
-                ].filter(Boolean).join(' · ') || lead.address}
-              </span>
-            )}
+            <LeadAddressLink
+              address={lead.address}
+              city={lead.city}
+              region={lead.region}
+              postalCode={lead.postal_code}
+            />
             {lead.assigned_to_name && (
               <span className="flex items-center gap-1.5 text-xs font-medium text-secondary bg-secondary/10 px-2 py-0.5 rounded-full">
                 <UserCheck className="w-3 h-3" /> {lead.assigned_to_name}
