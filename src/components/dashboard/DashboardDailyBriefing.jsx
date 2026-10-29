@@ -74,20 +74,33 @@ export default function DashboardDailyBriefing() {
   const queryClient = useQueryClient();
   useEffect(() => {
     if (!user) return undefined;
-    let timer = null;
-    const refresh = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        queryClient.invalidateQueries({ queryKey: ['briefing-totals'] });
-        queryClient.invalidateQueries({ queryKey: ['briefing-lists'] });
-      }, 700);
+    const refetchBriefing = () => {
+      queryClient.invalidateQueries({ queryKey: ['briefing-totals'] });
+      queryClient.invalidateQueries({ queryKey: ['briefing-lists'] });
     };
+    let timer = null;
+    const scheduleRefetch = () => {
+      clearTimeout(timer);
+      timer = setTimeout(refetchBriefing, 700);
+    };
+    // Coming back to the Sales tab or to this browser tab must show current
+    // numbers, not the 3-minute cached ones. A first-ever load already fetches,
+    // so only re-read when there is cached data to replace.
+    if (queryClient.getQueryData(['briefing-totals', user.email])) refetchBriefing();
+    const onVisible = () => { if (document.visibilityState === 'visible') refetchBriefing(); };
+    window.addEventListener('focus', refetchBriefing);
+    document.addEventListener('visibilitychange', onVisible);
     const unsubscribers = [
-      base44.entities.Quote.subscribe(refresh),
-      base44.entities.Lead.subscribe(refresh),
-      roles.canSeeOrders ? base44.entities.MaterialOrder.subscribe(refresh) : null,
+      base44.entities.Quote.subscribe(scheduleRefetch),
+      base44.entities.Lead.subscribe(scheduleRefetch),
+      roles.canSeeOrders ? base44.entities.MaterialOrder.subscribe(scheduleRefetch) : null,
     ].filter(Boolean);
-    return () => { clearTimeout(timer); unsubscribers.forEach((unsub) => unsub()); };
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('focus', refetchBriefing);
+      document.removeEventListener('visibilitychange', onVisible);
+      unsubscribers.forEach((unsub) => unsub());
+    };
   }, [user, roles.canSeeOrders, queryClient]);
 
   const alerts = useMemo(() => {
