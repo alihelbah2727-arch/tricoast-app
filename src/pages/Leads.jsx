@@ -19,7 +19,7 @@ import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 import FollowUpCalendar from '@/components/leads/FollowUpCalendar';
 import BulkImportDialog from '@/components/leads/BulkImportDialog';
 import LeadFormFields from '@/components/leads/LeadFormFields';
-import { canWriteLeadAssignment, isSalesConsultant, withoutLeadAssignment } from '@/lib/leadAssignment';
+import { canWriteLeadAssignment, isSalesConsultant, withoutLeadAssignment, claimLeadForSelf } from '@/lib/leadAssignment';
 import UpcomingActivities from '@/components/leads/UpcomingActivities';
 import NonactionedLeadsBanner from '@/components/leads/NonactionedLeadsBanner';
 import LeadsGlobalFilters from '@/components/leads/LeadsGlobalFilters';
@@ -321,9 +321,7 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
       const canAssign = canWriteLeadAssignment(currentUser);
       const claimSelf = !canAssign && isSalesConsultant(currentUser);
       const lead = await base44.entities.Lead.create(canAssign ? data : withoutLeadAssignment(data));
-      if (claimSelf) {
-        try { await base44.functions.invoke('claimLeadAssignment', { lead_id: lead.id }); } catch {}
-      }
+      if (claimSelf) await claimLeadForSelf(lead.id);
       if (data.site_visit_date) {
         const res = await base44.functions.invoke('createQuoteFromLead', { lead_id: lead.id });
         const quoteId = res?.data?.quote_id || res?.data?.quoteId;

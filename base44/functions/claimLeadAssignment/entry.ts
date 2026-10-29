@@ -31,6 +31,7 @@ export default async function (req) {
     const updated = await base44.asServiceRole.entities.Lead.update(lead_id, {
       assigned_to_email: user.email,
       assigned_to_name: user.full_name || user.email,
+      assigned_at: new Date().toISOString(),
     });
 
     return Response.json({

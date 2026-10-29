@@ -11,7 +11,7 @@ import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { canWriteLeadAssignment, isSalesConsultant, withoutLeadAssignment } from '@/lib/leadAssignment';
+import { canWriteLeadAssignment, isSalesConsultant, withoutLeadAssignment, claimLeadForSelf } from '@/lib/leadAssignment';
 
 export default function Customers() {
   const [search, setSearch] = useState('');
@@ -76,9 +76,7 @@ export default function Customers() {
       const canAssign = canWriteLeadAssignment(currentUser);
       const claimSelf = !canAssign && isSalesConsultant(currentUser);
       const lead = await base44.entities.Lead.create(canAssign ? leadPayload : withoutLeadAssignment(leadPayload));
-      if (claimSelf) {
-        try { await base44.functions.invoke('claimLeadAssignment', { lead_id: lead.id }); } catch {}
-      }
+      if (claimSelf) await claimLeadForSelf(lead.id);
       return customer;
     },
     onSuccess: () => {

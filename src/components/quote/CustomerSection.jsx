@@ -14,7 +14,7 @@ import { UserPlus, User, Lock } from 'lucide-react';
 import { toast } from 'sonner';
 import AddressAutocompleteInput from '@/components/scheduling/AddressAutocompleteInput';
 import { useLanguage } from '@/lib/LanguageContext';
-import { canWriteLeadAssignment, isSalesConsultant, withoutLeadAssignment } from '@/lib/leadAssignment';
+import { canWriteLeadAssignment, isSalesConsultant, withoutLeadAssignment, claimLeadForSelf } from '@/lib/leadAssignment';
 
 const RING = 'ring-2 ring-destructive border-destructive bg-destructive/5';
 export default function CustomerSection({ quote, setQuote, readOnly = false, lead = null, setLead, missingFields }) {
@@ -164,9 +164,7 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
     const canAssign = canWriteLeadAssignment(currentUser);
     const claimSelf = !canAssign && isSalesConsultant(currentUser);
     const lead = await base44.entities.Lead.create(canAssign ? leadData : withoutLeadAssignment(leadData));
-    if (claimSelf) {
-      try { await base44.functions.invoke('claimLeadAssignment', { lead_id: lead.id }); } catch {}
-    }
+    if (claimSelf) await claimLeadForSelf(lead.id);
 
     setExtraCustomers(prev => [...prev, created]);
     setQuote(prev => ({

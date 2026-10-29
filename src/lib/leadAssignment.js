@@ -1,3 +1,6 @@
+import { base44 } from '@/api/base44Client';
+import { queryClientInstance } from '@/lib/query-client';
+
 // Who may decide which rep owns a lead.
 //
 // Sales consultants work leads but never reassign them: assignment belongs to a
@@ -25,6 +28,38 @@ export function isSalesConsultant(user) {
 
 export function canAssignLeads(user) {
   return !isSalesConsultant(user);
+}
+
+/**
+ * Claims a just-created lead for the signed-in consultant.
+ *
+ * Creation and assignment are two requests because the Lead entity's field lock
+ * keeps consultants from writing the assignment fields themselves, so a single
+ * dropped call used to leave their new lead unassigned — and therefore missing
+ * from their dashboard. Retry once before giving up, and refresh the reads the
+ * consultant's dashboard is built from so the lead shows up at once.
+ */
+const DASHBOARD_LEAD_KEYS = [
+  ['leads'], ['kpi-rep-leads'], ['kpi-active-leads'],
+  ['kpi-lead-status-counts'], ['kpi-all-lead-status-counts'],
+  ['briefing-totals'], ['briefing-lists'],
+];
+
+export async function claimLeadForSelf(leadId) {
+  if (!leadId) return false;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      await base44.functions.invoke('claimLeadAssignment', { lead_id: leadId });
+      DASHBOARD_LEAD_KEYS.forEach((queryKey) => queryClientInstance.invalidateQueries({ queryKey }));
+      return true;
+    } catch (err) {
+      if (attempt === 1) {
+        console.warn('claimLeadAssignment failed:', err?.message || err);
+        return false;
+      }
+    }
+  }
+  return false;
 }
 
 /** A lead payload with the assignment fields removed, for consultant saves. */

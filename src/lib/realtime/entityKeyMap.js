@@ -57,6 +57,10 @@ export const ENTITY_KEY_MAP = {
     ['leads'], ['leadActivities'], ['lead-activities-for-flag'], ['lead-type-assignments'],
     ['lead-automation-intake'], ['upcomingActivities'], ['lead-performance'],
     ['quotes-for-leads'], ['warranty-source-leads'], ['customers'], ['hd-intake'],
+    // A lead a consultant just created and was assigned must show on their
+    // dashboard at once, not after the 2-minute KPI freshness window.
+    ['kpi-rep-leads'], ['kpi-active-leads'], ['kpi-lead-status-counts'],
+    ['kpi-all-lead-status-counts'],
     ['sales-mgr'],
   ],
   MaterialOrder: [

@@ -11,7 +11,7 @@ import { UserCheck, FilePlus, Search, Loader2, ArrowLeft, Calendar, Hammer, File
 import { Link } from 'react-router-dom';
 import LeadFormFields from '@/components/leads/LeadFormFields';
 import { EMPTY_FORM } from '@/lib/leadFormConfig';
-import { canWriteLeadAssignment, isSalesConsultant, withoutLeadAssignment } from '@/lib/leadAssignment';
+import { canWriteLeadAssignment, isSalesConsultant, withoutLeadAssignment, claimLeadForSelf } from '@/lib/leadAssignment';
 
 const emptyNewLeadForm = (user) => ({
   ...EMPTY_FORM,
@@ -192,9 +192,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
       const canAssign = canWriteLeadAssignment(user);
       const claimSelf = !canAssign && isSalesConsultant(user);
       const lead = await base44.entities.Lead.create(canAssign ? leadPayload : withoutLeadAssignment(leadPayload));
-      if (claimSelf) {
-        try { await base44.functions.invoke('claimLeadAssignment', { lead_id: lead.id }); } catch {}
-      }
+      if (claimSelf) await claimLeadForSelf(lead.id);
       // Refresh the leads cache the moment a lead is committed, even if the
       // quote creation below fails — otherwise the stale cache hides this lead
       // from the dupe check and a retry creates another orphan lead.
