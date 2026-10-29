@@ -39,10 +39,10 @@ function MetaItem({ label, value }) {
   );
 }
 
-function EmbeddedEditor({ quoteId, isAfs, onExitToSummary }) {
+function EmbeddedEditor({ quoteId, isAfs, onExit }) {
   return (
     <Suspense fallback={<div className="flex justify-center py-16"><Loader2 className="w-7 h-7 animate-spin text-muted-foreground" /></div>}>
-      <QuoteBuilder id={quoteId} afs={isAfs} embedded onExit={onExitToSummary} />
+      <QuoteBuilder id={quoteId} afs={isAfs} embedded onExit={onExit} />
     </Suspense>
   );
 }
@@ -121,7 +121,20 @@ export default function QuotePreviewModal({ quoteId, onClose }) {
               </div>
             </div>
             <div className="flex-1 overflow-y-auto">
-              <EmbeddedEditor quoteId={quoteId} isAfs={isAfs} onExitToSummary={() => setEditorMode(false)} />
+              <EmbeddedEditor
+                quoteId={quoteId}
+                isAfs={isAfs}
+                onExit={(path) => {
+                  // The builder's Preview action asks for the preview route; show it
+                  // inline in this dialog instead of leaving to a separate page.
+                  if (typeof path === 'string' && path.startsWith('/quote-preview/')) {
+                    setEditorMode(false);
+                    setPreviewMode(true);
+                  } else {
+                    setEditorMode(false);
+                  }
+                }}
+              />
             </div>
           </>
         ) : previewMode ? (

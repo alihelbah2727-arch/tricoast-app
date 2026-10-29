@@ -109,7 +109,7 @@ export default function QuoteBuilder({ id: idProp, afs: afsProp, addonId: addonI
 function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
   const isNew = id === 'new';
   const navigateReal = useNavigate();
-  const exitNav = useCallback(() => { onExit?.(); }, [onExit]);
+  const exitNav = useCallback((path) => { onExit?.(path); }, [onExit]);
   const navigate = embedded ? exitNav : navigateReal;
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
