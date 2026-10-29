@@ -33,6 +33,7 @@ import AICallHistorySummary from '@/components/leads/AICallHistorySummary';
 import LeadPrintReport from '@/components/leads/LeadPrintReport';
 import LeadEmailThread from '@/components/leads/LeadEmailThread';
 import { LEAD_TYPES, renovationTypesForLeadType } from '@/lib/leadTypeMap';
+import { canAssignLeads, withoutLeadAssignment } from '@/lib/leadAssignment';
 
 const STATUS_COLORS = {
   New: 'bg-blue-50 text-blue-700',
@@ -80,6 +81,13 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
   const [savingEdit, setSavingEdit] = useState(false);
   const [notifyingRep, setNotifyingRep] = useState(false);
   const { data: allUsers = [] } = useAllUsers();
+  // Consultants see who owns the lead but never change it — assignment is a
+  // manager/admin decision (and the Lead entity's assignment fields are locked
+  // to those roles at the field level).
+  const canAssignRep = canAssignLeads(currentUser);
+  const assignedRepLabel = !editForm?.assigned_to_email
+    ? 'Unassigned'
+    : (allUsers.find(u => u.email === editForm.assigned_to_email)?.full_name || editForm.assigned_to_email);
   const { data: storeCatalog = [] } = useQuery({
     queryKey: ['storeCatalog'],
     queryFn: () => base44.entities.StoreCatalog.list('store_number', 1000),
@@ -145,11 +153,16 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     setSavingEdit(true);
     try {
       const repUser = allUsers.find(u => u.email === editForm.assigned_to_email);
-      const payload = {
-        ...editForm,
-        email: (editForm.email || '').trim().toLowerCase(),
-        assigned_to_name: repUser?.full_name || repUser?.email || '',
-      };
+      const payload = canAssignRep
+        ? {
+            ...editForm,
+            email: (editForm.email || '').trim().toLowerCase(),
+            assigned_to_name: repUser?.full_name || repUser?.email || '',
+          }
+        : {
+            ...withoutLeadAssignment(editForm),
+            email: (editForm.email || '').trim().toLowerCase(),
+          };
       await base44.entities.Lead.update(lead.id, payload);
       onLeadUpdate();
       toast.success('Lead info updated');
@@ -888,23 +901,33 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                 <div className="sm:col-span-2">
                   <div className="flex items-center justify-between mb-1.5">
                     <Label className="text-xs text-muted-foreground">Assigned Rep</Label>
-                    {editForm.assigned_to_email && (
+                    {canAssignRep && editForm.assigned_to_email && (
                       <button type="button" onClick={() => setEditForm(p => ({ ...p, assigned_to_email: '' }))} className="text-xs text-primary hover:underline">Clear</button>
                     )}
                   </div>
-                  <Select value={editForm.assigned_to_email || '__none__'} onValueChange={v => setEditForm(p => ({ ...p, assigned_to_email: v === '__none__' ? '' : v }))}>
-                    <SelectTrigger className="w-full"><SelectValue placeholder="Unassigned" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="__none__">Unassigned</SelectItem>
-                      {allUsers
-                        .filter(u => u.role !== 'subcontractor')
-                        .map(u => (
-                          <SelectItem key={u.email} value={u.email}>
-                            {u.full_name || u.email}{u.role && u.role !== 'user' ? ` (${u.role})` : ''}
-                          </SelectItem>
-                        ))}
-                    </SelectContent>
-                  </Select>
+                  {canAssignRep ? (
+                    <Select value={editForm.assigned_to_email || '__none__'} onValueChange={v => setEditForm(p => ({ ...p, assigned_to_email: v === '__none__' ? '' : v }))}>
+                      <SelectTrigger className="w-full"><SelectValue placeholder="Unassigned" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__none__">Unassigned</SelectItem>
+                        {allUsers
+                          .filter(u => u.role !== 'subcontractor')
+                          .map(u => (
+                            <SelectItem key={u.email} value={u.email}>
+                              {u.full_name || u.email}{u.role && u.role !== 'user' ? ` (${u.role})` : ''}
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 h-9 px-3 rounded-md border border-input bg-muted/40 text-sm">
+                        <UserCheck className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                        <span className="truncate">{assignedRepLabel}</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">Only a manager or admin can change the assigned rep.</p>
+                    </div>
+                  )}
                 </div>
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1.5 block">Email</Label>

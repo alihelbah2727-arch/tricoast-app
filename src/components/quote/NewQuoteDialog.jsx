@@ -11,6 +11,7 @@ import { UserCheck, FilePlus, Search, Loader2, ArrowLeft, Calendar, Hammer, File
 import { Link } from 'react-router-dom';
 import LeadFormFields from '@/components/leads/LeadFormFields';
 import { EMPTY_FORM } from '@/lib/leadFormConfig';
+import { isSalesConsultant, withoutLeadAssignment } from '@/lib/leadAssignment';
 
 const emptyNewLeadForm = (user) => ({
   ...EMPTY_FORM,
@@ -167,8 +168,10 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
         )
       );
 
-      // Create lead (linked as child if customer already exists)
-      const lead = await base44.entities.Lead.create({
+      // Create lead (linked as child if customer already exists). Consultants
+      // cannot write the assignment fields: the lead is created unassigned and
+      // claimed for them server-side before the quote is generated.
+      const leadPayload = {
         ...form,
         customer_name: form.customer_name.trim(),
         email: (form.email || '').trim().toLowerCase(),
@@ -183,7 +186,12 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
         assigned_to_name: form.assigned_to_name || user?.full_name,
         date_lead_captured: new Date().toISOString().split('T')[0],
         parent_lead_id: parentLead ? parentLead.id : undefined,
-      });
+      };
+      const claimSelf = isSalesConsultant(user);
+      const lead = await base44.entities.Lead.create(claimSelf ? withoutLeadAssignment(leadPayload) : leadPayload);
+      if (claimSelf) {
+        try { await base44.functions.invoke('claimLeadAssignment', { lead_id: lead.id }); } catch {}
+      }
       // Refresh the leads cache the moment a lead is committed, even if the
       // quote creation below fails — otherwise the stale cache hides this lead
       // from the dupe check and a retry creates another orphan lead.

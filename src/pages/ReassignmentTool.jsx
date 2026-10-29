@@ -1,6 +1,8 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { useAllUsers } from '@/lib/useAllUsers';
+import { canAssignLeads } from '@/lib/leadAssignment';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -39,6 +41,8 @@ export default function ReassignmentTool() {
   const [loading, setLoading] = useState(true);
   const [quotes, setQuotes] = useState([]);
   const [leads, setLeads] = useState([]);
+  const { user: currentUser } = useAuth();
+  const canReassign = canAssignLeads(currentUser);
   const { data: users = [] } = useAllUsers();
   const [search, setSearch] = useState('');
   const [busyFor, setBusyFor] = useState(null);
@@ -64,7 +68,7 @@ export default function ReassignmentTool() {
     }
   };
 
-  useEffect(() => { loadAll(); }, []);
+  useEffect(() => { if (canReassign) loadAll(); }, []);
 
   const liveEmails = useMemo(
     () => new Set((users || []).map(u => (u.email || '').toLowerCase().trim()).filter(Boolean)),
@@ -225,6 +229,19 @@ export default function ReassignmentTool() {
       setBusyRow(null);
     }
   };
+
+  if (!canReassign) {
+    return (
+      <div className="max-w-xl mx-auto mt-12 rounded-xl border bg-card p-8 text-center">
+        <AlertTriangle className="w-8 h-8 mx-auto text-amber-500 mb-3" />
+        <p className="font-semibold text-foreground">Reassignment is a manager task</p>
+        <p className="text-sm text-muted-foreground mt-1">
+          Sales consultants cannot move leads or quotes to another rep. Ask your manager or an admin
+          to reassign this work.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">

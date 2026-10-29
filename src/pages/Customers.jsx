@@ -11,6 +11,7 @@ import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { isSalesConsultant, withoutLeadAssignment } from '@/lib/leadAssignment';
 
 export default function Customers() {
   const [search, setSearch] = useState('');
@@ -57,7 +58,7 @@ export default function Customers() {
     mutationFn: async (data) => {
       const customer = await base44.entities.Customer.create(data);
       // Auto-create a linked Lead record
-      await base44.entities.Lead.create({
+      const leadPayload = {
         customer_name: data.name,
         email: data.email || '',
         phone: data.phone || '',
@@ -69,7 +70,14 @@ export default function Customers() {
         ...(data._privateLeadNumber ? { booking_id: data._privateLeadNumber } : {}),
         assigned_to_email: currentUser?.email || '',
         assigned_to_name: currentUser?.full_name || '',
-      });
+      };
+      // Consultants cannot write the assignment fields: create the lead
+      // unassigned and claim it for them server-side.
+      const claimSelf = isSalesConsultant(currentUser);
+      const lead = await base44.entities.Lead.create(claimSelf ? withoutLeadAssignment(leadPayload) : leadPayload);
+      if (claimSelf) {
+        try { await base44.functions.invoke('claimLeadAssignment', { lead_id: lead.id }); } catch {}
+      }
       return customer;
     },
     onSuccess: () => {

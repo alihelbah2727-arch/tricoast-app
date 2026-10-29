@@ -19,6 +19,7 @@ import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 import FollowUpCalendar from '@/components/leads/FollowUpCalendar';
 import BulkImportDialog from '@/components/leads/BulkImportDialog';
 import LeadFormFields from '@/components/leads/LeadFormFields';
+import { isSalesConsultant, withoutLeadAssignment } from '@/lib/leadAssignment';
 import UpcomingActivities from '@/components/leads/UpcomingActivities';
 import NonactionedLeadsBanner from '@/components/leads/NonactionedLeadsBanner';
 import LeadsGlobalFilters from '@/components/leads/LeadsGlobalFilters';
@@ -315,7 +316,13 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
 
   const createMutation = useMutation({
     mutationFn: async (data) => {
-      const lead = await base44.entities.Lead.create(data);
+      // Consultants cannot write the assignment fields: their lead is created
+      // unassigned and then claimed for them server-side.
+      const claimSelf = isSalesConsultant(currentUser);
+      const lead = await base44.entities.Lead.create(claimSelf ? withoutLeadAssignment(data) : data);
+      if (claimSelf) {
+        try { await base44.functions.invoke('claimLeadAssignment', { lead_id: lead.id }); } catch {}
+      }
       if (data.site_visit_date) {
         const res = await base44.functions.invoke('createQuoteFromLead', { lead_id: lead.id });
         const quoteId = res?.data?.quote_id || res?.data?.quoteId;
@@ -332,7 +339,7 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, data, previousPhone, previousAssignedEmail }) => {
-      await base44.entities.Lead.update(id, data);
+      await base44.entities.Lead.update(id, isSalesConsultant(currentUser) ? withoutLeadAssignment(data) : data);
       // Keep linked quotes' customer phone (and email) in sync when the lead's number changes,
       // so the quote builder SMS dialog shows the updated number.
       if ((data.phone !== undefined && data.phone !== previousPhone) || data.city !== undefined || data.postal_code !== undefined) {

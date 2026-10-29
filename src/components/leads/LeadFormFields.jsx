@@ -13,6 +13,7 @@ import { AlertTriangle, Hammer } from 'lucide-react';
 import { LEAD_TYPES, renovationTypesForLeadType } from '@/lib/leadTypeMap';
 import { useAllUsers } from '@/lib/useAllUsers';
 import { DEFAULT_RENOVATION_TYPES, SOURCES, LEAD_STATUSES, CANADIAN_REGIONS, generatePrivateLeadNumber } from '@/lib/leadFormConfig';
+import { canAssignLeads } from '@/lib/leadAssignment';
 
 /**
  * The lead fields shared by every "add a lead" surface — the Leads page's Add Lead
@@ -69,12 +70,19 @@ export default function LeadFormFields({
     return list.sort((a, b) => (a.full_name || '').localeCompare(b.full_name || ''));
   }, [allUsers, currentUser]);
 
+  // Consultants never choose the rep — the field is read-only for them, and the
+  // auto-assign rule must not move ownership either.
+  const canAssign = canAssignLeads(currentUser);
+  const assignedLabel = form.assigned_to_email
+    ? (assignableUsers.find(u => u.email === form.assigned_to_email)?.full_name || form.assigned_to_email)
+    : 'Unassigned';
+
   // Apply a change and, when the page supplies an auto-assign rule, re-run it so
   // the assigned rep follows the region / store / renovation type.
   const applyChange = (patch) => {
     setForm(prev => {
       const next = { ...prev, ...patch };
-      const assigned = autoAssign ? autoAssign(next.region, next.store_number, next.renovation_type) : null;
+      const assigned = autoAssign && canAssign ? autoAssign(next.region, next.store_number, next.renovation_type) : null;
       if (!assigned) return next;
       return { ...next, assigned_to_email: assigned.email, assigned_to_name: assigned.name };
     });
@@ -202,19 +210,28 @@ export default function LeadFormFields({
           </div>
           <div>
             <Label>Assign To (auto)</Label>
-            <Combobox
-              value={form.assigned_to_email}
-              onValueChange={v => {
-                const rep = assignableUsers.find(r => r.email === v);
-                setForm(p => ({ ...p, assigned_to_email: v, assigned_to_name: rep?.full_name || '' }));
-              }}
-              options={assignableUsers.map(r => ({ value: r.email, label: r.full_name || r.email }))}
-              placeholder="Sales rep"
-              searchPlaceholder="Search rep name or email…"
-              emptyText="No rep found."
-            />
-            {form.assigned_to_email && (
+            {canAssign ? (
+              <Combobox
+                value={form.assigned_to_email}
+                onValueChange={v => {
+                  const rep = assignableUsers.find(r => r.email === v);
+                  setForm(p => ({ ...p, assigned_to_email: v, assigned_to_name: rep?.full_name || '' }));
+                }}
+                options={assignableUsers.map(r => ({ value: r.email, label: r.full_name || r.email }))}
+                placeholder="Sales rep"
+                searchPlaceholder="Search rep name or email…"
+                emptyText="No rep found."
+              />
+            ) : (
+              <div className="flex items-center h-9 px-3 rounded-md border border-input bg-muted/40 text-sm truncate">
+                {assignedLabel}
+              </div>
+            )}
+            {canAssign && form.assigned_to_email && (
               <p className="text-xs text-muted-foreground mt-1">Auto-assigned based on region</p>
+            )}
+            {!canAssign && (
+              <p className="text-xs text-muted-foreground mt-1">Only a manager or admin can change the assigned rep.</p>
             )}
           </div>
           <div>

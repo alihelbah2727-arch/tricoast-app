@@ -86,11 +86,53 @@
     },
     "assigned_to_email": {
       "type": "string",
-      "description": "Email of the sales rep this lead is assigned to"
+      "description": "Email of the sales rep this lead is assigned to. Readable by every staff role, but only managers, admins and data admins may write it \u2014 sales consultants can never reassign a lead.",
+      "rls": {
+        "write": {
+          "$or": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "user_condition": {
+                "role": "sales_manager"
+              }
+            },
+            {
+              "user_condition": {
+                "role": "data_admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "assigned_to_name": {
       "type": "string",
-      "description": "Name of the sales rep this lead is assigned to"
+      "description": "Name of the sales rep this lead is assigned to. Written together with assigned_to_email by the same permitted roles.",
+      "rls": {
+        "write": {
+          "$or": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "user_condition": {
+                "role": "sales_manager"
+              }
+            },
+            {
+              "user_condition": {
+                "role": "data_admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "assigned_at": {
       "type": "string",
