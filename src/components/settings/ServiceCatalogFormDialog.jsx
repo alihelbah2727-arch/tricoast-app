@@ -90,17 +90,24 @@ export default function ServiceCatalogFormDialog({ open, onOpenChange, editing, 
     });
   }, []);
 
-  // Toggle a service type in the multi-select. Selecting a service auto-adds
-  // its renovation type so the combo is always valid. The custom title is
-  // tracked separately and merged into `titles` at save time.
+  // Toggle a service type in the multi-select. The renovation type is derived
+  // from the service itself: added when a service is picked, and dropped once
+  // no picked service belongs to it, so no stale renovation type is saved. The
+  // custom title is tracked separately and merged into `titles` at save time.
   const onToggleService = useCallback((title, rt) => {
     setForm(p => {
       const arr = p.titles || [];
       const nextTitles = arr.includes(title) ? arr.filter(x => x !== title) : [...arr, title];
-      const nextReno = (p.renovation_types || []).includes(rt) ? p.renovation_types : [...(p.renovation_types || []), rt];
+      let nextReno = p.renovation_types || [];
+      if (nextTitles.includes(title)) {
+        if (!nextReno.includes(rt)) nextReno = [...nextReno, rt];
+      } else {
+        const siblings = (renovationToServiceTypes?.[rt] || []).filter(t => t !== title);
+        if (!nextTitles.some(t => siblings.includes(t))) nextReno = nextReno.filter(x => x !== rt);
+      }
       return { ...p, titles: nextTitles, renovation_types: nextReno };
     });
-  }, []);
+  }, [renovationToServiceTypes]);
   // Toggle a renovation type. When deselecting, also remove all service types
   // that belong to that renovation so stale titles don't create bad combos.
   const onToggleReno = useCallback((rt) => {
@@ -377,10 +384,15 @@ export default function ServiceCatalogFormDialog({ open, onOpenChange, editing, 
               <Label className="text-xs text-muted-foreground mb-1 block">Line Item *</Label>
               <Input value={form.line_item} onChange={e => set('line_item', e.target.value)} placeholder="e.g. Rough-in shower valve" />
             </div>
-            <RenovationTypeGrid
-              value={form.renovation_types}
-              onToggle={onToggleReno}
-            />
+            {/* Renovation type is derived from the selected service types, so the
+                picker is only needed for a custom service type, which has no
+                category of its own to inherit. */}
+            {form._useCustom && (
+              <RenovationTypeGrid
+                value={form.renovation_types}
+                onToggle={onToggleReno}
+              />
+            )}
             <RegionsGrid
               value={form.regions}
               onToggle={toggleRegion}
