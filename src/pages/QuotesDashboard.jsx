@@ -696,17 +696,7 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
       {showMainView && (
         <>
           {/* Filters — moved to top */}
-          <div className="flex items-center gap-2 mb-2">
-            <label htmlFor="quote-server-sort" className="text-sm">Sort quotes</label>
-            <select id="quote-server-sort" value={serverSort} onChange={e => setServerSort(e.target.value)} className="border rounded-md p-2 text-sm bg-background">
-              <option value="-created_date">Newest created</option>
-              <option value="-updated_date">Newest updated</option>
-              <option value="quote_number">Quote number A–Z</option>
-              <option value="customer_name">Customer A–Z</option>
-              <option value="-pinned">Pinned first</option>
-            </select>
-          </div>
-          <Card className="p-3 mb-6">
+          <Card className="p-3 mb-3">
             <QuotesFilterBar
               search={search} setSearch={setSearch}
               statusFilter={statusFilter} setStatusFilter={setStatusFilter} statuses={STATUSES} specialStatuses={['Merged', 'Cancelled']}
@@ -724,6 +714,16 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
               hideStatus={hideSearch}
             />
           </Card>
+          <div className="flex items-center gap-2 mb-6">
+            <label htmlFor="quote-server-sort" className="text-sm">Sort quotes</label>
+            <select id="quote-server-sort" value={serverSort} onChange={e => setServerSort(e.target.value)} className="border rounded-md p-2 text-sm bg-background">
+              <option value="-created_date">Newest created</option>
+              <option value="-updated_date">Newest updated</option>
+              <option value="quote_number">Quote number A–Z</option>
+              <option value="customer_name">Customer A–Z</option>
+              <option value="-pinned">Pinned first</option>
+            </select>
+          </div>
         </>
       )}
 
