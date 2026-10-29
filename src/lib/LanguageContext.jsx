@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { lookup, interpolate, DEFAULT_LANG, SUPPORTED_LANGS } from '@/lib/i18n/translations';
 import { localeFor, formatDate, formatDateTime, formatNumber, formatCurrency, formatPercent } from '@/lib/i18n/format';
 import { resolveLang, normalizeLang, readStoredLang, writeStoredLang, buildLanguageUpdate, canUseFrench } from '@/lib/i18n/languageState';
+import { labelFr } from '@/lib/i18n/labelTable';
 
 const LanguageContext = createContext(null);
 
@@ -112,6 +113,11 @@ export function LanguageProvider({ children }) {
     formatPercent: (v, digits) => formatPercent(v, lang, digits),
     /** Translate a stored status value for display only — never for saving. */
     statusLabel: (status) => lookup(lang, `status.${status}`),
+    /**
+     * Reviewed wording for a label written directly in the markup (quote builder
+     * panels and quote screens). Display only — never for a stored value.
+     */
+    label: (s) => (lang === 'fr' ? labelFr(s) : s),
   }), [lang, setLang, t, tp, missing, translateText, user?.region]);
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
@@ -135,6 +141,7 @@ const FALLBACK = {
   formatCurrency: (v, currency) => formatCurrency(v, DEFAULT_LANG, currency),
   formatPercent: (v, d) => formatPercent(v, DEFAULT_LANG, d),
   statusLabel: (status) => lookup(DEFAULT_LANG, `status.${status}`),
+  label: (s) => s,
 };
 
 /** Never throws: screens rendered outside the provider still get English strings. */

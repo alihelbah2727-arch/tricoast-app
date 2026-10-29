@@ -123,7 +123,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
   const canEditRep = user?.role === 'admin' || user?.role === 'sales_manager';
   const queryClient = useQueryClient();
 
-  const { t } = useLanguage();
+  const { t, label } = useLanguage();
   const [quote, setQuote_raw] = useState({
     quote_number: generateQuoteNumber(),
     customer_id: '', customer_name: '', customer_email: '', customer_phone: '', customer_address: '',
@@ -1410,8 +1410,8 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
                 onClick={() => { if (!quoteFetching) refetchQuote(); }}
                 disabled={quoteFetching}
                 className="text-sm text-primary hover:underline disabled:opacity-50 disabled:cursor-not-allowed"
-              >Retry now</button>
-              <button onClick={() => navigate(-1)} className="text-sm text-muted-foreground hover:underline">Go back</button>
+              >{label('Retry now')}</button>
+              <button onClick={() => navigate(-1)} className="text-sm text-muted-foreground hover:underline">{label('Go back')}</button>
             </div>
           </>
         )}
@@ -1433,8 +1433,8 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
         <div className="flex flex-col items-center justify-center py-20 gap-3 text-center">
           <p className="text-muted-foreground text-sm">Couldn't load this quote right now (the system is busy — please retry in a moment).</p>
           <div className="flex gap-3">
-            <button onClick={() => refetchQuote()} className="text-sm text-primary hover:underline">Retry</button>
-            <button onClick={() => navigate(-1)} className="text-sm text-muted-foreground hover:underline">Go back</button>
+            <button onClick={() => refetchQuote()} className="text-sm text-primary hover:underline">{label('Retry')}</button>
+            <button onClick={() => navigate(-1)} className="text-sm text-muted-foreground hover:underline">{label('Go back')}</button>
           </div>
         </div>
       );
@@ -1736,8 +1736,8 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
                 <span className="font-medium">{t('builder.approvalPending')}</span>
                 {isAdmin && (
                   <div className="flex gap-2 shrink-0">
-                    <Button size="sm" variant="outline" className="border-red-300 text-red-700 hover:bg-red-50" onClick={() => setShowApprovalNotesDialog('reject')}>Reject</Button>
-                    <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => setShowApprovalNotesDialog('approve')}>Approve</Button>
+                    <Button size="sm" variant="outline" className="border-red-300 text-red-700 hover:bg-red-50" onClick={() => setShowApprovalNotesDialog('reject')}>{label('Reject')}</Button>
+                    <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => setShowApprovalNotesDialog('approve')}>{label('Approve')}</Button>
                   </div>
                 )}
               </div>
@@ -1758,7 +1758,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
                   <Button size="sm" variant="outline" onClick={handleRequestApproval} disabled={requestingApproval} className="shrink-0">{t('builder.reRequest')}</Button>
                 )}
                 {isAdmin && (
-                  <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white shrink-0" onClick={() => setShowApprovalNotesDialog('approve')}>Approve</Button>
+                  <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white shrink-0" onClick={() => setShowApprovalNotesDialog('approve')}>{label('Approve')}</Button>
                 )}
               </div>
             </div>
@@ -1840,7 +1840,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
       {/* Merged From Banner */}
       {sourceQuotes.filter(Boolean).length > 0 && (
         <div className="bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Merged from:</span>
+          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">{label('Merged from:')}</span>
           {(() => {
             const valid = sourceQuotes.filter(Boolean);
             const typeCounts = valid.reduce((acc, sq) => { acc[sq.renovation_type] = (acc[sq.renovation_type] || 0) + 1; return acc; }, {});
@@ -1866,7 +1866,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
       {/* Child Add-On Contracts Banner */}
       {childAddOnQuotes.filter(c => !c.is_deleted).length > 0 && (
         <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-blue-600 uppercase tracking-wide">Add-On Contracts:</span>
+          <span className="text-xs font-semibold text-blue-600 uppercase tracking-wide">{label('Add-On Contracts:')}</span>
           {childAddOnQuotes.filter(c => !c.is_deleted).map(child => (
             <span
               key={child.id}
@@ -2157,7 +2157,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
               <h3 className="text-sm font-semibold">{t('builder.section.versions')}</h3>
             </div>
             <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => setShowVersionLabelDialog(true)} disabled={savingVersion}>
-              <GitBranch className="w-3.5 h-3.5" /> Save Version
+              <GitBranch className="w-3.5 h-3.5" /> {label('Save Version')}
             </Button>
           </div>
           {activeSection === 'version-history' ? <QuoteVersionHistory quoteId={id} quote={quote} onRestore={handleRestore} /> : <Button variant="outline" onClick={() => scrollToSection('version-history')}>{t('builder.openVersions')}</Button>}
@@ -2386,15 +2386,15 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
       <AlertDialog open={showStrataDialogTop} onOpenChange={setShowStrataDialogTop}>
         <AlertDialogContent className="max-w-md">
           <AlertDialogHeader>
-            <AlertDialogTitle>Strata Permit Required?</AlertDialogTitle>
+            <AlertDialogTitle>{label('Strata Permit Required?')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Does the strata require permits for this renovation?
+              {label('Does the strata require permits for this renovation?')}
               <br /><br />
-              If yes, a <strong>General Permit</strong> service item will be added automatically.
+              {label('If yes, a General Permit service item will be added automatically.')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setShowStrataDialogTop(false)}>No — Skip</AlertDialogCancel>
+            <AlertDialogCancel onClick={() => setShowStrataDialogTop(false)}>{label('No — Skip')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 setServiceItems(prev => {
@@ -2406,7 +2406,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
                 setShowStrataDialogTop(false);
               }}
             >
-              Yes — Add General Permit
+              {label('Yes — Add General Permit')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

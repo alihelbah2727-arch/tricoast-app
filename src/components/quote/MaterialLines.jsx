@@ -13,6 +13,7 @@ import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 import ETAChangeDialog from '@/components/materialorders/ETAChangeDialog';
 import MaterialSearch from '@/components/quote/MaterialSearch';
 import MaterialRow from '@/components/quote/MaterialRow';
+import { useLanguage } from '@/lib/LanguageContext';
 
 
 const isMaterialComplete = (item) =>
@@ -28,6 +29,7 @@ const blankRow = (is_optional = false) => ({
 });
 
 export default function MaterialLines({ materialItems, setMaterialItems, hidePrices, quoteId, readOnly = false, parentQuote = null }) {
+  const { label } = useLanguage();
   const queryClient = useQueryClient();
   const isSold = parentQuote && ['Sold', 'Sold Paid in Full'].includes(parentQuote.status);
   const [showAddDialog, setShowAddDialog] = useState(false);
@@ -136,11 +138,11 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   const incompleteCount = regularItems.filter(m => !isMaterialComplete(m)).length;
 
   if (materialItems.length === 0) {
-    if (readOnly) return <div className="text-sm text-muted-foreground py-4">No material lines.</div>;
+    if (readOnly) return <div className="text-sm text-muted-foreground py-4">{label('No material lines.')}</div>;
     return (
       <div className="text-center py-6 flex flex-wrap items-center justify-center gap-2">
         <Button variant="outline" onClick={addRow} className="gap-2">
-          <Plus className="w-4 h-4" /> Add Material Line
+          <Plus className="w-4 h-4" /> {label('Add Material Line')}
         </Button>
       </div>
     );
@@ -236,7 +238,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
         <div className="mt-4 flex items-center gap-3 flex-wrap">
           {!isSold && (
             <Button variant="outline" size="sm" onClick={addRow} className="gap-2">
-              <Plus className="w-4 h-4" /> Add Material Line
+              <Plus className="w-4 h-4" /> {label('Add Material Line')}
             </Button>
           )}
         </div>
@@ -244,7 +246,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
 
       <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
         <DialogContent className="max-w-sm">
-          <DialogHeader><DialogTitle>Add New Material</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{label('Add New Material')}</DialogTitle></DialogHeader>
           <Input
             placeholder="Material name"
             value={newMaterialName}
@@ -253,7 +255,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
             autoFocus
           />
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowAddDialog(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setShowAddDialog(false)}>{label('Cancel')}</Button>
             <Button onClick={handleCreateMaterial} disabled={!newMaterialName.trim()}>Add</Button>
           </DialogFooter>
         </DialogContent>

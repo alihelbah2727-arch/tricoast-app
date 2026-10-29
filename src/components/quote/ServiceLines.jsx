@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import LineItemWordingHover from '@/components/quote/LineItemWordingHover';
 import { serviceKeyFor } from '@/lib/useServiceDescriptionPreferences';
 import { dedupeLabels, buildCanonicalLookup, labelKey } from '@/lib/dedupeLabels';
+import { useLanguage } from '@/lib/LanguageContext';
 
 const ALL_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 const ALL_CATEGORIES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Custom'];
@@ -27,6 +28,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
   // "Home Renos" resolves to the Full Kitchen Renovation catalog (no Services rows
   // are tagged "Home Renos" — they're tagged kitchen). Keep every other type as-is.
   const effectiveReno = effectiveRenoType(renovationType);
+  const { label } = useLanguage();
   const [selectedIdxs, setSelectedIdxs] = useState(new Set());
   const [bulkMode, setBulkMode] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(null); // idx to delete
@@ -994,11 +996,11 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
   });
 
   if (serviceItems.length === 0) {
-    if (readOnly) return <div className="text-sm text-muted-foreground py-4">No service lines.</div>;
+    if (readOnly) return <div className="text-sm text-muted-foreground py-4">{label('No service lines.')}</div>;
     return (
       <div className="text-center py-6 flex gap-2 flex-wrap justify-center">
         <Button variant="outline" onClick={addRow} className="gap-2">
-          <Plus className="w-4 h-4" /> Add Service Line
+          <Plus className="w-4 h-4" /> {label('Add Service Line')}
         </Button>
         <Button variant="ghost" onClick={() => {
           setServiceItems(prev => [...prev, {
@@ -1018,16 +1020,16 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
             scope_labour_prices: { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0 },
           }]);
         }} className="gap-2 text-muted-foreground">
-          <Plus className="w-4 h-4" /> Add Custom Item
+          <Plus className="w-4 h-4" /> {label('Add Custom Item')}
         </Button>
         <Button variant="outline" onClick={() => setOptionalGalleryOpen(true)} className="gap-2 text-muted-foreground border-dashed">
-          <BookOpen className="w-4 h-4" /> Add Optional Line Item
+          <BookOpen className="w-4 h-4" /> {label('Add Optional Line Item')}
         </Button>
         <Button variant="ghost" onClick={addCustomOptionalItem} className="gap-2 text-muted-foreground border-dashed">
-          <Plus className="w-4 h-4" /> Add Custom Optional Item
+          <Plus className="w-4 h-4" /> {label('Add Custom Optional Item')}
         </Button>
         <Button variant="ghost" onClick={() => setSuggestOpen(true)} className="gap-2 text-muted-foreground border-dashed">
-          <Lightbulb className="w-4 h-4" /> Suggest a Line Item
+          <Lightbulb className="w-4 h-4" /> {label('Suggest a Line Item')}
         </Button>
       </div>
     );
@@ -1055,13 +1057,13 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
             onClick={toggleBulkMode}
           >
             <CheckSquare className="w-3.5 h-3.5" />
-            {bulkMode ? 'Exit Bulk Edit' : 'Bulk Edit'}
+            {label(bulkMode ? 'Exit Bulk Edit' : 'Bulk Edit')}
           </Button>
 
           {bulkMode && (
             <>
               <Button variant="ghost" size="sm" className="text-xs h-8" onClick={selectAll}>
-                Select All
+                {label('Select All')}
               </Button>
               <span className="text-xs text-muted-foreground">{selectedIdxs.size} selected</span>
 
@@ -1339,7 +1341,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                           <Button variant="outline" size="sm" className="h-7 text-xs border-amber-300 text-amber-700 hover:bg-amber-50" onClick={() => updateRow(idx, 'approval_status', 'Pending')}>Send for Approval</Button>
                         )}
                         {canBypassApproval && item.approval_status === 'Pending' && (
-                          <Button variant="outline" size="sm" className="h-7 text-xs border-emerald-300 text-emerald-700 hover:bg-emerald-50" onClick={() => updateRow(idx, 'approval_status', 'Approved')}>Mark as Approved</Button>
+                          <Button variant="outline" size="sm" className="h-7 text-xs border-emerald-300 text-emerald-700 hover:bg-emerald-50" onClick={() => updateRow(idx, 'approval_status', 'Approved')}>{label('Mark as Approved')}</Button>
                         )}
                       </div>
                     )}
@@ -1380,7 +1382,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
 
       {!readOnly && <div className="mt-4 flex gap-2 flex-wrap">
         <Button variant="outline" size="sm" onClick={addRow} className="gap-2">
-          <Plus className="w-4 h-4" /> Add Service Line
+          <Plus className="w-4 h-4" /> {label('Add Service Line')}
         </Button>
         <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground" onClick={() => {
           setServiceItems(prev => [...prev, {
@@ -1400,16 +1402,16 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
             scope_labour_prices: { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0 },
           }]);
         }}>
-          <Plus className="w-4 h-4" /> Add Custom Item
+          <Plus className="w-4 h-4" /> {label('Add Custom Item')}
         </Button>
         <Button variant="outline" size="sm" className="gap-2 text-muted-foreground border-dashed" onClick={() => setOptionalGalleryOpen(true)}>
-          <BookOpen className="w-4 h-4" /> Add Optional Item
+          <BookOpen className="w-4 h-4" /> {label('Add Optional Item')}
         </Button>
         <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground border-dashed" onClick={addCustomOptionalItem}>
-          <Plus className="w-4 h-4" /> Add Custom Optional
+          <Plus className="w-4 h-4" /> {label('Add Custom Optional')}
         </Button>
         <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground border-dashed" onClick={() => setSuggestOpen(true)}>
-          <Lightbulb className="w-4 h-4" /> Suggest a Line Item
+          <Lightbulb className="w-4 h-4" /> {label('Suggest a Line Item')}
         </Button>
       </div>}
 
@@ -1592,7 +1594,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                                 <Button variant="outline" size="sm" className="h-7 text-xs border-amber-300 text-amber-700 hover:bg-amber-50" onClick={() => updateRow(idx, 'approval_status', 'Pending')}>Send for Approval</Button>
                               )}
                               {canBypassApproval && item.approval_status === 'Pending' && (
-                                <Button variant="outline" size="sm" className="h-7 text-xs border-emerald-300 text-emerald-700 hover:bg-emerald-50" onClick={() => updateRow(idx, 'approval_status', 'Approved')}>Mark as Approved</Button>
+                                <Button variant="outline" size="sm" className="h-7 text-xs border-emerald-300 text-emerald-700 hover:bg-emerald-50" onClick={() => updateRow(idx, 'approval_status', 'Approved')}>{label('Mark as Approved')}</Button>
                               )}
                             </div>
                           )}
@@ -1629,7 +1631,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                   <Plus className="w-3.5 h-3.5" /> Add Another Optional Item
                 </Button>
                 <Button variant="ghost" size="sm" className="gap-2 text-xs flex-1 border-dashed border-amber-300 text-amber-700 hover:bg-amber-50" onClick={addCustomOptionalItem}>
-                  <Plus className="w-3.5 h-3.5" /> Add Custom Optional
+                  <Plus className="w-3.5 h-3.5" /> {label('Add Custom Optional')}
                 </Button>
               </div>
             )}
@@ -1659,7 +1661,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
         <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-primary" /> Optional Items Gallery
+              <BookOpen className="w-4 h-4 text-primary" /> {label('Optional Items Gallery')}
             </DialogTitle>
             <p className="text-xs text-muted-foreground">These items will be shown separately and <strong>not included in the quote total</strong>.</p>
           </DialogHeader>

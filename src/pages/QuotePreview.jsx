@@ -21,8 +21,11 @@ import { scopeDocServices, scopeDocMaterials } from '@/lib/afsScope';
 import { translateQuoteToFrench, buildFrenchData } from '@/lib/quoteFrench';
 import { useToast } from '@/components/ui/use-toast';
 import { format } from 'date-fns';
+import { fr as frLocale } from 'date-fns/locale';
 import { useAuth } from '@/lib/AuthContext';
 import { useLanguage } from '@/lib/LanguageContext';
+import { labelFr, hasLabelFr } from '@/lib/i18n/labelTable';
+import { canUseFrench } from '@/lib/i18n/languageState';
 import ScopePanel from '@/components/quote/ScopePanel';
 import ScopeOfWorkPDF from '@/components/quote/ScopeOfWorkPDF';
 import ContractPDF from '@/components/quote/ContractPDF';
@@ -209,11 +212,16 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
   const [frenchMap, setFrenchMap] = useState({});
   const [translatingFr, setTranslatingFr] = useState(false);
 
+  // Document labels: reviewed French wording first (deterministic, no network),
+  // then the translated map for anything customer-specific, else the original.
   const t = (s) => {
-    if (s == null) return s;
-    const v = String(s);
-    return frenchMap[v.trim()] || s;
+    if (s == null || !frenchMode) return s;
+    const v = String(s).trim();
+    return hasLabelFr(v) ? labelFr(v) : (frenchMap[v] || s);
   };
+
+  const dateText = (d, enFmt = 'MMMM d, yyyy', frFmt = 'd MMMM yyyy') =>
+    (d ? format(new Date(d), frenchMode ? frFmt : enFmt, frenchMode ? { locale: frLocale } : undefined) : '');
 
   const handleToggleFrench = async () => {
     if (frenchMode) { setFrenchMode(false); return; }
@@ -240,16 +248,21 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
   // Auto-enable French document mode when the quote's customer_language is French,
   // so the preview, scope and contract follow the customer's language without a
   // manual toggle. Fires once per quote id (the user can still toggle back to English).
+  // Quebec quotes are produced in French too: the region decides, exactly like a
+  // French customer language does, so the preview, scope and contract open in
+  // French without anyone hunting for the toggle.
   const autoFrenchApplied = useRef('');
   useEffect(() => {
-    if (!quote?.id || !quote?.customer_language || quote.customer_language !== 'fr') return;
+    if (!quote?.id) return;
+    const customerFrench = quote.customer_language === 'fr';
+    if (!customerFrench && !canUseFrench(quote.region)) return;
     if (autoFrenchApplied.current === quote.id) return;
     if (frenchMode || translatingFr) return;
     autoFrenchApplied.current = quote.id;
     // Defer so the translation fires after the initial render settles.
     handleToggleFrench();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quote?.id, quote?.customer_language]);
+  }, [quote?.id, quote?.customer_language, quote?.region]);
 
   const [mgmtFeeEnabled, setMgmtFeeEnabled] = useState(null);
   const [savingFee, setSavingFee] = useState(false);
@@ -743,7 +756,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
     const taxAmount = freshTotals.taxAmount;
     const total = freshTotals.total;
     const monthly = freshTotals.monthlyLoan;
-    const quoteDate = Q.quote_date ? format(new Date(Q.quote_date), 'MMMM d, yyyy') : '';
+    const quoteDate = dateText(Q.quote_date);
 
     const optionalServiceItems = SV.filter(s => s.is_optional && s.line_item_name);
     const optionalServicesListHtml = optionalServiceItems.length > 0
@@ -755,7 +768,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
     const optionalTotal = optionalServiceItems.reduce((sum, s) => sum + (s.unit_price || 0), 0);
     const optionalMonthly = optionalTotal > 0 ? optionalTotal * 0.00899 : 0;
     const optionalHtml = (optionalServiceItems.length > 0 || Q.optional_line_items)
-      ? `<div style="margin:20px 0; padding:12px; border:1px solid #a0c8f0; background:#f0f8ff; font-size:14px; border-radius:6px;"><strong>${t('Optional Line Items')}</strong>${optionalServicesListHtml}${Q.optional_line_items ? `<br>${Q.optional_line_items.replace(/\n/g, '<br>')}` : ''}${optionalMonthly > 0 ? `<div style="margin-top:12px; padding-top:10px; border-top:1px solid #a0c8f0;"><div style="font-size:11px; color:#1B2A4A; font-weight:600; margin-bottom:4px;">${t('Project Monthly Loan Estimate')}</div><div style="font-size:12px; color:#1B2A4A; font-weight:700;">$${optionalMonthly.toFixed(2)} per month for 60 months at 8.99% APR</div></div>` : ''}</div>`
+      ? `<div style="margin:20px 0; padding:12px; border:1px solid #a0c8f0; background:#f0f8ff; font-size:14px; border-radius:6px;"><strong>${t('Optional Line Items')}</strong>${optionalServicesListHtml}${Q.optional_line_items ? `<br>${Q.optional_line_items.replace(/\n/g, '<br>')}` : ''}${optionalMonthly > 0 ? `<div style="margin-top:12px; padding-top:10px; border-top:1px solid #a0c8f0;"><div style="font-size:11px; color:#1B2A4A; font-weight:600; margin-bottom:4px;">${t('Project Monthly Loan Estimate')}</div><div style="font-size:12px; color:#1B2A4A; font-weight:700;">$${optionalMonthly.toFixed(2)} ${t('per month for 60 months at 8.99% APR')}</div></div>` : ''}</div>`
       : '';
 
     const mergedBreakdownHtml = (() => {
@@ -784,7 +797,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
     })();
 
     return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${frenchMode ? 'fr' : 'en'}">
 <head>
   <meta charset="UTF-8" />
   <title>Quote ${quote.quote_number}</title>
@@ -843,9 +856,9 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
   ${!hideTotals ? `<div style="margin-top:16px; border-top:1px solid #d9d9d9; padding-top:12px; max-width:300px; margin-left:auto;">
     <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f0f0f0;font-size:12px;"><span style="color:#666;">${t('Subtotal (pre-tax)')}</span><span style="font-weight:600;">$${subtotal.toFixed(2)}</span></div>
     <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f0f0f0;font-size:12px;"><span style="color:#666;">${taxLabel} (${taxRate}%)</span><span style="font-weight:600;">$${taxAmount.toFixed(2)}</span></div>
-    <div style="background:#F47920;color:white;padding:10px 14px;border-radius:6px;margin-top:8px;display:flex;justify-content:space-between;font-size:14px;font-weight:800;"><span>${t('TOTAL (incl. HST)').replace('HST', taxLabel)}</span><span>$${total.toFixed(2)}</span></div>
+    <div style="background:#F47920;color:white;padding:10px 14px;border-radius:6px;margin-top:8px;display:flex;justify-content:space-between;font-size:14px;font-weight:800;"><span>${t('TOTAL')} (${t('incl.')} ${t(taxLabel)})</span><span>$${total.toFixed(2)}</span></div>
   </div>
-  <div style="margin-top:10px;padding:10px 14px;background:#f0f7ff;border:1px solid #b3d4f5;border-radius:6px;font-size:11px;color:#1B2A4A;">💳 Home Depot Project Loan: <strong>$${monthly.toFixed(2)} per month for 60 months at 8.99% APR</strong> — <a href="https://www.financeit.ca/s/2XdDYg" target="_blank" rel="noopener noreferrer" style="color:#F26522;">Apply here</a></div>` : ''}
+  <div style="margin-top:10px;padding:10px 14px;background:#f0f7ff;border:1px solid #b3d4f5;border-radius:6px;font-size:11px;color:#1B2A4A;">💳 ${t('Home Depot Project Loan')}: <strong>$${monthly.toFixed(2)} ${t('per month for 60 months at 8.99% APR')}</strong> — <a href="https://www.financeit.ca/s/2XdDYg" target="_blank" rel="noopener noreferrer" style="color:#F26522;">${t('Apply here')}</a></div>` : ''}
 
   ${notesHtml}
   ${afterSoldNotesHtml}
@@ -1410,7 +1423,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
             <h2 style={{ fontSize: '16px', fontWeight: '700', color: '#1B2A4A' }}>{t('QUOTATION')}</h2>
             <p style={{ fontSize: '12px', color: '#666' }}>{quote.quote_number}</p>
             <p style={{ fontSize: '11px', color: '#888' }}>
-              {quote.quote_date ? format(new Date(quote.quote_date), 'MMMM d, yyyy') : ''}
+              {dateText(quote.quote_date)}
             </p>
 
           </div>
@@ -1511,9 +1524,9 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
                 {quote.sales_rep_email && <p style={{ fontSize: '11px', color: '#555' }}>{quote.sales_rep_email}</p>}
                 {quote.sales_rep_phone && <p style={{ fontSize: '11px', color: '#555' }}>{quote.sales_rep_phone}</p>}
                 <p style={{ fontSize: '11px', color: '#555', marginTop: '4px' }}>
-                  Store: {quote.store_name} ({quote.store_number})
+                  {t('Store:')} {quote.store_name} ({quote.store_number})
                 </p>
-                <p style={{ fontSize: '11px', color: '#555' }}>District: {quote.district}</p>
+                <p style={{ fontSize: '11px', color: '#555' }}>{t('District:')} {quote.district}</p>
               </div>
             </div>
           </CollapsibleContent>

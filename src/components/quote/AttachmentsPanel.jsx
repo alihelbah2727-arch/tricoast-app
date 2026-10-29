@@ -10,6 +10,7 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { toast } from 'sonner';
 import AttachmentLightbox from '@/components/quote/AttachmentLightbox';
 import { isHeicFile, heicFileToPdf } from '@/lib/heicToPdf';
+import { useLanguage } from '@/lib/LanguageContext';
 import { hasDrawingOrPhoto } from '@/lib/attachmentUtils';
 
 function formatFileSize(bytes) {
@@ -26,6 +27,7 @@ const TYPE_CONFIG = {
 };
 
 export default function AttachmentsPanel({ quoteId, tempKey }) {
+  const { label } = useLanguage();
   const fileInputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
   const [pendingFiles, setPendingFiles] = useState(null); // array of { file, type }
@@ -165,7 +167,7 @@ export default function AttachmentsPanel({ quoteId, tempKey }) {
             })}
           </div>
           <DialogFooter className="mt-2">
-            <Button variant="outline" onClick={() => setPendingFiles(null)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setPendingFiles(null)}>{label('Cancel')}</Button>
             <Button onClick={confirmUpload} disabled={uploading}>
               {uploading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
               Upload {pendingFiles?.length || 0} File{(pendingFiles?.length || 0) !== 1 ? 's' : ''}
@@ -177,7 +179,7 @@ export default function AttachmentsPanel({ quoteId, tempKey }) {
       {!hasDrawingOrPhoto(attachments) && attachments.length >= 0 && (
         <div className="flex items-center gap-2 mb-4 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg text-amber-700 text-sm">
           <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>At least one <strong>Drawing or Photo</strong> attachment is required. Commission will not be paid until at least one Drawing or Photo is attached.</span>
+          <span>{label('At least one Drawing or Photo attachment is required. Commission will not be paid until at least one Drawing or Photo is attached.')}</span>
         </div>
       )}
       <div className="flex items-center justify-between mb-3">
@@ -196,7 +198,7 @@ export default function AttachmentsPanel({ quoteId, tempKey }) {
           ) : (
             <Upload className="w-4 h-4" />
           )}
-          {uploading ? 'Uploading...' : 'Upload File'}
+          {uploading ? label('Uploading...') : label('Upload File')}
         </Button>
       </div>
 
@@ -295,7 +297,7 @@ export default function AttachmentsPanel({ quoteId, tempKey }) {
             className="w-full text-xs text-muted-foreground hover:text-foreground flex items-center justify-center gap-1.5 py-2 border-2 border-dashed border-border/50 rounded-lg hover:border-primary/40 transition-colors"
             onClick={() => fileInputRef.current?.click()}
           >
-            <Upload className="w-3 h-3" /> Add more files or drag & drop here
+            <Upload className="w-3 h-3" /> {label('Add more files or drag & drop here')}
           </button>
         </div>
       )}
