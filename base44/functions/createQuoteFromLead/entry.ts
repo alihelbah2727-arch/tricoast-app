@@ -71,11 +71,25 @@ Deno.serve(async (req) => {
         lifecycle_state: { $nin: ['archived', 'trashed'] },
       }));
       if (existingByNumber && existingByNumber.length > 0) {
+        const existing = existingByNumber[0];
+        // A lead reassigned after its quote was auto-created leaves the quote on
+        // the previous rep. Whoever now creates a quote from this lead is sent to
+        // that stale quote and sees the old rep's name. Keep a pre-sale quote on
+        // the lead's current assigned rep so ownership follows the lead.
+        const leadRepEmail = (lead.assigned_to_email || '').toLowerCase().trim();
+        const quoteRepEmail = (existing.sales_rep_email || '').toLowerCase().trim();
+        const closed = ['Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'].includes(existing.status);
+        if (leadRepEmail && leadRepEmail !== quoteRepEmail && !closed) {
+          await retryWithBackoff(() => base44.asServiceRole.entities.Quote.update(existing.id, {
+            sales_rep_email: leadRepEmail,
+            sales_rep_name: lead.assigned_to_name || '',
+          }));
+        }
         return Response.json({
           message: 'A quote with this number already exists for this lead — opening it instead of creating a duplicate',
           skipped: true,
-          quote_id: existingByNumber[0].id,
-          quote_number: existingByNumber[0].quote_number,
+          quote_id: existing.id,
+          quote_number: existing.quote_number,
         });
       }
     }
