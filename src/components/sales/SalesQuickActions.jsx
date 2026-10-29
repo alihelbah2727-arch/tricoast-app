@@ -23,8 +23,8 @@ const VISITS_LIMIT = 50;
 const VISITS_DAYS = 7;
 
 const SCOPES = [
-  { key: 'lead', label: 'Lead', icon: UserCheck, placeholder: 'Search leads by #, name, phone…' },
   { key: 'quote', label: 'Quote', icon: FileText, placeholder: 'Search quotes by #, customer, rep…' },
+  { key: 'lead', label: 'Lead', icon: UserCheck, placeholder: 'Search leads by #, name, phone…' },
 ];
 
 function buildRegex(term) {
