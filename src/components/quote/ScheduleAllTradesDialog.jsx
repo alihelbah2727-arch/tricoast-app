@@ -46,7 +46,6 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   const [tradeTimes, setTradeTimes] = useState({});
   const [dateType, setDateType] = useState('tentative');
   const [saving, setSaving] = useState(false);
-  const [selectedTrades, setSelectedTrades] = useState(['Labour']);
   const [contractorAssignments, setContractorAssignments] = useState({});
   // Per-trade installer picked from the chosen subcontractor's installers.
   // Persisted to quote.job_installers at scope-send time ("attach when sending").
@@ -176,7 +175,6 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
         firstType = v.type;
       }
     });
-    setSelectedTrades(tradeKeys);
     setTradeDates(newDates);
     setTradeTimes(newTimes);
     setTradeDurations(newDurations);
@@ -187,10 +185,6 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   // (seeded on open from the quote's trade_contractors + each trade's service
   // line items, and editable via the per-trade subcontractor picker below).
   const getTradeContractor = (trade) => contractorAssignments[trade] || '';
-
-  const toggleTrade = (trade) => {
-    setSelectedTrades(prev => prev.includes(trade) ? prev.filter(t => t !== trade) : [...prev, trade]);
-  };
 
   const handleContractorChange = (trade, contractorName) => {
     setContractorAssignments(prev => ({
@@ -242,6 +236,21 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
     : null;
 
   const generateStart = labourStartDate || suggestedDate || '';
+
+  // Trades are no longer picked by hand: the dialog schedules every trade that
+  // actually exists on the quote (from its line items) plus any trade already
+  // booked, all sequenced off the single Labour start date.
+  const selectedTrades = useMemo(() => {
+    const present = new Set(['Labour']);
+    serviceLineItems.forEach(s => {
+      const cat = s.service_type || s.category || '';
+      if (TRADES.includes(cat)) present.add(cat);
+    });
+    Object.keys(quote?.trade_start_dates || {}).forEach(t => {
+      if (TRADES.includes(t)) present.add(t);
+    });
+    return TRADES.filter(t => present.has(t));
+  }, [serviceLineItems, quote?.trade_start_dates]);
 
   const handleSave = async () => {
     if (selectedTrades.length === 0) {
@@ -595,7 +604,6 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       setTradeDates({});
       setTradeTimes({});
       setDateType('tentative');
-      setSelectedTrades(['Labour']);
       setContractorAssignments({});
       setInstallerAssignments({});
       setTradeDurations({});
@@ -630,9 +638,75 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
 
         <div className="space-y-3 py-1 max-h-[68vh] overflow-y-auto pr-1 -mr-1">
 
+          {/* Panel 1 — Construction schedule from template, anchored on the Labour start date */}
+          <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-3.5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-sm font-semibold text-teal-800">
+                <CalendarPlus className="w-4 h-4" />
+                Construction Schedule from Template
+              </div>
+              <div className="flex rounded-md border border-input overflow-hidden text-[11px] font-medium bg-white shrink-0">
+                <button type="button" onClick={() => setDateType('tentative')}
+                  className={`px-2.5 py-1 transition-colors ${dateType === 'tentative' ? 'bg-secondary text-secondary-foreground' : 'bg-transparent text-muted-foreground hover:bg-muted/40'}`}>
+                  Tentative
+                </button>
+                <button type="button" onClick={() => setDateType('confirmed')}
+                  className={`px-2.5 py-1 border-l border-input transition-colors ${dateType === 'confirmed' ? 'bg-secondary text-secondary-foreground' : 'bg-transparent text-muted-foreground hover:bg-muted/40'}`}>
+                  Confirmed
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <Label className="text-[11px] text-muted-foreground block mb-1">Labour start date</Label>
+              {(() => {
+                const blockedReason = getBlockedReason(labourStartDate);
+                return (
+                  <>
+                    <Input
+                      type="date"
+                      value={labourStartDate}
+                      onChange={e => handleTradeDate('Labour', e.target.value)}
+                      className={`h-8 text-xs bg-white ${blockedReason ? 'border-red-400 text-red-700 focus-visible:ring-red-400' : ''}`}
+                      min={format(new Date(), 'yyyy-MM-dd')}
+                    />
+                    {blockedReason && <p className="text-[10px] text-red-600 mt-1">{blockedReason}</p>}
+                  </>
+                );
+              })()}
+            </div>
+
+            <p className="text-[11px] text-muted-foreground">
+              {generateStart
+                ? <>Builds the full task-by-task schedule starting <strong>{format(new Date(generateStart + 'T12:00:00'), 'MMM d, yyyy')}</strong>.</>
+                : 'Set the Labour start date, then generate the full task-by-task build schedule.'}
+            </p>
+
+            <ScheduleTemplateGenerator quote={quote} startOverride={generateStart} onSaved={() => {}} />
+
+            {suggestedDate && (
+              <div className="flex items-center gap-2 text-[11px] bg-white/60 border border-teal-200 rounded-lg px-2.5 py-1.5 text-teal-700">
+                <Package className="w-3.5 h-3.5 shrink-0" />
+                Suggested from online material delivery date: <strong>{format(new Date(suggestedDate + 'T12:00:00'), 'MMM d, yyyy')}</strong>
+              </div>
+            )}
+
+            {materialOrderDate && dateType === 'confirmed' && (
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 space-y-1.5 text-xs">
+                <div className="font-semibold text-amber-800 flex items-center gap-1.5">
+                  <Bell className="w-3.5 h-3.5" /> Notifications that will be sent:
+                </div>
+                <ul className="space-y-1 text-amber-700 pl-5 list-disc">
+                  <li><strong>PO Orderer:</strong> Order materials by <strong>{materialOrderDate}</strong> (3 days before Labour start)</li>
+                  <li><strong>Finance:</strong> Verify 2nd payment for quote <strong>{quote?.quote_number}</strong></li>
+                </ul>
+              </div>
+            )}
+          </div>
+
           {/* Assign Territory Project Manager — marks off the "Project Manager Assigned" scheduling action item */}
-          <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-3.5">
-            <div className="flex items-center gap-1.5 text-sm font-semibold text-teal-800 mb-2">
+          <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+            <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-800 mb-2">
               <UserCheck className="w-4 h-4" />
               Assign Territory Project Manager
             </div>
@@ -662,74 +736,6 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
               <p className="text-[11px] text-teal-700 mt-1.5">
                 Will assign <strong>{projectManagers.find(u => u.email === pmEmail)?.full_name || pmEmail}</strong> on save.
               </p>
-            )}
-          </div>
-
-          {/* Panel 1 — Trades + date mode */}
-          <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                <CalendarDays className="w-4 h-4 text-muted-foreground" />
-                Trades
-              </div>
-              <div className="flex rounded-md border border-input overflow-hidden text-[11px] font-medium">
-                <button type="button" onClick={() => setDateType('tentative')}
-                  className={`px-2.5 py-1 transition-colors ${dateType === 'tentative' ? 'bg-secondary text-secondary-foreground' : 'bg-transparent text-muted-foreground hover:bg-muted/40'}`}>
-                  Tentative
-                </button>
-                <button type="button" onClick={() => setDateType('confirmed')}
-                  className={`px-2.5 py-1 border-l border-input transition-colors ${dateType === 'confirmed' ? 'bg-secondary text-secondary-foreground' : 'bg-transparent text-muted-foreground hover:bg-muted/40'}`}>
-                  Confirmed
-                </button>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-1.5 mb-3">
-              {TRADES.map(trade => {
-                const c = TRADE_COLORS[trade];
-                const active = selectedTrades.includes(trade);
-                return (
-                  <button
-                    key={trade}
-                    type="button"
-                    onClick={() => toggleTrade(trade)}
-                    className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-all ${
-                      active
-                        ? `${c.bg} ${c.text} ${c.border} shadow-sm`
-                        : 'bg-muted/20 text-muted-foreground border-border opacity-40 hover:opacity-70'
-                    }`}
-                  >
-                    {trade}
-                  </button>
-                );
-              })}
-            </div>
-            {selectedTrades.length > 0 && (
-              <div className="mt-3 pt-3 border-t border-border/60 space-y-1.5">
-                <Label className="text-[11px] text-muted-foreground block mb-1">
-                  Labour start date
-                </Label>
-                {(() => {
-                  const c = TRADE_COLORS['Labour'] || { bg: 'bg-slate-50', text: 'text-slate-700', border: 'border-slate-200' };
-                  const blockedReason = getBlockedReason(labourStartDate);
-                  return (
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className={`text-[11px] font-semibold px-2 py-0.5 rounded shrink-0 w-28 truncate ${c.bg} ${c.text}`}>Labour</span>
-                        <Input
-                          type="date"
-                          value={labourStartDate}
-                          onChange={e => handleTradeDate('Labour', e.target.value)}
-                          className={`h-8 text-xs flex-1 ${blockedReason ? 'border-red-400 text-red-700 focus-visible:ring-red-400' : ''}`}
-                          min={format(new Date(), 'yyyy-MM-dd')}
-                        />
-                      </div>
-                      {blockedReason && (
-                        <p className="text-[10px] text-red-600 mt-0.5 ml-[7.5rem]">{blockedReason}</p>
-                      )}
-                    </div>
-                  );
-                })()}
-              </div>
             )}
           </div>
 
@@ -980,42 +986,6 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
             );
           })()}
 
-          {/* Panel 3 — Build template + notices */}
-          <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-3.5 space-y-3">
-            <div className="flex items-center gap-1.5 text-sm font-semibold text-teal-800">
-              <CalendarPlus className="w-4 h-4" />
-              Construction Schedule from Template
-            </div>
-            <p className="text-[11px] text-muted-foreground">
-              {generateStart
-                ? <>Builds the full task-by-task schedule starting <strong>{format(new Date(generateStart + 'T12:00:00'), 'MMM d, yyyy')}</strong>.</>
-                : 'Pick a trade date above, then generate the full task-by-task build schedule.'}
-            </p>
-            <ScheduleTemplateGenerator quote={quote} startOverride={generateStart} onSaved={() => {}} />
-
-            {suggestedDate && (
-              <div className="flex items-center gap-2 text-[11px] bg-white/60 border border-teal-200 rounded-lg px-2.5 py-1.5 text-teal-700">
-                <Package className="w-3.5 h-3.5 shrink-0" />
-                Suggested from online material delivery date: <strong>{format(new Date(suggestedDate + 'T12:00:00'), 'MMM d, yyyy')}</strong>
-              </div>
-            )}
-
-            {materialOrderDate && dateType === 'confirmed' && (
-              <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 space-y-1.5 text-xs">
-                <div className="font-semibold text-amber-800 flex items-center gap-1.5">
-                  <Bell className="w-3.5 h-3.5" /> Notifications that will be sent:
-                </div>
-                <ul className="space-y-1 text-amber-700 pl-5 list-disc">
-                  {selectedTrades.includes('Labour') && (
-                    <li><strong>PO Orderer:</strong> Order materials by <strong>{materialOrderDate}</strong> (3 days before Labour start)</li>
-                  )}
-                  {selectedTrades.includes('Labour') && (
-                    <li><strong>Finance:</strong> Verify 2nd payment for quote <strong>{quote?.quote_number}</strong></li>
-                  )}
-                </ul>
-              </div>
-            )}
-          </div>
         </div>
 
         <DialogFooter className="flex-col sm:flex-row gap-2">
@@ -1050,7 +1020,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
             className="gap-2 bg-teal-600 hover:bg-teal-700 text-white border-0"
           >
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CalendarDays className="w-3.5 h-3.5" />}
-            {saving ? 'Saving...' : `Schedule ${selectedTrades.length} Trade${selectedTrades.length !== 1 ? 's' : ''}`}
+            {saving ? 'Saving...' : 'Save Schedule'}
           </Button>
         </DialogFooter>
       </DialogContent>
