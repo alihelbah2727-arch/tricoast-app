@@ -113,9 +113,6 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
         site_visit_date: siteVisitDate,
         force: true,
       });
-      // A lead whose contract is already sold can't take another quote until it
-      // is cancelled — say so instead of silently opening the sold quote.
-      if (res?.data?.blocked === 'sold') throw new Error(res.data.message);
       const quoteId = res?.data?.quote_id;
       if (!quoteId) throw new Error(res?.data?.message || 'Could not create quote');
       setCreatedQuoteId(quoteId);

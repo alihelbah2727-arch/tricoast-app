@@ -76,22 +76,10 @@ Deno.serve(async (req) => {
 
     const siteVisitDate = requestedSiteVisitDate || lead.site_visit_date || '';
 
-    // Robust backstop: never create a second quote for a lead that already has a
-    // SOLD contract — this is NOT bypassable by force, since force-creating over a
-    // sold quote is exactly what produces duplicate sold contracts sharing the same
-    // TC-{bookingId} number. Cancel the existing sold quote first to re-quote.
-    const existingSold = await retryWithBackoff(() => base44.asServiceRole.entities.Quote.filter({
-      lead_id: lead_id,
-      status: { $in: ['Sold', 'Sold Paid in Full'] },
-    }));
-    if (existingSold && existingSold.length > 0) {
-      return Response.json({
-        message: 'A sold quote already exists for this lead — cancel it before creating a new quote',
-        blocked: 'sold',
-        skipped: true,
-        quote_id: existingSold[0].id,
-      });
-    }
+    // A lead may always carry additional quotes, even after one of them is sold:
+    // reps routinely price another option (or a change order) for the same
+    // customer. The new quote takes the next free TC-{bookingId}-N number below,
+    // so nothing is overwritten and the sold contract stays untouched.
 
     // Every creation action gets its own quote record. This used to look up the
     // lead's first quote by number and return it instead of creating a new one,
