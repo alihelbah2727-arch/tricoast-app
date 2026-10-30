@@ -11,6 +11,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Plus, Trash2, ArrowUp, ArrowDown, Save, Loader2, ListChecks, AlertTriangle, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 
+// Trades plus the post-construction / closing tasks that can be scheduled
+// from a template (garbage pickup, final inspection, final payment).
+const EXTRA_TASK_OPTIONS = ['Garbage pickup', 'Calculate final payment', 'Final inspection'];
+const TASK_OPTIONS = [...TRADES, ...EXTRA_TASK_OPTIONS];
+
+const tradeOptionsFor = (current) =>
+  current && !TASK_OPTIONS.includes(current) ? [...TASK_OPTIONS, current] : TASK_OPTIONS;
+
 export default function SchedulingTemplates() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -276,7 +284,7 @@ export default function SchedulingTemplates() {
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            {TRADES.map((tr) => <SelectItem key={tr} value={tr}>{tr}</SelectItem>)}
+                            {tradeOptionsFor(t.trade).map((tr) => <SelectItem key={tr} value={tr}>{tr}</SelectItem>)}
                           </SelectContent>
                         </Select>
                         <Input className="md:col-span-2" type="number" min={1} value={t.duration_days} onChange={(e) => updateTask(idx, { duration_days: Number(e.target.value) })} placeholder="Days" />
