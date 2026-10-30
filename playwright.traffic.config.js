@@ -28,7 +28,12 @@ export default defineConfig({
     'public-flows.e2e.js',
     'admin-dashboard.e2e.js',
   ],
-  workers: 1,
+  // Specs are fully hermetic (every /api/ call is answered in-memory and any
+  // non-localhost request is aborted), so they can run in parallel across
+  // files. More than one worker keeps a run — including one with genuine
+  // failures, each burning its own timeout — comfortably inside the CI job's
+  // time budget.
+  workers: 3,
   timeout: 45000,
   expect: { timeout: 15000 },
   fullyParallel: false,
