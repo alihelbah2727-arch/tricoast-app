@@ -188,7 +188,7 @@ Deno.serve(async (req) => {
         status: 'Pending',
         is_active: true,
         // Lead notes must never carry over into the quote — keep quote notes blank of lead context.
-        notes: `Created from lead site visit on ${siteVisitDate}.`,
+        notes: `Created from lead ${lead.lead_number ? `#${lead.lead_number}` : (lead.booking_id ? `#${lead.booking_id}` : 'details')}.`,
       }));
     } catch (userCreateErr) {
       // Fallback: create with service role so the quote is still created even
@@ -221,7 +221,7 @@ Deno.serve(async (req) => {
         site_visit_date: siteVisitDate,
         status: 'Pending',
         is_active: true,
-        notes: `Created from lead site visit on ${siteVisitDate}.`,
+        notes: `Created from lead ${lead.lead_number ? `#${lead.lead_number}` : (lead.booking_id ? `#${lead.booking_id}` : 'details')}.`,
       }));
     }
 

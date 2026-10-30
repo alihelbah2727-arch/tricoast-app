@@ -12,7 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import {
   Phone, Mail, Calendar, MessageSquare, MapPin, UserCheck,
   Loader2, Send, PhoneCall, CalendarClock, Clock, ArrowRight, Pencil,
-  User, FileText, ExternalLink, Image, Upload, Trash2, Paperclip, Download, ArrowUpRight, Hammer, Inbox, Copy, Check, KeyRound, Eye
+  User, FileText, ExternalLink, Image, Upload, Trash2, Paperclip, Download, ArrowUpRight, Hammer, Inbox, Copy, Check, KeyRound, Eye, FilePlus2
 } from 'lucide-react';
 import QuoteEngagementWidget from '@/components/quote/QuoteEngagementWidget';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -81,6 +81,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
   const [editForm, setEditForm] = useState(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [notifyingRep, setNotifyingRep] = useState(false);
+  const [creatingQuote, setCreatingQuote] = useState(false);
   const { data: allUsers = [] } = useAllUsers();
   // Consultants see who owns the lead but never change it — assignment is a
   // manager/admin decision (and the Lead entity's assignment fields are locked
@@ -460,7 +461,34 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     onLeadUpdate();
     if (date) {
       setShowSiteVisitTimePrompt(true);
-      toast.success(`Site visit scheduled for ${date}. A quote will be auto-created.`);
+      toast.success(`Site visit scheduled for ${date}.`);
+    }
+  };
+
+  // Quotes are created on demand now: the rep reviews the lead here and clicks
+  // Create Quote, which builds the quote from this lead's details and opens it.
+  const handleCreateQuote = async () => {
+    if (creatingQuote) return;
+    setCreatingQuote(true);
+    try {
+      const res = await base44.functions.invoke('createQuoteFromLead', { lead_id: lead.id });
+      const data = res?.data || {};
+      if (data.error) {
+        toast.error(data.error);
+        return;
+      }
+      const quoteId = data.quote_id || data.quoteId;
+      if (!quoteId) {
+        toast.error('Quote could not be created');
+        return;
+      }
+      onLeadUpdate?.();
+      onClose?.();
+      navigate(`/quote/${quoteId}`);
+    } catch (err) {
+      toast.error('Could not create quote: ' + (err?.message || err));
+    } finally {
+      setCreatingQuote(false);
     }
   };
 
@@ -597,6 +625,18 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
               </div>
             </div>
             <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                onClick={handleCreateQuote}
+                disabled={creatingQuote}
+                title="Create a quote pre-filled with this lead's details"
+                className="h-8 gap-1.5 text-xs font-semibold"
+              >
+                {creatingQuote
+                  ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  : <FilePlus2 className="w-3.5 h-3.5" />}
+                Create Quote
+              </Button>
               <LeadPrintReport
                 lead={lead}
                 linkedCustomer={linkedCustomer}

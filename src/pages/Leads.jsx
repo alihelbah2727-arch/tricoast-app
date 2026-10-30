@@ -322,11 +322,8 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
       const claimSelf = !canAssign && isSalesConsultant(currentUser);
       const lead = await base44.entities.Lead.create(canAssign ? data : withoutLeadAssignment(data));
       if (claimSelf) await claimLeadForSelf(lead.id);
-      if (data.site_visit_date) {
-        const res = await base44.functions.invoke('createQuoteFromLead', { lead_id: lead.id });
-        const quoteId = res?.data?.quote_id || res?.data?.quoteId;
-        return { lead, quoteId };
-      }
+      // Saving a site visit date no longer creates a quote — the rep creates the
+      // quote explicitly from the lead's details when they're ready to price it.
       return { lead, quoteId: null };
     },
     onSuccess: ({ lead, quoteId }) => {
@@ -904,7 +901,7 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
             </DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
-            A quote has been auto-created for this lead. What would you like to do next?
+            A quote has been created for this lead with its details filled in. What would you like to do next?
           </p>
           <div className="flex flex-col gap-3 mt-2">
             <Link to={`/quote/${quotePrompt?.quoteId}`} onClick={() => setQuotePrompt(null)}>

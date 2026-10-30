@@ -250,9 +250,9 @@ export default function LeadFormFields({
                 if (d) setShowSiteVisitTimePrompt(true);
               }}
             />
-            {form.site_visit_date && !editingLead && (
-              <p className="text-xs text-amber-600 mt-1 flex items-center gap-1">
-                <Hammer className="w-3 h-3" /> A quote will be auto-created for this lead
+            {form.site_visit_date && (
+              <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                <Hammer className="w-3 h-3" /> Create the quote from the lead details when you're ready
               </p>
             )}
             {form.site_visit_time_window && (

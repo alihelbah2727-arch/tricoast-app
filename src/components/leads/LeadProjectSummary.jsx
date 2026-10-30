@@ -130,10 +130,10 @@ export default function LeadProjectSummary({ lead, linkedCustomer, customerQuote
       <div className="text-center py-12 text-muted-foreground">
         <FileText className="w-12 h-12 mx-auto mb-3 opacity-30" />
         <p className="text-sm">No quotes or projects associated with this lead yet.</p>
-        <p className="text-xs mt-1 mb-4">Quotes are created when a site visit is scheduled.</p>
+        <p className="text-xs mt-1 mb-4">Create a quote whenever you're ready — it will be filled in with this lead's details.</p>
         <Button onClick={handleAddQuote} disabled={creatingQuote} className="gap-2">
           {creatingQuote ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-          {creatingQuote ? 'Creating...' : 'Add Quote'}
+          {creatingQuote ? 'Creating...' : 'Create Quote'}
         </Button>
       </div>
     );

@@ -47,7 +47,7 @@ export default function SOPConsultant() {
         steps={[
           { title: 'Receive Lead', description: 'Leads arrive via email parsing or manual creation', trigger: 'Daily', outcome: 'Lead record created' },
           { title: 'Contact Customer', description: 'Log all calls/emails via "Log Call" button', trigger: 'Within 24 hours', outcome: 'Lead status = "In Progress"' },
-          { title: 'Schedule Site Visit', description: 'Set Site Visit Date → auto-creates Quote + Customer', trigger: 'After initial contact', outcome: 'Quote created in "Pending"' },
+          { title: 'Schedule Site Visit', description: 'Set Site Visit Date, then click Create Quote in the lead details', trigger: 'After initial contact', outcome: 'Quote created in "Pending" with lead details' },
           { title: 'Build Quote', description: 'Add service/material line items from catalog', trigger: 'After site visit', outcome: 'Quote ready to send' },
           { title: 'Upload Documentation', description: 'Upload at least one Drawing OR Photo', trigger: 'Before sending', outcome: 'Documentation = "Complete"' },
           { title: 'Send to Customer', description: 'Use "Send PDF Link" via Outlook', trigger: 'When complete', outcome: 'Quote status = "Sent"' },
