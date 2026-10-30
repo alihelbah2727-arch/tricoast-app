@@ -87,6 +87,7 @@ Deno.serve(async (req) => {
     if (existingSold && existingSold.length > 0) {
       return Response.json({
         message: 'A sold quote already exists for this lead — cancel it before creating a new quote',
+        blocked: 'sold',
         skipped: true,
         quote_id: existingSold[0].id,
       });
