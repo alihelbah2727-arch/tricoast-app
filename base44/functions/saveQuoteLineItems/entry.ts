@@ -37,7 +37,13 @@ export default async function(req) {
     const parents = await retryWithBackoff(() => base44.asServiceRole.entities.Quote.filter({ id: quoteId }));
     const parent = parents && parents[0];
     if (!parent) return Response.json({ error: 'Quote not found' }, { status: 404 });
+    // The creator is as entitled as the assigned rep — mirrors the Quote read
+    // rule (created_by_id OR sales_rep_email). Without this, a quote whose rep
+    // email came from an out-of-date rep-directory entry rejected the very rep
+    // who built it: the quote fields and attachments saved (separate writes)
+    // while every line item was refused with a 403.
     const authorized = user.email === parent.sales_rep_email
+      || user.id === parent.created_by_id
       || ['admin', 'sales_manager', 'data_admin', 'finance', 'scheduling', 'project_manager', 'po_orderer'].includes(user.role);
     if (!authorized) return Response.json({ error: 'Not authorized for this quote' }, { status: 403 });
 
