@@ -667,16 +667,12 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
         savedServices = lineRes?.data?.savedServices || [];
         savedMaterials = lineRes?.data?.savedMaterials || [];
       } else {
-        // A brand-new quote creates its rows — never carry an id over from a
-        // template or a copied quote into a create.
-        savedServices = await Promise.all(validServices.map(s => {
-          const { id: _srcId, ...fresh } = stripLine(s);
-          return base44.entities.ServiceLineItem.create({ ...fresh, quote_id: quoteId, is_optional: s.is_optional ?? false });
-        }));
-        savedMaterials = await Promise.all(validMaterials.map(m => {
-          const { id: _srcId, ...fresh } = stripLine(m);
-          return base44.entities.MaterialLineItem.create({ ...fresh, quote_id: quoteId });
-        }));
+        savedServices = await Promise.all(validServices.map(s =>
+          base44.entities.ServiceLineItem.create({ ...stripLine(s), quote_id: quoteId, is_optional: s.is_optional ?? false })
+        ));
+        savedMaterials = await Promise.all(validMaterials.map(m =>
+          base44.entities.MaterialLineItem.create({ ...stripLine(m), quote_id: quoteId })
+        ));
       }
 
       // Save QuoteReport — the Finance-owned payment milestone fields are kept
