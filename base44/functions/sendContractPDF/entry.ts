@@ -8,6 +8,7 @@ import { sendSms, buildContractSmsBody } from '../../shared/sendSms.ts';
 import { normalizeEmailList } from '../../shared/normalizeEmail.ts';
 import { resolveDeferredSender, applyPostSendMarks } from '../../shared/postSendMarks.ts';
 import { queueDeferredSend } from '../../shared/queuedSender.ts';
+import { latestQuoteSnapshotToken } from '../../shared/quoteSnapshot.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
@@ -129,7 +130,9 @@ Deno.serve(async (req) => {
         }
       } catch (_) {}
     }
-    const publicQuoteUrl = effectiveQuoteId ? buildPublicQuoteUrl(effectiveQuoteId) : '';
+    // Link the contract email at the sent quote version, not at live edits.
+    const sentVersionToken = effectiveQuoteId ? await latestQuoteSnapshotToken(base44, effectiveQuoteId) : null;
+    const publicQuoteUrl = effectiveQuoteId ? buildPublicQuoteUrl(effectiveQuoteId, sentVersionToken) : '';
     const signatureHtml = await getUserSignatureHtml(deferred ? base44.asServiceRole : base44, user.email, verbiage, publicQuoteUrl);
     const { html: sentHtml, resendId } = await sendViaResend({ recipients, subject: emailSubject, verbiage, fromName: displayName, replyTo: buildReplyTo('quote', effectiveQuoteId, user.email) || user.email, consultantName, consultantPhone, cc: buildSenderCc(user.email, recipients, cc), signatureHtml });
 

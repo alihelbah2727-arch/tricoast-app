@@ -24,9 +24,9 @@
       "type": "string",
       "description": "Unguessable public token identifying this sent version; appended to the customer quote link"
     },
-    "payload": {
+    "payload_uri": {
       "type": "string",
-      "description": "JSON of the customer-facing quote, service lines, material lines and merged source quotes at the moment this version was sent"
+      "description": "Private file holding the frozen customer-facing quote, service lines, material lines and merged source quotes at the moment this version was sent"
     },
     "total": {
       "type": "number",
@@ -69,7 +69,7 @@
   "required": [
     "quote_id",
     "token",
-    "payload"
+    "payload_uri"
   ],
   "rls": {
     "create": {

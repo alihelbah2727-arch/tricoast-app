@@ -7,6 +7,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useToast } from '@/components/ui/use-toast';
 import StatusPill from '@/components/StatusPill';
 import JobActivityDrawer from '@/components/quote/JobActivityDrawer';
+import { getLatestSentVersionUrl } from '@/lib/quoteVersionLink';
 
 export default function QuoteHeader({
   quote,
@@ -43,8 +44,10 @@ export default function QuoteHeader({
   const { toast } = useToast();
 
   const copyLink = async (kind) => {
-    const path = kind === 'contract' ? `/sign-contract/${quote.id}` : `/public-quote/${quote.id}`;
-    const url = `${window.location.origin}${path}`;
+    // The quote link always shows the version last sent to the customer.
+    const url = kind === 'contract'
+      ? `${window.location.origin}/sign-contract/${quote.id}`
+      : await getLatestSentVersionUrl(quote.id);
     try {
       await navigator.clipboard.writeText(url);
       toast({ title: `${kind === 'contract' ? 'Contract' : 'Quote'} link copied`, description: url });
@@ -53,9 +56,10 @@ export default function QuoteHeader({
     }
   };
 
-  const emailLink = (kind) => {
-    const path = kind === 'contract' ? `/sign-contract/${quote.id}` : `/public-quote/${quote.id}`;
-    const url = `${window.location.origin}${path}`;
+  const emailLink = async (kind) => {
+    const url = kind === 'contract'
+      ? `${window.location.origin}/sign-contract/${quote.id}`
+      : await getLatestSentVersionUrl(quote.id);
     const subject = kind === 'contract'
       ? `Your Contract — Quote ${quote.quote_number}`
       : `Your Quote ${quote.quote_number}`;

@@ -1119,6 +1119,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
         send_sms: sms.sendSms,
         sms_phones: sms.smsPhones,
         sms_link: publicQuotesUrl,
+        version_token: versionToken,
       });
       const sendData = sendRes?.data || {};
       surfaceSmsResults(sendData.sms_results);

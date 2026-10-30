@@ -9,6 +9,7 @@ import { sendSms, buildQuoteSmsBody } from '../../shared/sendSms.ts';
 import { normalizeEmailList, normalizeEmail } from '../../shared/normalizeEmail.ts';
 import { createQueuedEmail, getUndoDelaySeconds, submitQueuedEmail, STATUS_PENDING } from '../../shared/emailQueue.ts';
 import { isKillSwitchArmed } from '../../shared/killSwitch.ts';
+import { createQuoteSendSnapshot } from '../../shared/quoteSnapshot.ts';
 
 async function buildQuoteEmailHtml({ recipients, subject, body, attachment_url, attachment_name, fromName, replyTo, consultantName, consultantPhone, cc, signatureHtml }) {
   const validRecipients = normalizeEmailList(recipients);
@@ -109,13 +110,33 @@ Deno.serve(async (req) => {
         );
       }
     }
-    // Link the signature/QR at the exact sent version, so it can never point at
-    // later unsent Quote Builder edits.
-    const publicQuoteUrl = quote_id ? buildPublicQuoteUrl(quote_id, version_token) : '';
-    const signatureHtml = await getUserSignatureHtml(base44, user.email, body, publicQuoteUrl);
+    // Every quote email must carry a sent-version link, never a live one: freeze
+    // this send as its own version when the caller did not already do so, and
+    // pin any plain quote link in the message body to that version.
+    let sentVersionToken = version_token || null;
+    if (!sentVersionToken && quote_id) {
+      try {
+        const snapshot = await createQuoteSendSnapshot(base44, {
+          quoteId: quote_id,
+          user,
+          channel: 'email',
+          recipients: normalizeEmailList(recipients),
+        });
+        sentVersionToken = snapshot.token;
+      } catch (_) { /* fall back to the plain link rather than blocking the send */ }
+    }
+    let emailBody = body || '';
+    if (sentVersionToken && quote_id) {
+      emailBody = emailBody.replace(
+        new RegExp(`/public-quote/${quote_id}(?![\\w-])`, 'g'),
+        `/public-quote/${quote_id}/${sentVersionToken}`
+      );
+    }
+    const publicQuoteUrl = quote_id ? buildPublicQuoteUrl(quote_id, sentVersionToken) : '';
+    const signatureHtml = await getUserSignatureHtml(base44, user.email, emailBody, publicQuoteUrl);
     const normalizedCc = normalizeEmailList(cc);
     const senderCc = buildSenderCc(user.email, recipients, normalizedCc);
-    const { emailHtml: sentHtml, attachment } = await buildQuoteEmailHtml({ recipients, subject, body, attachment_url, attachment_name, fromName: displayName, replyTo: buildReplyTo('quote', quote_id, user.email) || user.email, consultantName, consultantPhone, cc: senderCc, signatureHtml });
+    const { emailHtml: sentHtml, attachment } = await buildQuoteEmailHtml({ recipients, subject, body: emailBody, attachment_url, attachment_name, fromName: displayName, replyTo: buildReplyTo('quote', quote_id, user.email) || user.email, consultantName, consultantPhone, cc: senderCc, signatureHtml });
 
     const normalizedRecipients = normalizeEmailList(recipients);
 
@@ -132,7 +153,7 @@ Deno.serve(async (req) => {
       fromName: displayName,
       replyTo: buildReplyTo('quote', quote_id, user.email) || user.email,
       subject,
-      bodyText: body,
+      bodyText: emailBody,
       html: sentHtml,
       attachments: attachment ? [attachment] : [],
       quoteId: quote_id || '',

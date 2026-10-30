@@ -109,13 +109,19 @@ export async function createQuoteSendSnapshot(base44: any, { quoteId, user, chan
   const token = newToken();
   const quote = payload.quote;
 
+  // The frozen payload is far too large for an entity field, so it is stored as
+  // a private file and referenced from the snapshot record.
+  const json = JSON.stringify(payload);
+  const file = new File([json], `quote-version-${quoteId}-${token}.json`, { type: 'application/json' });
+  const { file_uri } = await base44.asServiceRole.integrations.Core.UploadPrivateFile({ file });
+
   await base44.asServiceRole.entities.QuoteSendSnapshot.create({
     quote_id: quoteId,
     quote_number: quote.quote_number || '',
     customer_name: quote.customer_name || '',
     version_number: versionNumber,
     token,
-    payload: JSON.stringify(payload),
+    payload_uri: file_uri,
     total: quote.total || 0,
     channel,
     recipients: Array.isArray(recipients) ? recipients : [],

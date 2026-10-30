@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { buildReplyTo } from '../../shared/replyToAddress.ts';
 import { getUserSignatureHtml, buildPublicQuoteUrl } from '../../shared/userSignature.ts';
 import { normalizeEmail, normalizeEmailList } from '../../shared/normalizeEmail.ts';
+import { latestQuoteSnapshotToken } from '../../shared/quoteSnapshot.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 const LOGO_URL = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png';
@@ -88,7 +89,10 @@ Deno.serve(async (_req) => {
       const repEmail = q.sales_rep_email || 'noreply@tricoast-os.com';
       const subject = `Following up on your quote from Tri Coast Renovations${q.quote_number ? ` (${q.quote_number})` : ''}`;
 
-      const signatureHtml = await getUserSignatureHtml(base44, repEmail, undefined, buildPublicQuoteUrl(q.id));
+      // Point the follow-up at the version the customer was actually sent,
+      // never at later unsent Quote Builder edits.
+      const sentVersionToken = await latestQuoteSnapshotToken(base44, q.id);
+      const signatureHtml = await getUserSignatureHtml(base44, repEmail, undefined, buildPublicQuoteUrl(q.id, sentVersionToken));
       const bodyHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"/></head>
 <body style="font-family:Arial,sans-serif;font-size:15px;color:#333;max-width:600px;margin:0 auto;padding:24px;">
   <div style="margin-bottom:24px;padding-bottom:16px;border-bottom:3px solid #F26522;">
