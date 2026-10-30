@@ -249,16 +249,22 @@ export default function QuotePreviewModal({ quoteId, onClose }) {
                       <div className="border border-[#ddd4c7] rounded-lg overflow-hidden">
                         <table className="w-full text-sm">
                           <tbody className="divide-y">
-                            {materials.map((m) => (
-                              <tr key={m.id}>
-                                <td className="px-3 py-2">
-                                  <div className="font-medium text-foreground">{m.material || '—'}</div>
-                                  {m.description && <div className="text-xs text-muted-foreground line-clamp-2">{m.description}</div>}
-                                </td>
-                                <td className="px-3 py-2 text-right text-muted-foreground whitespace-nowrap">{m.quantity || 1} × {formatCurrency(m.unit_price || 0)}</td>
-                                <td className="px-3 py-2 text-right font-semibold whitespace-nowrap">{formatCurrency((m.unit_price || 0) * (m.quantity || 1))}</td>
-                              </tr>
-                            ))}
+                            {materials.map((m) => {
+                              // Mirror the Quote Builder: the customer-facing material price is
+                              // unit_price when set, otherwise the material allowance.
+                              const unit = (m.unit_price || 0) > 0 ? m.unit_price : (m.material_allowance || 0);
+                              const qty = m.quantity || 1;
+                              return (
+                                <tr key={m.id}>
+                                  <td className="px-3 py-2">
+                                    <div className="font-medium text-foreground">{m.material || '—'}</div>
+                                    {m.description && <div className="text-xs text-muted-foreground line-clamp-2">{m.description}</div>}
+                                  </td>
+                                  <td className="px-3 py-2 text-right text-muted-foreground whitespace-nowrap">{qty} × {formatCurrency(unit)}</td>
+                                  <td className="px-3 py-2 text-right font-semibold whitespace-nowrap">{formatCurrency(unit * qty)}</td>
+                                </tr>
+                              );
+                            })}
                           </tbody>
                         </table>
                       </div>
