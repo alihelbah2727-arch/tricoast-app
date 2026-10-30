@@ -42,6 +42,15 @@
       "format": "date-time",
       "description": "When the list was approved"
     },
+    "manual_approval": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when an admin or project manager signed off the job WITHOUT running the Rough Materials Advisor. Used for jobs that already started or completed, so they drop off the 'Rough Materials Not Approved' work list without generating material line items. A placeholder list created this way has item_count 0 and can still be replaced later by a real generated list."
+    },
+    "manual_approval_note": {
+      "type": "string",
+      "description": "Optional reason recorded when the job was manually approved without generating rough materials"
+    },
     "item_count": {
       "type": "number",
       "default": 0,

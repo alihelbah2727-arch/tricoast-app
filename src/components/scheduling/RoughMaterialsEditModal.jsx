@@ -304,7 +304,7 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
             <div className="flex justify-center py-12 w-full">
               <div className="w-7 h-7 border-2 border-muted border-t-primary rounded-full animate-spin" />
             </div>
-          ) : !latestList ? (
+          ) : !latestList || (latestList.manual_approval && fetchedItems.length === 0) ? (
             <div className="w-full overflow-y-auto">
               <InlineRoughMaterialGenerator
                 quote={quote}

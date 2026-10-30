@@ -16,6 +16,7 @@ import MaterialRequestDialog from '@/components/quote/MaterialRequestDialog';
 import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
 import JobDiscussionPanel from '@/components/shared/JobDiscussionPanel';
 import PMChildAddOnsPanel from './PMChildAddOnsPanel';
+import ManualRoughApprovalButton from './ManualRoughApprovalButton';
 import { format, differenceInDays } from 'date-fns';
 
 const extractDate = (v) => (v && typeof v === 'object' ? v.date : v);
@@ -182,6 +183,7 @@ export default function PMJobWorkspace({ job, roughLists, childQuotes = [], mate
           <Button size="sm" variant="outline" className="h-8 text-xs gap-1 text-amber-700 border-amber-200 hover:bg-amber-50" onClick={() => setShowRoughMaterials(true)}>
             <Hammer className="w-3.5 h-3.5" /> Rough Materials
           </Button>
+          {roughNotApproved && <ManualRoughApprovalButton quote={quote} />}
           <Button size="sm" variant="outline" className="h-8 text-xs gap-1 text-orange-700 border-orange-200 hover:bg-orange-50" onClick={() => setShowMaterialRequest(true)}>
             <PackagePlus className="w-3.5 h-3.5" /> Request Materials
           </Button>

@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Layers, ExternalLink, Hammer, Package, CheckCircle2, AlertTriangle } from 'lucide-react';
 import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
+import ManualRoughApprovalButton from './ManualRoughApprovalButton';
 
 /**
  * Grouped add-on / AFS children for a parent PM job — mirrors the Purchasing
@@ -42,6 +43,7 @@ export default function PMChildAddOnsPanel({ childQuotes = [], roughLists = [], 
                 {roughNotApproved
                   ? <span className="text-amber-700 font-medium">Rough not approved</span>
                   : <span className="text-emerald-700 font-medium">Rough approved</span>}
+                {roughNotApproved && <ManualRoughApprovalButton quote={cq} compact />}
               </span>
               {onlineMats.length > 0 && (
                 <span className={`inline-flex items-center gap-1 ${delivered === onlineMats.length ? 'text-emerald-700' : 'text-amber-700'}`}>
