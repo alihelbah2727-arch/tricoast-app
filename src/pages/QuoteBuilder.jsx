@@ -644,7 +644,10 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
       // otherwise silently drop the delete and the creates would accumulate).
       const validServices = serviceItems.filter(s => s.line_item_name && s.line_item_name.trim() !== '');
       const validMaterials = materialItems.filter(m => m.material);
-      const stripLine = (o) => { const { _key, id, created_date, updated_date, created_by, ...rest } = o; return rest; };
+      // Keep the record id: saveQuoteLineItems updates rows it recognises in place
+      // and only creates the ones with no id. Stripping the id made every save
+      // re-create every line, which multiplied the scope on every overlapping save.
+      const stripLine = (o) => { const { _key, created_date, updated_date, created_by, ...rest } = o; return rest; };
       let savedServices = [];
       let savedMaterials = [];
       if (!isNew) {
@@ -1309,7 +1312,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
 
       // Replace service + material lines through the service-role function so
       // the wipe step can't be silently blocked by RLS (which would duplicate).
-      const stripR = (o) => { const { _key, id, created_date, updated_date, created_by, ...rest } = o; return rest; };
+      const stripR = (o) => { const { _key, created_date, updated_date, created_by, ...rest } = o; return rest; };
       await base44.functions.invoke('saveQuoteLineItems', {
         quoteId: id,
         services: servicesSnapshot.filter(s => s.line_item_name?.trim()).map(stripR),
