@@ -231,29 +231,29 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
     setTradeDates(prev => ({ ...prev, [trade]: date }));
   };
 
-  // For the Labour trade (first selected), use for material order date hint
-  const firstTradeDate = tradeDates[selectedTrades[0]] || '';
-  const materialOrderDate = firstTradeDate
-    ? format(subDays(new Date(firstTradeDate + 'T12:00:00'), 3), 'MMMM d, yyyy')
+  // Labour carries the only start date in this panel — the other trades are
+  // sequenced from the generated templates. It anchors the job start, the
+  // material-order hint and a generated construction schedule.
+  const labourStartDate = tradeDates['Labour'] || '';
+  // Every selected trade is scheduled off the Labour date.
+  const tradeDateFor = (trade) => tradeDates[trade] || labourStartDate;
+  const materialOrderDate = labourStartDate
+    ? format(subDays(new Date(labourStartDate + 'T12:00:00'), 3), 'MMMM d, yyyy')
     : null;
 
-  // Earliest selected trade date — used to anchor a generated construction schedule
-  const earliestSelectedDate = selectedTrades.map(t => tradeDates[t]).filter(Boolean).sort()[0] || '';
-  const generateStart = earliestSelectedDate || suggestedDate || '';
+  const generateStart = labourStartDate || suggestedDate || '';
 
   const handleSave = async () => {
     if (selectedTrades.length === 0) {
       toast.error('Please select at least one trade');
       return;
     }
-    const missingDate = selectedTrades.find(t => !tradeDates[t]);
-    if (missingDate) {
-      toast.error(`Please set a start date for ${missingDate}`);
+    if (!labourStartDate) {
+      toast.error('Please set the Labour start date');
       return;
     }
-    const blockedTrade = selectedTrades.find(t => isBlockedDate(tradeDates[t]));
-    if (blockedTrade) {
-      toast.error(`${blockedTrade}: ${getBlockedReason(tradeDates[blockedTrade])}`);
+    if (isBlockedDate(labourStartDate)) {
+      toast.error(`Labour: ${getBlockedReason(labourStartDate)}`);
       return;
     }
     setSaving(true);
@@ -261,7 +261,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       const existing = quote?.trade_start_dates || {};
       const newDates = { ...existing };
       selectedTrades.forEach(t => {
-        newDates[t] = { date: tradeDates[t], type: dateType, ...(tradeTimes[t] ? { time: tradeTimes[t] } : {}), ...(tradeDurations[t] ? { duration_days: tradeDurations[t] } : {}) };
+        newDates[t] = { date: tradeDateFor(t), type: dateType, ...(tradeTimes[t] ? { time: tradeTimes[t] } : {}), ...(tradeDurations[t] ? { duration_days: tradeDurations[t] } : {}) };
       });
 
       // Auto-check the appropriate scheduling action checkbox
@@ -333,7 +333,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
         base44.functions.invoke('notifyTradeScheduled', {
           quoteId: quote.id,
           trade,
-          startDate: tradeDates[trade],
+          startDate: tradeDateFor(trade),
           dateType,
         })
       ));
@@ -351,8 +351,8 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       toast.success(successMsg);
       onSaved?.(newDates);
 
-      // Use the first trade's date for the tentative customer email
-      const firstDate = tradeDates[selectedTrades[0]];
+      // Use the Labour start date for the tentative customer email
+      const firstDate = labourStartDate;
       if (dateType === 'tentative' && quote?.customer_email) {
         const startDateStr = format(new Date(firstDate + 'T12:00:00'), 'MMMM d, yyyy');
         // "We will contact you" date is the Thursday of the week prior to the tentative start
@@ -706,19 +706,19 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
             {selectedTrades.length > 0 && (
               <div className="mt-3 pt-3 border-t border-border/60 space-y-1.5">
                 <Label className="text-[11px] text-muted-foreground block mb-1">
-                  Per-trade start dates
+                  Labour start date
                 </Label>
-                {selectedTrades.map(trade => {
-                  const c = TRADE_COLORS[trade] || { bg: 'bg-slate-50', text: 'text-slate-700', border: 'border-slate-200' };
-                  const blockedReason = getBlockedReason(tradeDates[trade]);
+                {(() => {
+                  const c = TRADE_COLORS['Labour'] || { bg: 'bg-slate-50', text: 'text-slate-700', border: 'border-slate-200' };
+                  const blockedReason = getBlockedReason(labourStartDate);
                   return (
-                    <div key={trade}>
+                    <div>
                       <div className="flex items-center gap-2">
-                        <span className={`text-[11px] font-semibold px-2 py-0.5 rounded shrink-0 w-28 truncate ${c.bg} ${c.text}`}>{trade}</span>
+                        <span className={`text-[11px] font-semibold px-2 py-0.5 rounded shrink-0 w-28 truncate ${c.bg} ${c.text}`}>Labour</span>
                         <Input
                           type="date"
-                          value={tradeDates[trade] || ''}
-                          onChange={e => handleTradeDate(trade, e.target.value)}
+                          value={labourStartDate}
+                          onChange={e => handleTradeDate('Labour', e.target.value)}
                           className={`h-8 text-xs flex-1 ${blockedReason ? 'border-red-400 text-red-700 focus-visible:ring-red-400' : ''}`}
                           min={format(new Date(), 'yyyy-MM-dd')}
                         />
@@ -728,7 +728,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                       )}
                     </div>
                   );
-                })}
+                })()}
               </div>
             )}
           </div>
@@ -1046,7 +1046,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
           <Button
             size="sm"
             onClick={handleSave}
-            disabled={saving || selectedTrades.length === 0 || selectedTrades.some(t => !tradeDates[t] || isBlockedDate(tradeDates[t]))}
+            disabled={saving || selectedTrades.length === 0 || !labourStartDate || isBlockedDate(labourStartDate)}
             className="gap-2 bg-teal-600 hover:bg-teal-700 text-white border-0"
           >
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CalendarDays className="w-3.5 h-3.5" />}
