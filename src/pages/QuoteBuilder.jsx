@@ -745,9 +745,10 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
       // Keep the user's edits on screen for explicit review and saving.
       if (isAutoSave) throw e;
       const isRL = isRateLimitError(e);
+      const serverMsg = e?.response?.data?.error || e?.data?.error;
       toast.error(isRL
         ? 'The system is busy. Your edits remain on screen; saving did not complete. Please try saving again shortly.'
-        : 'Save failed — please try again');
+        : (serverMsg || 'Save failed — please try again'));
       return false;
     } finally {
       savingLockRef.current = false; // release mutex
