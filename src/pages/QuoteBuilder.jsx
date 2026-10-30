@@ -69,6 +69,7 @@ import ContractValueLockPanel from '@/components/quote/ContractValueLockPanel';
 
 
 import { DEFAULT_RENO_TYPES, STATUSES, VALID_STATUSES, CANADIAN_REGIONS, PAYMENT_MILESTONE_FIELDS } from '@/lib/quoteBuilderConstants';
+import { buildLinePayloads, applySavedLineIds } from '@/lib/quoteSaveLines';
 
 export default function QuoteBuilder({ id: idProp, afs: afsProp, addonId: addonIdProp, embedded, onExit }) {
   const params = useParams();
@@ -642,12 +643,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
       // "wipe old -> create new" step is idempotent even when the current user
       // can't delete lines created by another user / the system (RLS would
       // otherwise silently drop the delete and the creates would accumulate).
-      const validServices = serviceItems.filter(s => s.line_item_name && s.line_item_name.trim() !== '');
-      const validMaterials = materialItems.filter(m => m.material);
-      // Keep the record id: saveQuoteLineItems updates rows it recognises in place
-      // and only creates the ones with no id. Stripping the id made every save
-      // re-create every line, which multiplied the scope on every overlapping save.
-      const stripLine = (o) => { const { _key, created_date, updated_date, created_by, ...rest } = o; return rest; };
+      const { validServices, validMaterials } = buildLinePayloads(serviceItems, materialItems);
       let savedServices = [];
       let savedMaterials = [];
       if (!isNew) {
@@ -656,8 +652,8 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
         queryClient.setQueryData(['materialLines', quoteId], validMaterials);
         const lineRes = await base44.functions.invoke('saveQuoteLineItems', {
           quoteId,
-          services: validServices.map(stripLine),
-          materials: validMaterials.map(stripLine),
+          services: validServices,
+          materials: validMaterials,
           // Only the rows this editor loaded may be replaced/deleted.
           manageLineIds: {
             services: [...loadedLineIds.current.services],
@@ -668,10 +664,10 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
         savedMaterials = lineRes?.data?.savedMaterials || [];
       } else {
         savedServices = await Promise.all(validServices.map(s =>
-          base44.entities.ServiceLineItem.create({ ...stripLine(s), quote_id: quoteId, is_optional: s.is_optional ?? false })
+          base44.entities.ServiceLineItem.create({ ...s, quote_id: quoteId, is_optional: s.is_optional ?? false })
         ));
         savedMaterials = await Promise.all(validMaterials.map(m =>
-          base44.entities.MaterialLineItem.create({ ...stripLine(m), quote_id: quoteId })
+          base44.entities.MaterialLineItem.create({ ...m, quote_id: quoteId })
         ));
       }
 
@@ -724,6 +720,10 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
       }
       (savedServices || []).forEach(s => s && s.id && loadedLineIds.current.services.add(s.id));
       (savedMaterials || []).forEach(m => m && m.id && loadedLineIds.current.materials.add(m.id));
+      // Keep each row's record id on screen so the next save updates that row in
+      // place instead of deleting and re-creating it.
+      setServiceItems_raw(prev => applySavedLineIds(prev, savedServices));
+      setMaterialItems_raw(prev => applySavedLineIds(prev, savedMaterials));
       queryClient.setQueryData(['serviceLines', quoteId], savedServices);
       queryClient.setQueryData(['materialLines', quoteId], savedMaterials);
 

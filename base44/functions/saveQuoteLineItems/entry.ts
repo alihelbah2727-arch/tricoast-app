@@ -19,11 +19,12 @@ export default async function(req) {
     // distinct rows that merely look alike (two identical vanity units, the same
     // fee charged twice on purpose) are real scope and must be kept: collapsing on
     // content silently deleted a legitimate line on every save.
+    const rowIdentity = (r, i) => (r?.id ? `id:${r.id}` : r?.client_row_id ? `cid:${r.client_row_id}` : r?._key ? `key:${r._key}` : `idx:${i}`);
     const dedupe = (rows) => {
       const seen = new Set();
       const out = [];
       (Array.isArray(rows) ? rows : []).forEach((r, i) => {
-        const k = r?.id ? `id:${r.id}` : r?._key ? `key:${r._key}` : `idx:${i}`;
+        const k = rowIdentity(r, i);
         if (seen.has(k)) return;
         seen.add(k);
         out.push(r);
@@ -109,16 +110,32 @@ export default async function(req) {
     // Rows present in the payload keep their record id (they are UPDATED in place
     // below, never deleted and re-created); only a managed row the editor no longer
     // lists is removed.
-    const incomingSvcIds = new Set(services.map((s) => s?.id).filter(Boolean));
-    const incomingMatIds = new Set(materials.map((m) => m?.id).filter(Boolean));
-    const svcToDelete = oldServices.filter((s) =>
-      (managedSvcIds ? managedSvcIds.has(s.id) : true) && !incomingSvcIds.has(s.id));
-    const matToDelete = matManaged.filter((m) =>
-      (managedMatIds ? managedMatIds.has(m.id) : true) && !incomingMatIds.has(m.id));
-    const keptServices = oldServices.filter((s) => !svcToDelete.includes(s));
-    const keptMaterials = matManaged.filter((m) => !matToDelete.includes(m));
     const oldSvcById = new Map(oldServices.map((s) => [s.id, s]));
     const oldMatById = new Map(oldMaterials.map((m) => [m.id, m]));
+    const oldSvcByCid = new Map(oldServices.filter((s) => s.client_row_id).map((s) => [String(s.client_row_id), s]));
+    const oldMatByCid = new Map(oldMaterials.filter((m) => m.client_row_id).map((m) => [String(m.client_row_id), m]));
+
+    // A payload row claims the stored row it already is: by record id, or — when
+    // its id is missing (a row added earlier in this editing session, a copied
+    // row, a retried or overlapping save) — by the stable client_row_id it was
+    // written with. Claiming by client_row_id is what stops a save from inserting
+    // a second copy of a line it has already stored, which is how lines used to
+    // double every time a quote was saved again or one row's service was changed.
+    const claimRow = (row, byId, byCid) =>
+      (row?.id && byId.get(row.id)) || (row?.client_row_id ? byCid.get(String(row.client_row_id)) : null) || null;
+    const svcClaims = new Map();
+    services.forEach((s) => svcClaims.set(rowIdentity(s), claimRow(s, oldSvcById, oldSvcByCid)));
+    const matClaims = new Map();
+    materials.forEach((m) => matClaims.set(rowIdentity(m), claimRow(m, oldMatById, oldMatByCid)));
+    const claimedSvcIds = new Set([...svcClaims.values()].filter(Boolean).map((s) => s.id));
+    const claimedMatIds = new Set([...matClaims.values()].filter(Boolean).map((m) => m.id));
+
+    const svcToDelete = oldServices.filter((s) =>
+      (managedSvcIds ? managedSvcIds.has(s.id) : true) && !claimedSvcIds.has(s.id));
+    const matToDelete = matManaged.filter((m) =>
+      (managedMatIds ? managedMatIds.has(m.id) : true) && !claimedMatIds.has(m.id));
+    const keptServices = oldServices.filter((s) => !svcToDelete.includes(s));
+    const keptMaterials = matManaged.filter((m) => !matToDelete.includes(m));
 
     // Services: delete only the managed rows the editor dropped, UPDATE the ones it
     // still lists in place (ids reused), create only genuinely new rows. Service
@@ -132,8 +149,10 @@ export default async function(req) {
     const savedServices = await Promise.all((Array.isArray(services) ? services : []).map((s) => {
       const { _key, id, created_date, updated_date, created_by, ...sData } = s;
       const payload = { ...sData, quote_id: quoteId, is_optional: s.is_optional ?? false };
-      if (id && oldSvcById.has(id)) {
-        return retryWithBackoff(() => base44.asServiceRole.entities.ServiceLineItem.update(id, payload));
+      if (!payload.client_row_id && s?._key != null) payload.client_row_id = String(s._key);
+      const match = svcClaims.get(rowIdentity(s)) || claimRow(payload, oldSvcById, oldSvcByCid);
+      if (match) {
+        return retryWithBackoff(() => base44.asServiceRole.entities.ServiceLineItem.update(match.id, payload));
       }
       return retryWithBackoff(() => base44.asServiceRole.entities.ServiceLineItem.create(payload));
     }));
@@ -146,8 +165,10 @@ export default async function(req) {
     const savedMaterials = await Promise.all((Array.isArray(materials) ? materials : []).map((m) => {
       const { _key, id, created_date, updated_date, created_by, ...mData } = m;
       const payload = { ...mData, quote_id: quoteId };
-      if (id && oldMatById.has(id)) {
-        return retryWithBackoff(() => base44.asServiceRole.entities.MaterialLineItem.update(id, payload));
+      if (!payload.client_row_id && m?._key != null) payload.client_row_id = String(m._key);
+      const match = matClaims.get(rowIdentity(m)) || claimRow(payload, oldMatById, oldMatByCid);
+      if (match) {
+        return retryWithBackoff(() => base44.asServiceRole.entities.MaterialLineItem.update(match.id, payload));
       }
       return retryWithBackoff(() => base44.asServiceRole.entities.MaterialLineItem.create(payload));
     }));
