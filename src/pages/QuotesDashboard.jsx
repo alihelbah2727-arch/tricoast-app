@@ -406,7 +406,12 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
       }));
       return newQuote;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['quotes'] }),
+    onSuccess: (newQuote) => {
+      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+      // Open the duplicate itself so the rep keeps working on the new record
+      // instead of the original quote it was copied from.
+      if (newQuote?.id) navigate(`/quote/${newQuote.id}`);
+    },
     onError: (err) => toast.error(err?.message || 'The quote could not be duplicated completely.'),
   });
 

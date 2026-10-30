@@ -12,6 +12,37 @@ function generateQuoteNumber(bookingId?: string) {
   return `TC-${y}${m}${d}-${rand}`;
 }
 
+function normalizeList(res) {
+  if (Array.isArray(res)) return res;
+  return res?.items || [];
+}
+
+// A lead can legitimately carry several quotes: a rep often prices more than
+// one option for the same customer. The first quote keeps the familiar
+// TC-{bookingId} number and each later quote takes the next free suffix
+// (TC-{bookingId}-2, -3, …), so a new quote never has to reuse — and therefore
+// reopen — an existing record.
+async function nextFreeQuoteNumber(base44, lead, takenNumbers) {
+  const base = generateQuoteNumber(lead.booking_id);
+  if (!lead.booking_id) return base;
+  const taken = new Set((takenNumbers || []).filter(Boolean).map(String));
+  const takenOnServer = async (number) => {
+    const clash = normalizeList(await retryWithBackoff(() =>
+      base44.asServiceRole.entities.Quote.filter({ quote_number: number }, '-created_date', 1)
+    ));
+    return clash.length > 0;
+  };
+  // The lead's first quote keeps the clean TC-{bookingId} number; every quote
+  // after it is suffixed so two records never share a number.
+  if (taken.size === 0 && !(await takenOnServer(base))) return base;
+  for (let n = 2; n <= 200; n += 1) {
+    const candidate = `${base}-${n}`;
+    if (taken.has(candidate)) continue;
+    if (!(await takenOnServer(candidate))) return candidate;
+  }
+  return base;
+}
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -19,6 +50,10 @@ Deno.serve(async (req) => {
     // Support both direct invocation (lead_id) and entity automation payload (event.entity_id)
     const lead_id = body.lead_id || body.event?.entity_id;
     const force = body.force === true; // allow bypassing the duplicate guard
+    // The site visit date can arrive with the request (New Quote dialog) so the
+    // quote is created in one call instead of pre-writing it on the lead, which
+    // would let the site-visit automation create a second quote for the same action.
+    const requestedSiteVisitDate = String(body.site_visit_date || '').trim();
 
     if (!lead_id) {
       return Response.json({ error: 'lead_id is required' }, { status: 400 });
@@ -39,6 +74,8 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Lead not found' }, { status: 404 });
     }
 
+    const siteVisitDate = requestedSiteVisitDate || lead.site_visit_date || '';
+
     // Robust backstop: never create a second quote for a lead that already has a
     // SOLD contract — this is NOT bypassable by force, since force-creating over a
     // sold quote is exactly what produces duplicate sold contracts sharing the same
@@ -55,48 +92,46 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Hard guard (NOT bypassable by force): a lead's booking_id maps 1:1 to a
-    // TC-{bookingId} quote number. Re-converting the same lead — whether through
-    // the New Quote dialog (force=true), the site-visit workflow, or a retry —
-    // must never mint a second quote record with the same number, or the rep
-    // ends up looking at an empty quote while yesterday's line items sit on a
-    // sibling record (TC-701803588 had 4 such duplicates). Return the existing
-    // active quote instead of creating a new one.
-    const prospectiveNumber = generateQuoteNumber(lead.booking_id);
-    if (prospectiveNumber) {
-      const existingByNumber = await retryWithBackoff(() => base44.asServiceRole.entities.Quote.filter({
-        quote_number: prospectiveNumber,
-        is_active: true,
-        is_deleted: { $ne: true },
-        lifecycle_state: { $nin: ['archived', 'trashed'] },
-      }));
-      if (existingByNumber && existingByNumber.length > 0) {
-        const existing = existingByNumber[0];
-        // A lead reassigned after its quote was auto-created leaves the quote on
-        // the previous rep. Whoever now creates a quote from this lead is sent to
-        // that stale quote and sees the old rep's name. Keep a pre-sale quote on
-        // the lead's current assigned rep so ownership follows the lead.
-        const leadRepEmail = (lead.assigned_to_email || '').toLowerCase().trim();
-        const quoteRepEmail = (existing.sales_rep_email || '').toLowerCase().trim();
-        const closed = ['Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'].includes(existing.status);
-        if (leadRepEmail && leadRepEmail !== quoteRepEmail && !closed) {
-          await retryWithBackoff(() => base44.asServiceRole.entities.Quote.update(existing.id, {
-            sales_rep_email: leadRepEmail,
-            sales_rep_name: lead.assigned_to_name || '',
-          }));
-        }
+    // Every creation action gets its own quote record. This used to look up the
+    // lead's first quote by number and return it instead of creating a new one,
+    // which made every "new quote" for an existing lead reopen the original.
+    const siblingQuotes = normalizeList(await retryWithBackoff(() =>
+      base44.asServiceRole.entities.Quote.filter({ lead_id: lead_id }, '-created_date', 500)
+    ));
+    const quoteNumber = await nextFreeQuoteNumber(base44, lead, siblingQuotes.map(q => q.quote_number));
+
+    // Automatic runs (the site-visit automation, or a retry of one) must not
+    // mint a second quote for the same action, so a quote created moments ago
+    // for this same site visit is returned instead. An explicit user action
+    // (force) always creates a new quote.
+    if (!force) {
+      const justCreated = siblingQuotes.find(q =>
+        !q.is_deleted &&
+        !['Merged', 'Cancelled'].includes(q.status) &&
+        (q.site_visit_date || '') === siteVisitDate &&
+        Date.now() - (Date.parse(q.created_date || '') || 0) < 60000
+      );
+      if (justCreated) {
         return Response.json({
-          message: 'A quote with this number already exists for this lead — opening it instead of creating a duplicate',
+          message: 'A quote was just created for this lead — opening it',
           skipped: true,
-          quote_id: existing.id,
-          quote_number: existing.quote_number,
+          quote_id: justCreated.id,
+          quote_number: justCreated.quote_number,
         });
       }
     }
 
-    // Soft guard: don't create duplicate quote (bypass with force=true)
+    // Soft guard: automatic / non-user-initiated runs don't create duplicates
+    // (the explicit New Quote action passes force=true and always gets its own
+    // quote). The lead's latest quote is returned so callers can open it.
     if (lead.quote_created_from_site_visit && !force) {
-      return Response.json({ message: 'Quote already created for this lead', skipped: true });
+      const latest = siblingQuotes[0];
+      return Response.json({
+        message: 'Quote already created for this lead',
+        skipped: true,
+        quote_id: latest?.id,
+        quote_number: latest?.quote_number,
+      });
     }
 
     // Find or create a Customer record from the lead
@@ -138,7 +173,7 @@ Deno.serve(async (req) => {
     try {
       quote = await retryWithBackoff(() => base44.entities.Quote.create({
         customer_id: customerId,
-        quote_number: generateQuoteNumber(lead.booking_id),
+        quote_number: quoteNumber,
         lead_id: lead_id,
         is_private: !!lead.is_private,
         customer_name: lead.customer_name || '',
@@ -160,11 +195,11 @@ Deno.serve(async (req) => {
         sales_rep_name: lead.assigned_to_name || '',
         sales_rep_email: lead.assigned_to_email || '',
         quote_date: new Date().toISOString().split('T')[0],
-        site_visit_date: lead.site_visit_date || '',
+        site_visit_date: siteVisitDate,
         status: 'Pending',
         is_active: true,
         // Lead notes must never carry over into the quote — keep quote notes blank of lead context.
-        notes: `Created from lead site visit on ${lead.site_visit_date}.`,
+        notes: `Created from lead site visit on ${siteVisitDate}.`,
       }));
     } catch (userCreateErr) {
       // Fallback: create with service role so the quote is still created even
@@ -172,7 +207,7 @@ Deno.serve(async (req) => {
       console.warn('User-context Quote.create failed, falling back to asServiceRole:', userCreateErr?.message);
       quote = await retryWithBackoff(() => base44.asServiceRole.entities.Quote.create({
         customer_id: customerId,
-        quote_number: generateQuoteNumber(lead.booking_id),
+        quote_number: quoteNumber,
         lead_id: lead_id,
         is_private: !!lead.is_private,
         customer_name: lead.customer_name || '',
@@ -194,10 +229,10 @@ Deno.serve(async (req) => {
         sales_rep_name: lead.assigned_to_name || '',
         sales_rep_email: lead.assigned_to_email || '',
         quote_date: new Date().toISOString().split('T')[0],
-        site_visit_date: lead.site_visit_date || '',
+        site_visit_date: siteVisitDate,
         status: 'Pending',
         is_active: true,
-        notes: `Created from lead site visit on ${lead.site_visit_date}.`,
+        notes: `Created from lead site visit on ${siteVisitDate}.`,
       }));
     }
 
@@ -208,8 +243,10 @@ Deno.serve(async (req) => {
       lead_id: lead_id,
     }));
 
-    // Mark the lead so we don't create duplicates
+    // Mark the lead so the site-visit automation doesn't create a second quote
+    // for this action. The date is written together with the flag in one update.
     await retryWithBackoff(() => base44.asServiceRole.entities.Lead.update(lead_id, {
+      site_visit_date: siteVisitDate || lead.site_visit_date || '',
       quote_created_from_site_visit: true,
     }));
 

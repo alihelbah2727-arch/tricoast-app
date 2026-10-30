@@ -100,13 +100,19 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
     setSubmitting(true);
     setError('');
     try {
-      // Update lead with site visit date (and fill in any missing city / postal code)
-      const leadUpdate = { site_visit_date: siteVisitDate };
+      // Fill in any missing city / postal code. The site visit date is written by
+      // createQuoteFromLead together with the quote, so the site-visit automation
+      // can't create a second quote alongside this one.
+      const leadUpdate = {};
       if (!selectedLead.city) leadUpdate.city = city;
       if (!selectedLead.postal_code) leadUpdate.postal_code = postal;
-      await base44.entities.Lead.update(selectedLead.id, leadUpdate);
-      // Create quote from lead
-      const res = await base44.functions.invoke('createQuoteFromLead', { lead_id: selectedLead.id, force: true });
+      if (Object.keys(leadUpdate).length > 0) await base44.entities.Lead.update(selectedLead.id, leadUpdate);
+      // Each action creates its own quote for the lead — never an existing one
+      const res = await base44.functions.invoke('createQuoteFromLead', {
+        lead_id: selectedLead.id,
+        site_visit_date: siteVisitDate,
+        force: true,
+      });
       const quoteId = res?.data?.quote_id;
       if (!quoteId) throw new Error(res?.data?.message || 'Could not create quote');
       setCreatedQuoteId(quoteId);
