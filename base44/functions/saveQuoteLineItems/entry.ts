@@ -208,7 +208,15 @@ export default async function(req) {
       }));
     } catch (_) {}
 
-    return Response.json({ success: true, savedServices, savedMaterials });
+    // Rows the editor still lists come back once (updated in place) plus the rows
+    // it no longer manages, which are unchanged. Dedupe by id so the caller gets
+    // one entry per record when it maps ids back onto the on-screen rows.
+    const dedupeSaved = (rows) => {
+      const byId = new Map();
+      rows.forEach((r) => { if (r && r.id) byId.set(r.id, r); });
+      return [...byId.values()];
+    };
+    return Response.json({ success: true, savedServices: dedupeSaved(savedServices), savedMaterials: dedupeSaved(savedMaterials) });
   } catch (error) {
     // Distinguish a rate-limit from a real server error so the frontend can
     // show a useful message and retry instead of a generic "Save failed".
