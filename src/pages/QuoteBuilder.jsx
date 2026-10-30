@@ -1675,7 +1675,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
 
       {/* Section Tab Bar */}
       {!isNew && (
-        <div className="sticky top-0 z-20 bg-background/95 backdrop-blur border-b -mx-6 px-6 pb-0 pt-1 flex gap-1 overflow-x-auto">
+        <div className="sticky top-0 z-20 isolate bg-background border-b -mx-6 px-6 pb-0 pt-1 flex gap-1 overflow-x-auto">
           {[
             { id: 'details', label: t('builder.tab.details'), icon: <FileText className="w-3.5 h-3.5" /> },
             { id: 'services', label: t('builder.tab.services'), icon: <Wrench className="w-3.5 h-3.5" /> },
