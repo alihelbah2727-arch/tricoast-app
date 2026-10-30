@@ -139,12 +139,23 @@ export async function resolveQuoteSnapshot(base44: any, token: string, quoteId?:
   const snapshot = rows[0] || null;
   if (!snapshot) return null;
   if (quoteId && snapshot.quote_id !== quoteId) return null;
+  if (!snapshot.payload_uri) return null;
   try {
-    return { ...JSON.parse(snapshot.payload), version: {
-      token: snapshot.token,
-      version_number: snapshot.version_number,
-      sent_at: snapshot.sent_at,
-    } };
+    const { signed_url } = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({
+      file_uri: snapshot.payload_uri,
+      expires_in: 300,
+    });
+    const res = await fetch(signed_url);
+    if (!res.ok) return null;
+    const payload = await res.json();
+    return {
+      ...payload,
+      version: {
+        token: snapshot.token,
+        version_number: snapshot.version_number,
+        sent_at: snapshot.sent_at,
+      },
+    };
   } catch (_) {
     return null;
   }
