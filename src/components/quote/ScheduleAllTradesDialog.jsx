@@ -710,16 +710,22 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                 </Label>
                 {selectedTrades.map(trade => {
                   const c = TRADE_COLORS[trade] || { bg: 'bg-slate-50', text: 'text-slate-700', border: 'border-slate-200' };
+                  const blockedReason = getBlockedReason(tradeDates[trade]);
                   return (
-                    <div key={trade} className="flex items-center gap-2">
-                      <span className={`text-[11px] font-semibold px-2 py-0.5 rounded shrink-0 w-28 truncate ${c.bg} ${c.text}`}>{trade}</span>
-                      <Input
-                        type="date"
-                        value={tradeDates[trade] || ''}
-                        onChange={e => handleTradeDate(trade, e.target.value)}
-                        className="h-8 text-xs flex-1"
-                        min={format(new Date(), 'yyyy-MM-dd')}
-                      />
+                    <div key={trade}>
+                      <div className="flex items-center gap-2">
+                        <span className={`text-[11px] font-semibold px-2 py-0.5 rounded shrink-0 w-28 truncate ${c.bg} ${c.text}`}>{trade}</span>
+                        <Input
+                          type="date"
+                          value={tradeDates[trade] || ''}
+                          onChange={e => handleTradeDate(trade, e.target.value)}
+                          className={`h-8 text-xs flex-1 ${blockedReason ? 'border-red-400 text-red-700 focus-visible:ring-red-400' : ''}`}
+                          min={format(new Date(), 'yyyy-MM-dd')}
+                        />
+                      </div>
+                      {blockedReason && (
+                        <p className="text-[10px] text-red-600 mt-0.5 ml-[7.5rem]">{blockedReason}</p>
+                      )}
                     </div>
                   );
                 })}
