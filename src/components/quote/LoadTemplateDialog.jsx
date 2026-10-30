@@ -1,22 +1,26 @@
 import { useState, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Search, Loader2 } from 'lucide-react';
+import { Search, Loader2, Download } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import ReactMarkdown from 'react-markdown';
+import TemplateUploadPanel from '@/components/quote/TemplateUploadPanel';
+import { downloadTemplateFile } from '@/lib/quoteTemplateFiles';
 
 export default function LoadTemplateDialog({ isOpen, onClose, renovationType, onLoad }) {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
 
   const [filterByReno, setFilterByReno] = useState(true);
+  const [importedTemplates, setImportedTemplates] = useState([]);
 
   const { data: allTemplates = [], isLoading } = useQuery({
     queryKey: ['quote-templates-all'],
@@ -28,9 +32,21 @@ export default function LoadTemplateDialog({ isOpen, onClose, renovationType, on
     staleTime: 0,
   });
 
+  // Templates uploaded during this visit are merged in right away, so they show
+  // up in the list the moment the upload finishes.
+  const availableTemplates = useMemo(() => {
+    const seen = new Set();
+    return [...importedTemplates, ...allTemplates].filter(t => {
+      const key = t.id || `${t.name}|${t.created_by_email}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return t.is_global || t.created_by_email === user.email;
+    });
+  }, [importedTemplates, allTemplates, user]);
+
   const templates = (filterByReno && renovationType)
-    ? allTemplates.filter(t => !t.renovation_type || t.renovation_type === renovationType)
-    : allTemplates;
+    ? availableTemplates.filter(t => !t.renovation_type || t.renovation_type === renovationType)
+    : availableTemplates;
 
   const filtered = useMemo(() => {
     if (!search.trim()) return templates;
@@ -59,7 +75,7 @@ export default function LoadTemplateDialog({ isOpen, onClose, renovationType, on
           <DialogTitle>Load Template</DialogTitle>
           <DialogDescription>
             {renovationType
-              ? `${allTemplates.length} template(s) available`
+              ? `${availableTemplates.length} template(s) available · upload template files below`
               : 'No renovation type selected — showing all templates.'}
           </DialogDescription>
         </DialogHeader>
@@ -69,7 +85,7 @@ export default function LoadTemplateDialog({ isOpen, onClose, renovationType, on
             <Switch checked={filterByReno} onCheckedChange={setFilterByReno} id="reno-filter" />
             <label htmlFor="reno-filter" className="cursor-pointer text-muted-foreground">
               Only show <span className="font-medium text-foreground">{renovationType}</span> templates
-              <span className="ml-1 text-xs">({templates.length} of {allTemplates.length})</span>
+              <span className="ml-1 text-xs">({templates.length} of {availableTemplates.length})</span>
             </label>
           </div>
         )}
@@ -83,6 +99,15 @@ export default function LoadTemplateDialog({ isOpen, onClose, renovationType, on
           />
         </div>
 
+        <TemplateUploadPanel
+          renovationType={renovationType}
+          onImported={(created) => {
+            setImportedTemplates(prev => [...(created || []), ...prev]);
+            queryClient.invalidateQueries({ queryKey: ['quote-templates-all'] });
+            queryClient.invalidateQueries({ queryKey: ['quote-templates'] });
+          }}
+        />
+
         <div className="flex-1 overflow-y-auto space-y-2">
           {isLoading ? (
             <div className="flex items-center justify-center h-32">
@@ -91,7 +116,7 @@ export default function LoadTemplateDialog({ isOpen, onClose, renovationType, on
           ) : filtered.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               {templates.length === 0 
-                ? (renovationType ? 'No templates available for this renovation type' : 'No templates available. Create one from the Quote Builder first.')
+                ? (renovationType ? 'No templates yet for this renovation type — upload a template file above, or save one from the Quote Builder.' : 'No templates yet — upload a template file above, or save one from the Quote Builder.')
                 : 'No matching templates found'}
             </div>
           ) : (
@@ -117,13 +142,23 @@ export default function LoadTemplateDialog({ isOpen, onClose, renovationType, on
                       )}
                     </div>
                   </div>
-                  <Button 
-                    size="sm"
-                    onClick={() => handleLoad(template)}
-                    className="ml-4 flex-shrink-0"
-                  >
-                    Load
-                  </Button>
+                  <div className="ml-4 flex flex-shrink-0 items-center gap-1">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-8 w-8 p-0"
+                      title="Download this template as a file"
+                      onClick={() => downloadTemplateFile(template)}
+                    >
+                      <Download className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={() => handleLoad(template)}
+                    >
+                      Load
+                    </Button>
+                  </div>
                 </div>
               </Card>
             ))
