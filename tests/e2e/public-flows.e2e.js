@@ -95,7 +95,9 @@ test.describe('Public quote view', () => {
     const f = await mockApp(page, { publicQuoteData: { error: 'Quote not found' } });
     await f.open('/public-quote/' + A);
 
-    await expect(page.getByText('Quote Not Found')).toBeVisible();
+    // Heading, not getByText: the explanatory paragraph also starts with
+    // "Quote not found", which made a text locator ambiguous.
+    await expect(page.getByRole('heading', { name: 'Quote Not Found' })).toBeVisible();
     await expect(page.getByText('QUOTATION')).not.toBeVisible();
     expect(f.errors).toEqual([]);
   });

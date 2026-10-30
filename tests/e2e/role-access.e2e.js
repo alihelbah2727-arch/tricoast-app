@@ -54,6 +54,9 @@ test.describe('SalesDashboard tab gate — role-gated workspaces', () => {
   test('admin gets Win / Loss and Lead Performance, never My Commission', async ({ page }) => {
     await mockApp(page, { user: admin });
     await page.goto('/sales?app_id=69ebcaa8425be0da00726f40&access_token=fixture&app_base_url=http://127.0.0.1:4174');
+    // The secondary tabs are scoped to the record type: lead-scope tabs
+    // (Win / Loss, Lead Performance) only render once the Lead toggle is picked.
+    await page.getByRole('button', { name: 'Lead', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Win / Loss' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Lead Performance' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'My Commission' })).toHaveCount(0);
@@ -63,6 +66,8 @@ test.describe('SalesDashboard tab gate — role-gated workspaces', () => {
   test('sales rep gets My Commission, never Win / Loss or Lead Performance', async ({ page }) => {
     await mockApp(page, { user: rep });
     await page.goto('/sales?app_id=69ebcaa8425be0da00726f40&access_token=fixture&app_base_url=http://127.0.0.1:4174');
+    // Lead-scope tabs are absent for a rep even after switching to Lead scope.
+    await page.getByRole('button', { name: 'Lead', exact: true }).click();
     await expect(page.getByRole('button', { name: 'My Commission' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Win / Loss' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Lead Performance' })).toHaveCount(0);

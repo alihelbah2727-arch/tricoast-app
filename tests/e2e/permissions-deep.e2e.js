@@ -108,7 +108,9 @@ test.describe('Leads — delete & bulk-select action gating', () => {
     const f = await mockApp(page, leadFixtures(admin, [lead('L1', 'Acme Reno')]));
     await f.open('/leads');
 
-    await expect(page.getByText('Acme Reno')).toBeVisible();
+    // The lead's customer name appears in more than one place on the page
+    // (row card + table cell), so scope the assertion to the table.
+    await expect(page.getByRole('table').getByText('Acme Reno').first()).toBeVisible();
     // LeadsTable renders the Trash button only inside `{isAdmin && ...}`.
     // The bulk "Delete Selected" bar is hidden until a row is selected, so the
     // only text-destructive buttons on first paint are the per-row delete icons.
@@ -126,7 +128,9 @@ test.describe('Leads — delete & bulk-select action gating', () => {
     );
     await f.open('/leads');
 
-    await expect(page.getByText('Acme Reno')).toBeVisible();
+    // The lead's customer name appears in more than one place on the page
+    // (row card + table cell), so scope the assertion to the table.
+    await expect(page.getByRole('table').getByText('Acme Reno').first()).toBeVisible();
     // No destructive delete controls and no select-all header checkbox.
     expect(await page.locator('button.text-destructive').count()).toBe(0);
     expect(await page.locator('thead button[role="checkbox"]').count()).toBe(0);
@@ -144,7 +148,9 @@ test.describe('Approvals — role-gated line-item actions & tabs', () => {
     await f.open('/approvals');
 
     await page.getByRole('tab', { name: /Custom Line Items/ }).click();
-    await expect(page.getByText('Custom vanity upgrade')).toBeVisible();
+    // The line name is rendered in both the summary list and the table, so
+    // scope the assertion to the table.
+    await expect(page.getByRole('table').getByText('Custom vanity upgrade').first()).toBeVisible();
 
     // Admin-only select-all checkbox in the table header.
     expect(await page.locator('thead button[role="checkbox"]').count()).toBe(1);
@@ -158,7 +164,9 @@ test.describe('Approvals — role-gated line-item actions & tabs', () => {
     await f.open('/approvals');
 
     await page.getByRole('tab', { name: /Custom Line Items/ }).click();
-    await expect(page.getByText('Custom vanity upgrade')).toBeVisible();
+    // The line name is rendered in both the summary list and the table, so
+    // scope the assertion to the table.
+    await expect(page.getByRole('table').getByText('Custom vanity upgrade').first()).toBeVisible();
 
     // Approve/Reject render for any role on a Pending line (enforced server-side).
     await expect(page.getByRole('button', { name: 'Approve' })).toBeVisible();

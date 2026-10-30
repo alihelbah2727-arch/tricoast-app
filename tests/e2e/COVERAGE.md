@@ -11,6 +11,29 @@ push to main, and as a reusable gate before EC2 deploys. **No CI run has been
 observed from here**, so results are reported as **blocked** until a real run
 confirms them.
 
+## Count reconciliation 128 vs 124 (verified against a real CI run)
+
+The workflow job label says "Playwright regression (128 tests)" while a run
+executes **124**. Both numbers are real and neither hides a missing spec:
+
+| Number | What it counts |
+|--------|----------------|
+| 128 | Every `test()` authored under `tests/e2e/` — 21 spec files |
+| 124 | Every `test()` in the 20 specs listed in `playwright.traffic.config.js` `testMatch` |
+| 4 | `quote-load.e2e.js` only — the one spec that drives a **real signed-in**
+  session against a live backend (`page.goto('/quotes')` with no mock harness), so
+  it cannot run in the hermetic gate |
+
+Per-file check (all 20 allow-listed files, `test()` counts): traffic-resilience 7,
+quote-builder-persistence 2, role-access 5, lifecycle-ui 2, subcontractor-portal 2,
+leads-crm 6, quotes-dashboard 5, sales-dashboard 5, master-calendar 7, customers 4,
+quote-builder-workflows 6, quote-builder-save-gate 6, quote-lifecycle 9,
+material-orders 8, permissions-deep 5, ai-calling 11, lead-automation 11,
+failure-handling 6, public-flows 9, admin-dashboard 8 → **124**. There are no
+`test.skip` / `describe.skip` markers anywhere in the suite. The job label is
+cosmetic and can only be corrected by someone with GitHub Actions workflow write
+permission (the sync app cannot edit files under `.github/workflows/`).
+
 ## Counts (as of this baseline)
 
 | Metric    | Count |

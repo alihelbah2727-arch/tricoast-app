@@ -248,20 +248,23 @@ export async function mockApp(page, fixtures = {}) {
       }
       if (fn === 'mergePurchaseOrders') {
         const ids = body && Array.isArray(body.poIds) ? body.poIds : [];
-        return json(route, { data: { childCount: Math.max(0, ids.length - 1), mergedPONumber: 'PO-MERGED', mergedPOId: ids[0] || 'merged' } });
+        return json(route, { success: true, childCount: Math.max(0, ids.length - 1), mergedPONumber: 'PO-MERGED', mergedPOId: ids[0] || 'merged' });
       }
-      // AI Calling dashboard + action functions (Batch 7). The dashboard page
-      // reads `data?.data || data`, so we wrap the payload in { data } to match
-      // the live SDK response shape. Action functions default to { ok: true };
-      // a test can inject a failure for one fn via fixtures.aiCallActionFail.
+      // AI Calling dashboard + action functions (Batch 7). Backend function
+      // responses are served as the RAW body the function returns: the SDK's
+      // functions client sets interceptResponses:false, so invoke() resolves to
+      // the axios response and `res.data` is exactly this body. Wrapping it in
+      // { data } would hand the page { data: { … } } instead of the payload.
+      // Action functions default to { ok: true }; a test can inject a failure
+      // for one fn via fixtures.aiCallActionFail.
       if (fn === 'getAICallingDashboard') {
-        return json(route, { data: fixtures.aiCallingDashboard || { summary: {}, queue: [], live_calls: [] } });
+        return json(route, fixtures.aiCallingDashboard || { summary: {}, queue: [], live_calls: [] });
       }
       if (fn === 'getAICallDetails') {
-        return json(route, { data: fixtures.aiCallDetails || { log: {}, lead: {}, can_view_recording: false, assignments: [] } });
+        return json(route, fixtures.aiCallDetails || { log: {}, lead: {}, can_view_recording: false, assignments: [] });
       }
       if (fn === 'getAICallRecordingUrl') {
-        return json(route, { data: { url: '' } });
+        return json(route, { url: '' });
       }
       const aiActionFns = ['startLeadQualificationCall', 'retryFailedLeadCall', 'cancelQueuedLeadCall', 'clearAICallQueue', 'bulkDeleteAICallQueueRows'];
       if (aiActionFns.includes(fn)) {
@@ -275,30 +278,31 @@ export async function mockApp(page, fixtures = {}) {
         return json(route, { ok: true });
       }
       if (fn === 'pollOutlookInboxForLeads') {
-        return json(route, { data: fixtures.pollInboxResult || { success: true, results: [] } });
+        return json(route, fixtures.pollInboxResult || { success: true, polled: 0, results: [] });
       }
       // Public-facing flows (Batch 10): public quote view, contract signing,
-      // customer portal. Each returns { data: … } so pages that read res.data
-      // get the payload. `signatureFail` makes submitCustomerSignature return a
-      // non-2xx so the signing error path is exercised.
+      // customer portal. Bodies are served raw, matching each function's own
+      // Response.json payload, so pages that read res.data get the payload.
+      // `signatureFail` makes submitCustomerSignature return a non-2xx so the
+      // signing error path is exercised.
       if (fn === 'getPublicQuoteData') {
-        return json(route, { data: fixtures.publicQuoteData || {} });
+        return json(route, fixtures.publicQuoteData || {});
       }
       if (fn === 'recordQuoteView') {
-        return json(route, { data: {} });
+        return json(route, { success: true });
       }
       if (fn === 'submitCustomerSignature') {
         if (fixtures.signatureFail) {
           return json(route, { error: fixtures.signatureFail.error || 'failed' }, fixtures.signatureFail.status || 403);
         }
         const b = body || {};
-        return json(route, { data: { success: true, quote: { id: b.quote_id, customer_signature: b.customer_signature, status: 'Sold' } } });
+        return json(route, { success: true, quote: { id: b.quote_id, customer_signature: b.customer_signature, status: 'Sold' } });
       }
       if (fn === 'sendEmail') {
-        return json(route, { data: { success: true } });
+        return json(route, { success: true });
       }
       if (fn === 'getQuotePdfUrl' || fn === 'getContractPdfUrl') {
-        return json(route, { data: { file_url: 'https://example.invalid/' + fn + '.pdf' } });
+        return json(route, { file_url: 'https://example.invalid/' + fn + '.pdf' });
       }
       if (fn === 'getQuoteStats' || fn === 'getSystemOverview' || fn === 'getQAOverview') return json(route, {});
       return json(route, {});
@@ -309,5 +313,7 @@ export async function mockApp(page, fixtures = {}) {
   const open = (path) =>
     page.goto((path + (path.includes('?') ? '&' : '?')) + 'app_id=' + APP + '&access_token=fixture&app_base_url=http://127.0.0.1:4174');
 
-  return { reads, writes, errors, db, user, open, matchRow };
+  // `page` is exposed so a test that drives more than one role against the same
+  // browser page can reach it off the harness handle.
+  return { page, reads, writes, errors, db, user, open, matchRow };
 }

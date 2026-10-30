@@ -46,7 +46,7 @@ export default function QuoteStatusSelect({ quote, hasPendingCustomItems, onChan
 
   return (
     <Select value={quote.status} onValueChange={handleSelect}>
-      <SelectTrigger><SelectValue /></SelectTrigger>
+      <SelectTrigger aria-label="Quote status"><SelectValue /></SelectTrigger>
       <SelectContent>
         {STATUSES.map(s => (
           <SelectItem

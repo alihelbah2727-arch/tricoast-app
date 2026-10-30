@@ -91,8 +91,10 @@ test.describe('Quote Builder — status transitions', () => {
     await f.open('/quote/' + A);
     await waitForReady(page);
 
-    // Open the status dropdown (combobox accessible name = current value "New").
-    await page.getByRole('combobox', { name: 'New' }).click();
+    // Open the status dropdown. Its trigger carries an explicit aria-label
+    // ("Quote status") because role=combobox takes its accessible name from the
+    // author, never from the value text it displays.
+    await page.getByRole('combobox', { name: 'Quote status' }).click();
     await page.getByRole('option', { name: 'Sent' }).click();
 
     await page.locator('[data-tour="save-quote-btn"]').click();
@@ -109,7 +111,7 @@ test.describe('Quote Builder — status transitions', () => {
     await f.open('/quote/' + A);
     await waitForReady(page);
 
-    await page.getByRole('combobox', { name: 'New' }).click();
+    await page.getByRole('combobox', { name: 'Quote status' }).click();
     await page.getByRole('option', { name: 'Sent' }).click();
     await page.locator('[data-tour="save-quote-btn"]').click();
     await expect.poll(
@@ -120,7 +122,7 @@ test.describe('Quote Builder — status transitions', () => {
     // so the reloaded status dropdown now shows "Sent".
     await f.open('/quote/' + A);
     await waitForReady(page);
-    await expect(page.getByRole('combobox', { name: 'Sent' })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Quote status' })).toContainText('Sent');
     expect(f.errors).toEqual([]);
   });
 
@@ -129,7 +131,7 @@ test.describe('Quote Builder — status transitions', () => {
     await f.open('/quote/' + A);
     await waitForReady(page);
 
-    await page.getByRole('combobox', { name: 'New' }).click();
+    await page.getByRole('combobox', { name: 'Quote status' }).click();
     // Sold option is present but disabled (contract not signed, non-admin).
     await expect(page.getByRole('option', { name: 'Sold' })).toHaveAttribute('data-disabled');
     // No PUT issued — the gate is client-side.
@@ -143,7 +145,7 @@ test.describe('Quote Builder — status transitions', () => {
     await f.open('/quote/' + A);
     await waitForReady(page);
 
-    await page.getByRole('combobox', { name: 'New' }).click();
+    await page.getByRole('combobox', { name: 'Quote status' }).click();
     const soldOption = page.getByRole('option', { name: 'Sold' });
     await expect(soldOption).toBeVisible();
     // Admin override → Sold is enabled even without a signed contract.
@@ -166,7 +168,7 @@ test.describe('Quote Builder — status transitions', () => {
     await f.open('/quote/' + A);
     await waitForReady(page);
 
-    await page.getByRole('combobox', { name: 'New' }).click();
+    await page.getByRole('combobox', { name: 'Quote status' }).click();
     await expect(page.getByRole('option', { name: 'Sent' })).toHaveAttribute('data-disabled');
     const quotePuts = f.writes.filter((w) => w.entity === 'Quote' && w.method === 'PUT');
     expect(quotePuts).toHaveLength(0);
@@ -184,7 +186,7 @@ test.describe('Quote Builder — save failures', () => {
     await f.open('/quote/' + A);
     await waitForReady(page);
 
-    await page.getByRole('combobox', { name: 'New' }).click();
+    await page.getByRole('combobox', { name: 'Quote status' }).click();
     await page.getByRole('option', { name: 'Sent' }).click();
     await page.locator('[data-tour="save-quote-btn"]').click();
 

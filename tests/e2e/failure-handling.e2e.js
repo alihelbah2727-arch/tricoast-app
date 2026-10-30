@@ -181,9 +181,10 @@ test.describe('Failure handling — partial saves', () => {
     await emailInput(page).fill('edited@example.invalid');
     await saveBtn(page).click();
 
-    // The Quote PUT succeeded (record mutated) but saveQuoteLineItems threw,
-    // so the catch surfaces the generic failure toast.
-    await expect(page.getByText('Save failed — please try again', { exact: false })).toBeVisible();
+    // The Quote PUT succeeded (record mutated) but saveQuoteLineItems threw, so
+    // the catch surfaces the failure. The builder prefers the server's own
+    // message when the error carries one, so the toast shows that text.
+    await expect(page.getByText('simulated line-item save failure', { exact: false })).toBeVisible();
     await expect.poll(() => quotePuts(f).length).toBe(1);
     await expect.poll(() => lineItemSaves(f).length).toBe(1);
     // Partial save: the Quote record WAS updated…
@@ -242,8 +243,9 @@ test.describe('Failure handling — repeated clicks & concurrent saves', () => {
     await emailInput(page).fill('edited@example.invalid');
     await saveBtn(page).click();
 
-    // A conflict is surfaced as an error, not silently swallowed.
-    await expect(page.getByText('Save failed — please try again', { exact: false })).toBeVisible();
+    // A conflict is surfaced as an error, not silently swallowed — the toast
+    // carries the server's message for the rejected write.
+    await expect(page.getByText('simulated save failure', { exact: false })).toBeVisible();
     await expect.poll(() => quotePuts(f).length).toBe(1);
     // The user's edits are NOT silently lost to the stale server value.
     await expect(emailInput(page)).toHaveValue('edited@example.invalid');
