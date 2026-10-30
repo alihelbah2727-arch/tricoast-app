@@ -1001,7 +1001,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                 const existing = { ...(quote.trade_start_dates || {}) };
                 selectedTrades.forEach(t => delete existing[t]);
                 await base44.entities.Quote.update(quote.id, { trade_start_dates: existing });
-                toast.success('Schedule cleared for selected trades');
+                toast.success('Schedule cleared');
                 onSaved?.(existing);
                 handleOpenChange(false);
               } catch (e) {
