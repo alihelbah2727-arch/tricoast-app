@@ -7,11 +7,16 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { UserCheck, FilePlus, Search, Loader2, ArrowLeft, Calendar, Hammer, FileText, Lock } from 'lucide-react';
+import { UserCheck, FilePlus, Search, Loader2, ArrowLeft, Calendar, Hammer, FileText } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import LeadFormFields from '@/components/leads/LeadFormFields';
 import { EMPTY_FORM } from '@/lib/leadFormConfig';
 import { canWriteLeadAssignment, isSalesConsultant, withoutLeadAssignment, claimLeadForSelf } from '@/lib/leadAssignment';
+
+// Any message that means "the app could not get its data right now" is shown as
+// the friendly busy notice instead of the technical wording behind it — a rate
+// limit, or the read guard giving up after it waited out that limit.
+const BUSY_ERROR_PATTERN = /rate limit|limit exceeded|traffic volume|recovery window|429/i;
 
 const emptyNewLeadForm = (user) => ({
   ...EMPTY_FORM,
@@ -118,7 +123,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
       setCreatedQuoteId(quoteId);
     } catch (e) {
       const backendErr = e?.response?.data?.error || e?.data?.error || e?.message || 'Failed to create quote';
-      const isRateLimit = /rate limit|limit exceeded|traffic volume|429/i.test(String(backendErr));
+      const isRateLimit = BUSY_ERROR_PATTERN.test(String(backendErr));
       setError(isRateLimit
         ? 'The system is busy right now — please wait a few seconds and try again.'
         : backendErr);
@@ -212,7 +217,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
       setCreatedQuoteId(quoteId);
     } catch (e) {
       const backendErr = e?.response?.data?.error || e?.data?.error || e?.message || 'Failed to create quote';
-      const isRateLimit = /rate limit|limit exceeded|traffic volume|429/i.test(String(backendErr));
+      const isRateLimit = BUSY_ERROR_PATTERN.test(String(backendErr));
       setError(isRateLimit
         ? 'The system is busy right now — please wait a few seconds and try again.'
         : backendErr);
