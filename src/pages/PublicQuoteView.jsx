@@ -34,7 +34,9 @@ const formatDescription = (desc) => {
 };
 
 export default function PublicQuoteView() {
-  const { id } = useParams();
+  // Versioned links (…/public-quote/<quoteId>/<token>) resolve to the frozen
+  // sent version, so unsent Quote Builder edits can never appear here.
+  const { id, token } = useParams();
   const [quote, setQuote] = useState(null);
   const [services, setServices] = useState([]);
   const [materials, setMaterials] = useState([]);
@@ -78,7 +80,7 @@ export default function PublicQuoteView() {
   useEffect(() => {
     const load = async () => {
       try {
-        const data = await callFn('getPublicQuoteData', { quote_id: id });
+        const data = await callFn('getPublicQuoteData', { quote_id: id, token });
         if (data.error) {
           setError('Quote not found. Please check your link or contact your consultant.');
         } else {
@@ -95,7 +97,7 @@ export default function PublicQuoteView() {
       }
     };
     load();
-  }, [id]);
+  }, [id, token]);
 
   // Fetch active ServiceDependency rules so a dependent (child) line item can be
   // hidden from the public scope of work only when its required parent is NOT on

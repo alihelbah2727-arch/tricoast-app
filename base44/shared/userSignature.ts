@@ -18,8 +18,9 @@ import { toDataURL as qrToDataURL } from 'npm:qrcode@1.5.3';
 
 export const PUBLIC_APP_BASE = 'https://tricoast-os.base44.app';
 
-export function buildPublicQuoteUrl(quoteId: string): string {
-  return `${PUBLIC_APP_BASE}/public-quote/${quoteId}`;
+export function buildPublicQuoteUrl(quoteId: string, versionToken?: string | null): string {
+  const base = `${PUBLIC_APP_BASE}/public-quote/${quoteId}`;
+  return versionToken ? `${base}/${versionToken}` : base;
 }
 
 async function generateQrImageUrl(

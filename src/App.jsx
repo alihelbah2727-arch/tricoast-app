@@ -230,6 +230,7 @@ function App() {
           <Routes>
             <Route path="/sign-contract/:id" element={<SignContract />} />
             <Route path="/public-quote/:id" element={<PublicQuoteView />} />
+            <Route path="/public-quote/:id/:token" element={<PublicQuoteView />} />
             <Route path="/voc-response/:id" element={<VocResponse />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />

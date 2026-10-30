@@ -71,7 +71,7 @@ Deno.serve(async (req) => {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { recipients, subject, body, attachment_url, attachment_name, quote_id, quote_number, customer_name, cc, send_sms, sms_phones, sms_phone, sms_link } = await req.json();
+    const { recipients, subject, body, attachment_url, attachment_name, quote_id, quote_number, customer_name, cc, send_sms, sms_phones, sms_phone, sms_link, version_token } = await req.json();
 
     if (!recipients || !Array.isArray(recipients) || recipients.length === 0) {
       return Response.json({ error: 'No recipients provided' }, { status: 400 });
@@ -109,7 +109,9 @@ Deno.serve(async (req) => {
         );
       }
     }
-    const publicQuoteUrl = quote_id ? buildPublicQuoteUrl(quote_id) : '';
+    // Link the signature/QR at the exact sent version, so it can never point at
+    // later unsent Quote Builder edits.
+    const publicQuoteUrl = quote_id ? buildPublicQuoteUrl(quote_id, version_token) : '';
     const signatureHtml = await getUserSignatureHtml(base44, user.email, body, publicQuoteUrl);
     const normalizedCc = normalizeEmailList(cc);
     const senderCc = buildSenderCc(user.email, recipients, normalizedCc);

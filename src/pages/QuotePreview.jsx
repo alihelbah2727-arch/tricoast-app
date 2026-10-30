@@ -35,6 +35,7 @@ import RepSignatureDialog from '@/components/quote/RepSignatureDialog';
 import PaymentVerificationBanner from '@/components/quote/PaymentVerificationBanner';
 import MaterialAfsSidePanel from '@/components/quote/MaterialAfsSidePanel';
 import useUndoableSend from '@/lib/useUndoableSend';
+import { createSentVersionLink, getLatestSentVersionUrl } from '@/lib/quoteVersionLink';
 import UndoSendBar from '@/components/email/UndoSendBar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
@@ -890,7 +891,9 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
 
     try {
       const scopeUrl = await generateAndUploadScopeHTML();
-      const smsLink = `${window.location.origin}/public-quote/${quote.id}`;
+      // Freeze this exact version and share its own link — the customer must
+      // never see later unsent edits in the Quote Builder.
+      const { url: smsLink, token: versionToken } = await createSentVersionLink(quote.id, { channel: 'email', recipients });
       const sendRes = await base44.functions.invoke('sendQuoteEmail', {
         recipients,
         subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
@@ -904,6 +907,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
         send_sms: sms.sendSms,
         sms_phones: sms.smsPhones,
         sms_link: smsLink,
+        version_token: versionToken,
       });
       const sendData = sendRes?.data || {};
       surfaceSmsResults(sendData.sms_results);
@@ -1089,7 +1093,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
     setSendingPDFLink(true);
     setShowQuoteLinkDialog(false);
 
-    const publicQuotesUrl = `${window.location.origin}/public-quote/${quote.id}`;
+    const { url: publicQuotesUrl, token: versionToken } = await createSentVersionLink(quote.id, { channel: 'email', recipients });
     const formattedVerbiage = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#333;margin-bottom:24px;">${verbiage.replace(/\n/g, '<br/>')}</div>`;
     const attachmentLinksHtml = selectedAttachments.length > 0
       ? `<br/><br/><strong>Attachments:</strong><ul style="margin:8px 0 0 0;padding-left:20px;">${selectedAttachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
@@ -1143,7 +1147,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
     setOpeningQuoteInOutlook(true);
     setShowQuoteLinkDialog(false);
     try {
-      const publicQuotesUrl = `${window.location.origin}/public-quote/${quote.id}`;
+      const { url: publicQuotesUrl } = await createSentVersionLink(quote.id, { channel: 'outlook_draft', recipients });
       const formattedVerbiage = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#333;margin-bottom:24px;">${verbiage.replace(/\n/g, '<br/>')}</div>`;
       const attachmentLinksHtml = selectedAttachments.length > 0
         ? `<br/><br/><strong>Attachments:</strong><ul style="margin:8px 0 0 0;padding-left:20px;">${selectedAttachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
@@ -1232,8 +1236,10 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
   };
 
   const copyLink = async (kind) => {
-    const path = kind === 'contract' ? `/sign-contract/${id}` : `/public-quote/${id}`;
-    const url = `${window.location.origin}${path}`;
+    // The quote link always shows the version last sent to the customer.
+    const url = kind === 'contract'
+      ? `${window.location.origin}/sign-contract/${id}`
+      : await getLatestSentVersionUrl(id);
     try {
       await navigator.clipboard.writeText(url);
       toast({ title: `${kind === 'contract' ? 'Contract' : 'Quote'} link copied`, description: url });
@@ -1242,9 +1248,10 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
     }
   };
 
-  const emailLink = (kind) => {
-    const path = kind === 'contract' ? `/sign-contract/${id}` : `/public-quote/${id}`;
-    const url = `${window.location.origin}${path}`;
+  const emailLink = async (kind) => {
+    const url = kind === 'contract'
+      ? `${window.location.origin}/sign-contract/${id}`
+      : await getLatestSentVersionUrl(id);
     const subject = kind === 'contract'
       ? `Your Contract — Quote ${quote.quote_number}`
       : `Your Quote ${quote.quote_number}`;
