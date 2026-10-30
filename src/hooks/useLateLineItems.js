@@ -13,9 +13,13 @@ import { useEffect } from 'react';
 export default function useLateLineItems({ isNew, ready, serverRows, loadedIds, append }) {
   useEffect(() => {
     if (isNew || !ready) return;
-    const extra = (serverRows || []).filter(r => r.id && !loadedIds.current.has(r.id));
+    // Callers pass the Set itself (loadedLineIds.current.services/materials);
+    // tolerate a ref too so either shape is safe.
+    const idSet = loadedIds?.current ?? loadedIds;
+    if (!idSet?.has) return;
+    const extra = (serverRows || []).filter(r => r.id && !idSet.has(r.id));
     if (!extra.length) return;
-    extra.forEach(r => loadedIds.current.add(r.id));
+    extra.forEach(r => idSet.add(r.id));
     append(extra);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [serverRows, ready, isNew]);

@@ -16,6 +16,7 @@ import AIAssistantWidget from '@/components/AIAssistantWidget';
 import GlobalUndoSendBar from '@/components/email/GlobalUndoSendBar';
 import ReadOnlySystemBanner from '@/components/ReadOnlySystemBanner';
 import AnimatedOutlet from '@/components/AnimatedOutlet';
+import PageErrorBoundary from '@/components/PageErrorBoundary';
 import MobileTabBar from '@/components/MobileTabBar';
 import { useReadOnlyMode } from '@/lib/useReadOnlyMode';
 import { useTheme } from '@/lib/useTheme';
@@ -274,7 +275,9 @@ export default function Layout() {
         <div className="min-h-screen bg-background">
           <main className="flex-1">
             <div className="w-full min-w-0 p-4 sm:p-6 lg:p-8 pb-6">
-              <AnimatedOutlet />
+              <PageErrorBoundary key={location.pathname}>
+                <AnimatedOutlet />
+              </PageErrorBoundary>
             </div>
           </main>
         </div>
@@ -487,7 +490,9 @@ export default function Layout() {
                 {t('common.back')}
               </button>
             )}
-            <AnimatedOutlet />
+            <PageErrorBoundary key={location.pathname}>
+              <AnimatedOutlet />
+            </PageErrorBoundary>
           </div>
         </main>
 
