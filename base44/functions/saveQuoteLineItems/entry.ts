@@ -106,6 +106,38 @@ export default async function(req) {
     const managedMatIds = Array.isArray(manageLineIds?.materials) ? new Set(manageLineIds.materials) : null;
     const matManaged = oldMaterials.filter((m) => m.source !== 'AFS Archive');
 
+    // ── Adopt the existing row when a payload arrives without its ids ────────────
+    // An editor that sends rows stripped of their record id (an older cached
+    // bundle, or any future copy path) would have every row deleted and re-created
+    // on each save, so each save multiplied the scope (15 lines became 565). An
+    // id-less row that matches an existing row's identity is therefore treated as
+    // that row and updated in place. Genuinely identical rows still all survive:
+    // each match claims a different existing row, and any surplus is created.
+    const identityOf = (r) => [
+      r.line_item_name ?? r.material ?? r.name ?? '',
+      r.category ?? '',
+      r.service_type ?? '',
+      r.unit_price ?? 0,
+      r.quantity ?? 0,
+      r.is_optional ? 1 : 0,
+    ].join('|');
+    const adoptExistingIds = (rows, existing) => {
+      const pool = new Map();
+      existing.forEach((r) => {
+        const k = identityOf(r);
+        if (!pool.has(k)) pool.set(k, []);
+        pool.get(k).push(r.id);
+      });
+      rows.forEach((r) => {
+        if (r.id) return;
+        const ids = pool.get(identityOf(r));
+        if (ids && ids.length) r.id = ids.shift();
+      });
+      return rows;
+    };
+    adoptExistingIds(services, oldServices);
+    adoptExistingIds(materials, matManaged);
+
     // Rows present in the payload keep their record id (they are UPDATED in place
     // below, never deleted and re-created); only a managed row the editor no longer
     // lists is removed.
