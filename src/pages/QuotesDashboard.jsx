@@ -164,6 +164,24 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
     enabled: !!user && (isAdmin || isSalesManager),
   });
 
+  // The rep picked in the filter bar resolves to one rep identity once, and both
+  // the server filter and the on-screen rows use that same identity. Quote records
+  // store the rep in two forms (a login email and a display name, which are not
+  // always spelled the same), so an email match OR any known name form counts.
+  const repFilter = useMemo(() => {
+    if (salesRepFilter === 'All') return null;
+    const wanted = String(salesRepFilter || '').trim().toLowerCase();
+    if (!wanted) return null;
+    const repUser = allUsers.find(u =>
+      String(u.full_name || '').trim().toLowerCase() === wanted ||
+      String(u.email || '').trim().toLowerCase() === wanted
+    );
+    const email = String(repUser?.email || (wanted.includes('@') ? wanted : '')).trim().toLowerCase();
+    const localPart = email ? email.split('@')[0] : '';
+    const nameForms = [wanted, localPart, String(repUser?.full_name || '').trim().toLowerCase()].filter(Boolean);
+    return { email, nameForms: [...new Set(nameForms)] };
+  }, [salesRepFilter, allUsers]);
+
   // The server-side query for this list, built in one place and shared by the
   // paged list read, the exact match count and the on-demand CSV export, so all
   // three always agree. A search is filtered server-side ($regex), so matching
@@ -183,14 +201,9 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
         filterQuery.region = { $in: user.managed_regions };
       }
     }
-    if ((isAdmin || isSalesManager) && salesRepFilter !== 'All') {
-      const repUser = allUsers.find(u => {
-        const nameMatch = u.full_name?.toLowerCase() === salesRepFilter.toLowerCase();
-        const regionMatch = !regionFilter || regionFilter === 'All' || u.region === regionFilter;
-        return nameMatch && regionMatch;
-      });
-      if (repUser) {
-        filterQuery.sales_rep_email = repUser.email;
+    if ((isAdmin || isSalesManager) && repFilter) {
+      if (repFilter.email) {
+        filterQuery.sales_rep_email = repFilter.email;
       } else {
         filterQuery.sales_rep_name = salesRepFilter;
       }
@@ -228,7 +241,7 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
     }
     if (conditions.length) filterQuery.$and = conditions;
     return filterQuery;
-  }, [contractTypeFilter, privateLeadFilter, dateFrom, dateTo, user, isSalesRep, isPurchaser, isEstimator, statusFilter, regionFilter, salesRepFilter, siteVisitFilter, showInactive, searchDebounced, allUsers, isAdmin, isSalesManager]);
+  }, [contractTypeFilter, privateLeadFilter, dateFrom, dateTo, user, isSalesRep, isPurchaser, isEstimator, statusFilter, regionFilter, salesRepFilter, repFilter, siteVisitFilter, showInactive, searchDebounced, isAdmin, isSalesManager]);
 
   const {
     data: quotesPages,
@@ -628,11 +641,18 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
       const matchDateFrom = !dateFrom || (quoteDate && quoteDate >= dateFrom);
       const matchDateTo = !dateTo || (quoteDate && quoteDate <= dateTo);
       const matchArchived = showArchived ? archivedSet.has(q.id) : !archivedSet.has(q.id);
-      return matchSearch && matchContractType && matchPrivate && matchDateFrom && matchDateTo && matchArchived;
+      // The selected rep must always be honoured on the rows on screen, so a
+      // switch from one rep to another can never leave the previous rep's quotes
+      // in view while the filtered page loads.
+      const matchRep = !repFilter || (
+        (!!repFilter.email && String(q.sales_rep_email || '').trim().toLowerCase() === repFilter.email) ||
+        repFilter.nameForms.includes(String(q.sales_rep_name || '').trim().toLowerCase())
+      );
+      return matchSearch && matchContractType && matchPrivate && matchDateFrom && matchDateTo && matchArchived && matchRep;
     });
     // Preserve the database's order across cursor pages.
     return matches;
-  }, [quotes, search, contractTypeFilter, privateLeadFilter, dateFrom, dateTo, showArchived, archivedSet]);
+  }, [quotes, search, contractTypeFilter, privateLeadFilter, dateFrom, dateTo, showArchived, archivedSet, repFilter]);
 
   const groupedByCustomer = useMemo(() => {
     if (!groupByCustomer) return null;
