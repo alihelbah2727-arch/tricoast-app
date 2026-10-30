@@ -1,6 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from '@/App.jsx'
+import { CACHE_VERSION } from '@/lib/cacheVersion.js'
 import '@/index.css'
 
 // Self-heal "Failed to fetch dynamically imported module" — happens when the
@@ -60,7 +61,6 @@ window.addEventListener('unhandledrejection', (e) => {
 // Force a clean reload when the Vite dep-cache version changes to avoid
 // stale-chunk "Cannot read properties of null (reading 'useEffect')" errors
 // (browser holding mixed old/new optimized dependency chunks → duplicate React).
-const CACHE_VERSION = '17';
 const storedVersion = sessionStorage.getItem('vite_cache_version');
 
 async function clearStaleBrowserCaches() {

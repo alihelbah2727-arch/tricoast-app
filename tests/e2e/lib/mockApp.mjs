@@ -15,6 +15,8 @@
 // Tests pass their own fixtures; unknown entities default to [] so a page that
 // asks for something the test did not seed renders its empty state, not an error.
 
+import { CACHE_VERSION } from '../../../src/lib/cacheVersion.js';
+
 const APP = '69ebcaa8425be0da00726f40';
 
 export const DEFAULT_USER = {
@@ -102,7 +104,11 @@ export async function mockApp(page, fixtures = {}) {
     saveLineItemsRemaining: fixtures.saveLineItemsFailCount || 0,
   };
 
-  await page.addInitScript(() => sessionStorage.setItem('vite_cache_version', '16'));
+  // Seed the app's dep-cache version with the CURRENT build's value (imported
+  // from the app source). A hardcoded stale value makes main.jsx reload the page
+  // on every load — the URL grows a fresh ?t= cache-buster each time and no test
+  // ever sees a rendered app.
+  await page.addInitScript((v) => sessionStorage.setItem('vite_cache_version', v), CACHE_VERSION);
   page.on('pageerror', (e) => {
     errors.push(e.message);
     console.log('BROWSER_ERROR', e.message);

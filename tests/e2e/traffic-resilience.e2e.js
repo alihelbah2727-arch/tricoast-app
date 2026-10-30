@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { CACHE_VERSION } from '../../src/lib/cacheVersion.js';
 
 // Entire API is mocked. These checks consume ZERO production entity reads.
 const APP = '69ebcaa8425be0da00726f40';
@@ -20,7 +21,7 @@ async function setup(page) {
   const controls = { failQuoteReads: 0, failQuoteWrites: 0, delayB: 0 };
   page.on('pageerror', e => { errors.push(e.message); console.log('BROWSER_ERROR', e.message); });
 
-  await page.addInitScript(() => { sessionStorage.setItem('vite_cache_version', '16'); });
+  await page.addInitScript((v) => { sessionStorage.setItem('vite_cache_version', v); }, CACHE_VERSION);
   await page.route('**/*', async route => {
     const req = route.request(), url = new URL(req.url());
     if (!['127.0.0.1', 'localhost'].includes(url.hostname)) return route.abort();
