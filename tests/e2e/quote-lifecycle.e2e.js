@@ -230,8 +230,12 @@ test.describe('Approvals — quote approval flow', () => {
     // The approvals list renders a desktop table and a mobile card list.
     const table = page.getByRole('table');
     await expect(table.getByText('TC-FIX-' + A.toUpperCase())).toBeVisible();
-    await page.getByRole('button', { name: 'Reject' }).first().click();
-    await expect(page.getByRole('heading', { name: 'Reject Quote' })).toBeVisible();
+    await table
+      .getByRole('row')
+      .filter({ hasText: 'Alice' })
+      .getByRole('button', { name: 'Reject', exact: true })
+      .click();
+    await expect(page.getByRole('button', { name: 'Confirm Rejection' })).toBeVisible();
     await page.getByRole('button', { name: 'Confirm Rejection' }).click();
 
     const put = await f.waitForWrite((w) => w.entity === 'Quote' && w.method === 'PUT' && w.body?.approval_status === 'rejected');

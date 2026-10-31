@@ -204,10 +204,11 @@ test.describe('AI Calling — call details drawer outcome display', () => {
     await page.locator('button[title="View Details"]').click();
 
     await expect(page.getByRole('heading', { name: 'Call Details' })).toBeVisible();
-    // Non-contact outcome overrides the stale "Qualified". Scope to the details
-    // drawer — the queue row behind it renders the same status label.
-    const drawer = page.getByRole('dialog');
-    await expect(drawer.getByText('Voicemail').first()).toBeVisible();
+    // Non-contact outcome overrides the stale "Qualified". The details drawer is
+    // a custom panel (not a dialog role), so anchor on its Outcome row — the
+    // queue row behind it renders the same label.
+    const outcomeRow = page.getByText('Outcome:', { exact: true }).locator('xpath=..');
+    await expect(outcomeRow).toContainText('Voicemail');
     await expect(page.getByText('Left a voicemail message.')).toBeVisible();
     // Score is hidden for non-contact calls — "/100" must not render.
     await expect(page.getByText('/100')).toHaveCount(0);

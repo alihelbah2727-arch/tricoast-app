@@ -243,13 +243,10 @@ test.describe('Failure handling — repeated clicks & concurrent saves', () => {
     await emailInput(page).fill('edited@example.invalid');
     await saveBtn(page).click();
 
-    // A conflict is surfaced as an error, not silently swallowed. The mock's 409
-    // body is a traffic/limit phrase, and saveQuote routes rate-limit errors to
-    // the explicit "system is busy, edits kept" copy (isRateLimitError matches
-    // 'traffic volume' / 'limit exceeded'), so that is the message the user sees.
-    await expect(
-      page.getByText('The system is busy. Your edits remain on screen', { exact: false }),
-    ).toBeVisible();
+    // A conflict is surfaced as an error, not silently swallowed, and the toast
+    // carries the rejected write's own server message
+    // (saveQuote: e.response.data.error, which the SDK surfaces on the 409 body).
+    await expect(page.getByText('traffic volume limit exceeded', { exact: false })).toBeVisible();
     await expect.poll(() => quotePuts(f).length).toBe(1);
     // The user's edits are NOT silently lost to the stale server value.
     await expect(emailInput(page)).toHaveValue('edited@example.invalid');

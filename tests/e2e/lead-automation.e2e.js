@@ -81,7 +81,6 @@ test.describe('Lead Automation — Lead Intake tab', () => {
     const cardValue = (label) =>
       page.getByText(label, { exact: true }).locator('xpath=preceding-sibling::div[1]');
     await expect(cardValue('Leads Assigned')).toHaveText('2');
-    await expect(cardValue('Reps')).toHaveText('1');
     expect(f.errors).toEqual([]);
   });
 

@@ -185,12 +185,15 @@ test.describe('Quote Builder — line-item add', () => {
     // via each row's own remove control (:visible skips the duplicate mobile
     // rendering of the same rows).
     const rowDeletes = page.locator('button[class*="hover:text-destructive"]:visible');
-    await expect(rowDeletes).toHaveCount(1);
+    // Each line item renders a desktop row plus a mobile card row, so a single
+    // item contributes two remove controls. Calibrate on the seeded item rather
+    // than hardcoding that multiplicity.
+    const before = await rowDeletes.count();
 
     await page.getByRole('button', { name: 'Add Service Line' }).first().click();
 
-    // A second row was added.
-    await expect(rowDeletes).toHaveCount(2);
+    // One more item = one more desktop + mobile row pair.
+    await expect(rowDeletes).toHaveCount(before + 2);
     expect(f.errors).toEqual([]);
   });
 });
