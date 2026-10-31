@@ -73,7 +73,7 @@ test.describe('Public quote view', () => {
     await expect(page.getByText('TC-PUB-A')).toBeVisible();
     await expect(page.getByText('Alice').first()).toBeVisible();
     await expect(page.getByText('Tub rough-in description')).toBeVisible();
-    await expect(page.getByText('TOTAL')).toBeVisible();
+    await expect(page.getByText('TOTAL', { exact: true })).toBeVisible();
     expect(f.errors).toEqual([]);
   });
 

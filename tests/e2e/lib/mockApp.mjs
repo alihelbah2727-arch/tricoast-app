@@ -315,5 +315,21 @@ export async function mockApp(page, fixtures = {}) {
 
   // `page` is exposed so a test that drives more than one role against the same
   // browser page can reach it off the harness handle.
-  return { page, reads, writes, errors, db, user, open, matchRow };
+  // Hand callers the recorded request that matches `predicate`, so a test can
+  // assert on its method, payload and target. expect.poll() resolves to
+  // undefined, so `const x = await expect.poll(...).toBeTruthy()` silently
+  // yields undefined — callers must use this instead.
+  const waitForWrite = async (predicate, timeoutMs = 15000) => {
+    const started = Date.now();
+    for (;;) {
+      const hit = writes.find(predicate);
+      if (hit) return hit;
+      if (Date.now() - started > timeoutMs) {
+        throw new Error('timed out waiting for a matching request');
+      }
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  };
+
+  return { page, reads, writes, errors, db, user, open, matchRow, waitForWrite };
 }

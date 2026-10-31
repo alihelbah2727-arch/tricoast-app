@@ -35,7 +35,7 @@ test.describe('Master Calendar — admin rendering', () => {
     await expect(page.getByRole('button', { name: 'Follow-up' })).toBeVisible();
     // Admins also see event types consultants don't.
     await expect(page.getByRole('button', { name: 'Material ETA' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Trade Start' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Trade Start', exact: true })).toBeVisible();
     expect(f.errors).toEqual([]);
   });
 
@@ -43,7 +43,8 @@ test.describe('Master Calendar — admin rendering', () => {
     const f = await mockApp(page, { user: makeUser({ role: 'admin' }) });
     await f.open('/master-calendar');
 
-    await expect(page.getByRole('button', { name: 'All reps' })).toBeVisible();
+    // The rep filter is a Select trigger, not a button.
+    await expect(page.getByText('All reps', { exact: true })).toBeVisible();
     expect(f.errors).toEqual([]);
   });
 });
@@ -69,7 +70,7 @@ test.describe('Master Calendar — consultant restrictions', () => {
     const f = await mockApp(page, { user: makeUser({ role: 'user', email: 'rep@example.invalid' }) });
     await f.open('/master-calendar');
 
-    await expect(page.getByRole('button', { name: 'All reps' })).toHaveCount(0);
+    await expect(page.getByText('All reps', { exact: true })).toHaveCount(0);
     expect(f.errors).toEqual([]);
   });
 

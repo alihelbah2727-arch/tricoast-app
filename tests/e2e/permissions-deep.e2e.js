@@ -169,8 +169,8 @@ test.describe('Approvals — role-gated line-item actions & tabs', () => {
     await expect(page.getByRole('table').getByText('Custom vanity upgrade').first()).toBeVisible();
 
     // Approve/Reject render for any role on a Pending line (enforced server-side).
-    await expect(page.getByRole('button', { name: 'Approve' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Reject' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Approve', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Reject', exact: true })).toBeVisible();
     // But the admin-only delete + bulk-select are absent.
     expect(await page.locator('button.text-destructive').count()).toBe(0);
     expect(await page.locator('thead button[role="checkbox"]').count()).toBe(0);

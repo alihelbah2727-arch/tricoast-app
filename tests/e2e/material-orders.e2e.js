@@ -203,9 +203,7 @@ test.describe('Material Order Edit — save & validation', () => {
 
     await page.getByRole('button', { name: 'Save Changes' }).click();
 
-    const put = await expect.poll(
-      () => f.writes.find((w) => w.entity === 'MaterialOrder' && w.method === 'PUT'),
-    ).toBeTruthy();
+    const put = await f.waitForWrite((w) => w.entity === 'MaterialOrder' && w.method === 'PUT');
     expect(put.body.customer_name).toBe('Alice');
     expect(put.body.total_amount).toBe(500);
     expect(f.errors).toEqual([]);
@@ -244,9 +242,7 @@ test.describe('Material Order Edit — save & validation', () => {
     await page.getByRole('option', { name: 'Delayed by Home Depot' }).click();
     await page.getByRole('button', { name: 'Confirm Change' }).click();
 
-    const put = await expect.poll(
-      () => f.writes.find((w) => w.entity === 'MaterialLineItem' && w.method === 'PUT' && w.body?.eta === '2026-11-15'),
-    ).toBeTruthy();
+    const put = await f.waitForWrite((w) => w.entity === 'MaterialLineItem' && w.method === 'PUT' && w.body?.eta === '2026-11-15');
     expect(put.body.eta_change_reason).toContain('Delayed by Home Depot');
     expect(f.errors).toEqual([]);
   });
@@ -301,9 +297,7 @@ test.describe('Merge POs dialog', () => {
     await checkboxIn(page, 'PO-1002').click();
     await dialogMergeBtn(page).click();
 
-    const invoke = await expect.poll(
-      () => f.writes.find((w) => w.fn === 'mergePurchaseOrders'),
-    ).toBeTruthy();
+    const invoke = await f.waitForWrite((w) => w.fn === 'mergePurchaseOrders');
     expect(invoke.body.poIds).toEqual(expect.arrayContaining(['po1', 'po2']));
     expect(invoke.body.poIds).toHaveLength(2);
     expect(f.errors).toEqual([]);

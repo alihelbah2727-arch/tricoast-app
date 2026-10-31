@@ -24,8 +24,11 @@ test.describe('Leads CRM — list rendering', () => {
     await f.open('/leads');
 
     await expect(page.getByRole('heading', { name: 'Leads' })).toBeVisible();
-    await expect(page.getByText('Alice Anderson')).toBeVisible();
-    await expect(page.getByText('Bob Brooks')).toBeVisible();
+    // The list renders a desktop table plus a mobile card list; the table is
+    // the primary view under test.
+    const table = page.getByRole('table');
+    await expect(table.getByText('Alice Anderson')).toBeVisible();
+    await expect(table.getByText('Bob Brooks')).toBeVisible();
     expect(f.errors).toEqual([]);
   });
 
@@ -59,13 +62,13 @@ test.describe('Leads CRM — search', () => {
     await f.open('/leads');
 
     // Wait for the initial list load to settle.
-    await expect(page.getByText('Bob Brooks')).toBeVisible();
+    await expect(page.getByRole('table').getByText('Bob Brooks')).toBeVisible();
 
     const search = page.getByPlaceholder(/search/i).first();
     await search.fill('Alice');
 
     // Client-side filter narrows the list.
-    await expect(page.getByText('Alice Anderson')).toBeVisible();
+    await expect(page.getByRole('table').getByText('Alice Anderson')).toBeVisible();
 
     // No server-side $regex query should have been issued — Leads.jsx loads
     // all leads once and filters the already-loaded records in the browser.
@@ -86,7 +89,7 @@ test.describe('Leads CRM — search', () => {
 
     const search = page.getByPlaceholder(/search/i).first();
     await search.fill('Bob');
-    await expect(page.getByText('Bob Brooks')).toBeVisible();
+    await expect(page.getByRole('table').getByText('Bob Brooks')).toBeVisible();
     expect(f.errors).toEqual([]);
   });
 });
@@ -101,7 +104,7 @@ test.describe('Leads CRM — consultant scoping', () => {
     const f = await mockApp(page, { user: rep, leads });
     await f.open('/leads');
 
-    await expect(page.getByText('My Lead')).toBeVisible();
+    await expect(page.getByRole('table').getByText('My Lead')).toBeVisible();
     expect(f.errors).toEqual([]);
   });
 });

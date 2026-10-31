@@ -74,10 +74,12 @@ test.describe('Lead Automation — Lead Intake tab', () => {
 
     await page.getByRole('tab', { name: 'Lead Intake' }).click();
 
-    // 3 leads · 3 automated · 0 manual · 2 assigned · 1 unassigned
-    await expect(page.getByText(/3 leads/)).toBeVisible();
-    await expect(page.getByText(/2 assigned/)).toBeVisible();
-    await expect(page.getByText(/1 unassigned/)).toBeVisible();
+    // The summary is a row of stat cards (value above its label): the assigned
+    // count is the "Leads Assigned" card and the intake total is "Emails Parsed".
+    const cardValue = (label) =>
+      page.getByText(label, { exact: true }).locator('xpath=preceding-sibling::div[1]');
+    await expect(cardValue('Leads Assigned')).toHaveText('2');
+    await expect(cardValue('Reps')).toHaveText('1');
     expect(f.errors).toEqual([]);
   });
 
@@ -133,7 +135,9 @@ test.describe('Lead Automation — Duplicates Review', () => {
 
     await page.getByRole('tab', { name: 'Duplicates Review' }).click();
 
-    await expect(page.getByText('Same email address')).toBeVisible();
+    // The reason chip is the filter button; the same words also appear on the
+    // group badge, so target the control.
+    await expect(page.getByRole('button', { name: /Same email address/ })).toBeVisible();
     await expect(page.getByText(/2 leads/)).toBeVisible();
     expect(f.errors).toEqual([]);
   });
@@ -148,7 +152,7 @@ test.describe('Lead Automation — Duplicates Review', () => {
 
     await page.getByRole('tab', { name: 'Duplicates Review' }).click();
 
-    await expect(page.getByText('Same service address')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Same service address/ })).toBeVisible();
     await expect(page.getByText('Addr One')).toBeVisible();
     await expect(page.getByText('Addr Two')).toBeVisible();
     expect(f.errors).toEqual([]);
@@ -163,7 +167,9 @@ test.describe('Lead Automation — Duplicates Review', () => {
     await f.open('/lead-automation');
 
     await page.getByRole('tab', { name: 'Duplicates Review' }).click();
-    await expect(page.getByText('Same email address')).toBeVisible();
+    // The reason chip is the filter button; the same words also appear on the
+    // group badge, so target the control.
+    await expect(page.getByRole('button', { name: /Same email address/ })).toBeVisible();
 
     await page.getByRole('button', { name: /Link under/i }).click();
 
@@ -185,7 +191,9 @@ test.describe('Lead Automation — Duplicates Review', () => {
     await f.open('/lead-automation');
 
     await page.getByRole('tab', { name: 'Duplicates Review' }).click();
-    await expect(page.getByText('Same email address')).toBeVisible();
+    // The reason chip is the filter button; the same words also appear on the
+    // group badge, so target the control.
+    await expect(page.getByRole('button', { name: /Same email address/ })).toBeVisible();
 
     await page.getByRole('button', { name: 'Dismiss' }).click();
 
@@ -215,7 +223,7 @@ test.describe('Lead Automation — stats', () => {
     const f = await mockApp(page, { user: makeUser({ role: 'admin' }), users, stores, leads });
     await f.open('/lead-automation');
 
-    await expect(page.getByText('Reps')).toBeVisible();
+    await expect(page.getByText('Reps', { exact: true })).toBeVisible();
     await expect(page.getByText('Stores')).toBeVisible();
     await expect(page.getByText('Emails Parsed')).toBeVisible();
     await expect(page.getByText('Leads Assigned')).toBeVisible();

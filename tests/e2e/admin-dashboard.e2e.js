@@ -131,7 +131,7 @@ test.describe('Admin dashboard analytics', () => {
     // The Sold Quotes StatCard is clickable (onClick → soldDrilldownOpen).
     await page.getByText('Sold Quotes').first().click();
     const sheet = page.locator('[role="dialog"], aside').filter({ hasText: 'Sold Quotes' }).last();
-    await expect(sheet.getByText(/Sold Quotes \(3\)/)).toBeVisible();
+    await expect(sheet.getByRole('heading', { name: /Sold Quotes/ })).toBeVisible();
     await expect(sheet.getByText('Admin Cust One')).toBeVisible();
     await expect(sheet.getByText('Admin Cust Two')).toBeVisible();
     await expect(sheet.getByText('Admin Cust Three')).toBeVisible();

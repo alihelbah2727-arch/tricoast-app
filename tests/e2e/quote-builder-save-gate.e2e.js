@@ -159,9 +159,9 @@ test.describe('Quote Builder — totals panel', () => {
     await f.open('/quote/' + A);
     await waitForReady(page);
 
-    await expect(page.getByText('Subtotal')).toBeVisible();
+    await expect(page.getByText('Subtotal', { exact: true })).toBeVisible();
     await expect(page.getByText('1,000.00').first()).toBeVisible();
-    await expect(page.getByText('Total')).toBeVisible();
+    await expect(page.getByText('Total', { exact: true })).toBeVisible();
     // 1000 + 13% tax = 1130.
     await expect(page.getByText('1,130.00').first()).toBeVisible();
     expect(f.errors).toEqual([]);
@@ -178,13 +178,18 @@ test.describe('Quote Builder — line-item add', () => {
     await f.open('/quote/' + A);
     await waitForReady(page);
 
-    // The services section header shows the current count ("1 line items").
-    await expect(page.getByText('1 line items')).toBeVisible();
+    // The services section renders no count label, so count the visible rows
+    // via each row's own remove control (:visible skips the duplicate mobile
+    // rendering of the same rows).
+    const rowDeletes = page
+      .locator('button:visible')
+      .filter({ has: page.locator('svg.lucide-trash-2') });
+    await expect(rowDeletes).toHaveCount(1);
 
     await page.getByRole('button', { name: 'Add Service Line' }).first().click();
 
-    // A second row was added — the header count updates to 2.
-    await expect(page.getByText('2 line items')).toBeVisible();
+    // A second row was added.
+    await expect(rowDeletes).toHaveCount(2);
     expect(f.errors).toEqual([]);
   });
 });

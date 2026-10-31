@@ -96,9 +96,7 @@ test.describe('AI Calling — per-row queue actions', () => {
 
     await page.locator('button[title="Call Now"]').click();
 
-    const call = await expect.poll(
-      () => f.writes.find((w) => w.fn === 'startLeadQualificationCall'),
-    ).toBeTruthy();
+    const call = await f.waitForWrite((w) => w.fn === 'startLeadQualificationCall');
     expect(call.body).toEqual({ queue_id: 'q1', source: 'manual_call_now' });
     expect(f.errors).toEqual([]);
   });
@@ -111,9 +109,7 @@ test.describe('AI Calling — per-row queue actions', () => {
 
     await page.locator('button[title="Retry (override eligibility)"]').click();
 
-    const retry = await expect.poll(
-      () => f.writes.find((w) => w.fn === 'retryFailedLeadCall'),
-    ).toBeTruthy();
+    const retry = await f.waitForWrite((w) => w.fn === 'retryFailedLeadCall');
     expect(retry.body).toEqual({ queue_id: 'q1', force: true });
     expect(f.errors).toEqual([]);
   });
@@ -126,9 +122,7 @@ test.describe('AI Calling — per-row queue actions', () => {
 
     await page.locator('button[title="Cancel"]').click();
 
-    const cancel = await expect.poll(
-      () => f.writes.find((w) => w.fn === 'cancelQueuedLeadCall'),
-    ).toBeTruthy();
+    const cancel = await f.waitForWrite((w) => w.fn === 'cancelQueuedLeadCall');
     expect(cancel.body).toEqual({ queue_id: 'q1' });
     expect(f.errors).toEqual([]);
   });
@@ -141,9 +135,7 @@ test.describe('AI Calling — per-row queue actions', () => {
 
     await page.locator('button[title="Mark Do Not Call"]').click();
 
-    const dnc = await expect.poll(
-      () => f.writes.find((w) => w.fn === 'cancelQueuedLeadCall' && w.body?.reason === 'do_not_call'),
-    ).toBeTruthy();
+    const dnc = await f.waitForWrite((w) => w.fn === 'cancelQueuedLeadCall' && w.body?.reason === 'do_not_call');
     expect(dnc.body).toEqual({ queue_id: 'q1', reason: 'do_not_call' });
     expect(f.errors).toEqual([]);
   });
@@ -165,9 +157,7 @@ test.describe('AI Calling — bulk delete & clear queue', () => {
     await expect(page.getByText('2 selected')).toBeVisible();
     await page.getByRole('button', { name: 'Delete selected' }).click();
 
-    const bulk = await expect.poll(
-      () => f.writes.find((w) => w.fn === 'bulkDeleteAICallQueueRows'),
-    ).toBeTruthy();
+    const bulk = await f.waitForWrite((w) => w.fn === 'bulkDeleteAICallQueueRows');
     expect(bulk.body.queue_ids.sort()).toEqual(['q1', 'q2']);
     await expect(page.getByText(/Deleted 2 rows/)).toBeVisible();
     expect(f.errors).toEqual([]);
@@ -182,9 +172,7 @@ test.describe('AI Calling — bulk delete & clear queue', () => {
 
     await page.getByRole('button', { name: 'Clear Queue' }).click();
 
-    const clear = await expect.poll(
-      () => f.writes.find((w) => w.fn === 'clearAICallQueue'),
-    ).toBeTruthy();
+    const clear = await f.waitForWrite((w) => w.fn === 'clearAICallQueue');
     expect(clear.body).toEqual({});
     expect(f.errors).toEqual([]);
   });
@@ -259,9 +247,7 @@ test.describe('AI Calling — action failures & live calls', () => {
     await expect(page.getByText('Live Caller')).toBeVisible();
     await page.getByRole('button', { name: 'Send to voicemail' }).click();
 
-    const vm = await expect.poll(
-      () => f.writes.find((w) => w.fn === 'cancelQueuedLeadCall' && w.body?.reason === 'voicemail'),
-    ).toBeTruthy();
+    const vm = await f.waitForWrite((w) => w.fn === 'cancelQueuedLeadCall' && w.body?.reason === 'voicemail');
     expect(vm.body).toEqual({ queue_id: 'q1', reason: 'voicemail' });
     expect(f.errors).toEqual([]);
   });

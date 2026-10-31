@@ -99,9 +99,7 @@ test.describe('Quote Builder — status transitions', () => {
 
     await page.locator('[data-tour="save-quote-btn"]').click();
 
-    const put = await expect.poll(
-      () => f.writes.find((w) => w.entity === 'Quote' && w.method === 'PUT' && w.body?.status === 'Sent'),
-    ).toBeTruthy();
+    const put = await f.waitForWrite((w) => w.entity === 'Quote' && w.method === 'PUT' && w.body?.status === 'Sent');
     expect(put.body.status).toBe('Sent');
     expect(f.errors).toEqual([]);
   });
@@ -133,7 +131,12 @@ test.describe('Quote Builder — status transitions', () => {
 
     await page.getByRole('combobox', { name: 'Quote status' }).click();
     // Sold option is present but disabled (contract not signed, non-admin).
-    await expect(page.getByRole('option', { name: 'Sold' })).toHaveAttribute('data-disabled');
+    // Scope to the dropdown that is actually open: the status control renders a
+    // second, closed copy of its items in the DOM, so an unscoped option lookup
+    // is ambiguous.
+    await expect(
+      page.locator('[data-radix-popper-content-wrapper]:visible').getByRole('option', { name: 'Sold', exact: true }),
+    ).toHaveAttribute('data-disabled');
     // No PUT issued — the gate is client-side.
     const quotePuts = f.writes.filter((w) => w.entity === 'Quote' && w.method === 'PUT');
     expect(quotePuts).toHaveLength(0);
@@ -224,9 +227,7 @@ test.describe('Approvals — quote approval flow', () => {
     await expect(page.getByRole('heading', { name: 'Reject Quote' })).toBeVisible();
     await page.getByRole('button', { name: 'Confirm Rejection' }).click();
 
-    const put = await expect.poll(
-      () => f.writes.find((w) => w.entity === 'Quote' && w.method === 'PUT' && w.body?.approval_status === 'rejected'),
-    ).toBeTruthy();
+    const put = await f.waitForWrite((w) => w.entity === 'Quote' && w.method === 'PUT' && w.body?.approval_status === 'rejected');
     expect(put.body.approved_by).toBeTruthy();
     const notify = f.writes.find((w) => w.fn === 'notifyApprovalDecision' && w.body?.decision === 'rejected');
     expect(notify).toBeTruthy();
@@ -240,7 +241,13 @@ test.describe('Approvals — quote approval flow', () => {
     });
     await f.open('/approvals');
 
-    await page.getByRole('button', { name: 'Approve' }).first().click();
+    // Scope to the pending quote's row and match the button exactly: the bare
+    // name also matches the "Approvals" tab, which only re-renders the page.
+    await page
+      .getByRole('row')
+      .filter({ hasText: 'Alice' })
+      .getByRole('button', { name: 'Approve', exact: true })
+      .click();
     await expect(page).toHaveURL(/\/quote-preview\/a{24}/);
     await expect(page).toHaveURL(/approve=true/);
   });
