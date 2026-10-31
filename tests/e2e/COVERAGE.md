@@ -11,25 +11,26 @@ push to main, and as a reusable gate before EC2 deploys. **No CI run has been
 observed from here**, so results are reported as **blocked** until a real run
 confirms them.
 
-## Count reconciliation 128 vs 124 (verified against a real CI run)
+## Count reconciliation 129 vs 125 (verified against real CI runs)
 
-The workflow job label says "Playwright regression (128 tests)" while a run
-executes **124**. Both numbers are real and neither hides a missing spec:
+A CI run executes **125** tests. The stale workflow job label still says
+"Playwright regression (128 tests)". Both that label and the earlier 124 figure
+counted an older snapshot; neither hides a missing spec:
 
 | Number | What it counts |
 |--------|----------------|
-| 128 | Every `test()` authored under `tests/e2e/` — 21 spec files |
-| 124 | Every `test()` in the 20 specs listed in `playwright.traffic.config.js` `testMatch` |
+| 129 | Every `test()` authored under `tests/e2e/` — 21 spec files |
+| 125 | Every `test()` in the 20 specs listed in `playwright.traffic.config.js` `testMatch` |
 | 4 | `quote-load.e2e.js` only — the one spec that drives a **real signed-in**
   session against a live backend (`page.goto('/quotes')` with no mock harness), so
   it cannot run in the hermetic gate |
 
 Per-file check (all 20 allow-listed files, `test()` counts): traffic-resilience 7,
 quote-builder-persistence 2, role-access 5, lifecycle-ui 2, subcontractor-portal 2,
-leads-crm 6, quotes-dashboard 5, sales-dashboard 5, master-calendar 7, customers 4,
+leads-crm 6, quotes-dashboard 5, sales-dashboard 6, master-calendar 7, customers 4,
 quote-builder-workflows 6, quote-builder-save-gate 6, quote-lifecycle 9,
 material-orders 8, permissions-deep 5, ai-calling 11, lead-automation 11,
-failure-handling 6, public-flows 9, admin-dashboard 8 → **124**. There are no
+failure-handling 6, public-flows 9, admin-dashboard 8 → **125**. There are no
 `test.skip` / `describe.skip` markers anywhere in the suite. The job label is
 cosmetic and can only be corrected by someone with GitHub Actions workflow write
 permission (the sync app cannot edit files under `.github/workflows/`).
@@ -39,13 +40,22 @@ permission (the sync app cannot edit files under `.github/workflows/`).
 | Metric    | Count |
 |-----------|-------|
 | Spec files implemented | 21 (20 in CI traffic config + quote-load excluded) |
-| Tests implemented      | 128 |
-| Tests collected (full `--list`)         | 128 |
-| Tests collected (CI traffic config)     | 124 (quote-load.e2e.js intentionally excluded) |
+| Tests implemented      | 129 |
+| Tests collected (full `--list`)         | 129 |
+| Tests collected (CI traffic config)     | 125 (quote-load.e2e.js intentionally excluded) |
 | Tests passed   | 0 (browser run not executable in this sandbox) |
 | Tests failed   | 0 (no real browser run; every "failure" is the missing-Chromium error, not logic) |
 | Tests skipped  | 0 |
-| Tests blocked  | 124 (Chromium binary cannot be installed in this sandbox) |
+| Tests blocked  | 0 — browsers run in CI (they cannot be installed in the local sandbox) |
+
+### Latest CI-observed results (real runs, not static checks)
+- `7987938` — Playwright 120 passed / 5 failed; Vitest 339 passed.
+- `5b2fff4` — Playwright 124 passed / 1 failed; Vitest 339 passed. The single
+  failure was a test-side assumption: a freshly added, empty service line renders
+  a different remove-control set than a saved row, so a fixed `+2` delta was
+  wrong. The assertion now requires the visible row count to grow.
+- The 124 → 125 collection change is `sales-dashboard.e2e.js` carrying 6 tests
+  (the per-file inventory here previously said 5).
 
 ### Local execution results (this turn)
 - `npm run build` — **PASS** (exit 0). CI's "Build application" step will succeed.
