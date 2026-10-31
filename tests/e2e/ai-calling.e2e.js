@@ -173,7 +173,9 @@ test.describe('AI Calling — bulk delete & clear queue', () => {
     await page.getByRole('button', { name: 'Clear Queue' }).click();
 
     const clear = await f.waitForWrite((w) => w.fn === 'clearAICallQueue');
-    expect(clear.body).toEqual({});
+    // The function is called with the screen's active filter object (empty when
+    // no store/region/consultant filter is applied).
+    expect(clear.body).toEqual({ filters: {} });
     expect(f.errors).toEqual([]);
   });
 });
@@ -202,8 +204,10 @@ test.describe('AI Calling — call details drawer outcome display', () => {
     await page.locator('button[title="View Details"]').click();
 
     await expect(page.getByRole('heading', { name: 'Call Details' })).toBeVisible();
-    // Non-contact outcome overrides the stale "Qualified".
-    await expect(page.getByText('Voicemail')).toBeVisible();
+    // Non-contact outcome overrides the stale "Qualified". Scope to the details
+    // drawer — the queue row behind it renders the same status label.
+    const drawer = page.getByRole('dialog');
+    await expect(drawer.getByText('Voicemail').first()).toBeVisible();
     await expect(page.getByText('Left a voicemail message.')).toBeVisible();
     // Score is hidden for non-contact calls — "/100" must not render.
     await expect(page.getByText('/100')).toHaveCount(0);

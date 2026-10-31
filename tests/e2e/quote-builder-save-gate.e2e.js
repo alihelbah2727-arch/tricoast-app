@@ -159,11 +159,14 @@ test.describe('Quote Builder — totals panel', () => {
     await f.open('/quote/' + A);
     await waitForReady(page);
 
-    await expect(page.getByText('Subtotal', { exact: true })).toBeVisible();
-    await expect(page.getByText('1,000.00').first()).toBeVisible();
-    await expect(page.getByText('Total', { exact: true })).toBeVisible();
+    // Other panels on the builder also print "Total", so scope to the totals
+    // block that owns the Subtotal row.
+    const totalsBlock = page.getByText('Subtotal', { exact: true }).locator('xpath=../..');
+    await expect(totalsBlock).toContainText('Subtotal');
+    await expect(totalsBlock).toContainText('1,000.00');
+    await expect(totalsBlock.getByText('Total', { exact: true })).toBeVisible();
     // 1000 + 13% tax = 1130.
-    await expect(page.getByText('1,130.00').first()).toBeVisible();
+    await expect(totalsBlock).toContainText('1,130.00');
     expect(f.errors).toEqual([]);
   });
 });
@@ -181,9 +184,7 @@ test.describe('Quote Builder — line-item add', () => {
     // The services section renders no count label, so count the visible rows
     // via each row's own remove control (:visible skips the duplicate mobile
     // rendering of the same rows).
-    const rowDeletes = page
-      .locator('button:visible')
-      .filter({ has: page.locator('svg.lucide-trash-2') });
+    const rowDeletes = page.locator('button[class*="hover:text-destructive"]:visible');
     await expect(rowDeletes).toHaveCount(1);
 
     await page.getByRole('button', { name: 'Add Service Line' }).first().click();

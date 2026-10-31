@@ -66,7 +66,9 @@ test.describe('Lead Automation — Lead Intake tab', () => {
   test('the intake summary counts assigned vs unassigned leads', async ({ page }) => {
     const leads = [
       intakeLead({ id: 'i1', customer_name: 'Assigned One', assigned_to_email: 'rep@example.invalid', assigned_to_name: 'Jordan Rep' }),
-      intakeLead({ id: 'i2', customer_name: 'Unassigned Two' }),
+      // makeLead defaults assigned_to_email to the fixture rep, so an unassigned
+      // lead has to clear both assignment fields explicitly.
+      intakeLead({ id: 'i2', customer_name: 'Unassigned Two', assigned_to_email: null, assigned_to_name: null }),
       intakeLead({ id: 'i3', customer_name: 'Assigned Three', assigned_to_email: 'rep@example.invalid', assigned_to_name: 'Jordan Rep' }),
     ];
     const f = await mockApp(page, { user: makeUser({ role: 'admin' }), leads });
@@ -153,8 +155,10 @@ test.describe('Lead Automation — Duplicates Review', () => {
     await page.getByRole('tab', { name: 'Duplicates Review' }).click();
 
     await expect(page.getByRole('button', { name: /Same service address/ })).toBeVisible();
-    await expect(page.getByText('Addr One')).toBeVisible();
-    await expect(page.getByText('Addr Two')).toBeVisible();
+    // Exact match targets the member name cell; the group's "Link under Addr One"
+    // button carries the same name inside a longer label.
+    await expect(page.getByText('Addr One', { exact: true })).toBeVisible();
+    await expect(page.getByText('Addr Two', { exact: true })).toBeVisible();
     expect(f.errors).toEqual([]);
   });
 
@@ -198,7 +202,10 @@ test.describe('Lead Automation — Duplicates Review', () => {
     await page.getByRole('button', { name: 'Dismiss' }).click();
 
     await expect(page.getByText('No duplicate clients detected. Nice work!')).toBeVisible();
-    await expect(page.getByText('Same email address')).toHaveCount(0);
+    // The dismissed group's members are gone. (The reason chip is a filter chip
+    // and is expected to remain in the filter row.)
+    await expect(page.getByText('Group Lead One', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Group Lead Two', { exact: true })).toHaveCount(0);
     expect(f.errors).toEqual([]);
   });
 });

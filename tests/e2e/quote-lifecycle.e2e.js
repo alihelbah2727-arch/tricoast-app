@@ -149,7 +149,11 @@ test.describe('Quote Builder — status transitions', () => {
     await waitForReady(page);
 
     await page.getByRole('combobox', { name: 'Quote status' }).click();
-    const soldOption = page.getByRole('option', { name: 'Sold' });
+    // Only the open dropdown's items are real: the status control also renders a
+    // closed copy of the same items in the DOM.
+    const soldOption = page
+      .locator('[data-radix-popper-content-wrapper]:visible')
+      .getByRole('option', { name: 'Sold', exact: true });
     await expect(soldOption).toBeVisible();
     // Admin override → Sold is enabled even without a signed contract.
     await expect(soldOption).not.toHaveAttribute('data-disabled');
@@ -193,8 +197,9 @@ test.describe('Quote Builder — save failures', () => {
     await page.getByRole('option', { name: 'Sent' }).click();
     await page.locator('[data-tour="save-quote-btn"]').click();
 
-    // saveQuote catches the 500 and shows the generic failure toast.
-    await expect(page.getByText('Save failed — please try again')).toBeVisible();
+    // saveQuote prefers the server's own error text; the generic copy is only the
+    // fallback when the response carries no message.
+    await expect(page.getByText('simulated save failure', { exact: false })).toBeVisible();
     // A PUT was attempted…
     const puts = f.writes.filter((w) => w.entity === 'Quote' && w.method === 'PUT');
     expect(puts.length).toBeGreaterThan(0);
@@ -222,7 +227,9 @@ test.describe('Approvals — quote approval flow', () => {
     });
     await f.open('/approvals');
 
-    await expect(page.getByText('TC-FIX-' + A.toUpperCase())).toBeVisible();
+    // The approvals list renders a desktop table and a mobile card list.
+    const table = page.getByRole('table');
+    await expect(table.getByText('TC-FIX-' + A.toUpperCase())).toBeVisible();
     await page.getByRole('button', { name: 'Reject' }).first().click();
     await expect(page.getByRole('heading', { name: 'Reject Quote' })).toBeVisible();
     await page.getByRole('button', { name: 'Confirm Rejection' }).click();
@@ -262,8 +269,9 @@ test.describe('Approvals — quote approval flow', () => {
     });
     await f.open('/approvals');
 
-    await expect(page.getByText('Alice Ontario')).toBeVisible();
-    await expect(page.getByText('Bob Vancouver')).not.toBeVisible();
+    const table = page.getByRole('table');
+    await expect(table.getByText('Alice Ontario')).toBeVisible();
+    await expect(page.getByText('Bob Vancouver')).toHaveCount(0);
     expect(f.errors).toEqual([]);
   });
 });

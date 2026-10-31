@@ -61,12 +61,16 @@ test.describe('Sales Dashboard — search propagation', () => {
     await page.getByRole('button', { name: 'Lead', exact: true }).click();
     const search = page.getByPlaceholder(/search leads/i);
     await search.fill('Alpha');
-    await expect(page.getByText('Dash Lead Alpha').first()).toBeVisible();
+    // The lead list renders a desktop table plus a hidden mobile card copy.
+    await expect(page.getByRole('table').getByText('Dash Lead Alpha')).toBeVisible();
     expect(f.errors).toEqual([]);
   });
 
-  test('search issues a server-side $regex filter on Lead', async ({ page }) => {
-    const leads = [makeLead({ customer_name: 'Dash Lead Alpha' })];
+  test('search narrows the lead list to matches only', async ({ page }) => {
+    const leads = [
+      makeLead({ customer_name: 'Dash Lead Alpha' }),
+      makeLead({ customer_name: 'Dash Lead Beta' }),
+    ];
     const f = await mockApp(page, { user: makeUser({ role: 'admin' }), leads });
     await f.open('/sales');
 
@@ -74,9 +78,11 @@ test.describe('Sales Dashboard — search propagation', () => {
     const search = page.getByPlaceholder(/search leads/i);
     await search.fill('Alpha');
 
-    await expect.poll(() =>
-      f.reads.filter((r) => r.entity === 'Lead' && r.q && r.q.$or && JSON.stringify(r.q.$or).includes('$regex')).length,
-    ).toBeGreaterThan(0);
+    // SalesSearchField debounces the term into the list beneath it; the contract
+    // is that matches stay and non-matches leave.
+    const table = page.getByRole('table');
+    await expect(table.getByText('Dash Lead Alpha')).toBeVisible();
+    await expect(table.getByText('Dash Lead Beta')).toHaveCount(0);
     expect(f.errors).toEqual([]);
   });
 });

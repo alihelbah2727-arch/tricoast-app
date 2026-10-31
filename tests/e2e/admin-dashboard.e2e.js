@@ -128,9 +128,12 @@ test.describe('Admin dashboard analytics', () => {
     const f = await mockApp(page, { user: adminUser, ...baseFixtures });
     await f.open('/');
 
-    // The Sold Quotes StatCard is clickable (onClick → soldDrilldownOpen).
-    await page.getByText('Sold Quotes').first().click();
-    const sheet = page.locator('[role="dialog"], aside').filter({ hasText: 'Sold Quotes' }).last();
+    // The Sold Quotes StatCard is clickable (onClick → soldDrilldownOpen). Click
+    // it inside the At a Glance section: "Sold Quotes" also appears in chart
+    // legends elsewhere on the dashboard.
+    const glanceSection = page.locator('section', { hasText: 'At a Glance' }).first();
+    await glanceSection.getByText('Sold Quotes', { exact: true }).click();
+    const sheet = page.getByRole('dialog');
     await expect(sheet.getByRole('heading', { name: /Sold Quotes/ })).toBeVisible();
     await expect(sheet.getByText('Admin Cust One')).toBeVisible();
     await expect(sheet.getByText('Admin Cust Two')).toBeVisible();

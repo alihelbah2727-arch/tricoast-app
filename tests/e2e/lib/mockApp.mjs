@@ -29,6 +29,21 @@ export const DEFAULT_USER = {
   first_sign_in_date: '2026-01-01',
 };
 
+// Compare two range operands on their natural scale: numbers numerically, ISO
+// date strings chronologically, anything else lexicographically.
+function compareValues(a, b) {
+  if (a == null || b == null) return null;
+  const na = Number(a);
+  const nb = Number(b);
+  if (Number.isFinite(na) && Number.isFinite(nb)) return na === nb ? 0 : (na < nb ? -1 : 1);
+  const da = Date.parse(a);
+  const db = Date.parse(b);
+  if (Number.isFinite(da) && Number.isFinite(db)) return da === db ? 0 : (da < db ? -1 : 1);
+  const sa = String(a);
+  const sb = String(b);
+  return sa === sb ? 0 : (sa < sb ? -1 : 1);
+}
+
 // Minimal Mongo-style matcher for the operators the tested screens use.
 export function matchRow(row, q) {
   if (!q || typeof q !== 'object') return true;
@@ -44,10 +59,17 @@ export function matchRow(row, q) {
         else if (op === '$nin') { if (!Array.isArray(ov) || ov.includes(rv)) return false; }
         else if (op === '$ne') { if (rv === ov) return false; }
         else if (op === '$exists') { if (ov && rv == null) return false; if (!ov && rv != null) return false; }
-        else if (op === '$gt') { if (!(Number(rv) > Number(ov))) return false; }
-        else if (op === '$gte') { if (!(Number(rv) >= Number(ov))) return false; }
-        else if (op === '$lt') { if (!(Number(rv) < Number(ov))) return false; }
-        else if (op === '$lte') { if (!(Number(rv) <= Number(ov))) return false; }
+        else if (op === '$gt' || op === '$gte' || op === '$lt' || op === '$lte') {
+          // Range comparisons arrive as numbers OR as ISO date strings — a KPI
+          // aggregate scopes by created_date. Number() of an ISO string is NaN,
+          // which silently matched nothing, so compare on each value's own scale.
+          const cmp = compareValues(rv, ov);
+          if (cmp === null) return false;
+          if (op === '$gt' && !(cmp > 0)) return false;
+          if (op === '$gte' && !(cmp >= 0)) return false;
+          if (op === '$lt' && !(cmp < 0)) return false;
+          if (op === '$lte' && !(cmp <= 0)) return false;
+        }
         else if (op === '$regex') {
           const flags = v.$options === 'i' ? 'i' : '';
           if (!new RegExp(ov, flags).test(String(rv == null ? '' : rv))) return false;

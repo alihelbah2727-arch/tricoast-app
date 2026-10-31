@@ -111,11 +111,12 @@ test.describe('Leads — delete & bulk-select action gating', () => {
     // The lead's customer name appears in more than one place on the page
     // (row card + table cell), so scope the assertion to the table.
     await expect(page.getByRole('table').getByText('Acme Reno').first()).toBeVisible();
-    // LeadsTable renders the Trash button only inside `{isAdmin && ...}`.
-    // The bulk "Delete Selected" bar is hidden until a row is selected, so the
-    // only text-destructive buttons on first paint are the per-row delete icons.
-    await expect(page.locator('button.text-destructive').first()).toBeVisible();
-    expect(await page.locator('button.text-destructive').count()).toBeGreaterThan(0);
+    // LeadsTable renders the Trash button only inside `{isAdmin && ...}`, in both
+    // the desktop table and the mobile card list. The mobile copy comes first in
+    // the DOM and is display-hidden at desktop width, so scope to the table.
+    const leadTable = page.getByRole('table');
+    await expect(leadTable.locator('button.text-destructive').first()).toBeVisible();
+    expect(await leadTable.locator('button.text-destructive').count()).toBeGreaterThan(0);
     // The select-all checkbox lives in the desktop table thead (`canBulkDelete`).
     expect(await page.locator('thead button[role="checkbox"]').count()).toBe(1);
     expect(f.errors).toEqual([]);
