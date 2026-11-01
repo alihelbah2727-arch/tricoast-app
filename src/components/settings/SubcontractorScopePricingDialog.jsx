@@ -38,6 +38,7 @@ const distinct = (rows, field) => {
 export default function SubcontractorScopePricingDialog({ open, onOpenChange, catalog = [] }) {
   const [subName, setSubName] = useState('');
   const [search, setSearch] = useState('');
+  const [region, setRegion] = useState(ALL);
   const [renovationType, setRenovationType] = useState(ALL);
   const [serviceType, setServiceType] = useState(ALL);
   const [lineItem, setLineItem] = useState(ALL);
@@ -74,26 +75,45 @@ export default function SubcontractorScopePricingDialog({ open, onOpenChange, ca
     return !!service.line_item && norm(r.line_item) === norm(service.line_item);
   });
 
-  const renovationTypes = useMemo(() => distinct(catalog, 'renovation_type'), [catalog]);
+  const regions = useMemo(() => distinct(catalog, 'region'), [catalog]);
+
+  const renovationTypes = useMemo(
+    () => distinct(
+      catalog.filter(c => region === ALL || c.region === region),
+      'renovation_type',
+    ),
+    [catalog, region],
+  );
 
   const serviceTypes = useMemo(
     () => distinct(
-      catalog.filter(c => renovationType === ALL || c.renovation_type === renovationType),
+      catalog.filter(c =>
+        (region === ALL || c.region === region) &&
+        (renovationType === ALL || c.renovation_type === renovationType),
+      ),
       'service_type',
     ),
-    [catalog, renovationType],
+    [catalog, region, renovationType],
   );
 
   const lineItems = useMemo(
     () => distinct(
       catalog.filter(c =>
+        (region === ALL || c.region === region) &&
         (renovationType === ALL || c.renovation_type === renovationType) &&
         (serviceType === ALL || c.service_type === serviceType),
       ),
       'line_item',
     ),
-    [catalog, renovationType, serviceType],
+    [catalog, region, renovationType, serviceType],
   );
+
+  const handleRegion = (v) => {
+    setRegion(v);
+    setRenovationType(ALL);
+    setServiceType(ALL);
+    setLineItem(ALL);
+  };
 
   const handleRenovationType = (v) => {
     setRenovationType(v);
@@ -107,7 +127,7 @@ export default function SubcontractorScopePricingDialog({ open, onOpenChange, ca
   };
 
   const isBrowsing =
-    !!search.trim() || renovationType !== ALL || serviceType !== ALL || lineItem !== ALL;
+    !!search.trim() || region !== ALL || renovationType !== ALL || serviceType !== ALL || lineItem !== ALL;
 
   const services = useMemo(() => {
     if (!isBrowsing) {
@@ -142,6 +162,7 @@ export default function SubcontractorScopePricingDialog({ open, onOpenChange, ca
     const seen = new Set();
     return catalog
       .filter(c => {
+        if (region !== ALL && c.region !== region) return false;
         if (renovationType !== ALL && c.renovation_type !== renovationType) return false;
         if (serviceType !== ALL && c.service_type !== serviceType) return false;
         if (lineItem !== ALL && c.line_item !== lineItem) return false;
@@ -160,7 +181,7 @@ export default function SubcontractorScopePricingDialog({ open, onOpenChange, ca
         return true;
       })
       .slice(0, 40);
-  }, [catalog, overrides, isBrowsing, search, renovationType, serviceType, lineItem]);
+  }, [catalog, overrides, isBrowsing, search, region, renovationType, serviceType, lineItem]);
 
   const emptyMessage = !subName
     ? 'Select a subcontractor to set their rates.'
@@ -220,7 +241,21 @@ export default function SubcontractorScopePricingDialog({ open, onOpenChange, ca
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-[10px] rounded-[12px] border border-[#e2d2bf] bg-[#eee3d4] p-[13px] sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-[10px] rounded-[12px] border border-[#e2d2bf] bg-[#eee3d4] p-[13px] sm:grid-cols-2 lg:grid-cols-4">
+          <div className="flex flex-col gap-[6px]">
+            <span className={LABEL}>Region</span>
+            <Select value={region} onValueChange={handleRegion}>
+              <SelectTrigger className={FILTER_CONTROL}>
+                <SelectValue placeholder="All regions" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>All regions</SelectItem>
+                {regions.map(v => (
+                  <SelectItem key={v} value={v}>{v}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <div className="flex flex-col gap-[6px]">
             <span className={LABEL}>Renovation Type</span>
             <Select value={renovationType} onValueChange={handleRenovationType}>
