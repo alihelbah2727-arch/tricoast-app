@@ -82,7 +82,6 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
   const [showLifecycleArchived, setShowLifecycleArchived] = useState(false);
   const [showLifecycleTrash, setShowLifecycleTrash] = useState(false);
   const [showAllQuotes, setShowAllQuotes] = useState(false);
-  const [inactiveWarningQuote, setInactiveWarningQuote] = useState(null);
   const [groupByCustomer, setGroupByCustomer] = useState(false);
   const [expandedCustomers, setExpandedCustomers] = useState({});
   const [contractTypeFilter, setContractTypeFilter] = useState('All');
@@ -483,7 +482,7 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
       queryClient.invalidateQueries({ queryKey: ['deleted-quotes'] });
     },
-    onError: (e) => toast.error(e?.message || 'Could not archive quote'),
+    onError: (e) => toast.error(e?.response?.data?.error || e?.message || 'Could not delete quote'),
   });
 
   const bulkDeleteMutation = useMutation({
@@ -496,7 +495,7 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
       queryClient.invalidateQueries({ queryKey: ['deleted-quotes'] });
     },
-    onError: (e) => toast.error(e?.message || 'Could not archive quotes'),
+    onError: (e) => toast.error(e?.response?.data?.error || e?.message || 'Could not delete quotes'),
   });
 
   const toggleQuoteSelect = (id) => setSelectedQuoteIds(prev => {
@@ -505,23 +504,6 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
     return next;
   });
   const clearQuoteSelection = () => setSelectedQuoteIds(new Set());
-
-  const toggleActiveMutation = useMutation({
-    mutationFn: ({ quoteId, is_active }) => base44.entities.Quote.update(quoteId, { is_active }),
-    // Optimistically flip the active flag in the cached list before the server responds
-    onMutate: async ({ quoteId, is_active }) => {
-      await queryClient.cancelQueries({ queryKey: ['quotes'] });
-      const previousQuotes = queryClient.getQueriesData({ queryKey: ['quotes'] });
-      patchCachedQuotes(quoteId, { is_active });
-      return { previousQuotes };
-    },
-    onError: (_err, _vars, context) => {
-      if (context?.previousQuotes) {
-        context.previousQuotes.forEach(([key, val]) => queryClient.setQueryData(key, val));
-      }
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['quotes'] }),
-  });
 
   const togglePinMutation = useMutation({
     mutationFn: ({ quoteId, pinned }) => base44.entities.Quote.update(quoteId, {
@@ -1009,7 +991,7 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
                         </tr>
                         {/* Child quote rows */}
                         {isExpanded && customerQuotes.map(q => (
-                          <QuoteRow key={q.id} q={q} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} toggleActiveMutation={toggleActiveMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} togglePinMutation={togglePinMutation} setInactiveWarningQuote={setInactiveWarningQuote} reportMap={reportMap} indented selectable={isAdmin} selected={selectedQuoteIds.has(q.id)} onToggleSelect={toggleQuoteSelect} mergedTypes={mergedTypesMap[q.id]} onOpenQuote={onOpenQuote} />
+                          <QuoteRow key={q.id} q={q} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} togglePinMutation={togglePinMutation} reportMap={reportMap} indented selectable={isAdmin} selected={selectedQuoteIds.has(q.id)} onToggleSelect={toggleQuoteSelect} mergedTypes={mergedTypesMap[q.id]} onOpenQuote={onOpenQuote} />
                         ))}
                       </React.Fragment>
                     );
@@ -1022,9 +1004,9 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
                     const isExpanded = expandedParents.has(q.id);
                     return (
                       <React.Fragment key={q.id}>
-                        <QuoteRow q={q} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} toggleActiveMutation={toggleActiveMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} togglePinMutation={togglePinMutation} setInactiveWarningQuote={setInactiveWarningQuote} reportMap={reportMap} selectable={isAdmin} selected={selectedQuoteIds.has(q.id)} onToggleSelect={toggleQuoteSelect} mergedTypes={mergedTypesMap[q.id]} addOnCount={hasChildren ? children.length : 0} expanded={isExpanded} onToggleExpand={() => toggleParentExpand(q.id)} onOpenQuote={onOpenQuote} />
+                        <QuoteRow q={q} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} togglePinMutation={togglePinMutation} reportMap={reportMap} selectable={isAdmin} selected={selectedQuoteIds.has(q.id)} onToggleSelect={toggleQuoteSelect} mergedTypes={mergedTypesMap[q.id]} addOnCount={hasChildren ? children.length : 0} expanded={isExpanded} onToggleExpand={() => toggleParentExpand(q.id)} onOpenQuote={onOpenQuote} />
                         {hasChildren && isExpanded && children.map(cq => (
-                          <QuoteRow key={cq.id} q={cq} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} toggleActiveMutation={toggleActiveMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} togglePinMutation={togglePinMutation} setInactiveWarningQuote={setInactiveWarningQuote} reportMap={reportMap} indented selectable={isAdmin} selected={selectedQuoteIds.has(cq.id)} onToggleSelect={toggleQuoteSelect} mergedTypes={mergedTypesMap[cq.id]} onOpenQuote={onOpenQuote} />
+                          <QuoteRow key={cq.id} q={cq} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} togglePinMutation={togglePinMutation} reportMap={reportMap} indented selectable={isAdmin} selected={selectedQuoteIds.has(cq.id)} onToggleSelect={toggleQuoteSelect} mergedTypes={mergedTypesMap[cq.id]} onOpenQuote={onOpenQuote} />
                         ))}
                       </React.Fragment>
                     );
@@ -1069,26 +1051,6 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
       )}
       </React.Fragment>
       )}
-
-      {/* Inactive Warning Dialog */}
-      <AlertDialog open={!!inactiveWarningQuote} onOpenChange={(open) => { if (!open) setInactiveWarningQuote(null); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('quotes.markInactiveTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t('quotes.markInactiveBody', { number: inactiveWarningQuote?.quote_number, customer: inactiveWarningQuote?.customer_name })}
-              <br /><br />
-              <span className="text-destructive font-medium">⚠️ {t('quotes.markInactiveWarning')}</span>
-              <br /><br />
-              {t('quotes.markInactiveConfirm')}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogCancel onClick={() => setInactiveWarningQuote(null)}>{t('common.cancel')}</AlertDialogCancel>
-          <AlertDialogAction disabled={toggleActiveMutation.isPending} className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => { toggleActiveMutation.mutate({ quoteId: inactiveWarningQuote.id, is_active: false }); setInactiveWarningQuote(null); }}>
-            {t('quotes.markInactive')}
-          </AlertDialogAction>
-        </AlertDialogContent>
-      </AlertDialog>
 
       {/* Bulk Delete Confirmation */}
       <AlertDialog open={bulkDeleteOpen} onOpenChange={setBulkDeleteOpen}>

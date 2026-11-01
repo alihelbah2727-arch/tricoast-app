@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileText, Copy, Package, MoreHorizontal, Trash2, Eye, EyeOff, Pin, PinOff, ChevronDown, ChevronRight } from 'lucide-react';
+import { FileText, Copy, Package, MoreHorizontal, Trash2, Eye, Pin, PinOff, ChevronDown, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -31,8 +31,7 @@ export default function QuoteRow({
   q,
   isPurchaser, isDataAdmin, isAdmin, isSalesManager, isEstimator, isFinance, isSalesRep,
   navigate,
-  duplicateMutation, addOnMutation, toggleActiveMutation, deleteMutation, updateStatusMutation, togglePinMutation,
-  setInactiveWarningQuote,
+  duplicateMutation, addOnMutation, deleteMutation, updateStatusMutation, togglePinMutation,
   reportMap,
   indented = false,
   selectable = false,
@@ -52,7 +51,7 @@ export default function QuoteRow({
   const openQuote = () => (onOpenQuote ? onOpenQuote(q) : navigate(quoteUrl));
   return (
     <tr
-      className={`group border-b last:border-0 hover:bg-muted/30 transition-colors ${isPurchaser || isDataAdmin ? 'cursor-default' : 'cursor-pointer'} ${q.is_active === false ? 'opacity-60 bg-muted/20' : ''} ${indented ? 'bg-white' : ''} ${selected ? 'bg-primary/5' : ''}`}
+      className={`group border-b last:border-0 hover:bg-muted/30 transition-colors ${isPurchaser || isDataAdmin ? 'cursor-default' : 'cursor-pointer'} ${indented ? 'bg-white' : ''} ${selected ? 'bg-primary/5' : ''}`}
       onClick={() => !isPurchaser && !isDataAdmin && openQuote()}
     >
       {selectable && (
@@ -103,26 +102,18 @@ export default function QuoteRow({
                 {q.pinned ? <><PinOff className="w-4 h-4 mr-2" /> Unpin</> : <><Pin className="w-4 h-4 mr-2" /> Pin to Top</>}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => navigate(`/material-order/${q.id}`)}><Package className="w-4 h-4 mr-2" /> Material Order</DropdownMenuItem>
-              {(isSalesRep || !['Sent', 'Sold', 'Sold Paid in Full'].includes(q.status) || q.is_active === false) && (
-                <DropdownMenuItem onClick={() => {
-                  if (q.is_active === false) { toggleActiveMutation.mutate({ quoteId: q.id, is_active: true }); }
-                  else { setInactiveWarningQuote(q); }
-                }}>
-                  {q.is_active === false ? <><Eye className="w-4 h-4 mr-2" /> Mark Active</> : <><EyeOff className="w-4 h-4 mr-2" /> Mark Inactive</>}
-                </DropdownMenuItem>
-              )}
-              {isAdmin && (
+              {!SOLD_STATUSES.includes(q.status) && (
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
                     <DropdownMenuItem onSelect={e => e.preventDefault()} className="text-destructive cursor-pointer"><Trash2 className="w-4 h-4 mr-2" /> Delete</DropdownMenuItem>
                   </AlertDialogTrigger>
                   <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Move Quote to Deleted Archive?</AlertDialogTitle>
-                    <AlertDialogDescription>Quote <strong>{q.quote_number}</strong> will be moved to the Deleted Archive (removed from active lists). It can be restored later from the Deleted Archive tab.</AlertDialogDescription>
+                    <AlertDialogTitle>Delete Quote {q.quote_number}?</AlertDialogTitle>
+                    <AlertDialogDescription>Quote <strong>{q.quote_number}</strong> for {q.customer_name} will be moved to the Deleted Archive and removed from active lists. It can be restored later from the Deleted Archive tab.</AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction disabled={deleteMutation.isPending} onClick={() => deleteMutation.mutate(q.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">{deleteMutation.isPending ? 'Archiving…' : 'Move to Archive'}</AlertDialogAction>
+                  <AlertDialogAction disabled={deleteMutation.isPending} onClick={() => deleteMutation.mutate(q.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">{deleteMutation.isPending ? 'Deleting…' : 'Delete'}</AlertDialogAction>
                   </AlertDialogContent>
                 </AlertDialog>
               )}
@@ -209,9 +200,6 @@ export default function QuoteRow({
           ) : (
             <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${q.status === 'Sold Paid in Full' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>{q.status}</span>
           )}
-          {q.is_active === false && (
-            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">Inactive</span>
-          )}
         </div>
       </td>
       <td className="px-2 py-3" onClick={e => e.stopPropagation()}>
@@ -238,7 +226,7 @@ export default function QuoteRow({
         })() : <span className="text-xs text-muted-foreground">—</span>}
       </td>
       {!isPurchaser && (
-        <td className={`px-2 py-3 text-xs font-semibold text-right sticky right-0 z-20 border-l border-border ${selected ? 'bg-primary/5' : indented ? 'bg-white' : q.is_active === false ? 'bg-muted/20' : 'bg-card'} group-hover:bg-muted/30`}>
+        <td className={`px-2 py-3 text-xs font-semibold text-right sticky right-0 z-20 border-l border-border ${selected ? 'bg-primary/5' : indented ? 'bg-white' : 'bg-card'} group-hover:bg-muted/30`}>
           {formatCurrency(q.total)}
         </td>
       )}

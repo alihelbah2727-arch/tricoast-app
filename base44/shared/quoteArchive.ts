@@ -44,6 +44,24 @@ async function collectQuoteTree(base44: any, rootIds: string[]): Promise<string[
   return Array.from(collected);
 }
 
+// Sold quotes are permanent records of a contract — they may never be archived.
+export const SOLD_QUOTE_STATUSES = ['Sold', 'Sold Paid in Full'];
+
+// Every sold quote inside a quote tree (the requested quotes plus their add-on
+// descendants). Callers use this to refuse a delete before anything is written.
+export async function findSoldQuotesInTree(base44: any, rootIds: string[]) {
+  const ids = await collectQuoteTree(base44, rootIds);
+  if (ids.length === 0) return [];
+  const quotes = await base44.asServiceRole.entities.Quote.filter(
+    { id: { $in: ids } },
+    '-created_date',
+    500
+  );
+  return (quotes || [])
+    .filter((q: any) => SOLD_QUOTE_STATUSES.includes(q.status))
+    .map((q: any) => ({ id: q.id, quote_number: q.quote_number, customer_name: q.customer_name }));
+}
+
 export async function archiveQuoteTree(base44: any, quoteIds: string[], byEmail: string) {
   const ids = await collectQuoteTree(base44, quoteIds);
   const now = new Date().toISOString();
