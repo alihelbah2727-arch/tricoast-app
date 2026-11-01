@@ -61,7 +61,9 @@ import JobActivityDrawer from '@/components/quote/JobActivityDrawer';
 import QuoteLabelEditor from '@/components/quote/QuoteLabelEditor';
 import RepAssignPicker from '@/components/quote/RepAssignPicker';
 import QuoteDetailsFields from '@/components/quote/QuoteDetailsFields';
-import CatalogOverviewDialog from '@/components/quote/CatalogOverviewDialog';
+import QuoteCatalog from '@/components/quote/catalog/QuoteCatalog';
+import RenovationMismatchBanner from '@/components/quote/catalog/RenovationMismatchBanner';
+import useRenovationCatalog from '@/hooks/useRenovationCatalog';
 import SendMaterialListButton from '@/components/quote/SendMaterialListButton';
 import HighMaterialCostBanner from '@/components/quote/HighMaterialCostBanner';
 import QuoteEmailChain from '@/components/quote/QuoteEmailChain';
@@ -209,7 +211,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
   // the parent quote so the configurator opens in update mode for that add-on.
   const [materialAfsOpen, setMaterialAfsOpen] = useState(() => afsProp === true || searchParams.get('afs') === '1');
   const afsAddonId = addonIdProp !== undefined ? addonIdProp : (searchParams.get('addonId') || undefined);
-  const [showCatalogOverview, setShowCatalogOverview] = useState(false);
+  const [showCatalogPanel, setShowCatalogPanel] = useState(false);
   const [showPreviewSaveDialog, setShowPreviewSaveDialog] = useState(false);
 
   const GENERAL_PERMIT_ITEM_TOP = {
@@ -256,6 +258,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
   const setReport = useCallback((v) => { setReport_raw(v); setHasUnsavedChanges(true); hasEditsRef.current = true; }, []);
 
   const isSold = ['Sold', 'Sold Paid in Full'].includes(quote.status);
+  const catalog = useRenovationCatalog({ serviceItems, setServiceItems, quote, isSold });
 
   // Load existing quote
   const { data: existingQuote, isLoading: loadingQuote, isFetching: quoteFetching, isFetched: quoteFetched, isError: quoteLoadError, refetch: refetchQuote } = useQuery({
@@ -512,6 +515,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
       if (quote.has_concierge && (!quote.concierge_info || !String(quote.concierge_info).trim())) { errors.push('Concierge info is required when the building has a concierge'); missing.add('concierge_info'); }
     }
     if (serviceItems.length === 0) { errors.push('At least one service line item is required'); missing.add('services'); }
+    if (catalog.incompatBlockMessage) { errors.push(catalog.incompatBlockMessage); missing.add('services'); }
 
     if (errors.length > 0) {
       // Always surface which fields are missing (red rings). Manual save also
@@ -757,7 +761,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
       savingLockRef.current = false; // release mutex
       setSaving(false);
     }
-  }, [quote, serviceItems, materialItems, report, totals, commission, existingAttachments, existingServices, existingReport, id, isNew, tempKey, queryClient, navigate, existingServicesReady, existingMaterialsRawReady, existingReportReady, scopeLineItemsReady, existingAttachmentsReady]);
+  }, [quote, serviceItems, materialItems, report, totals, commission, existingAttachments, existingServices, existingReport, id, isNew, tempKey, queryClient, navigate, existingServicesReady, existingMaterialsRawReady, existingReportReady, scopeLineItemsReady, existingAttachmentsReady, catalog.incompatBlockMessage]);
 
   const safeNavigate = useCallback((path) => {
     if (isDirty()) {
@@ -1933,7 +1937,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
                 variant="outline"
                 size="sm"
                 className="gap-1.5 text-xs h-7"
-                onClick={e => { e.stopPropagation(); setShowCatalogOverview(true); }}
+                onClick={e => { e.stopPropagation(); setShowCatalogPanel(true); }}
               >
                 <Eye className="w-3.5 h-3.5" /> {t('builder.viewCatalog')}
               </Button>
@@ -1942,6 +1946,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="px-6 pb-6 max-h-[60vh] overflow-y-auto">
+              <RenovationMismatchBanner {...catalog.bannerProps} />
               <ServiceLines serviceItems={serviceItems} setServiceItems={setServiceItems} renovationType={quote.renovation_type} region={quote.region} isSalesRep={isSalesRep} isPOOrderer={isPOOrderer} hidePrices={hideprices} salesRepPriceAdjustment={salesRepUser?.service_price_adjustment_pct || 0} readOnly={isSold && !isAdmin} canBypassApproval={isAdmin || !!salesRepUser?.can_bypass_custom_approval || !!user?.can_bypass_custom_approval} showPriceAdjBadge={user?.role === 'admin' || user?.role === 'finance'} quoteId={quote.id} quoteNumber={quote.quote_number} descriptionPreferences={descriptionPreferences} />
             </div>
           </CollapsibleContent>
@@ -2452,7 +2457,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
       </AlertDialog>
 
       {/* Catalog Overview Dialog */}
-      <CatalogOverviewDialog open={showCatalogOverview} onOpenChange={setShowCatalogOverview} />
+      <QuoteCatalog open={showCatalogPanel} onOpenChange={setShowCatalogPanel} quote={quote} serviceItems={serviceItems} hidePrices={hideprices} isSold={isSold} isAdmin={isAdmin} adjustmentPct={salesRepUser?.service_price_adjustment_pct || 0} catalog={catalog} />
 
       {/* Merge Quotes Dialog */}
       <MergeQuotesDialog
