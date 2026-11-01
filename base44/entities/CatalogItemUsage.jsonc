@@ -1,0 +1,60 @@
+{
+  "name": "CatalogItemUsage",
+  "type": "object",
+  "description": "One record per user per catalog service: whether that user starred the item as a personal favorite, and when they last added it to a quote (drives the Recently Used tab). Personal to each user \u2014 nobody else can read or change another user's rows.",
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "description": "Owner of this row \u2014 the signed-in user's email"
+    },
+    "service_id": {
+      "type": "string",
+      "description": "Reference to the Services catalog record"
+    },
+    "service_number": {
+      "type": "string",
+      "description": "Catalog service number snapshot (e.g. 10.10.11)"
+    },
+    "line_item": {
+      "type": "string",
+      "description": "Catalog line item name snapshot, shown when the catalog row is unavailable"
+    },
+    "renovation_type": {
+      "type": "string",
+      "description": "Renovation type of the catalog row when it was starred or last used"
+    },
+    "is_favorite": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the user starred this item"
+    },
+    "last_used_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the user last added this item to a quote"
+    },
+    "use_count": {
+      "type": "number",
+      "default": 0,
+      "description": "How many times the user has added this item to a quote"
+    }
+  },
+  "required": [
+    "user_email",
+    "service_id"
+  ],
+  "rls": {
+    "create": {
+      "data.user_email": "{{user.email}}"
+    },
+    "read": {
+      "data.user_email": "{{user.email}}"
+    },
+    "update": {
+      "data.user_email": "{{user.email}}"
+    },
+    "delete": {
+      "data.user_email": "{{user.email}}"
+    }
+  }
+}

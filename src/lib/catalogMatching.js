@@ -1,0 +1,196 @@
+/**
+ * Shared rules for the Quote Builder catalog panel.
+ *
+ * Every catalog read is scoped to the quote's renovation type before anything
+ * reaches the screen: the panel only ever asks the server for rows of that
+ * renovation (plus universal rows), and every row it renders is re-checked here
+ * so a stale page or a stored favorite can never slip another renovation type
+ * into the quote.
+ */
+import { CONSTRUCTION_ORDER, adjustedUnitPrice, effectiveRenoType } from '@/lib/quoteUtils';
+import { getPricingRegion } from '@/lib/regionUtils';
+
+export const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
+
+export const TRADE_FIELD = {
+  Labour: 'labour',
+  Plumbing: 'plumbing',
+  Electrical: 'electrical',
+  HVAC: 'hvac',
+};
+
+export const CATALOG_FIELDS = [
+  'id',
+  'service_number',
+  'renovation_type',
+  'title',
+  'line_item',
+  'description',
+  'unit_price',
+  'region',
+  'labour',
+  'plumbing',
+  'electrical',
+  'hvac',
+  'labour_description',
+  'plumbing_description',
+  'electrical_description',
+  'hvac_description',
+];
+
+const UNIVERSAL_RENO = ['All', '', null];
+const QUEBEC_LIKE = /^(quebec|québec|qc|montreal|montréal|quebec city|québec city)$/i;
+
+/** The catalog renovation a quote type maps to ("Home Renos" → Full Kitchen). */
+export function renovationScope(renovationType) {
+  if (!renovationType || renovationType === 'AFS Add-on') return '';
+  return effectiveRenoType(renovationType);
+}
+
+/** A catalog row belongs to the quote's renovation type (or is universal). */
+export function isCompatibleRenovation(catalogReno, renovationType) {
+  const scope = renovationScope(renovationType);
+  if (!scope) return false;
+  if (!catalogReno || catalogReno === 'All') return true;
+  return catalogReno === scope;
+}
+
+/** Server-side region clause for the quote's region (with Quebec → Ontario fallback). */
+export function catalogRegionClause(quoteRegion) {
+  const exact = String(quoteRegion || '').trim();
+  if (!exact) return null;
+  const pricing = getPricingRegion(exact);
+  const titleCased = pricing
+    .split(' ')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+  const values = new Set([exact, titleCased, 'All', '', null]);
+  if (QUEBEC_LIKE.test(exact)) values.add('Ontario');
+  return { $in: [...values] };
+}
+
+export function escapeRegex(term) {
+  return String(term).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Server-side query for one page of the catalog: renovation type, region, trade
+ * and search term are all applied by the server, so the panel never downloads
+ * the whole catalog.
+ */
+export function buildCatalogFilter({ renovationType, region, trade, term }) {
+  const scope = renovationScope(renovationType);
+  const filter = {};
+  if (scope) filter.renovation_type = { $in: [scope, ...UNIVERSAL_RENO] };
+
+  const regionClause = catalogRegionClause(region);
+  if (regionClause) filter.region = regionClause;
+
+  const tradeField = TRADE_FIELD[trade];
+  if (tradeField) filter[tradeField] = { $gt: 0 };
+
+  const query = String(term || '').trim();
+  if (query) {
+    const rx = { $regex: escapeRegex(query), $options: 'i' };
+    filter.$or = [{ line_item: rx }, { title: rx }, { description: rx }, { service_number: { $regex: escapeRegex(query) } }];
+  }
+  return filter;
+}
+
+/** The trade a catalog row is grouped under (first trade carrying a price). */
+export function primaryTrade(service) {
+  if (!service) return 'Custom';
+  if ((service.plumbing || 0) > 0) return 'Plumbing';
+  if ((service.electrical || 0) > 0) return 'Electrical';
+  if ((service.hvac || 0) > 0) return 'HVAC';
+  if ((service.labour || 0) > 0) return 'Labour';
+  return 'Custom';
+}
+
+/** Stable identity of a catalog row across regions and across quote lines. */
+export function catalogKey(row) {
+  if (!row) return '';
+  const number = row.service_number ? String(row.service_number).trim() : '';
+  if (number) return `n:${number}`;
+  const name = String(row.line_item || row.line_item_name || '').trim().toLowerCase();
+  if (!name) return '';
+  const title = String(row.title || row.service_type || '').trim().toLowerCase();
+  return `l:${name}|${title}`;
+}
+
+function regionScore(catalogRegion, quoteRegion) {
+  if (!catalogRegion || !quoteRegion) return 0;
+  const value = String(catalogRegion).trim().toLowerCase();
+  const quote = String(quoteRegion).trim().toLowerCase();
+  const pricing = getPricingRegion(quoteRegion);
+  if (value === quote) return 3;
+  if (value === pricing) return 2;
+  if (value === 'all') return 1;
+  return 0;
+}
+
+/** One row per service, keeping the row priced for the quote's own region. */
+export function dedupeCatalogRows(rows = [], quoteRegion = '') {
+  const best = new Map();
+  rows.forEach((row) => {
+    const key = catalogKey(row);
+    if (!key) return;
+    const score = regionScore(row.region, quoteRegion);
+    const current = best.get(key);
+    if (!current || score > current.score) best.set(key, { row, score });
+  });
+  return [...best.values()].map((entry) => entry.row);
+}
+
+/** The quote line a catalog row becomes — same shape the builder already saves. */
+export function buildLineFromCatalog(service, { quantity = 1, adjustmentPct = 0, quoteId = '' } = {}) {
+  const qty = Number(quantity) > 0 ? Number(quantity) : 1;
+  const unitPrice = adjustedUnitPrice(service.unit_price || 0, adjustmentPct, service.renovation_type);
+  const trade = primaryTrade(service);
+  const category = service.title || trade;
+  const orderIndex = CONSTRUCTION_ORDER.indexOf(category);
+  return {
+    category,
+    service_type: category,
+    line_item_name: service.line_item || '',
+    description: service.description || '',
+    labour_description: service.labour_description || '',
+    plumbing_description: service.plumbing_description || '',
+    electrical_description: service.electrical_description || '',
+    hvac_description: service.hvac_description || '',
+    contractor_notes: '',
+    quantity: qty,
+    unit_price: unitPrice,
+    total_price: unitPrice * qty,
+    is_custom: false,
+    is_optional: false,
+    approval_status: 'N/A',
+    sort_order: orderIndex === -1 ? 0 : orderIndex + 1,
+    service_number: service.service_number ? String(service.service_number) : '',
+    scope_labour_prices: {
+      Labour: service.labour || 0,
+      Plumbing: service.plumbing || 0,
+      Electrical: service.electrical || 0,
+      HVAC: service.hvac || 0,
+    },
+    quote_id: quoteId,
+  };
+}
+
+/**
+ * The existing quote line this catalog row would duplicate, or null.
+ * Lines already carrying a trade scope are deliberate separate scope lines, so
+ * they never count as duplicates of a plain catalog line.
+ */
+export function findDuplicateLine(lines = [], service) {
+  const key = catalogKey(service);
+  if (!key) return null;
+  return (
+    lines.find((line) => {
+      if (!line) return false;
+      const scoped = Array.isArray(line.assigned_scopes) && line.assigned_scopes.length > 0;
+      if (scoped) return false;
+      return catalogKey(line) === key;
+    }) || null
+  );
+}
