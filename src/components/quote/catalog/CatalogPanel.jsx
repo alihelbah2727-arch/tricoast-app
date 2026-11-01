@@ -10,7 +10,6 @@ import { useAuth } from '@/lib/AuthContext';
 import { useCatalogSearch } from '@/hooks/useCatalogSearch';
 import { useCatalogUsage } from '@/hooks/useCatalogUsage';
 import {
-  TRADES,
   buildLineFromCatalog,
   catalogKey,
   findDuplicateLine,
@@ -49,7 +48,6 @@ export default function CatalogPanel({
   const { user } = useAuth();
   const [tab, setTab] = useState('all');
   const [search, setSearch] = useState('');
-  const [trade, setTrade] = useState('all');
   const [service, setService] = useState('all');
   const [selection, setSelection] = useState(new Map());
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -68,7 +66,6 @@ export default function CatalogPanel({
     if (!open) return;
     setTab('all');
     setSearch('');
-    setTrade('all');
     setService('all');
     setSelection(new Map());
     setActiveIndex(-1);
@@ -89,7 +86,6 @@ export default function CatalogPanel({
     renovationType,
     region,
     search,
-    trade: trade === 'all' ? '' : trade,
     enabled: open && hasReno && tab === 'all',
   });
 
@@ -118,15 +114,15 @@ export default function CatalogPanel({
     [rows, service],
   );
 
-  // A search or trade change can leave the chosen service with nothing left to
-  // show; drop back to all services instead of an empty list.
+  // A search change can leave the chosen service with nothing left to show; drop
+  // back to all services instead of an empty list.
   useEffect(() => {
     if (service !== 'all' && !serviceOptions.includes(service)) setService('all');
   }, [service, serviceOptions]);
 
   useEffect(() => {
     setActiveIndex(-1);
-  }, [tab, trade, search, service]);
+  }, [tab, search, service]);
 
   const existingKeys = useMemo(() => {
     const set = new Set();
@@ -338,17 +334,6 @@ export default function CatalogPanel({
                   <SelectItem value="all">All services</SelectItem>
                   {serviceOptions.map((name) => (
                     <SelectItem key={name} value={name}>{name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select value={trade} onValueChange={setTrade} disabled={tab !== 'all'}>
-                <SelectTrigger className="h-9 w-[150px] text-xs" aria-label="Trade filter">
-                  <SelectValue placeholder="All trades" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All trades</SelectItem>
-                  {TRADES.map((t) => (
-                    <SelectItem key={t} value={t}>{t}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
