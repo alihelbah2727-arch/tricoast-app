@@ -1097,13 +1097,13 @@ export default function Dashboard() {
 </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {(isAdmin || isSalesManager || isFinanceLike || isEstimator || isDataAdmin || isPoOrderer) && (
-            <QuickLinkCard label={t('dash.ql.allQuotes.label')} description={t('dash.ql.allQuotes.desc')} icon={FileText} to="/quotes" color="bg-blue-100 text-blue-700" />
+            <QuickLinkCard label={t('dash.ql.allQuotes.label')} description={t('dash.ql.allQuotes.desc')} icon={FileText} to="/sales?tab=quotes" color="bg-blue-100 text-blue-700" />
           )}
           {(isAdmin || isSalesManager || isDataAdmin) && (
             <QuickLinkCard label={t('dash.ql.managerOverview.label')} description={t('dash.ql.managerOverview.desc')} icon={UserCheck} to="/sales-manager" color="bg-blue-100 text-blue-700" />
           )}
           {(isAdmin || isSalesManager || isDataAdmin) && (
-            <QuickLinkCard label={t('dash.ql.leads.label')} description={t('dash.ql.leads.desc')} icon={TrendingUp} to="/leads" color="bg-emerald-100 text-emerald-700" />
+            <QuickLinkCard label={t('dash.ql.leads.label')} description={t('dash.ql.leads.desc')} icon={TrendingUp} to="/sales?tab=leads" color="bg-emerald-100 text-emerald-700" />
           )}
           {(isAdmin || isEstimator) && (
             <QuickLinkCard label={t('dash.ql.schedulingHub.label')} description={t('dash.ql.schedulingHub.desc')} icon={CalendarClock} to="/scheduling" color="bg-amber-100 text-amber-700" />
