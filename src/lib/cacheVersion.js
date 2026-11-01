@@ -9,4 +9,4 @@
  *
  * Bump this whenever the guard needs to invalidate existing browsers.
  */
-export const CACHE_VERSION = '20';
+export const CACHE_VERSION = '21';
