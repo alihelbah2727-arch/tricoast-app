@@ -1,24 +1,46 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Search, Users } from 'lucide-react';
 import SubcontractorScopePriceRow from '@/components/settings/SubcontractorScopePriceRow';
 
 const norm = (v) => String(v ?? '').trim().toLowerCase();
+const ALL = '__all__';
+
+const CONTROL =
+  'flex h-[42px] w-full items-center justify-between gap-2.5 rounded-[9px] border border-[#ded2c3] bg-white px-3 text-[13px] text-[#514438] shadow-[0_1px_2px_#3e2c1d0a] transition-[border-color,box-shadow,background-color] duration-[160ms] hover:border-[#d08b68] hover:bg-[#fffdfa] hover:shadow-[0_2px_7px_#7a52301a] active:bg-[#f8eee3] focus:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#e65f2e55] data-[placeholder]:text-[#81766b] [&>span]:line-clamp-1 [&>svg]:h-3 [&>svg]:w-3 [&>svg]:shrink-0 [&>svg]:text-[#948477] [&>svg]:opacity-100';
+
+const FILTER_CONTROL = `${CONTROL} h-[39px] text-[12px]`;
+
+const SEARCH_INPUT =
+  'h-[42px] rounded-[9px] border-[#ded2c3] bg-white pl-9 text-[13px] text-[#514438] shadow-[0_1px_2px_#3e2c1d0a] placeholder:text-[#81766b] transition-[border-color,box-shadow,background-color] duration-[160ms] hover:border-[#d08b68] hover:bg-[#fffdfa] hover:shadow-[0_2px_7px_#7a52301a] focus:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#e65f2e55]';
+
+const LABEL = 'text-[12px] font-[650] text-[#5b493a]';
+
+const distinct = (rows, field) => {
+  const seen = new Set();
+  rows.forEach(r => {
+    const v = String(r[field] ?? '').trim();
+    if (v) seen.add(v);
+  });
+  return Array.from(seen).sort((a, b) => a.localeCompare(b));
+};
 
 /**
  * Subcontractor scope pricing manager, opened from Service Catalog settings.
- * Pick a subcontractor, find a catalog service, and set that contractor's price
- * per trade scope. The standard catalog price stays the fallback for every
- * contractor without an override.
+ * Pick a subcontractor, narrow the catalog by renovation type, service type and
+ * line item, then set that contractor's price per trade scope. The standard
+ * catalog price stays the fallback for every contractor without an override.
  */
 export default function SubcontractorScopePricingDialog({ open, onOpenChange, catalog = [] }) {
   const [subName, setSubName] = useState('');
   const [search, setSearch] = useState('');
+  const [renovationType, setRenovationType] = useState(ALL);
+  const [serviceType, setServiceType] = useState(ALL);
+  const [lineItem, setLineItem] = useState(ALL);
 
   const { data: subcontractors = [] } = useQuery({
     queryKey: ['subcontractors-for-scope-pricing'],
@@ -52,10 +74,44 @@ export default function SubcontractorScopePricingDialog({ open, onOpenChange, ca
     return !!service.line_item && norm(r.line_item) === norm(service.line_item);
   });
 
+  const renovationTypes = useMemo(() => distinct(catalog, 'renovation_type'), [catalog]);
+
+  const serviceTypes = useMemo(
+    () => distinct(
+      catalog.filter(c => renovationType === ALL || c.renovation_type === renovationType),
+      'service_type',
+    ),
+    [catalog, renovationType],
+  );
+
+  const lineItems = useMemo(
+    () => distinct(
+      catalog.filter(c =>
+        (renovationType === ALL || c.renovation_type === renovationType) &&
+        (serviceType === ALL || c.service_type === serviceType),
+      ),
+      'line_item',
+    ),
+    [catalog, renovationType, serviceType],
+  );
+
+  const handleRenovationType = (v) => {
+    setRenovationType(v);
+    setServiceType(ALL);
+    setLineItem(ALL);
+  };
+
+  const handleServiceType = (v) => {
+    setServiceType(v);
+    setLineItem(ALL);
+  };
+
+  const isBrowsing =
+    !!search.trim() || renovationType !== ALL || serviceType !== ALL || lineItem !== ALL;
+
   const services = useMemo(() => {
-    const q = norm(search);
-    if (!q) {
-      // No search yet: show the services this contractor already has rates for.
+    if (!isBrowsing) {
+      // No filters yet: show the services this contractor already has rates for.
       const seen = new Set();
       return overrides
         .map(r => {
@@ -81,30 +137,66 @@ export default function SubcontractorScopePricingDialog({ open, onOpenChange, ca
           return true;
         });
     }
+
+    const q = norm(search);
+    const seen = new Set();
     return catalog
-      .filter(c => norm(c.line_item).includes(q) || norm(c.title).includes(q) || String(c.service_number || '').includes(q))
-      .slice(0, 30);
-  }, [catalog, overrides, search]);
+      .filter(c => {
+        if (renovationType !== ALL && c.renovation_type !== renovationType) return false;
+        if (serviceType !== ALL && c.service_type !== serviceType) return false;
+        if (lineItem !== ALL && c.line_item !== lineItem) return false;
+        if (!q) return true;
+        return (
+          norm(c.line_item).includes(q) ||
+          norm(c.title).includes(q) ||
+          norm(c.service_type).includes(q) ||
+          String(c.service_number || '').includes(q)
+        );
+      })
+      .filter(c => {
+        const key = `${c.service_number}|${norm(c.line_item)}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .slice(0, 40);
+  }, [catalog, overrides, isBrowsing, search, renovationType, serviceType, lineItem]);
+
+  const emptyMessage = !subName
+    ? 'Select a subcontractor to set their rates.'
+    : isBrowsing
+      ? 'No catalog services match those filters.'
+      : 'No custom rates set for this subcontractor yet. Pick a renovation type or search for a service to add one.';
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Users className="w-4 h-4 text-primary" /> Subcontractor Scope Pricing
-          </DialogTitle>
-        </DialogHeader>
+      <DialogContent
+        className="max-h-[85vh] max-w-[900px] gap-0 overflow-y-auto rounded-[18px] border border-[#dfd1bf] bg-[#f3ece0] p-7 text-[#30271f] shadow-[0_18px_44px_rgba(75,48,25,0.16),0_3px_8px_rgba(75,48,25,0.08)] sm:rounded-[18px]"
+        style={{ animation: 'scopePriceArrive 0.42s cubic-bezier(.2,.75,.25,1) both' }}
+      >
+        <style>{'@keyframes scopePriceArrive{from{opacity:0;transform:translate(-50%,-50%) translateY(8px)}to{opacity:1;transform:translate(-50%,-50%) translateY(0)}}'}</style>
 
-        <p className="text-xs text-muted-foreground -mt-1">
+        <div className="mb-[14px] flex items-center gap-[11px]">
+          <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[9px] bg-[#e65f2e] text-white shadow-[0_3px_7px_#e65f2e38]">
+            <Users className="h-[17px] w-[17px]" />
+          </span>
+          <DialogTitle className="m-0 text-[20px] font-[720] leading-[1.2] tracking-[-0.035em] text-[#30271f]">
+            Subcontractor Scope Pricing
+          </DialogTitle>
+        </div>
+
+        <p className="m-0 mb-5 max-w-[790px] text-[13px] leading-[1.55] text-[#746557]">
           Set a subcontractor's custom scope price. On quotes and jobs, their rate replaces the standard catalog
           price for that trade; services without a rate keep the catalog price.
         </p>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <Label className="text-xs">Subcontractor</Label>
+        <div className="mb-[14px] grid grid-cols-1 gap-[14px] sm:grid-cols-2">
+          <div className="flex flex-col gap-[6px]">
+            <span className={LABEL}>Subcontractor</span>
             <Select value={subName} onValueChange={setSubName}>
-              <SelectTrigger className="h-9 text-sm mt-1"><SelectValue placeholder="Select subcontractor" /></SelectTrigger>
+              <SelectTrigger className={CONTROL}>
+                <SelectValue placeholder="Select subcontractor" />
+              </SelectTrigger>
               <SelectContent>
                 {subcontractors.map(s => (
                   <SelectItem key={s.id} value={s.name}>
@@ -114,12 +206,12 @@ export default function SubcontractorScopePricingDialog({ open, onOpenChange, ca
               </SelectContent>
             </Select>
           </div>
-          <div>
-            <Label className="text-xs">Find a service</Label>
-            <div className="relative mt-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <div className="flex flex-col gap-[6px]">
+            <span className={LABEL}>Find a service</span>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9a8978]" />
               <Input
-                className="pl-9 h-9 text-sm"
+                className={SEARCH_INPUT}
                 placeholder="Search line item or service #"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
@@ -128,24 +220,69 @@ export default function SubcontractorScopePricingDialog({ open, onOpenChange, ca
           </div>
         </div>
 
-        <div className="space-y-2">
-          {!subName && (
-            <p className="text-sm text-muted-foreground py-6 text-center">Select a subcontractor to set their rates.</p>
-          )}
-          {subName && services.length === 0 && (
-            <p className="text-sm text-muted-foreground py-6 text-center">
-              {search.trim() ? 'No catalog services match that search.' : 'No custom rates set for this subcontractor yet. Search for a service to add one.'}
+        <div className="grid grid-cols-1 gap-[10px] rounded-[12px] border border-[#e2d2bf] bg-[#eee3d4] p-[13px] sm:grid-cols-3">
+          <div className="flex flex-col gap-[6px]">
+            <span className={LABEL}>Renovation Type</span>
+            <Select value={renovationType} onValueChange={handleRenovationType}>
+              <SelectTrigger className={FILTER_CONTROL}>
+                <SelectValue placeholder="All renovation types" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>All renovation types</SelectItem>
+                {renovationTypes.map(v => (
+                  <SelectItem key={v} value={v}>{v}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-col gap-[6px]">
+            <span className={LABEL}>Service Type</span>
+            <Select value={serviceType} onValueChange={handleServiceType}>
+              <SelectTrigger className={FILTER_CONTROL}>
+                <SelectValue placeholder="All service types" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>All service types</SelectItem>
+                {serviceTypes.map(v => (
+                  <SelectItem key={v} value={v}>{v}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-col gap-[6px]">
+            <span className={LABEL}>Line Item</span>
+            <Select value={lineItem} onValueChange={setLineItem}>
+              <SelectTrigger className={FILTER_CONTROL}>
+                <SelectValue placeholder="All line items" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>All line items</SelectItem>
+                {lineItems.map(v => (
+                  <SelectItem key={v} value={v}>{v}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <div className="mt-[14px] rounded-[11px] border border-[#e6d9c9] bg-[#fffdf9] px-[14px] py-[5px]">
+          {services.length === 0 ? (
+            <p className="m-0 px-2.5 py-[21px] text-center text-[13px] leading-[1.5] text-[#827467]">
+              {emptyMessage}
             </p>
+          ) : (
+            <div className="space-y-2 py-2.5">
+              {services.map(service => (
+                <SubcontractorScopePriceRow
+                  key={`${service.service_number}|${service.line_item}`}
+                  service={service}
+                  subcontractor={subcontractor}
+                  overrides={overridesFor(service)}
+                  onSaved={() => {}}
+                />
+              ))}
+            </div>
           )}
-          {subName && services.map(service => (
-            <SubcontractorScopePriceRow
-              key={`${service.service_number}|${service.line_item}`}
-              service={service}
-              subcontractor={subcontractor}
-              overrides={overridesFor(service)}
-              onSaved={() => {}}
-            />
-          ))}
         </div>
       </DialogContent>
     </Dialog>

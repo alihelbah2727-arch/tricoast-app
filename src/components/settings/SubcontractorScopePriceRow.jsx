@@ -80,36 +80,45 @@ export default function SubcontractorScopePriceRow({ service, subcontractor, ove
   };
 
   return (
-    <div className="rounded-lg border border-border/60 bg-card p-3">
+    <div className="rounded-[11px] border border-[#eae0d2] bg-white px-3.5 py-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-foreground truncate">{service.line_item || service.service_title}</p>
-          <p className="text-xs text-muted-foreground truncate">
+          <p className="truncate text-[13px] font-[650] text-[#30271f]">{service.line_item || service.service_title}</p>
+          <p className="truncate text-[11px] text-[#746557]">
             {[service.service_number, service.title || service.service_title, service.region].filter(Boolean).join(' · ')}
           </p>
         </div>
-        <Button size="sm" className="h-7 shrink-0" disabled={!dirty || saving} onClick={handleSave}>
-          {saving ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Save'}
+        <Button
+          size="sm"
+          className="h-7 shrink-0 rounded-[7px] bg-[#e65f2e] text-[11px] font-[650] text-white shadow-[0_2px_5px_#e65f2e33] hover:bg-[#d3541f]"
+          disabled={!dirty || saving}
+          onClick={handleSave}
+        >
+          {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Save'}
         </Button>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5">
+      <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {SCOPE_TRADES.map(trade => {
           const standard = standardScopePrice(service, trade);
           return (
-            <div key={trade}>
-              <label className="text-[11px] font-medium text-muted-foreground">{trade}</label>
+            <div key={trade} className="rounded-[9px] border border-[#eee3d4] bg-[#fffdfa] px-2.5 py-2">
+              <div className="flex items-baseline justify-between gap-1">
+                <label className="text-[11px] font-[650] text-[#5b493a]">{trade}</label>
+                <span className="whitespace-nowrap text-[10px] text-[#948477]" title="Original catalog price">
+                  Catalog {standard > 0 ? fmt(standard) : '—'}
+                </span>
+              </div>
               <Input
                 type="number"
                 min="0"
                 step="0.01"
-                className="h-8 text-sm mt-0.5"
+                className="mt-1 h-8 rounded-[7px] border-[#ded2c3] bg-white text-[13px] text-[#514438] shadow-none placeholder:text-[#a8998a] focus-visible:ring-0 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#e65f2e55]"
                 placeholder={standard > 0 ? String(standard) : '—'}
                 aria-label={`${trade} rate for ${service.line_item || service.service_title}`}
                 value={values[trade]}
                 onChange={e => setValues(v => ({ ...v, [trade]: e.target.value }))}
               />
-              <p className="text-[10px] text-muted-foreground mt-0.5">std {fmt(standard)}</p>
             </div>
           );
         })}
