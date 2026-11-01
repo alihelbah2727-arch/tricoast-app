@@ -3,15 +3,20 @@
  *
  * That error appears when the preview/dev server cannot serve a module the
  * browser asked for — usually a transient 500 while Vite is rebuilding, or a
- * stale module URL the browser kept from an older build. Reloading the current
- * page with a cache-busting query fetches a fresh module graph.
+ * stale module URL the browser kept from an older build. A browser also caches
+ * the failure inside the current document, so re-calling the same dynamic
+ * import rejects immediately without refetching: only a fresh page load (with
+ * a cache-busting query) can recover.
  *
- * Guard: a short cool-down between reloads (instead of a permanent one-shot
- * flag), so a failure that repeats on the reloaded page can still recover,
- * while a permanently broken module can never cause a reload loop.
+ * Guard: a small budget of reloads inside a rolling window, instead of an
+ * 8-second cool-down. A cool-down blocked exactly the case that matters — the
+ * reloaded page failing again straight away because the server was still
+ * rebuilding — while the budget still stops a permanently broken module from
+ * looping forever.
  */
-const KEY = 'vite_chunk_reloaded_at';
-const COOLDOWN_MS = 8000;
+const KEY = 'vite_chunk_reloads';
+const WINDOW_MS = 30000;
+const MAX_RELOADS = 4;
 
 export const isChunkError = (msg) =>
   typeof msg === 'string' &&
@@ -19,35 +24,35 @@ export const isChunkError = (msg) =>
     msg.includes('Importing a module script failed') ||
     msg.includes('error loading dynamically imported module'));
 
-const readLastReload = () => {
+const readRecentReloads = () => {
   try {
-    return Number(sessionStorage.getItem(KEY) || 0);
+    const parsed = JSON.parse(sessionStorage.getItem(KEY) || '[]');
+    if (!Array.isArray(parsed)) return [];
+    const now = Date.now();
+    return parsed.filter((t) => typeof t === 'number' && now - t < WINDOW_MS);
   } catch {
-    return 0;
+    return [];
   }
 };
 
-const writeLastReload = (at) => {
+const writeRecentReloads = (list) => {
   try {
-    sessionStorage.setItem(KEY, String(at));
+    sessionStorage.setItem(KEY, JSON.stringify(list));
   } catch {
-    /* storage blocked — the cool-down below still limits reloads per page load */
+    /* storage blocked — the budget below still limits reloads per page load */
   }
 };
-
-let reloadedThisPage = false;
 
 /**
  * Reloads the page with a cache-busting query when a chunk failed to load.
- * Returns true when a reload was started, false when it was suppressed by the
- * cool-down so the caller can surface the error instead.
+ * Returns true when a reload was started, false when the reload budget is
+ * exhausted so the caller can surface the error instead.
  */
 export function reloadOnChunkError() {
-  if (reloadedThisPage) return false;
+  const recent = readRecentReloads();
+  if (recent.length >= MAX_RELOADS) return false;
   const now = Date.now();
-  if (now - readLastReload() < COOLDOWN_MS) return false;
-  reloadedThisPage = true;
-  writeLastReload(now);
+  writeRecentReloads([...recent, now]);
   const sep = window.location.search ? '&' : '?';
   window.location.href =
     window.location.pathname + window.location.search + sep + 't=' + now;
