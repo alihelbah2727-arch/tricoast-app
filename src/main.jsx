@@ -2,7 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from '@/App.jsx'
 import { CACHE_VERSION } from '@/lib/cacheVersion.js'
-import { isChunkError, reloadOnChunkError } from '@/lib/chunkReload.js'
+import { isChunkError, reloadOnChunkError, clearChunkReloadHistory } from '@/lib/chunkReload.js'
 import '@/index.css'
 
 function setupChunkErrorRecovery() {
@@ -22,6 +22,11 @@ function setupChunkErrorRecovery() {
 }
 
 setupChunkErrorRecovery();
+
+// A page that gets this far and stays up for a few seconds has recovered, so
+// its reload budget is handed back — the cap is only meant to break a loop of
+// failures, never to punish a browser for an earlier rebuild.
+setTimeout(clearChunkReloadHistory, 4000);
 
 // Suppress the benign "ResizeObserver loop completed with undelivered
 // notifications" warning. ResizeObserver fires multiple observations in a

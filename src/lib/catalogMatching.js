@@ -107,6 +107,36 @@ export function primaryTrade(service) {
   return 'Custom';
 }
 
+// The job's build sequence, keyed by trimmed/lower-cased section name so a
+// catalog title that carries a stray space still lands in the right position.
+const CONSTRUCTION_RANK = new Map();
+CONSTRUCTION_ORDER.forEach((name, index) => {
+  const key = String(name || '').trim().toLowerCase();
+  if (key && !CONSTRUCTION_RANK.has(key)) CONSTRUCTION_RANK.set(key, index);
+});
+
+/**
+ * Catalog rows in construction order — the same sequence the quote, scope and
+ * contract documents use: by section (Demolition → Framing → Plumbing → …),
+ * then by catalog service number inside that section.
+ */
+export function sortCatalogByConstructionOrder(rows = []) {
+  const rank = (row) => {
+    const section = String(row?.title || row?.service_type || primaryTrade(row) || '').trim().toLowerCase();
+    const index = CONSTRUCTION_RANK.get(section);
+    return index === undefined ? CONSTRUCTION_ORDER.length : index;
+  };
+  return [...rows].sort((a, b) => {
+    const bySection = rank(a) - rank(b);
+    if (bySection !== 0) return bySection;
+    return String(a?.service_number || '').localeCompare(
+      String(b?.service_number || ''),
+      undefined,
+      { numeric: true },
+    );
+  });
+}
+
 /** Stable identity of a catalog row across regions and across quote lines. */
 export function catalogKey(row) {
   if (!row) return '';

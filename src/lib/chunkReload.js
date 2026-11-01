@@ -15,8 +15,8 @@
  * looping forever.
  */
 const KEY = 'vite_chunk_reloads';
-const WINDOW_MS = 30000;
-const MAX_RELOADS = 4;
+const WINDOW_MS = 60000;
+const MAX_RELOADS = 6;
 
 export const isChunkError = (msg) =>
   typeof msg === 'string' &&
@@ -42,6 +42,16 @@ const writeRecentReloads = (list) => {
     /* storage blocked — the budget below still limits reloads per page load */
   }
 };
+
+/**
+ * Forgets the reload history once the app has loaded and stayed up. The budget
+ * only needs to cap CONSECUTIVE failures: a long rebuild can legitimately need
+ * several reloads in a row, and without this a browser that recovered kept the
+ * spent budget and surfaced the next transient failure as a hard error.
+ */
+export function clearChunkReloadHistory() {
+  writeRecentReloads([]);
+}
 
 /**
  * Reloads the page with a cache-busting query when a chunk failed to load.

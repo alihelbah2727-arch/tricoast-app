@@ -7,6 +7,7 @@ import {
   dedupeCatalogRows,
   isCompatibleRenovation,
   renovationScope,
+  sortCatalogByConstructionOrder,
 } from '@/lib/catalogMatching';
 
 const PAGE_SIZE = 50;
@@ -50,7 +51,9 @@ export function useCatalogSearch({ renovationType, region, search, trade, enable
 
   const items = useMemo(() => {
     const rows = (query.data?.pages || []).flatMap((page) => page?.items || []);
-    return dedupeCatalogRows(rows, region).filter((row) => isCompatibleRenovation(row.renovation_type, renovationType));
+    return sortCatalogByConstructionOrder(
+      dedupeCatalogRows(rows, region).filter((row) => isCompatibleRenovation(row.renovation_type, renovationType)),
+    );
   }, [query.data, region, renovationType]);
 
   return {
