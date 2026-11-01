@@ -13,9 +13,9 @@ confirms them.
 
 ## Count reconciliation 129 vs 125 (verified against real CI runs)
 
-A CI run executes **125** tests. The stale workflow job label still says
-"Playwright regression (128 tests)". Both that label and the earlier 124 figure
-counted an older snapshot; neither hides a missing spec:
+A CI run executes **125** tests. The live workflow job label still reads
+"Playwright regression (128 tests)" — cosmetic only, and the earlier 124 figure
+was the same: an older snapshot. Neither hides a missing spec:
 
 | Number | What it counts |
 |--------|----------------|
@@ -32,8 +32,12 @@ quote-builder-workflows 6, quote-builder-save-gate 6, quote-lifecycle 9,
 material-orders 8, permissions-deep 5, ai-calling 11, lead-automation 11,
 failure-handling 6, public-flows 9, admin-dashboard 8 → **125**. There are no
 `test.skip` / `describe.skip` markers anywhere in the suite. The job label is
-cosmetic and can only be corrected by someone with GitHub Actions workflow write
-permission (the sync app cannot edit files under `.github/workflows/`).
+cosmetic but cannot be fixed from the app: the builder blocks all writes under
+`.github/workflows/`, and the sync token carries only `repo` scope (a workflow
+write returns 403, "without `workflow` scope"). The editable mirror
+`docs/ci/regression.workflow.yml` already says 125 gate tests; to finish, change
+line 56 of `.github/workflows/regression.yml` to
+`name: Playwright regression (125 tests)`.
 
 ## Counts (as of this baseline)
 
