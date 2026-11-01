@@ -2,41 +2,26 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from '@/App.jsx'
 import { CACHE_VERSION } from '@/lib/cacheVersion.js'
+import { isChunkError, reloadOnChunkError } from '@/lib/chunkReload.js'
 import '@/index.css'
 
-// Self-heal "Failed to fetch dynamically imported module" — happens when the
-// Vite preview rebuilds and invalidates a lazy chunk the browser still holds a
-// reference to. Reload once with a cache-bust so the fresh module graph loads.
-const CHUNK_RELOAD_KEY = 'vite_chunk_reloaded';
-(function setupChunkErrorRecovery() {
-  const isChunkError = (msg) => typeof msg === 'string' && (
-    msg.includes('Failed to fetch dynamically imported module') ||
-    msg.includes('Importing a module script failed') ||
-    msg.includes('error loading dynamically imported module')
-  );
-  const reloadOnce = () => {
-    if (sessionStorage.getItem(CHUNK_RELOAD_KEY)) return; // already tried — don't loop
-    sessionStorage.setItem(CHUNK_RELOAD_KEY, '1');
-    const sep = window.location.search ? '&' : '?';
-    window.location.href = window.location.pathname + window.location.search + sep + 't=' + Date.now();
-  };
+function setupChunkErrorRecovery() {
   window.addEventListener('unhandledrejection', (e) => {
     const reason = e?.reason;
     const msg = reason?.message || reason?.stack || (typeof reason === 'string' ? reason : '');
     if (isChunkError(msg)) {
       e.preventDefault();
-      reloadOnce();
+      reloadOnChunkError();
     }
   });
   window.addEventListener('error', (e) => {
     if (isChunkError(e?.message) || isChunkError(e?.error?.message)) {
-      reloadOnce();
+      reloadOnChunkError();
     }
   }, true);
-})();
+}
 
-// Clear the one-shot reload guard once the app bootstrapped successfully.
-setTimeout(() => { sessionStorage.removeItem(CHUNK_RELOAD_KEY); }, 4000);
+setupChunkErrorRecovery();
 
 // Suppress the benign "ResizeObserver loop completed with undelivered
 // notifications" warning. ResizeObserver fires multiple observations in a
