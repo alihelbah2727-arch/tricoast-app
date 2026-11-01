@@ -602,9 +602,9 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-7xl max-h-[90vh] flex flex-col p-0 overflow-hidden">
+      <DialogContent className="max-w-7xl max-h-[88dvh] flex flex-col p-0 overflow-y-auto overscroll-contain md:overflow-hidden">
         {/* Header */}
-        <div className="px-6 pt-5 pb-4 border-b">
+        <div className="shrink-0 px-6 pt-5 pb-4 border-b">
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
           <div className="lg:col-span-3">
           <div className="flex items-start justify-between gap-3">
@@ -831,7 +831,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
         </div>
 
         {/* Tabs */}
-        <div className="flex border-b px-6">
+        <div className="shrink-0 flex border-b px-6">
           {[
             { key: 'overview', label: 'Lead Overview', icon: <FileText className="w-3.5 h-3.5" /> },
             { key: 'edit', label: 'Edit Info', icon: <Pencil className="w-3.5 h-3.5" /> },
@@ -864,7 +864,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
         </div>
 
         {/* Tab Content */}
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="p-6 pb-28 sm:pb-6 md:min-h-0 md:flex-1 md:overflow-y-auto">
 
           {/* Lead Overview */}
           {activeTab === 'overview' && (
