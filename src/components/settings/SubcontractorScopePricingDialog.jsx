@@ -171,7 +171,7 @@ export default function SubcontractorScopePricingDialog({ open, onOpenChange, ca
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-h-[85vh] max-w-[900px] gap-0 overflow-y-auto rounded-[18px] border border-[#dfd1bf] bg-[#f3ece0] p-7 text-[#30271f] shadow-[0_18px_44px_rgba(75,48,25,0.16),0_3px_8px_rgba(75,48,25,0.08)] sm:rounded-[18px]"
+        className="max-h-[88vh] w-[min(1180px,94vw)] max-w-[1180px] gap-0 overflow-y-auto rounded-[18px] border border-[#dfd1bf] bg-[#f3ece0] p-7 text-[#30271f] shadow-[0_18px_44px_rgba(75,48,25,0.16),0_3px_8px_rgba(75,48,25,0.08)] sm:rounded-[18px]"
         style={{ animation: 'scopePriceArrive 0.42s cubic-bezier(.2,.75,.25,1) both' }}
       >
         <style>{'@keyframes scopePriceArrive{from{opacity:0;transform:translate(-50%,-50%) translateY(8px)}to{opacity:1;transform:translate(-50%,-50%) translateY(0)}}'}</style>
@@ -265,7 +265,7 @@ export default function SubcontractorScopePricingDialog({ open, onOpenChange, ca
           </div>
         </div>
 
-        <div className="mt-[14px] rounded-[11px] border border-[#e6d9c9] bg-[#fffdf9] px-[14px] py-[5px]">
+        <div className="mt-[14px] min-w-0 rounded-[11px] border border-[#e6d9c9] bg-[#fffdf9] px-[14px] py-[5px]">
           {services.length === 0 ? (
             <p className="m-0 px-2.5 py-[21px] text-center text-[13px] leading-[1.5] text-[#827467]">
               {emptyMessage}

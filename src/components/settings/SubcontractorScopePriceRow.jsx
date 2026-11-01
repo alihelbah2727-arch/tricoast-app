@@ -81,7 +81,7 @@ export default function SubcontractorScopePriceRow({ service, subcontractor, ove
 
   return (
     <div className="rounded-[11px] border border-[#eae0d2] bg-white px-3.5 py-3">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex min-w-0 items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate text-[13px] font-[650] text-[#30271f]">{service.line_item || service.service_title}</p>
           <p className="truncate text-[11px] text-[#746557]">
@@ -98,14 +98,14 @@ export default function SubcontractorScopePriceRow({ service, subcontractor, ove
         </Button>
       </div>
 
-      <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="mt-2.5 grid min-w-0 grid-cols-2 gap-2 lg:grid-cols-4">
         {SCOPE_TRADES.map(trade => {
           const standard = standardScopePrice(service, trade);
           return (
-            <div key={trade} className="rounded-[9px] border border-[#eee3d4] bg-[#fffdfa] px-2.5 py-2">
-              <div className="flex items-baseline justify-between gap-1">
-                <label className="text-[11px] font-[650] text-[#5b493a]">{trade}</label>
-                <span className="whitespace-nowrap text-[10px] text-[#948477]" title="Original catalog price">
+            <div key={trade} className="min-w-0 rounded-[9px] border border-[#eee3d4] bg-[#fffdfa] px-2.5 py-2">
+              <div className="flex min-w-0 items-baseline justify-between gap-1">
+                <label className="shrink-0 text-[11px] font-[650] text-[#5b493a]">{trade}</label>
+                <span className="truncate text-[10px] text-[#948477]" title="Original catalog price">
                   Catalog {standard > 0 ? fmt(standard) : '—'}
                 </span>
               </div>
