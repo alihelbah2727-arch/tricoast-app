@@ -16,6 +16,7 @@ import { schedulingErrorMessage } from '@/lib/schedulingGates';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import { getItemTrade } from '@/lib/getScopeDesc';
+import { buildScopePriceIndex, contractorScopePricePatch } from '@/lib/contractorScopePricing';
 import RichMessageEditor from '@/components/ui/RichMessageEditor';
 import { useAllUsers } from '@/lib/useAllUsers';
 
@@ -91,6 +92,19 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
     queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: quote.id }),
     enabled: !!quote?.id && open,
   });
+
+  // Subcontractor-specific scope rates (Service Catalog settings) so the job
+  // assignment prices each trade at that contractor's rate when one is set.
+  const { data: contractorScopePricePages } = useQuery({
+    queryKey: ['subcontractor-scope-prices'],
+    queryFn: () => base44.entities.SubcontractorScopePrice.list({ limit: 2000 }),
+    enabled: open,
+    staleTime: 5 * 60 * 1000,
+  });
+  const contractorPriceIndex = useMemo(
+    () => buildScopePriceIndex(contractorScopePricePages?.items || contractorScopePricePages || []),
+    [contractorScopePricePages],
+  );
 
   // Active subcontractors only (excludes inactive + branch records). Mirrors the
   // Scheduling > Subcontractors tab filtering so the picker shows the same list.
@@ -328,6 +342,8 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
               base44.entities.ServiceLineItem.update(service.id, {
                 assigned_contractor_name: contractorName,
                 assigned_contractor_trade: trade,
+                // Apply this contractor's custom scope rate when one is set
+                ...contractorScopePricePatch(contractorPriceIndex, contractorName, service, trade),
               })
             );
           }

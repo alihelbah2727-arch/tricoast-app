@@ -7,13 +7,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { BookOpen, Search, Plus, Pencil, Trash2, Loader2, TrendingUp, TrendingDown, ChevronDown, ChevronRight, GripVertical, Copy, AlertTriangle, Download } from 'lucide-react';
+import { BookOpen, Search, Plus, Pencil, Trash2, Loader2, TrendingUp, TrendingDown, ChevronDown, ChevronRight, GripVertical, Copy, AlertTriangle, Download, Users } from 'lucide-react';
 import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { toast } from 'sonner';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import ServiceCatalogAuditTrail from '@/components/settings/ServiceCatalogAuditTrail';
 import ServiceCatalogFormDialog from '@/components/settings/ServiceCatalogFormDialog';
 import ServiceCatalogList from '@/components/settings/ServiceCatalogList';
+import SubcontractorScopePricingDialog from '@/components/settings/SubcontractorScopePricingDialog';
 
 import { REGION_TO_PRICING_REGION } from '@/lib/regionUtils';
 import { dedupeLabels } from '@/lib/dedupeLabels';
@@ -62,6 +63,7 @@ export default function ServiceCatalogSettings() {
   const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
   const [bulkDeleting, setBulkDeleting] = useState(false);
   const [collapsed, setCollapsed] = useState(true);
+  const [contractorPricingOpen, setContractorPricingOpen] = useState(false);
 
   const { data: catalog = [], isLoading } = useQuery({
     queryKey: ['servicesEntity'],
@@ -380,6 +382,16 @@ export default function ServiceCatalogSettings() {
         </div>
         <div className="flex items-center gap-2">
           {!collapsed && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={e => { e.stopPropagation(); setContractorPricingOpen(true); }}
+              className="gap-1.5"
+            >
+              <Users className="w-4 h-4" /> Contractor Rates
+            </Button>
+          )}
+          {!collapsed && (
             <Button size="sm" onClick={e => { e.stopPropagation(); openAdd(); }} className="gap-1.5">
               <Plus className="w-4 h-4" /> Add Service
             </Button>
@@ -554,6 +566,13 @@ export default function ServiceCatalogSettings() {
         serviceTypes={serviceTypes}
         catalog={catalog}
         renovationToServiceTypes={renovationToServiceTypes}
+      />
+
+      {/* Subcontractor-specific scope pricing */}
+      <SubcontractorScopePricingDialog
+        open={contractorPricingOpen}
+        onOpenChange={setContractorPricingOpen}
+        catalog={catalog}
       />
     </Card>
     </>

@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
@@ -17,6 +17,7 @@ import { CONSTRUCTION_ORDER, formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 import { getScopeDesc } from '@/lib/getScopeDesc';
+import { buildScopePriceIndex, contractorScopePricePatch } from '@/lib/contractorScopePricing';
 import { scopeDocServices } from '@/lib/afsScope';
 import SendScopeDialog from '@/components/quote/SendScopeDialog';
 import { logScopeAudit } from '@/lib/scopeAuditLog';
@@ -308,6 +309,19 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
     enabled: !providedContractors || providedContractors.length === 0,
   });
   const contractors = providedContractors && providedContractors.length > 0 ? providedContractors : queriedContractors;
+
+  // Subcontractor-specific scope rates (managed in Service Catalog settings).
+  // Assigning a contractor applies their custom price to the matching services;
+  // services without a rate keep the standard catalog price.
+  const { data: contractorScopePricePages } = useQuery({
+    queryKey: ['subcontractor-scope-prices'],
+    queryFn: () => base44.entities.SubcontractorScopePrice.list({ limit: 2000 }),
+    staleTime: 5 * 60 * 1000,
+  });
+  const contractorPriceIndex = useMemo(
+    () => buildScopePriceIndex(contractorScopePricePages?.items || contractorScopePricePages || []),
+    [contractorScopePricePages],
+  );
 
   // Fetch restricted installers to prevent assignment
   const { data: restrictedInstallers = [] } = useQuery({
@@ -1149,7 +1163,11 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                           const arr = prev[trade] || [];
                           return {
                             ...prev,
-                            [trade]: arr.map(item => ({ ...item, assigned_contractor_name: chosen?.name || null })),
+                            [trade]: arr.map(item => ({
+                              ...item,
+                              assigned_contractor_name: chosen?.name || null,
+                              ...(chosen ? contractorScopePricePatch(contractorPriceIndex, chosen.name, item, trade) : {}),
+                            })),
                           };
                         });
 
@@ -1165,6 +1183,8 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                               return base44.entities.ServiceLineItem.update(s.id, {
                                 assigned_contractor_name: chosen?.name || null,
                                 assigned_contractor_trade: chosen ? trade : null,
+                                // Apply this contractor's custom scope rate when one is set
+                                ...(chosen ? contractorScopePricePatch(contractorPriceIndex, chosen.name, s, trade) : {}),
                               });
                             }
                             return Promise.resolve();
