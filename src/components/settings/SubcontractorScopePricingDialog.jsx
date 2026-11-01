@@ -11,12 +11,12 @@ const norm = (v) => String(v ?? '').trim().toLowerCase();
 const ALL = '__all__';
 
 const CONTROL =
-  'flex h-[42px] w-full items-center justify-between gap-2.5 rounded-[9px] border border-[#ded2c3] bg-white px-3 text-[13px] text-[#514438] shadow-[0_1px_2px_#3e2c1d0a] transition-[border-color,box-shadow,background-color] duration-[160ms] hover:border-[#d08b68] hover:bg-[#fffdfa] hover:shadow-[0_2px_7px_#7a52301a] active:bg-[#f8eee3] focus:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#e65f2e55] data-[placeholder]:text-[#81766b] [&>span]:line-clamp-1 [&>svg]:h-3 [&>svg]:w-3 [&>svg]:shrink-0 [&>svg]:text-[#948477] [&>svg]:opacity-100';
+  'flex h-[42px] w-full items-center justify-between gap-2.5 rounded-[9px] border border-[#ded2c3] bg-white px-3 text-[13px] text-[#514438] shadow-[0_1px_2px_#3e2c1d0a] transition-[border-color,box-shadow,background-color] [transition-duration:160ms] hover:border-[#d08b68] hover:bg-[#fffdfa] hover:shadow-[0_2px_7px_#7a52301a] active:bg-[#f8eee3] focus:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#e65f2e55] data-[placeholder]:text-[#81766b] [&>span]:line-clamp-1 [&>svg]:h-3 [&>svg]:w-3 [&>svg]:shrink-0 [&>svg]:text-[#948477] [&>svg]:opacity-100';
 
 const FILTER_CONTROL = `${CONTROL} h-[39px] text-[12px]`;
 
 const SEARCH_INPUT =
-  'h-[42px] rounded-[9px] border-[#ded2c3] bg-white pl-9 text-[13px] text-[#514438] shadow-[0_1px_2px_#3e2c1d0a] placeholder:text-[#81766b] transition-[border-color,box-shadow,background-color] duration-[160ms] hover:border-[#d08b68] hover:bg-[#fffdfa] hover:shadow-[0_2px_7px_#7a52301a] focus:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#e65f2e55]';
+  'h-[42px] rounded-[9px] border-[#ded2c3] bg-white pl-9 text-[13px] text-[#514438] shadow-[0_1px_2px_#3e2c1d0a] placeholder:text-[#81766b] transition-[border-color,box-shadow,background-color] [transition-duration:160ms] hover:border-[#d08b68] hover:bg-[#fffdfa] hover:shadow-[0_2px_7px_#7a52301a] focus:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#e65f2e55]';
 
 const LABEL = 'text-[12px] font-[650] text-[#5b493a]';
 
