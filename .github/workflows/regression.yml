@@ -1,4 +1,4 @@
-name: Playwright + Vitest Regression
+name: Playwright Regression
 
 # Phase 3 of automated regression protection for TriCoast OS.
 #
