@@ -120,12 +120,14 @@ CONSTRUCTION_ORDER.forEach((name, index) => {
  * contract documents use: by section (Demolition → Framing → Plumbing → …),
  * then by catalog service number inside that section.
  */
+const sectionRank = (name) => {
+  const key = String(name || '').trim().toLowerCase();
+  const index = CONSTRUCTION_RANK.get(key);
+  return index === undefined ? CONSTRUCTION_ORDER.length : index;
+};
+
 export function sortCatalogByConstructionOrder(rows = []) {
-  const rank = (row) => {
-    const section = String(row?.title || row?.service_type || primaryTrade(row) || '').trim().toLowerCase();
-    const index = CONSTRUCTION_RANK.get(section);
-    return index === undefined ? CONSTRUCTION_ORDER.length : index;
-  };
+  const rank = (row) => sectionRank(row?.title || row?.service_type || primaryTrade(row) || '');
   return [...rows].sort((a, b) => {
     const bySection = rank(a) - rank(b);
     if (bySection !== 0) return bySection;
@@ -135,6 +137,16 @@ export function sortCatalogByConstructionOrder(rows = []) {
       { numeric: true },
     );
   });
+}
+
+/**
+ * The catalog's service sections (a row's `title`) in the same build sequence,
+ * so a filter dropdown reads in the job's order instead of alphabetically.
+ */
+export function sortSectionsByConstructionOrder(names = []) {
+  return [...names].sort(
+    (a, b) => sectionRank(a) - sectionRank(b) || String(a).localeCompare(String(b)),
+  );
 }
 
 /** Stable identity of a catalog row across regions and across quote lines. */

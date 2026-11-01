@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { sortCatalogByConstructionOrder } from '../src/lib/catalogMatching.js';
+import {
+  sortCatalogByConstructionOrder,
+  sortSectionsByConstructionOrder,
+} from '../src/lib/catalogMatching.js';
 
 /**
  * The Quote Builder catalog must read in the job's build sequence, not
@@ -70,5 +73,13 @@ describe('sortCatalogByConstructionOrder', () => {
     const rows = [row('Painting', '40.10.01'), row('Demolition', '10.10.01')];
     sortCatalogByConstructionOrder(rows);
     expect(rows[0].title).toBe('Painting');
+  });
+});
+
+describe('sortSectionsByConstructionOrder', () => {
+  it('orders the service filter options by the build sequence', () => {
+    expect(
+      sortSectionsByConstructionOrder(['Kitchen Installation', 'Plumbing', 'Demolition ']),
+    ).toEqual(['Demolition ', 'Plumbing', 'Kitchen Installation']);
   });
 });

@@ -15,6 +15,7 @@ import {
   catalogKey,
   findDuplicateLine,
   isCompatibleRenovation,
+  sortSectionsByConstructionOrder,
 } from '@/lib/catalogMatching';
 import { adjustedUnitPrice } from '@/lib/quoteUtils';
 import CatalogRow from '@/components/quote/catalog/CatalogRow';
@@ -22,6 +23,9 @@ import CatalogSelectionBar from '@/components/quote/catalog/CatalogSelectionBar'
 import CatalogDuplicatePrompt from '@/components/quote/catalog/CatalogDuplicatePrompt';
 
 const NO_RENO_MESSAGE = 'Select a renovation type to view available items.';
+
+/** The catalog service section a row belongs to (its title). */
+const sectionOf = (row) => String(row?.title || row?.service_type || '').trim();
 
 /**
  * The Quote Builder catalog (the old read-only "View Catalog"): now scoped to
@@ -46,6 +50,7 @@ export default function CatalogPanel({
   const [tab, setTab] = useState('all');
   const [search, setSearch] = useState('');
   const [trade, setTrade] = useState('all');
+  const [service, setService] = useState('all');
   const [selection, setSelection] = useState(new Map());
   const [activeIndex, setActiveIndex] = useState(-1);
   const [adding, setAdding] = useState(false);
@@ -64,6 +69,7 @@ export default function CatalogPanel({
     setTab('all');
     setSearch('');
     setTrade('all');
+    setService('all');
     setSelection(new Map());
     setActiveIndex(-1);
     setAddError('');
@@ -99,9 +105,28 @@ export default function CatalogPanel({
     return list.filter((row) => isCompatibleRenovation(row.renovation_type, renovationType));
   }, [tab, favorites, recent, items, renovationType]);
 
+  // The service filter narrows the visible list in place: every option comes
+  // from the rows already loaded for this renovation type, in build sequence,
+  // so it can never offer a service the quote cannot use.
+  const serviceOptions = useMemo(
+    () => sortSectionsByConstructionOrder([...new Set(rows.map(sectionOf).filter(Boolean))]),
+    [rows],
+  );
+
+  const visibleRows = useMemo(
+    () => (service === 'all' ? rows : rows.filter((row) => sectionOf(row) === service)),
+    [rows, service],
+  );
+
+  // A search or trade change can leave the chosen service with nothing left to
+  // show; drop back to all services instead of an empty list.
+  useEffect(() => {
+    if (service !== 'all' && !serviceOptions.includes(service)) setService('all');
+  }, [service, serviceOptions]);
+
   useEffect(() => {
     setActiveIndex(-1);
-  }, [tab, trade, search]);
+  }, [tab, trade, search, service]);
 
   const existingKeys = useMemo(() => {
     const set = new Set();
@@ -149,9 +174,9 @@ export default function CatalogPanel({
   );
 
   const moveActive = (delta) => {
-    if (rows.length === 0) return;
+    if (visibleRows.length === 0) return;
     setActiveIndex((prev) => {
-      const next = Math.min(rows.length - 1, Math.max(0, (prev < 0 ? -1 : prev) + delta));
+      const next = Math.min(visibleRows.length - 1, Math.max(0, (prev < 0 ? -1 : prev) + delta));
       const node = listRef.current?.querySelector(`[data-row-index="${next}"]`);
       node?.scrollIntoView({ block: 'nearest' });
       return next;
@@ -167,7 +192,7 @@ export default function CatalogPanel({
       moveActive(-1);
     } else if (event.key === 'Enter') {
       event.preventDefault();
-      const row = rows[activeIndex];
+      const row = visibleRows[activeIndex];
       if (row) toggleSelect(row);
     } else if (event.key === 'Escape') {
       event.preventDefault();
@@ -305,6 +330,17 @@ export default function CatalogPanel({
                   aria-label="Search the service catalog"
                 />
               </div>
+              <Select value={service} onValueChange={setService}>
+                <SelectTrigger className="h-9 w-[190px] text-xs" aria-label="Service filter">
+                  <SelectValue placeholder="All services" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All services</SelectItem>
+                  {serviceOptions.map((name) => (
+                    <SelectItem key={name} value={name}>{name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <Select value={trade} onValueChange={setTrade} disabled={tab !== 'all'}>
                 <SelectTrigger className="h-9 w-[150px] text-xs" aria-label="Trade filter">
                   <SelectValue placeholder="All trades" />
@@ -323,7 +359,7 @@ export default function CatalogPanel({
                 <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
                   <Loader2 className="h-4 w-4 animate-spin" /> Loading catalog…
                 </div>
-              ) : rows.length === 0 ? (
+              ) : visibleRows.length === 0 ? (
                 <div className="px-6 py-10 text-center text-sm text-muted-foreground">
                   {tab === 'favorites'
                     ? 'No favorites for this renovation type yet. Star an item to keep it here.'
@@ -334,16 +370,16 @@ export default function CatalogPanel({
                         : 'No items match those filters.'}
                 </div>
               ) : (
-                rows.map((service, index) => {
-                  const key = catalogKey(service);
+                visibleRows.map((row, index) => {
+                  const key = catalogKey(row);
                   return (
                     <CatalogRow
-                      key={service.id || key}
-                      service={service}
+                      key={row.id || key}
+                      service={row}
                       index={index}
                       selected={selection.has(key)}
                       quantity={selection.get(key)?.quantity || 1}
-                      favorite={isFavorite(service)}
+                      favorite={isFavorite(row)}
                       active={index === activeIndex}
                       inQuote={existingKeys.has(key)}
                       readOnly={readOnly}
