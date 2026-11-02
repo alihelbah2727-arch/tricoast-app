@@ -24,7 +24,7 @@ const ALL_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 const ALL_CATEGORIES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Custom'];
 
 
-function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, isPOOrderer, hidePrices, salesRepPriceAdjustment = 0, readOnly = false, canBypassApproval = false, showPriceAdjBadge = false, quoteId, quoteNumber, descriptionPreferences = {} }) {
+function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, isPOOrderer, hidePrices, salesRepPriceAdjustment = 0, readOnly = false, canBypassApproval = false, showPriceAdjBadge = false, quoteId, quoteNumber, descriptionPreferences = {}, onOpenCatalog }) {
   // "Home Renos" resolves to the Full Kitchen Renovation catalog (no Services rows
   // are tagged "Home Renos" — they're tagged kitchen). Keep every other type as-is.
   const effectiveReno = effectiveRenoType(renovationType);
@@ -999,8 +999,8 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
     if (readOnly) return <div className="text-sm text-muted-foreground py-4">{label('No service lines.')}</div>;
     return (
       <div className="text-center py-6 flex gap-2 flex-wrap justify-center">
-        <Button variant="outline" onClick={addRow} className="gap-2">
-          <Plus className="w-4 h-4" /> {label('Add Service Line')}
+        <Button onClick={onOpenCatalog || addRow} className="gap-2">
+          <BookOpen className="w-4 h-4" /> {label('Add Services from Catalog')}
         </Button>
         <Button variant="ghost" onClick={() => {
           setServiceItems(prev => [...prev, {
@@ -1381,8 +1381,8 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
       </div>
 
       {!readOnly && <div className="mt-4 flex gap-2 flex-wrap">
-        <Button variant="outline" size="sm" onClick={addRow} className="gap-2">
-          <Plus className="w-4 h-4" /> {label('Add Service Line')}
+        <Button size="sm" onClick={onOpenCatalog || addRow} className="gap-2">
+          <BookOpen className="w-4 h-4" /> {label('Add Services from Catalog')}
         </Button>
         <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground" onClick={() => {
           setServiceItems(prev => [...prev, {
