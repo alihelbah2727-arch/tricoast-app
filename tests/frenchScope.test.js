@@ -1,16 +1,11 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { labelFr } from '@/lib/i18n/labelTable';
 import { scopeDocServices } from '@/lib/afsScope';
+import { buildFrenchData, collectQuoteStrings } from '@/lib/quoteFrench';
 
-let buildFrenchData, collectQuoteStrings;
-
-beforeAll(async () => {
-  globalThis.window = { location: { href: 'http://localhost/', search: '', pathname: '/' }, localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} } };
-  globalThis.localStorage = globalThis.window.localStorage;
-  const mod = await import('@/lib/quoteFrench');
-  buildFrenchData = mod.buildFrenchData;
-  collectQuoteStrings = mod.collectQuoteStrings;
-});
+vi.mock('@/api/base44Client', () => ({
+  base44: { integrations: { Core: { InvokeLLM: vi.fn(async () => ({})) } } },
+}));
 
 const services = [
   { id: '1', service_type: 'Demolition (3PC)', category: 'Demolition (3PC)', line_item_name: 'Remove tub', description: '- Remove tub', source_quote_id: null },
@@ -26,7 +21,11 @@ describe('french scope data', () => {
   });
 
   it('keeps english keys for structure while translating what is shown', () => {
-    const fr = buildFrenchData({ quote: { renovation_type: 'Bathroom' }, services }, { 'Remove tub': 'Retirer la baignoire' }, { 'Install base': 'Installer la base' });
+    const fr = buildFrenchData(
+      { quote: { renovation_type: 'Bathroom' }, services },
+      { 'Remove tub': 'Retirer la baignoire' },
+      { 'Install base': 'Installer la base' },
+    );
     const [a, b, c] = fr.services;
     expect(a.service_type).toBe('Démolition (3 pièces)');
     expect(a.service_type_en).toBe('Demolition (3PC)');
@@ -35,7 +34,7 @@ describe('french scope data', () => {
     expect(b.service_type).toBe('Zone baignoire / douche');
     expect(b.line_item_name).toBe('Installer la base');
     expect(c.service_type_en).toBe('AFS Adjustment');
-    expect(scopeDocServices(fr.services).map(s => s.id)).toEqual(['1', '2']);
+    expect(scopeDocServices(fr.services).map((s) => s.id)).toEqual(['1', '2']);
   });
 
   it('sends headings and line items to the translator', () => {

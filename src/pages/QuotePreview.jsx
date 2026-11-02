@@ -240,6 +240,19 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
     }
   };
 
+  // Reviewed French names already stored on the Services catalog (line_item_fr /
+  // title_fr) — they are used before machine translation for line items and
+  // section headings, so a Quebec document matches the catalog wording exactly.
+  // Declared before frenchData on purpose: frenchData reads it while rendering.
+  const catalogFrench = useMemo(() => {
+    const map = {};
+    catalogData.forEach(item => {
+      if (item.line_item && item.line_item_fr) map[item.line_item] = item.line_item_fr;
+      if (item.title && item.title_fr && !map[item.title]) map[item.title] = item.title_fr;
+    });
+    return map;
+  }, [catalogData]);
+
   // French-translated data copies for the document builders (scope / contract / scope PDF).
   const frenchData = useMemo(
     () => buildFrenchData({ quote, services, materials, sourceQuotes, mergedRenoLabel }, frenchMap, catalogFrench),
@@ -508,18 +521,6 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
       if (item.service_number != null && item.line_item && isCanonicalServiceNumber(item.service_number)) {
         map[item.line_item] = String(item.service_number);
       }
-    });
-    return map;
-  }, [catalogData]);
-
-  // Reviewed French names already stored on the Services catalog (line_item_fr /
-  // title_fr) — they are used before machine translation for line items and
-  // section headings, so a Quebec document matches the catalog wording exactly.
-  const catalogFrench = useMemo(() => {
-    const map = {};
-    catalogData.forEach(item => {
-      if (item.line_item && item.line_item_fr) map[item.line_item] = item.line_item_fr;
-      if (item.title && item.title_fr && !map[item.title]) map[item.title] = item.title_fr;
     });
     return map;
   }, [catalogData]);
