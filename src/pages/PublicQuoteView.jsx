@@ -8,6 +8,13 @@ import { buildMergedGroups } from '@/lib/mergedQuoteGroups';
 
 const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
 
+// Section order always follows the English catalog trade name — a French copy of a
+// line item carries the original in `service_type_en` / `category_en`.
+const tradeSortIndex = (s) => {
+  const idx = CONSTRUCTION_ORDER.indexOf(s?.service_type_en || s?.service_type || s?.category_en || s?.category);
+  return idx === -1 ? 999 : idx;
+};
+
 const formatDescription = (desc) => {
   if (!desc) return null;
   const lines = desc.split('\n').filter(l => l.trim() !== '');
@@ -218,11 +225,7 @@ export default function PublicQuoteView() {
             <div style={{ marginBottom: '24px' }}>
               {isMerged ? (
                 (() => {
-                  const sortedServices = [...validServices].sort((a, b) => {
-                    const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
-                    const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
-                    return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
-                  });
+                  const sortedServices = [...validServices].sort((a, b) => tradeSortIndex(a) - tradeSortIndex(b));
                   return buildMergedGroups(sortedServices, sourceQuotes, quote).map(({ key: groupKey, label: renoType, items: renoServices }) => {
                     const renoGrouped = {};
                     renoServices.forEach(s => {
@@ -235,7 +238,7 @@ export default function PublicQuoteView() {
                         <div style={{ background: '#F26522', color: 'white', padding: '6px 14px', borderRadius: '6px', fontSize: '13px', fontWeight: '800', marginBottom: '10px' }}>
                           {renoType}
                         </div>
-                        {[...new Set([...CONSTRUCTION_ORDER, ...Object.keys(renoGrouped)])].filter(key => renoGrouped[key]).map(scope => (
+                        {Object.keys(renoGrouped).sort((a, b) => tradeSortIndex(renoGrouped[a][0]) - tradeSortIndex(renoGrouped[b][0])).map(scope => (
                           <div key={scope} style={{ marginBottom: '12px' }}>
                             <div style={{ background: '#1B2A4A', color: 'white', padding: '6px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
                               {scope}
@@ -254,7 +257,7 @@ export default function PublicQuoteView() {
                   });
                 })()
               ) : (
-                [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(grouped)])].filter(k => grouped[k]).map(scope => (
+                Object.keys(grouped).sort((a, b) => tradeSortIndex(grouped[a][0]) - tradeSortIndex(grouped[b][0])).map(scope => (
                   <div key={scope} style={{ marginBottom: '16px' }}>
                     <div style={{ background: '#1B2A4A', color: 'white', padding: '6px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase' }}>
                       {scope}

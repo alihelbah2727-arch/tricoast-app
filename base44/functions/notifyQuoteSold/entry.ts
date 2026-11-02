@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
 import { buildContractHTMLForQuote } from '../../shared/contractBuilders.ts';
+import { localizeQuoteServicesFr } from '../../shared/catalogFrench.ts';
 import { htmlToPdfBase64 } from '../../shared/pdfEmail.ts';
 import { schedulingUserCoversDistrict } from '../../shared/districtRecipients.ts';
 
@@ -66,7 +67,9 @@ Deno.serve(async (req) => {
             )
           )).filter(Boolean);
         }
-        const contractHtml = buildContractHTMLForQuote(data, services, materials, sourceQuotes);
+        // Quebec / French quotes contract in the reviewed French catalog wording.
+        const documentServices = await localizeQuoteServicesFr(base44, data, services).catch(() => services);
+        const contractHtml = buildContractHTMLForQuote(data, documentServices, materials, sourceQuotes);
         const contractPdfBase64 = await htmlToPdfBase64(contractHtml);
         contractAttachment = {
           filename: `signed-contract-${data.quote_number || quoteId}.pdf`,

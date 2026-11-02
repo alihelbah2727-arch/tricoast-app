@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { buildContractHTMLForQuote } from '../../shared/contractBuilders.ts';
+import { localizeQuoteServicesFr } from '../../shared/catalogFrench.ts';
 import { htmlToPdfBase64 } from '../../shared/pdfEmail.ts';
 import { normalizeEmailList, normalizeEmail } from '../../shared/normalizeEmail.ts';
 
@@ -41,8 +42,10 @@ Deno.serve(async (req) => {
       )).filter(Boolean);
     }
 
-    // Build the contract HTML with the SAME builder the preview uses, then render to a PDF
-    const contractHtml = buildContractHTMLForQuote(quote, services, materials, sourceQuotes);
+    // Build the contract HTML with the SAME builder the preview uses, then render to a PDF.
+    // A Quebec / French quote contracts in the reviewed French catalog wording.
+    const documentServices = await localizeQuoteServicesFr(base44, quote, services).catch(() => services);
+    const contractHtml = buildContractHTMLForQuote(quote, documentServices, materials, sourceQuotes);
     const contractPdfBase64 = await htmlToPdfBase64(contractHtml);
     const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png';
     const contractAttachment = {

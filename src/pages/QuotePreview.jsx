@@ -25,7 +25,7 @@ import { fr as frLocale } from 'date-fns/locale';
 import { useAuth } from '@/lib/AuthContext';
 import { useLanguage } from '@/lib/LanguageContext';
 import { labelFr, hasLabelFr } from '@/lib/i18n/labelTable';
-import { canUseFrench } from '@/lib/i18n/languageState';
+import { buildCatalogFrenchMap, isFrenchQuote } from '@/lib/catalogFrench';
 import ScopePanel from '@/components/quote/ScopePanel';
 import ScopeOfWorkPDF from '@/components/quote/ScopeOfWorkPDF';
 import ContractPDF from '@/components/quote/ContractPDF';
@@ -224,14 +224,17 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
   const dateText = (d, enFmt = 'MMMM d, yyyy', frFmt = 'd MMMM yyyy') =>
     (d ? format(new Date(d), frenchMode ? frFmt : enFmt, frenchMode ? { locale: frLocale } : undefined) : '');
 
-  const handleToggleFrench = async () => {
-    if (frenchMode) { setFrenchMode(false); return; }
-    if (Object.keys(frenchMap).length > 0) { setFrenchMode(true); return; }
+  // Machine translation of the free text the catalog does not cover (notes, custom
+  // line items). Reviewed catalog French always wins over it, so the document is
+  // readable in French the instant the mode is on.
+  const frTranslationStarted = useRef(false);
+  const ensureFrenchTranslation = async () => {
+    if (frTranslationStarted.current) return;
+    frTranslationStarted.current = true;
     setTranslatingFr(true);
     try {
       const map = await translateQuoteToFrench({ quote, services, materials, sourceQuotes, mergedRenoLabel });
       setFrenchMap(map);
-      setFrenchMode(true);
       toast({ title: 'French translation ready' });
     } catch {
       toast({ title: 'French translation failed', variant: 'destructive' });
@@ -240,18 +243,13 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
     }
   };
 
-  // Reviewed French names already stored on the Services catalog (line_item_fr /
-  // title_fr) — they are used before machine translation for line items and
-  // section headings, so a Quebec document matches the catalog wording exactly.
+  const handleToggleFrench = () => setFrenchMode((on) => !on);
+
+  // Reviewed French wording already stored on the Services catalog (line item
+  // names, section titles and every description field) — it is used before the
+  // machine translation, so a Quebec document matches the catalog exactly.
   // Declared before frenchData on purpose: frenchData reads it while rendering.
-  const catalogFrench = useMemo(() => {
-    const map = {};
-    catalogData.forEach(item => {
-      if (item.line_item && item.line_item_fr) map[item.line_item] = item.line_item_fr;
-      if (item.title && item.title_fr && !map[item.title]) map[item.title] = item.title_fr;
-    });
-    return map;
-  }, [catalogData]);
+  const catalogFrench = useMemo(() => buildCatalogFrenchMap(catalogData), [catalogData]);
 
   // French-translated data copies for the document builders (scope / contract / scope PDF).
   const frenchData = useMemo(
@@ -259,24 +257,29 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
     [quote, services, materials, sourceQuotes, mergedRenoLabel, frenchMap, catalogFrench]
   );
 
-  // Auto-enable French document mode when the quote's customer_language is French,
-  // so the preview, scope and contract follow the customer's language without a
-  // manual toggle. Fires once per quote id (the user can still toggle back to English).
-  // Quebec quotes are produced in French too: the region decides, exactly like a
-  // French customer language does, so the preview, scope and contract open in
-  // French without anyone hunting for the toggle.
+  // A Quebec quote — or one marked with a French customer — opens in French right
+  // away: the reviewed catalog wording is already available, so the preview, scope
+  // and contract do not wait on a translation call. Fires once per quote id; the
+  // user can still toggle back to English.
   const autoFrenchApplied = useRef('');
   useEffect(() => {
     if (!quote?.id) return;
-    const customerFrench = quote.customer_language === 'fr';
-    if (!customerFrench && !canUseFrench(quote.region)) return;
+    if (!isFrenchQuote(quote)) return;
     if (autoFrenchApplied.current === quote.id) return;
-    if (frenchMode || translatingFr) return;
     autoFrenchApplied.current = quote.id;
-    // Defer so the translation fires after the initial render settles.
-    handleToggleFrench();
+    setFrenchMode(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quote?.id, quote?.customer_language, quote?.region]);
+
+  // Machine-translate the wording the catalog does not cover once the line items
+  // have loaded — the preview opens before they arrive.
+  useEffect(() => {
+    if (!frenchMode || !quote?.id) return;
+    if (services.length === 0 && materials.length === 0) return;
+    if (Object.keys(frenchMap).length > 0) return;
+    ensureFrenchTranslation();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [frenchMode, quote?.id, services.length, materials.length]);
 
   const [mgmtFeeEnabled, setMgmtFeeEnabled] = useState(null);
   const [savingFee, setSavingFee] = useState(false);

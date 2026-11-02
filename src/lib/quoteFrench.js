@@ -129,11 +129,13 @@ export const buildFrenchData = ({ quote, services = [], materials = [], sourceQu
     service_type_en: s.service_type,
     category_en: s.category,
     line_item_name_en: s.line_item_name,
-    description: t(s.description),
-    labour_description: t(s.labour_description),
-    plumbing_description: t(s.plumbing_description),
-    electrical_description: t(s.electrical_description),
-    hvac_description: t(s.hvac_description),
+    // Descriptions carry reviewed catalog French too — the machine translation
+    // only covers wording the catalog has no French for.
+    description: catalog(s.description) || t(s.description),
+    labour_description: catalog(s.labour_description) || t(s.labour_description),
+    plumbing_description: catalog(s.plumbing_description) || t(s.plumbing_description),
+    electrical_description: catalog(s.electrical_description) || t(s.electrical_description),
+    hvac_description: catalog(s.hvac_description) || t(s.hvac_description),
   }));
   const frMaterials = materials.map((m) => ({
     ...m,

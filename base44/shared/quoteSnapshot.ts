@@ -9,6 +9,7 @@
  * A revised quote simply produces the next snapshot, leaving older links intact.
  */
 import { retryWithBackoff } from './retryWithBackoff.ts';
+import { localizeQuoteServicesFr } from './catalogFrench.ts';
 
 // Internal cost / margin / workflow fields that must never reach a customer.
 export const QUOTE_INTERNAL_FIELDS = [
@@ -54,6 +55,13 @@ export async function buildPublicQuotePayload(base44: any, quoteId: string) {
   const quote = quotesResult[0] || null;
   if (!quote) return null;
 
+  // A Quebec / French quote prints the reviewed French catalog wording for its
+  // line items. If the catalog cannot be read, the English wording is kept.
+  let documentServices = services;
+  try {
+    documentServices = await localizeQuoteServicesFr(base44, quote, services);
+  } catch (_) { /* keep the English line items */ }
+
   // For merged quotes, expose minimal source-quote info (id, renovation_type,
   // quote_number, total) so the public view can render a separate header per
   // source quote — even when several share the same renovation type.
@@ -73,7 +81,7 @@ export async function buildPublicQuotePayload(base44: any, quoteId: string) {
 
   return {
     quote: stripInternalFields(quote, QUOTE_INTERNAL_FIELDS),
-    services: stripInternalFields(services, SERVICE_INTERNAL_FIELDS),
+    services: stripInternalFields(documentServices, SERVICE_INTERNAL_FIELDS),
     materials: stripInternalFields(materials, SERVICE_INTERNAL_FIELDS),
     sourceQuotes,
   };
