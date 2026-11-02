@@ -4,8 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Plus, Trash2, CheckSquare, BookOpen, ChevronDown, ChevronRight, AlertTriangle, Lightbulb } from 'lucide-react';
+import { Plus, Trash2, BookOpen, ChevronDown, ChevronRight, AlertTriangle, Lightbulb } from 'lucide-react';
 import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 import SuggestLineItemDialog from '@/components/quote/SuggestLineItemDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -18,60 +17,18 @@ import { serviceKeyFor } from '@/lib/useServiceDescriptionPreferences';
 import { dedupeLabels, labelKey } from '@/lib/dedupeLabels';
 import { useLanguage } from '@/lib/LanguageContext';
 
-const ALL_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
-const ALL_CATEGORIES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Custom'];
-
-
 function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, isPOOrderer, hidePrices, salesRepPriceAdjustment = 0, readOnly = false, canBypassApproval = false, showPriceAdjBadge = false, quoteId, quoteNumber, descriptionPreferences = {}, onOpenCatalog }) {
   // "Home Renos" resolves to the Full Kitchen Renovation catalog (no Services rows
   // are tagged "Home Renos" — they're tagged kitchen). Keep every other type as-is.
   const effectiveReno = effectiveRenoType(renovationType);
   const { label } = useLanguage();
-  const [selectedIdxs, setSelectedIdxs] = useState(new Set());
-  const [bulkMode, setBulkMode] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(null); // idx to delete
-  const [bulkScopes, setBulkScopes] = useState([]);
-  const [bulkCategory, setBulkCategory] = useState('');
   const [optionalGalleryOpen, setOptionalGalleryOpen] = useState(false);
   const [optionalSearch, setOptionalSearch] = useState('');
   const [optionalServiceType, setOptionalServiceType] = useState('');
   const [optionalExpanded, setOptionalExpanded] = useState(true);
   const [expandedRows, setExpandedRows] = useState(new Set());
   const [suggestOpen, setSuggestOpen] = useState(false);
-
-  const toggleBulkMode = () => {
-    setBulkMode(v => !v);
-    setSelectedIdxs(new Set());
-    setBulkScopes([]);
-    setBulkCategory('');
-  };
-
-  const toggleSelect = (idx) => {
-    setSelectedIdxs(prev => {
-      const next = new Set(prev);
-      next.has(idx) ? next.delete(idx) : next.add(idx);
-      return next;
-    });
-  };
-
-  const selectAll = () => {
-    setSelectedIdxs(new Set(serviceItems.map((_, i) => i)));
-  };
-
-  const applyBulk = () => {
-    if (selectedIdxs.size === 0) return;
-    setServiceItems(prev => {
-      const updated = [...prev];
-      selectedIdxs.forEach(idx => {
-        if (bulkScopes.length > 0) updated[idx] = { ...updated[idx], assigned_scopes: bulkScopes };
-        if (bulkCategory) updated[idx] = { ...updated[idx], category: bulkCategory };
-      });
-      return updated;
-    });
-    setSelectedIdxs(new Set());
-    setBulkScopes([]);
-    setBulkCategory('');
-  };
 
   // Helper: returns true if a service number passes the "start from 10.10.11" gate,
   // OR if there is no service number (renovation-type-specific items like Tub to Shower)
@@ -471,68 +428,6 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
           </span>
         </div>
       ) : null}
-      {/* Bulk edit toolbar */}
-      {!isSalesRep && !isPOOrderer && !readOnly && (
-        <div className="flex items-center gap-2 mb-3 flex-wrap">
-          <Button
-            variant={bulkMode ? 'secondary' : 'outline'}
-            size="sm"
-            className="gap-1.5 text-xs h-8"
-            onClick={toggleBulkMode}
-          >
-            <CheckSquare className="w-3.5 h-3.5" />
-            {label(bulkMode ? 'Exit Bulk Edit' : 'Bulk Edit')}
-          </Button>
-
-          {bulkMode && (
-            <>
-              <Button variant="ghost" size="sm" className="text-xs h-8" onClick={selectAll}>
-                {label('Select All')}
-              </Button>
-              <span className="text-xs text-muted-foreground">{selectedIdxs.size} selected</span>
-
-              {/* Scope checkboxes */}
-              <div className="flex items-center gap-2 border-l pl-3 ml-1">
-                <span className="text-xs text-muted-foreground font-medium">Scopes:</span>
-                {ALL_SCOPES.map(scope => (
-                  <label key={scope} className="flex items-center gap-1 text-xs cursor-pointer">
-                    <Checkbox
-                      checked={bulkScopes.includes(scope)}
-                      onCheckedChange={checked => setBulkScopes(prev =>
-                        checked ? [...prev, scope] : prev.filter(s => s !== scope)
-                      )}
-                    />
-                    {scope}
-                  </label>
-                ))}
-              </div>
-
-              {/* Category select */}
-              <div className="flex items-center gap-2 border-l pl-3 ml-1">
-                <span className="text-xs text-muted-foreground font-medium">Category:</span>
-                <select
-                  className="text-xs border border-input rounded-md px-2 py-1 bg-transparent focus:outline-none h-7"
-                  value={bulkCategory}
-                  onChange={e => setBulkCategory(e.target.value)}
-                >
-                  <option value="">— no change —</option>
-                  {ALL_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
-              </div>
-
-              <Button
-                size="sm"
-                className="text-xs h-8 gap-1.5"
-                disabled={selectedIdxs.size === 0 || (bulkScopes.length === 0 && !bulkCategory)}
-                onClick={applyBulk}
-              >
-                Apply to {selectedIdxs.size} item{selectedIdxs.size !== 1 ? 's' : ''}
-              </Button>
-            </>
-          )}
-        </div>
-      )}
-
       {showElectricalMinWarning && (
         <div className="mb-3 flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
           <span className="font-semibold">⚠ Electrical Minimum:</span>
@@ -552,7 +447,6 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
 
       {/* Table header — desktop only */}
       <div className={`hidden sm:grid gap-x-2 text-xs font-medium text-muted-foreground uppercase tracking-wide px-2 pb-1 border-b ${!hidePrices && !isSalesRep && !isPOOrderer ? 'grid-cols-[1fr_2.5fr_48px_80px_80px_28px_28px]' : !hidePrices ? 'grid-cols-[1fr_2.5fr_48px_80px_80px_28px]' : 'grid-cols-[1fr_2.5fr_48px_28px_28px]'}`}>
-        {bulkMode && <span />}
         <span>Service</span>
         <span>Line Item</span>
         <span className="text-center">Qty</span>
@@ -621,7 +515,6 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
 
               {/* Desktop row */}
               <div className={`hidden sm:flex items-center gap-2 px-2 py-1.5`}>
-                {bulkMode && <Checkbox checked={selectedIdxs.has(idx)} onCheckedChange={() => toggleSelect(idx)} />}
                 <div className="w-28 shrink-0">
                   <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
                 </div>
@@ -652,7 +545,6 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
               {/* Mobile card row */}
               <div className="sm:hidden px-3 py-2.5 space-y-2">
                 <div className="flex items-start gap-2">
-                  {bulkMode && <Checkbox checked={selectedIdxs.has(idx)} onCheckedChange={() => toggleSelect(idx)} className="mt-1" />}
                   <div className="flex-1 min-w-0 space-y-2">
                     <div>
                       <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Service</label>
@@ -900,7 +792,6 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
 
                     {/* Optional item — desktop */}
                     <div className="hidden sm:flex items-center gap-2 px-2 py-1.5">
-                      {bulkMode && <Checkbox checked={selectedIdxs.has(idx)} onCheckedChange={() => toggleSelect(idx)} />}
                       <div className="w-28 shrink-0">
                         <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
                       </div>
@@ -924,7 +815,6 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                     {/* Optional item — mobile */}
                     <div className="sm:hidden px-3 py-2.5 space-y-2">
                       <div className="flex items-start gap-2">
-                        {bulkMode && <Checkbox checked={selectedIdxs.has(idx)} onCheckedChange={() => toggleSelect(idx)} className="mt-1" />}
                         <div className="flex-1 min-w-0 space-y-2">
                           <div>
                             <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Service</label>
