@@ -87,7 +87,13 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
   const hstAmount = (baseTotal + mgmtFeeTotal + condoCharge) * (hstRate / 100);
   const grandTotal = baseTotal + mgmtFeeTotal + condoCharge + hstAmount;
 
-  const fmt = (val) => '$' + Number(val || 0).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // Money format with the sign in front of the dollar sign, so an AFS credit
+  // reads as -$125.00 rather than $-125.00.
+  const fmt = (val) => {
+    const n = Number(val || 0);
+    const body = Math.abs(n).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return (n < 0 ? '-$' : '$') + body;
+  };
 
   const assignedAt = contractorAssignedAt
     ? format(new Date(contractorAssignedAt), 'MMMM d, yyyy h:mm a')
@@ -107,8 +113,8 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
           ${scopeDesc ? `<div class="item-desc">${scopeDesc}</div>` : ''}
           ${qty > 1 ? `<div class="item-qty">Quantity: ${qty}</div>` : ''}
         </div>
-        ${showLineAmountsEffective && basePrice > 0 ? `<div class="item-price">
-          <div class="item-price-main">${fmt(basePrice)}</div>
+        ${showLineAmountsEffective && basePrice !== 0 ? `<div class="item-price">
+          <div class="item-price-main${basePrice < 0 ? ' item-price-credit' : ''}">${fmt(basePrice)}</div>
         </div>` : ''}
       </div>
     </div>`;
@@ -173,6 +179,7 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     .item-mgmt { font-size:10px; color:#888; margin-top:2px; }
     .item-price { text-align:right; min-width:100px; }
     .item-price-main { font-weight:600; color:#1B2A4A; font-size:12px; }
+    .item-price-credit { color:#B91C1C; }
     .item-price-sub { font-size:10px; color:#888; }
     .totals-box { border:1px solid #e5e7eb; border-radius:8px; padding:14px; margin-bottom:24px; background:#f8f9fa; }
     .totals-row { display:flex; justify-content:space-between; font-size:12px; padding:3px 0; color:#555; }

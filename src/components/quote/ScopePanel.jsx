@@ -874,8 +874,8 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                       return (
                         <li key={i} className="flex justify-between text-xs min-w-0 overflow-hidden">
                           <span className="text-muted-foreground truncate min-w-0">• {getScopeDesc(s, trade) || s.line_item_name}</span>
-                          {showFinancials && showLineAmounts && displayPrice > 0 && (
-                            <span className="shrink-0 font-medium text-foreground ml-2">{formatCurrency(displayPrice)}</span>
+                          {showFinancials && showLineAmounts && displayPrice !== 0 && (
+                            <span className={`shrink-0 font-medium ml-2 ${displayPrice < 0 ? 'text-red-600' : 'text-foreground'}`}>{formatCurrency(displayPrice)}</span>
                           )}
                         </li>
                       );
@@ -998,7 +998,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                               </div>
                             )}
                             {showFinancials && showLineAmounts && (
-                              <div className="col-span-1 text-right text-xs font-medium text-foreground truncate min-w-0">
+                              <div className={`col-span-1 text-right text-xs font-medium truncate min-w-0 ${displayTotal < 0 ? 'text-red-600' : 'text-foreground'}`}>
                                 {formatCurrency(displayTotal)}
                               </div>
                             )}
