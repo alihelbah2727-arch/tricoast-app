@@ -22,17 +22,21 @@
       "type": "string",
       "description": "Email of the user who saved this version"
     },
+    "payload_uri": {
+      "type": "string",
+      "description": "Private storage URI of this version's full snapshot file (quote fields, service lines and material lines). Snapshots are far larger than an entity field may hold, so the payload lives in this private file and is opened through a signed link when the version is viewed or restored."
+    },
     "quote_snapshot": {
       "type": "string",
-      "description": "JSON snapshot of the Quote fields"
+      "description": "Legacy inline JSON snapshot of the Quote fields. Kept only so versions saved before snapshot files existed can still be restored; new versions store their snapshot in payload_uri instead."
     },
     "services_snapshot": {
       "type": "string",
-      "description": "JSON snapshot of ServiceLineItems"
+      "description": "Legacy inline JSON snapshot of ServiceLineItems (see payload_uri)."
     },
     "materials_snapshot": {
       "type": "string",
-      "description": "JSON snapshot of MaterialLineItems"
+      "description": "Legacy inline JSON snapshot of MaterialLineItems (see payload_uri)."
     },
     "total": {
       "type": "number",
@@ -71,23 +75,14 @@
           }
         },
         {
-
           "user_condition": {
-
             "role": "finance"
-
           }
-
         },
-
         {
-
           "user_condition": {
-
             "role": "contract_admin"
-
           }
-
         },
         {
           "user_condition": {

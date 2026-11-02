@@ -47,6 +47,8 @@ import QuoteActivityLog from '@/components/quote/QuoteActivityLog';
 import QuoteActivityPanel from '@/components/quote/QuoteActivityPanel';
 import QuoteComments from '@/components/quote/QuoteComments';
 import QuoteVersionHistory from '@/components/quote/QuoteVersionHistory';
+import SaveVersionDialog from '@/components/quote/SaveVersionDialog';
+import { uploadQuoteVersionSnapshot } from '@/lib/quoteVersionSnapshot';
 import RenovationVisualizer from '@/components/quote/RenovationVisualizer';
 import SaveTemplateDialog from '@/components/quote/SaveTemplateDialog';
 import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
@@ -1267,15 +1269,17 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
       const me = user;
       const existingVersions = await base44.entities.QuoteVersion.filter({ quote_id: id }).catch(() => []);
       const nextVersion = (existingVersions.length > 0 ? Math.max(...existingVersions.map(v => v.version_number || 0)) : 0) + 1;
+      // The full snapshot is stored in a private file: quote fields plus every
+      // service and material line is far larger than an entity field may hold,
+      // and an oversized field made the whole save fail.
+      const payload_uri = await uploadQuoteVersionSnapshot({ quote, services: serviceItems, materials: materialItems });
       await base44.entities.QuoteVersion.create({
         quote_id: id,
         version_number: nextVersion,
         label: label || '',
         saved_by_name: me?.full_name || me?.display_name || '',
         saved_by_email: me?.email || '',
-        quote_snapshot: JSON.stringify(quote),
-        services_snapshot: JSON.stringify(serviceItems),
-        materials_snapshot: JSON.stringify(materialItems),
+        payload_uri,
         total: totals.total,
       });
       queryClient.invalidateQueries({ queryKey: ['quoteVersions', id] });
@@ -2279,32 +2283,14 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
       />
 
       {/* Save Version dialog */}
-      <Dialog open={showVersionLabelDialog} onOpenChange={setShowVersionLabelDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t('builder.dlg.saveVersionTitle')}</DialogTitle>
-            <DialogDescription>
-              {t('builder.dlg.saveVersionDesc')}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-2">
-            <Label className="text-xs text-muted-foreground">{t('builder.dlg.versionLabel')}</Label>
-            <Input
-              placeholder={t('builder.dlg.versionPlaceholder')}
-              value={versionLabel}
-              onChange={e => setVersionLabel(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && saveVersion(versionLabel)}
-            />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowVersionLabelDialog(false)}>{t('common.cancel')}</Button>
-            <Button onClick={() => saveVersion(versionLabel)} disabled={savingVersion} className="gap-2">
-              {savingVersion ? <Loader2 className="w-4 h-4 animate-spin" /> : <GitBranch className="w-4 h-4" />}
-              {t('builder.dlg.saveVersionTitle')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <SaveVersionDialog
+        open={showVersionLabelDialog}
+        onOpenChange={setShowVersionLabelDialog}
+        label={versionLabel}
+        onLabelChange={setVersionLabel}
+        onSave={() => saveVersion(versionLabel)}
+        saving={savingVersion}
+      />
 
       {/* Approval Notes Dialog */}
       <Dialog open={!!showApprovalNotesDialog} onOpenChange={() => setShowApprovalNotesDialog(false)}>

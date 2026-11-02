@@ -3,27 +3,31 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
-import { Clock, RotateCcw, Trash2, PenLine, UserCheck, Eye } from 'lucide-react';
+import { Clock, RotateCcw, Trash2, PenLine, UserCheck, Eye, Loader2 } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
+import { loadQuoteVersionSnapshot } from '@/lib/quoteVersionSnapshot';
 
 export default function QuoteVersionHistory({ quoteId, onRestore, quote: quoteProp }) {
   const queryClient = useQueryClient();
   const [confirmRestore, setConfirmRestore] = useState(null);
   const [restoring, setRestoring] = useState(false);
   const [viewVersion, setViewVersion] = useState(null);
+  const [viewPayload, setViewPayload] = useState(null);
+  const [loadingSnapshot, setLoadingSnapshot] = useState(false);
 
-  const buildViewData = (version) => {
-    const quoteSnapshot = safeParse(version.quote_snapshot, {});
-    const servicesSnapshot = safeParse(version.services_snapshot, []);
-    const materialsSnapshot = safeParse(version.materials_snapshot, []);
-    return { quoteSnapshot, servicesSnapshot, materialsSnapshot };
-  };
-
-  const safeParse = (raw, fallback) => {
-    try { return JSON.parse(raw ?? (Array.isArray(fallback) ? '[]' : '{}')) || fallback; }
-    catch { return fallback; }
+  const openVersion = async (version) => {
+    setViewVersion(version);
+    setViewPayload(null);
+    setLoadingSnapshot(true);
+    try {
+      setViewPayload(await loadQuoteVersionSnapshot(version));
+    } catch (e) {
+      toast.error(`Could not open version ${version.version_number}: ${e?.message || 'unknown error'}`);
+    } finally {
+      setLoadingSnapshot(false);
+    }
   };
 
   const { data: versions = [], isLoading } = useQuery({
@@ -48,13 +52,11 @@ export default function QuoteVersionHistory({ quoteId, onRestore, quote: quotePr
   const handleRestore = async (version) => {
     setRestoring(true);
     try {
-      const quoteSnapshot = JSON.parse(version.quote_snapshot || '{}');
-      const servicesSnapshot = JSON.parse(version.services_snapshot || '[]');
-      const materialsSnapshot = JSON.parse(version.materials_snapshot || '[]');
-      onRestore({ quoteSnapshot, servicesSnapshot, materialsSnapshot });
+      const snapshot = await loadQuoteVersionSnapshot(version);
+      onRestore(snapshot);
       toast.success(`Restored to Version ${version.version_number}${version.label ? ` — ${version.label}` : ''}`);
-    } catch {
-      toast.error('Failed to restore version');
+    } catch (e) {
+      toast.error(`Failed to restore version: ${e?.message || 'unknown error'}`);
     }
     setRestoring(false);
     setConfirmRestore(null);
@@ -138,7 +140,7 @@ export default function QuoteVersionHistory({ quoteId, onRestore, quote: quotePr
                 size="sm"
                 variant="outline"
                 className="gap-1.5 text-xs h-8"
-                onClick={() => setViewVersion(v)}
+                onClick={() => openVersion(v)}
               >
                 <Eye className="w-3.5 h-3.5" /> Open
               </Button>
@@ -193,8 +195,13 @@ export default function QuoteVersionHistory({ quoteId, onRestore, quote: quotePr
               {viewVersion?.created_date ? ` · ${format(new Date(viewVersion.created_date), 'MMM d, yyyy h:mm a')}` : ''}.
             </DialogDescription>
           </DialogHeader>
-          {viewVersion && (() => {
-            const { quoteSnapshot, servicesSnapshot, materialsSnapshot } = buildViewData(viewVersion);
+          {viewVersion && loadingSnapshot && (
+            <div className="py-8 flex items-center justify-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="w-4 h-4 animate-spin" /> Loading saved snapshot…
+            </div>
+          )}
+          {viewVersion && !loadingSnapshot && viewPayload && (() => {
+            const { quoteSnapshot, servicesSnapshot, materialsSnapshot } = viewPayload;
             return (
               <div className="space-y-5 py-2">
                 <div className="rounded-lg border bg-muted/20 p-4 grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
