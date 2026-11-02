@@ -126,7 +126,7 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
   // For "Totals Only" mode: show total + tax but NOT management fee
   const showMgmtFee = !showMgmtFeeOnly && !hideMgmtFeeFromItems && mgmtFeeTotal > 0;
 
-  const condoLabel = condoChargeFixed > 0 ? `Condo Surcharge ($${condoChargeFixed.toFixed(2)})` : 'Condo Surcharge (10%)';
+  const condoLabel = 'Condo Surcharge (10% of subtotal)';
 
   const totalsHtml = showTotalsEffective && !showMgmtFeeOnly ? `
     <div class="totals-box">
