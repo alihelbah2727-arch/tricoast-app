@@ -231,6 +231,8 @@ function App() {
             <Route path="/sign-contract/:id" element={<SignContract />} />
             <Route path="/public-quote/:id" element={<PublicQuoteView />} />
             <Route path="/public-quote/:id/:token" element={<PublicQuoteView />} />
+            {/* Tolerates a duplicated trailing segment from an already-sent link */}
+            <Route path="/public-quote/:id/:token/*" element={<PublicQuoteView />} />
             <Route path="/voc-response/:id" element={<VocResponse />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />

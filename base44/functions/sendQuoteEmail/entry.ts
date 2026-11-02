@@ -128,7 +128,10 @@ Deno.serve(async (req) => {
     let emailBody = body || '';
     if (sentVersionToken && quote_id) {
       emailBody = emailBody.replace(
-        new RegExp(`/public-quote/${quote_id}(?![\\w-])`, 'g'),
+        // A following "/" means the link already carries its version token
+        // (…/public-quote/<quote_id>/<token>): rewriting it would append a second
+        // token and the customer would land on a 404.
+        new RegExp(`/public-quote/${quote_id}(?![\\w/-])`, 'g'),
         `/public-quote/${quote_id}/${sentVersionToken}`
       );
     }
