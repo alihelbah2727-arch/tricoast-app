@@ -93,19 +93,24 @@ export const translateQuoteToFrench = async (payload) => {
 
 // Build French-translated copies of the data objects (fallback to original when no translation).
 // Structural keys (line_item_name, service_type, category, service_number) are left untouched.
-export const buildFrenchData = ({ quote, services = [], materials = [], sourceQuotes = [], mergedRenoLabel = '' }, fr = {}) => {
+export const buildFrenchData = ({ quote, services = [], materials = [], sourceQuotes = [], mergedRenoLabel = '' }, fr = {}, catalogFr = {}) => {
   const t = (s) => {
     const v = s == null ? s : String(s);
     return v != null && fr[v.trim()] ? fr[v.trim()] : s;
   };
+  // The Services catalog already stores reviewed French names (line_item_fr /
+  // title_fr). Those win over the machine translation for the same English text.
+  const catalog = (s) => (s == null ? undefined : catalogFr[String(s).trim()]);
   // Section headings are catalog trade names with reviewed French wording, so
   // they resolve from the label table first (no network, always consistent) and
   // only fall back to the translated map for an unusual section name.
   const trade = (s) => {
     if (s == null) return s;
     const v = String(s);
-    return hasLabelFr(v) ? labelFr(v) : (fr[v.trim()] || s);
+    return hasLabelFr(v) ? labelFr(v) : (catalog(v) || fr[v.trim()] || s);
   };
+  // Line item names: reviewed catalog French first, machine translation second.
+  const itemName = (s) => catalog(s) || t(s);
   const frQuote = quote
     ? {
         ...quote,
@@ -119,7 +124,7 @@ export const buildFrenchData = ({ quote, services = [], materials = [], sourceQu
     ...s,
     service_type: trade(s.service_type),
     category: trade(s.category),
-    line_item_name: t(s.line_item_name),
+    line_item_name: itemName(s.line_item_name),
     // English originals — the documents group, order and filter on these.
     service_type_en: s.service_type,
     category_en: s.category,

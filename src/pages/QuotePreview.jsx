@@ -242,8 +242,8 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
 
   // French-translated data copies for the document builders (scope / contract / scope PDF).
   const frenchData = useMemo(
-    () => buildFrenchData({ quote, services, materials, sourceQuotes, mergedRenoLabel }, frenchMap),
-    [quote, services, materials, sourceQuotes, mergedRenoLabel, frenchMap]
+    () => buildFrenchData({ quote, services, materials, sourceQuotes, mergedRenoLabel }, frenchMap, catalogFrench),
+    [quote, services, materials, sourceQuotes, mergedRenoLabel, frenchMap, catalogFrench]
   );
 
   // Auto-enable French document mode when the quote's customer_language is French,
@@ -512,6 +512,18 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
     return map;
   }, [catalogData]);
 
+  // Reviewed French names already stored on the Services catalog (line_item_fr /
+  // title_fr) — they are used before machine translation for line items and
+  // section headings, so a Quebec document matches the catalog wording exactly.
+  const catalogFrench = useMemo(() => {
+    const map = {};
+    catalogData.forEach(item => {
+      if (item.line_item && item.line_item_fr) map[item.line_item] = item.line_item_fr;
+      if (item.title && item.title_fr && !map[item.title]) map[item.title] = item.title_fr;
+    });
+    return map;
+  }, [catalogData]);
+
   // Dependency rules: child service_number → list of required parent service_numbers.
   // A dependent (child) line item is hidden from the scope only when its required
   // parent is NOT on the quote — when the parent IS present (e.g. Electrical Permit),
@@ -546,7 +558,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
   // hidden — only when none of its required parents are on the quote. Resolves the
   // service_number directly, falling back to the line-item-name → service-number map.
   const isDependentService = (s) => {
-    const sNum = s.service_number || lineItemNameToServiceNumber[s.line_item_name];
+    const sNum = s.service_number || lineItemNameToServiceNumber[s.line_item_name_en || s.line_item_name];
     if (!sNum) return false;
     const parents = dependencyParentMap[String(sNum)];
     if (!parents || parents.length === 0) return false;
@@ -597,6 +609,15 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
   // Returns the best available description for a service line item
   const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
 
+  // Scope line item text (falls back to the line item name when it has no
+  // description). A line item name that exists in the catalog takes the catalog's
+  // reviewed French; free text still goes through the translated map.
+  const tItem = (s) => {
+    const raw = getDesc(s);
+    if (!frenchMode || !raw) return raw;
+    return catalogFrench[String(raw).trim()] || t(raw);
+  };
+
   // Format description text with bullet points (converts lines starting with - or • to proper bullets)
   const formatDescription = (desc) => {
     if (!desc) return null;
@@ -640,22 +661,28 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
     const mergedSources = sourceQuotesOverride || SQ.filter(Boolean);
     // Scope documents carry the service scope only — AFS material changes
     // ('AFS Adjustment' lines) are omitted.
+    // French copies keep the English catalog values in `*_en`, so section
+    // grouping, construction order and the exclusions below never depend on the
+    // language the document is generated in; only the display text is French.
+    const tradeKeyOf = (s) => s.service_type_en || s.service_type || s.category_en || s.category;
+    const tradeLabelOf = (items, key) => items[0]?.service_type || items[0]?.category || key;
+
     const sortedServices = scopeDocServices(SV)
       .filter(s => {
-        if (!s.line_item_name || s.line_item_name === 'Plumbing Minimum Labour Fee' || s.is_optional) return false;
+        if (!s.line_item_name || (s.line_item_name_en || s.line_item_name) === 'Plumbing Minimum Labour Fee' || s.is_optional) return false;
         if (!s.category && !s.service_type && !s.is_custom) return false;
         if (isDependentService(s)) return false;
         return true;
         })
         .sort((a, b) => {
-        const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
-        const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
+        const aIdx = CONSTRUCTION_ORDER.indexOf(tradeKeyOf(a));
+        const bIdx = CONSTRUCTION_ORDER.indexOf(tradeKeyOf(b));
         return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
         });
 
     const grouped = {};
     sortedServices.forEach(s => {
-      const key = s.service_type || s.category || 'Custom';
+      const key = tradeKeyOf(s) || 'Custom';
       if (!grouped[key]) grouped[key] = [];
       grouped[key].push(s);
     });
@@ -684,7 +711,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
         const renoServices = groupedByReno[renoType];
         const renoGrouped = {};
         renoServices.forEach(s => {
-          const key = s.service_type || s.category;
+          const key = tradeKeyOf(s);
           if (!renoGrouped[key]) renoGrouped[key] = [];
           renoGrouped[key].push(s);
         });
@@ -693,7 +720,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
           .map(key => {
             const items = renoGrouped[key];
             const itemsHtml = items.map(s => `<li>${getDesc(s)}</li>`).join('');
-            return `<div style="font-weight:700; margin:10px 0 4px 0;">${key}</div><ul style="margin:0 0 8px 18px; padding:0;">${itemsHtml}</ul>`;
+            return `<div style="font-weight:700; margin:10px 0 4px 0;">${t(tradeLabelOf(items, key))}</div><ul style="margin:0 0 8px 18px; padding:0;">${itemsHtml}</ul>`;
           }).join('');
         return `<div style="font-weight:800; font-size:13px; margin:16px 0 6px 0; padding:4px 8px; background:#f0f0f0; border-left:3px solid #F26522;">${headerLabel}</div>${innerHtml}`;
       }).join('');
@@ -703,7 +730,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
         .map(key => {
           const items = grouped[key];
           const itemsHtml = items.map(s => `<li>${getDesc(s)}</li>`).join('');
-          return `<div style="font-weight:700; margin:12px 0 6px 0;">${key}</div><ul style="margin:0 0 10px 18px; padding:0;">${itemsHtml}</ul>`;
+          return `<div style="font-weight:700; margin:12px 0 6px 0;">${t(tradeLabelOf(items, key))}</div><ul style="margin:0 0 10px 18px; padding:0;">${itemsHtml}</ul>`;
         }).join('');
     }
 
@@ -1575,9 +1602,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
                               <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 4px 4px', overflow: 'hidden' }}>
                                 {renoGrouped[scope].map((s, i) => (
                                   <div key={i} style={{ padding: '8px 12px', borderBottom: i < renoGrouped[scope].length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
-                                    {s.is_custom
-                                      ? formatDescription(t(s.description || s.line_item_name))
-                                      : getDesc(s) && formatDescription(t(getDesc(s)))}
+                                    {formatDescription(tItem(s))}
                                   </div>
                                 ))}
                               </div>
@@ -1597,9 +1622,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
                   <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 4px 4px', overflow: 'hidden' }}>
                   {groupedServices[scope].map((s, i) => (
                   <div key={i} style={{ padding: '8px 12px', borderBottom: i < groupedServices[scope].length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
-                    {s.is_custom
-                      ? formatDescription(t(s.description || s.line_item_name))
-                      : getDesc(s) && formatDescription(t(getDesc(s)))}
+                    {formatDescription(tItem(s))}
                   </div>
                   ))}
                   </div>
