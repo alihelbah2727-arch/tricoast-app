@@ -28,9 +28,9 @@ const ALL_TABS = [
   { id: 'contracts',    label: 'Signed Contracts',  icon: FileSignature,  roles: 'all', scope: 'quote' },
   { id: 'engagement',   label: 'Quote Engagement',  icon: Star,           roles: 'all', scope: 'quote' },
   { id: 'commission',   label: 'My Commission',     icon: TrendingUp,     roles: ['user'], scope: null },
-  { id: 'winloss',      label: 'Win / Loss',        icon: TrendingUp,     roles: ['admin', 'data_admin', 'sales_manager'], scope: 'lead' },
+  { id: 'winloss',      label: 'Win / Loss',        icon: TrendingUp,     roles: ['admin', 'data_admin', 'sales_manager', 'consultant'], scope: 'lead' },
   { id: 'performance',  label: 'Lead Performance',  icon: TrendingUp,     roles: ['admin', 'data_admin', 'sales_manager'], scope: 'lead' },
-  { id: 'analytics',    label: 'Analytics',         icon: BarChart2,      roles: ['admin', 'data_admin', 'sales_manager'], scope: 'lead' },
+  { id: 'analytics',    label: 'Analytics',         icon: BarChart2,      roles: ['admin', 'data_admin', 'sales_manager', 'consultant'], scope: 'lead' },
   { id: 'regions',      label: 'Regions',            icon: MapPin,         roles: ['admin'], scope: 'lead' },
   { id: 'calendar',     label: 'Calendar',          icon: Calendar,       roles: ['admin', 'data_admin', 'sales_manager'], scope: 'lead' },
 ];
