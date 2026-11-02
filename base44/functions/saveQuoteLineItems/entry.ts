@@ -187,10 +187,20 @@ export default async function(req) {
       ...(Array.isArray(materials) ? materials : []).map((m) => m.material || m.name || ''),
       ...keptMaterials.map((m) => m.material || m.name || ''),
     ].filter(Boolean);
-    const removedSvc = oldSvcNames.filter((n) => !newSvcNames.includes(n));
-    const addedSvc = newSvcNames.filter((n) => !oldSvcNames.includes(n));
-    const removedMat = oldMatNames.filter((n) => !newMatNames.includes(n));
-    const addedMat = newMatNames.filter((n) => !oldMatNames.includes(n));
+    // Counted by OCCURRENCE, not by distinct name: comparing names alone reported a
+    // save that turned 14 lines into 81 copies of the same 14 as "no net line
+    // changes", which is how a multiplied row list got committed without anyone
+    // noticing. A save that writes the same service more times than before now says so.
+    const tally = (names) => names.reduce((m, n) => { m[n] = (m[n] || 0) + 1; return m; }, {} as Record<string, number>);
+    const extraOccurrences = (before, after) => {
+      const oldTally = tally(before);
+      const newTally = tally(after);
+      return Object.keys(newTally).reduce((n, name) => n + Math.max(0, newTally[name] - (oldTally[name] || 0)), 0);
+    };
+    const addedSvc = new Array(extraOccurrences(oldSvcNames, newSvcNames)).fill('');
+    const removedSvc = new Array(extraOccurrences(newSvcNames, oldSvcNames)).fill('');
+    const addedMat = new Array(extraOccurrences(oldMatNames, newMatNames)).fill('');
+    const removedMat = new Array(extraOccurrences(newMatNames, oldMatNames)).fill('');
     const parts = [];
     if (addedSvc.length) parts.push(`+${addedSvc.length} service line${addedSvc.length > 1 ? 's' : ''}`);
     if (removedSvc.length) parts.push(`-${removedSvc.length} service line${removedSvc.length > 1 ? 's' : ''}`);
