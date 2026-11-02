@@ -2,10 +2,13 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import {
   archiveCandidateFilter,
   trashCandidateFilter,
+  soldArchivedCandidateFilter,
+  needsRestoreFromArchive,
   isEligibleForArchive,
   isEligibleForTrash,
   isProtectedByQuoteFields,
   findQuotesWithPayments,
+  LIFECYCLE_ACTIVE,
   LIFECYCLE_ARCHIVED,
   LIFECYCLE_TRASHED,
   ARCHIVE_AFTER_DAYS,
@@ -42,11 +45,13 @@ export default async function (req: Request): Promise<Response> {
     const batchSize = DEFAULT_BATCH_SIZE;
     const now = new Date();
     const summary = {
+      restored: 0,
       archived: 0,
       trashed: 0,
       skipped: 0,
       protected: 0,
       errors: 0,
+      restore_batches: 0,
       archive_batches: 0,
       trash_batches: 0,
     };
@@ -67,6 +72,53 @@ export default async function (req: Request): Promise<Response> {
         console.warn('processQuoteLifecycle: activity log failed', quote.id, e?.message || e);
       }
     };
+
+    // ── RESTORE pass: sold quotes sitting in Auto-Archived ────────────────
+    // Runs first, so a sold quote is back on the active list in the same run.
+    for (let b = 0; b < maxBatches; b += 1) {
+      let candidates: any[];
+      try {
+        candidates = await base44.asServiceRole.entities.Quote.filter(
+          soldArchivedCandidateFilter(),
+          'created_date',
+          batchSize
+        );
+      } catch (e) {
+        console.warn('processQuoteLifecycle: restore filter failed', e?.message || e);
+        summary.errors += 1;
+        break;
+      }
+      const rows = Array.isArray(candidates) ? candidates : [];
+      if (rows.length === 0) break;
+      summary.restore_batches += 1;
+
+      let processed = 0;
+      for (const q of rows) {
+        // Re-check on the freshly-read record: only a truly sold, auto-archived,
+        // non-deleted quote is restored. Business fields are never touched.
+        if (!needsRestoreFromArchive(q)) {
+          summary.skipped += 1;
+          continue;
+        }
+        try {
+          await base44.asServiceRole.entities.Quote.update(q.id, {
+            lifecycle_state: LIFECYCLE_ACTIVE,
+            lifecycle_archived_at: null,
+            lifecycle_archived_by: null,
+          });
+          await logActivity(q, 'restored', LIFECYCLE_ARCHIVED, LIFECYCLE_ACTIVE,
+            `Restored from auto-archive: quote is ${q.status}`);
+          summary.restored += 1;
+          processed += 1;
+        } catch (e) {
+          console.warn('processQuoteLifecycle: restore update failed', q.id, e?.message || e);
+          summary.errors += 1;
+        }
+      }
+      if (processed === 0) break;
+      if (rows.length < batchSize) break;
+      await sleep(250);
+    }
 
     // ── ARCHIVE pass: unsold quotes 60+ days old ───────────────────────────
     for (let b = 0; b < maxBatches; b += 1) {

@@ -16,7 +16,7 @@ export const ARCHIVE_AFTER_DAYS = 60;
 export const TRASH_AFTER_MONTHS = 6;
 
 // Statuses that mean the quote has been sold — always protected.
-const SOLD_STATUSES = ['Sold', 'Sold Paid in Full'];
+export const SOLD_STATUSES = ['Sold', 'Sold Paid in Full'];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -101,6 +101,29 @@ export function trashCandidateFilter(now: Date) {
     rep_signature: { $in: [null, ''] },
     job_start_date: { $in: [null, ''] },
     created_date: { $lt: trashThreshold.toISOString() },
+  };
+}
+
+// ── Restoration of sold quotes that were archived before they were sold ─────
+// A quote archived at 60 days can be sold later (or its status is corrected
+// afterwards). It is still in lifecycle_state "archived" but no longer eligible
+// for archiving, so without this pass it would stay hidden in Auto-Archived
+// forever. Sold quotes are never archive candidates, so restoring them can never
+// fight the archive pass.
+export function needsRestoreFromArchive(q: any): boolean {
+  if (!q) return false;
+  if (q.lifecycle_state !== LIFECYCLE_ARCHIVED) return false;
+  if (q.is_deleted) return false;
+  return SOLD_STATUSES.includes(q.status);
+}
+
+// Server-side filter for that restore pass: only auto-archived, non-deleted
+// quotes whose current status is Sold / Sold Paid in Full.
+export function soldArchivedCandidateFilter() {
+  return {
+    lifecycle_state: LIFECYCLE_ARCHIVED,
+    is_deleted: { $ne: true },
+    status: { $in: SOLD_STATUSES },
   };
 }
 
