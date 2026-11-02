@@ -230,7 +230,11 @@ async function finishRun(base44, config, policy, run, user, trigger) {
       message: 'The backup plan now covers ' + planCount + ' data sets (was ' + (policy.plan_entity_count || 0) + ')',
       run_id: run.id,
       actor_email: user.email,
-      detail: { plan_entity_count: planCount, previous: policy.plan_entity_count || 0, added: BACKUP_ENTITY_NAMES },
+      detail: {
+        plan_entity_count: planCount,
+        previous: policy.plan_entity_count || 0,
+        added: BACKUP_ENTITY_NAMES.filter((n) => !(policy.plan_entities || []).includes(n)),
+      },
     });
   }
   await saveBackupPolicy(base44, policy, patch);

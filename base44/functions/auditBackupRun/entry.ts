@@ -1,9 +1,11 @@
 // Post-run integrity audit for a completed backup run.
 //
-// Re-checks the run against the full backup plan (every expected data set present), the
+// Re-checks the run against the plan it started with (every data set in that plan present), the
 // per-entity record counts, the S3 object listing and the manifest. If anything is missing
 // or fails, the run is marked incomplete (downgraded from completed to partial) and
-// administrators are notified. Idempotent: a run already partial or failed is not
+// administrators are notified. Data sets added to the backup plan while the run was in flight
+// are reported as a note on the run instead, because no run can export a data set that did not
+// exist when it began. Idempotent: a run already partial or failed is not
 // re-downgraded or re-notified, so a repeat audit (or the workflow re-firing) does nothing.
 //
 // Invoked automatically by the "Audit Backup Run on Completion" workflow whenever a BackupRun
@@ -29,11 +31,15 @@ export default async function (req: Request): Promise<Response> {
     const run = await base44.asServiceRole.entities.BackupRun.get(runId);
     if (!run) return Response.json({ error: 'Backup run not found' }, { status: 404 });
 
-    const planSet = new Set(BACKUP_ENTITY_NAMES);
+    // The run's own plan: entity_progress is seeded from BACKUP_ENTITY_NAMES when the run is
+    // created, so it records exactly what this run set out to export.
     const progress = run.entity_progress || [];
-    const exportedNames = new Set(progress.map((e) => e.name));
-    const missingEntities = BACKUP_ENTITY_NAMES.filter((n) => !exportedNames.has(n));
-    const extraEntities = progress.map((e) => e.name).filter((n) => !planSet.has(n));
+    const runPlan = progress.length ? progress.map((e) => e.name) : BACKUP_ENTITY_NAMES.slice();
+    const runPlanSet = new Set(runPlan);
+    const livePlanSet = new Set(BACKUP_ENTITY_NAMES);
+    const missingEntities = progress.filter((e) => e.status !== 'completed').map((e) => e.name);
+    const addedSinceStart = BACKUP_ENTITY_NAMES.filter((n) => !runPlanSet.has(n));
+    const removedSinceStart = runPlan.filter((n) => !livePlanSet.has(n));
     const countShortfalls = progress
       .filter((e) => e.expected_records != null && Number(e.records) < Number(e.expected_records))
       .map((e) => ({ name: e.name, expected: e.expected_records, records: e.records }));
@@ -76,7 +82,6 @@ export default async function (req: Request): Promise<Response> {
 
     const passed =
       missingEntities.length === 0 &&
-      extraEntities.length === 0 &&
       countShortfalls.length === 0 &&
       s3Ok &&
       missingParts === 0 &&
@@ -84,28 +89,47 @@ export default async function (req: Request): Promise<Response> {
       manifestPresent;
 
     if (passed) {
+      const additionNote = addedSinceStart.length
+        ? addedSinceStart.length + ' data set(s) added to the backup plan after this run started (' +
+          addedSinceStart.join(', ') + ') — first covered by the next run'
+        : '';
+      const notes = Array.isArray(run.notes) ? run.notes : [];
+      const alreadyNoted = notes.some((n) => String(n).includes('added to the backup plan after this run started'));
+      if (additionNote && !alreadyNoted) {
+        await base44.asServiceRole.entities.BackupRun.update(run.id, { notes: [...notes, additionNote] });
+      }
+
       await writeBackupAudit(base44, 'audit_passed', {
         severity: 'info',
         message:
-          'Post-run audit passed: all ' + BACKUP_ENTITY_NAMES.length + ' expected data sets present, ' +
-          objectsFound + ' S3 objects listed, manifest intact',
+          'Post-run audit passed: all ' + runPlan.length + ' data sets in the run\'s plan present, ' +
+          objectsFound + ' S3 objects listed, manifest intact' + (additionNote ? '; ' + additionNote : ''),
         run_id: run.id,
         actor_email: user.email,
-        detail: { entities_expected: BACKUP_ENTITY_NAMES.length, objects_listed: objectsFound, manifest: manifestPresent },
+        detail: {
+          entities_expected: runPlan.length,
+          added_since_start: addedSinceStart,
+          removed_since_start: removedSinceStart,
+          objects_listed: objectsFound,
+          manifest: manifestPresent,
+        },
       });
       return Response.json({
         ok: true,
         passed: true,
         run_id: run.id,
-        entities_expected: BACKUP_ENTITY_NAMES.length,
+        entities_expected: runPlan.length,
+        added_since_start: addedSinceStart,
+        removed_since_start: removedSinceStart,
         objects_listed: objectsFound,
         manifest: manifestPresent,
+        note: additionNote || undefined,
       });
     }
 
     const problems: string[] = [];
-    if (missingEntities.length) problems.push(missingEntities.length + ' expected data set(s) missing: ' + missingEntities.join(', '));
-    if (extraEntities.length) problems.push(extraEntities.length + ' unexpected data set(s): ' + extraEntities.join(', '));
+    if (missingEntities.length)
+      problems.push(missingEntities.length + " data set(s) in the run's plan did not complete: " + missingEntities.join(', '));
     if (countShortfalls.length)
       problems.push(countShortfalls.length + ' data set(s) with record shortfalls: ' + countShortfalls.map((s) => s.name + ' (' + s.records + '/' + s.expected + ')').join(', '));
     if (!s3Ok) problems.push('S3 verification unavailable: ' + s3Error);
@@ -132,7 +156,8 @@ export default async function (req: Request): Promise<Response> {
       actor_email: user.email,
       detail: {
         missingEntities,
-        extraEntities,
+        addedSinceStart,
+        removedSinceStart,
         countShortfalls,
         missingParts,
         sizeMismatches,
@@ -154,7 +179,8 @@ export default async function (req: Request): Promise<Response> {
       downgraded: shouldDowngrade,
       problems,
       missingEntities,
-      extraEntities,
+      addedSinceStart,
+      removedSinceStart,
       countShortfalls,
       objects_listed: objectsFound,
       manifest: manifestPresent,
