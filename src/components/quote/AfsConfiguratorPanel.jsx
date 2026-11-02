@@ -9,7 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import AfsLineRow from '@/components/quote/AfsLineRow';
 import AfsServiceRow from '@/components/quote/AfsServiceRow';
-import { useServiceCatalog } from '@/lib/useServiceCatalog';
+import CatalogPanel from '@/components/quote/catalog/CatalogPanel';
 import { useAfsDraft } from '@/lib/useAfsDraft';
 import AfsContingencyControl from '@/components/quote/AfsContingencyControl';
 import AfsConsultantGuide from '@/components/quote/AfsConsultantGuide';
@@ -356,7 +356,6 @@ export default function AfsConfiguratorPanel({
   // own master-pricing rows).
   const renovationType = parentQuote?.renovation_type || '';
   const region = parentQuote?.region || '';
-  const { catalog: serviceCatalog = [] } = useServiceCatalog(renovationType, region);
   // General material catalog (pre-rep baseline) plus this rep's own entries,
   // already filtered by the parent quote's renovation type.
   const catalogMaterials = useMaterialCatalog(renovationType);
@@ -607,16 +606,55 @@ export default function AfsConfiguratorPanel({
   };
 
   const [newSvcKey, setNewSvcKey] = useState(null);
-  const addServiceRow = () => {
+  const [catalogOpen, setCatalogOpen] = useState(false);
+
+  // Added services come straight from the service catalog: each picked item
+  // becomes an "added" AFS row carrying the catalog price. Picking a service
+  // already on the quote raises its quantity instead of duplicating the line.
+  const handleCatalogAdd = ({ newLines = [], increments = [] } = {}) => {
+    setServiceRows(prev => {
+      const incrementsByKey = new Map(increments.map((i) => [String(i.key), i.quantity]));
+      let next = prev.map((r) => {
+        const add = incrementsByKey.get(String(r._key));
+        if (!add || r._origin !== 'added') return r;
+        const quantity = num(r.quantity) + add;
+        return { ...r, quantity, total_price: num(r.unit_price) * quantity };
+      });
+      if (newLines.length) {
+        const stamp = Date.now();
+        next = [...next, ...newLines.map((line, i) => ({
+          _key: `afs-cat-${stamp}-${i}`,
+          _origin: 'added',
+          line_item_name: line.line_item_name || '',
+          service_number: line.service_number || '',
+          category: line.service_type || '',
+          renovation_type: renovationType,
+          description: line.description || '',
+          quantity: line.quantity || 1,
+          unit_price: num(line.unit_price),
+          total_price: num(line.unit_price) * (line.quantity || 1),
+          price_per_unit_sold: 0,
+        }))];
+      }
+      return next;
+    });
+  };
+
+  // A line item that isn't in the catalog is added by hand and priced by the
+  // user (it goes through custom-line approval like the builder's custom items).
+  const addCustomServiceRow = () => {
     const key = `afs-svc-${Date.now()}`;
     setNewSvcKey(key);
     setServiceRows(prev => [...prev, {
       _key: key,
       _origin: 'added',
+      is_custom: true,
       line_item_name: '', service_number: '', category: '', renovation_type: renovationType, description: '',
       quantity: 1, unit_price: 0, total_price: 0, price_per_unit_sold: 0,
     }]);
   };
+
+
 
   const [pendingClear, setPendingClear] = useState(null);
 
@@ -1187,6 +1225,19 @@ export default function AfsConfiguratorPanel({
     ? (mode === 'update' ? 'Updating AFS Add-on...' : 'Creating AFS Add-on...')
     : (mode === 'update' ? 'Update AFS Add-on' : 'Create AFS Add-on');
 
+  const servicesCatalogDialog = (
+    <CatalogPanel
+      open={catalogOpen}
+      onOpenChange={setCatalogOpen}
+      renovationType={renovationType}
+      region={region}
+      quoteId={quoteId}
+      existingLines={serviceRows}
+      readOnly={isLocked}
+      onAdd={handleCatalogAdd}
+    />
+  );
+
   // Collapsible Services + Material sections — shared by both mobile/inline and desktop layouts.
   const servicesSection = (
     <div className="rounded-md border" style={{ borderColor: C.border, background: C.white }}>
@@ -1210,16 +1261,28 @@ export default function AfsConfiguratorPanel({
           ) : visibleServiceRows.length === 0 ? (
             <p className="text-xs text-center py-6" style={{ color: C.textSecondary }}>No services match "{filter}".</p>
           ) : visibleServiceRows.map((r) => (
-            <AfsServiceRow key={r._key} row={r} index={serviceRows.indexOf(r)} onUpdate={setServiceRow} onDelete={deleteServiceRow} isMobile={isMobile || inline} initiallyEditing={r._key === newSvcKey} services={serviceCatalog} parentRenovationType={renovationType} />
+            <AfsServiceRow key={r._key} row={r} index={serviceRows.indexOf(r)} onUpdate={setServiceRow} onDelete={deleteServiceRow} isMobile={isMobile || inline} initiallyEditing={r._key === newSvcKey} />
           ))}
-          <button
-            type="button"
-            onClick={addServiceRow}
-            className="w-full flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold rounded-md border-2 border-dashed transition-colors"
-            style={{ borderColor: C.emerald, color: C.emerald, background: '#ecfdf5' }}
-          >
-            <Plus className="w-3.5 h-3.5" /> Add Service
-          </button>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setCatalogOpen(true)}
+              disabled={isLocked}
+              className="flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold rounded-md border-2 border-dashed transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              style={{ borderColor: C.emerald, color: C.emerald, background: '#ecfdf5' }}
+            >
+              <Plus className="w-3.5 h-3.5" /> Add from Catalog
+            </button>
+            <button
+              type="button"
+              onClick={addCustomServiceRow}
+              disabled={isLocked}
+              className="flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold rounded-md border border-dashed transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              style={{ borderColor: C.inputBorder, color: C.textSecondary }}
+            >
+              <Plus className="w-3.5 h-3.5" /> Custom line
+            </button>
+          </div>
         </div>
       )}
     </div>
@@ -1309,7 +1372,8 @@ export default function AfsConfiguratorPanel({
   // ---- Mobile: full-viewport modal with stacked edit cards (also used inline) ----
   if (isMobile || inline) {
     return (
-      <div className={inline ? "flex flex-col h-full" : "fixed inset-0 z-[60] flex flex-col"} style={{ background: C.white }}>
+      <div className={inline ? "flex flex-col h-full" : `fixed inset-0 ${catalogOpen ? 'z-[40]' : 'z-[60]'} flex flex-col`} style={{ background: C.white }}>
+        {servicesCatalogDialog}
         {/* sticky delta banner */}
         <div className="sticky top-0 z-10 px-4 pt-3 pb-3 border-b" style={{ background: C.slate, borderColor: C.slate }}>
           <div className="flex items-center justify-between">
@@ -1469,11 +1533,12 @@ export default function AfsConfiguratorPanel({
   // would dismiss the configurator mid-edit.
   return (
     <div
-      className="fixed inset-0 z-[60] flex justify-end"
+      className={`fixed inset-0 ${catalogOpen ? 'z-[40]' : 'z-[60]'} flex justify-end`}
       style={{ background: 'rgba(15,23,42,0.45)' }}
       onMouseDown={() => { pressInsideRef.current = false; }}
       onClick={() => { if (!pressInsideRef.current) onClose(); }}
     >
+      {servicesCatalogDialog}
       <div
         className="h-full flex flex-col shadow-2xl w-[94vw] md:w-[50vw] md:min-w-[880px] max-w-[94vw]"
         style={{ background: C.white, borderLeft: `1px solid ${C.border}` }}

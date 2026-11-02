@@ -4,10 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Switch } from '@/components/ui/switch';
-import { Plus, Trash2, Search, CheckSquare, BookOpen, ChevronDown, ChevronRight, AlertTriangle, Lightbulb } from 'lucide-react';
+import { Plus, Trash2, CheckSquare, BookOpen, ChevronDown, ChevronRight, AlertTriangle, Lightbulb } from 'lucide-react';
 import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 import SuggestLineItemDialog from '@/components/quote/SuggestLineItemDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -17,14 +15,14 @@ import { regionMatches, regionMatchesWithFallback } from '@/lib/regionUtils';
 import { toast } from 'sonner';
 import LineItemWordingHover from '@/components/quote/LineItemWordingHover';
 import { serviceKeyFor } from '@/lib/useServiceDescriptionPreferences';
-import { dedupeLabels, buildCanonicalLookup, labelKey } from '@/lib/dedupeLabels';
+import { dedupeLabels, labelKey } from '@/lib/dedupeLabels';
 import { useLanguage } from '@/lib/LanguageContext';
 
 const ALL_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 const ALL_CATEGORIES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Custom'];
 
 
-function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, isPOOrderer, hidePrices, salesRepPriceAdjustment = 0, readOnly = false, canBypassApproval = false, showPriceAdjBadge = false, quoteId, quoteNumber, descriptionPreferences = {} }) {
+function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, isPOOrderer, hidePrices, salesRepPriceAdjustment = 0, readOnly = false, canBypassApproval = false, showPriceAdjBadge = false, quoteId, quoteNumber, descriptionPreferences = {}, onOpenCatalog }) {
   // "Home Renos" resolves to the Full Kitchen Renovation catalog (no Services rows
   // are tagged "Home Renos" — they're tagged kitchen). Keep every other type as-is.
   const effectiveReno = effectiveRenoType(renovationType);
@@ -223,28 +221,6 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
     }
   }, [showPlumbingMinWarning]);
 
-  const addRow = () => {
-    setServiceItems(prev => [...prev, {
-      _key: Date.now(),
-      category: '',
-      service_type: '',
-      line_item_name: '',
-      description: '',
-      labour_description: '',
-      plumbing_description: '',
-      electrical_description: '',
-      hvac_description: '',
-      quantity: 1,
-      unit_price: 0,
-      total_price: 0,
-      is_custom: false,
-      approval_status: 'N/A',
-      sort_order: 0,
-      quote_id: '',
-      scope_labour_prices: { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0 },
-    }]);
-  };
-
   // Get unique service_type values from safeCatalog (persisted) to prevent dropdown clearing during re-fetches
   const filteredServiceTypes = safeCatalog
     .filter(c => {
@@ -274,136 +250,11 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
     const bIdx = CONSTRUCTION_ORDER.indexOf(b);
     return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
   });
-  const canonicalFor = buildCanonicalLookup(availableServiceTypes);
 
   const updateRow = (idx, field, value) => {
     setServiceItems(prev => {
       const updated = [...prev];
       updated[idx] = { ...updated[idx], [field]: value };
-
-      // When service_type changes — reset line item
-      if (field === 'service_type') {
-        updated[idx].line_item_name = '';
-        updated[idx].description = '';
-        updated[idx].unit_price = 0;
-        updated[idx].total_price = 0;
-        updated[idx].category = '';
-        updated[idx].is_custom = value === 'Custom';
-        // Only reset approval status if switching TO Custom (needs approval) or FROM Custom to catalog item (N/A)
-        // If already Approved and staying Custom, keep Approved
-        const wasCustom = updated[idx].is_custom;
-        const isNowCustom = value === 'Custom';
-        if (wasCustom && isNowCustom && updated[idx].approval_status === 'Approved') {
-          // Keep Approved if still custom
-        } else {
-          updated[idx].approval_status = isNowCustom ? (canBypassApproval ? 'Approved' : 'Pending') : 'N/A';
-        }
-        updated[idx].sort_order = CONSTRUCTION_ORDER.indexOf(value) + 1;
-      }
-
-      // When category changes manually (kept for custom items)
-      if (field === 'category') {
-        updated[idx].line_item_name = '';
-        updated[idx].description = '';
-        updated[idx].unit_price = 0;
-        updated[idx].total_price = 0;
-        updated[idx].is_custom = value === 'Custom';
-        // Preserve approval status if already approved and staying custom
-        const wasCustom = updated[idx].is_custom;
-        const isNowCustom = value === 'Custom';
-        if (wasCustom && isNowCustom && updated[idx].approval_status === 'Approved') {
-          // Keep Approved if still custom
-        } else {
-          updated[idx].approval_status = isNowCustom ? (canBypassApproval ? 'Approved' : 'Pending') : 'N/A';
-        }
-        updated[idx].sort_order = CONSTRUCTION_ORDER.indexOf(value) + 1;
-      }
-
-      // When line item selected from catalog — auto-set category + description + price
-      if (field === 'line_item_name') {
-      const catalogItem = safeCatalog.find(c => {
-        const matchItem = c.line_item === value || c.name === value;
-        const matchServiceType = !updated[idx].service_type || labelKey(c.service_type) === labelKey(updated[idx].service_type);
-        const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !effectiveReno || c.renovation_type === effectiveReno;
-        const matchRegion = regionMatchesWithFallback(c.region, region);
-        return matchItem && matchServiceType && matchRenovation && matchRegion;
-      });
-        if (catalogItem) {
-          const autoServiceType = catalogItem.service_type || updated[idx].service_type;
-          const autoCategory = catalogItem.service_type || catalogItem.title || updated[idx].category;
-          updated[idx].service_type = autoServiceType;
-          updated[idx].category = autoCategory;
-          updated[idx].is_custom = false;
-          // Switching from custom to catalog item — reset to N/A
-          updated[idx].approval_status = 'N/A';
-          updated[idx].sort_order = CONSTRUCTION_ORDER.indexOf(autoCategory) + 1;
-          updated[idx].service_number = catalogItem.service_number ? String(catalogItem.service_number) : '';
-          Object.assign(updated[idx], descFieldsFor(catalogItem));
-          if (updated[idx].approval_status !== 'Approved') {
-            const basePrice = catalogItem.unit_price ?? catalogItem.default_unit_price ?? 0;
-            const computedPrice = adjustedUnitPrice(basePrice, salesRepPriceAdjustment, catalogItem.renovation_type);
-            updated[idx].unit_price = computedPrice;
-          }
-          // Populate scope_labour_prices from catalog
-          updated[idx].scope_labour_prices = {
-            Labour: catalogItem.labour || 0,
-            Plumbing: catalogItem.plumbing || 0,
-            Electrical: catalogItem.electrical || 0,
-            HVAC: catalogItem.hvac || 0,
-          };
-
-          // Auto-add the parent permit (e.g. Electrical Permit) when a dependent
-          // catalog item (pot lights, heated floor, …) is selected. Without the
-          // parent on the quote, the QuotePreview's isDependentService filter hides
-          // the child — which is why electrical labor items go missing in the
-          // preview even though they show in the builder.
-          const selectedServiceNum = catalogItem.service_number ? String(catalogItem.service_number) : '';
-          if (selectedServiceNum) {
-            const dep = dependencies.find(d => String(d.service_number) === selectedServiceNum);
-            if (dep && dep.depends_on_service_number) {
-              const permitServiceNum = String(dep.depends_on_service_number);
-              const permitCatalogItem = safeCatalog.find(c => String(c.service_number) === permitServiceNum);
-              if (permitCatalogItem) {
-                const permitAlreadyExists = updated.some(s =>
-                  String(s.service_number) === permitServiceNum ||
-                  s.line_item_name === permitCatalogItem.line_item
-                );
-                if (!permitAlreadyExists) {
-                  const permitPrice = (permitCatalogItem.unit_price ?? 0) * (1 + salesRepPriceAdjustment / 100);
-                  updated.push({
-                    _key: Date.now() + 1,
-                    category: permitCatalogItem.service_type,
-                    service_type: permitCatalogItem.service_type,
-                    line_item_name: permitCatalogItem.line_item,
-                    description: permitCatalogItem.description || '',
-                    labour_description: permitCatalogItem.labour_description || '',
-                    plumbing_description: permitCatalogItem.plumbing_description || '',
-                    electrical_description: permitCatalogItem.electrical_description || '',
-                    hvac_description: permitCatalogItem.hvac_description || '',
-                    quantity: 1,
-                    unit_price: permitPrice,
-                    total_price: permitPrice,
-                    is_custom: false,
-                    is_optional: false,
-                    approval_status: 'N/A',
-                    sort_order: CONSTRUCTION_ORDER.indexOf(permitCatalogItem.service_type) + 1,
-                    service_number: permitServiceNum,
-                    quote_id: '',
-                    scope_labour_prices: {
-                      Labour: permitCatalogItem.labour || 0,
-                      Plumbing: permitCatalogItem.plumbing || 0,
-                      Electrical: permitCatalogItem.electrical || 0,
-                      HVAC: permitCatalogItem.hvac || 0,
-                    },
-                  });
-                  toast.info(`"${permitCatalogItem.line_item}" added automatically.`);
-                }
-              }
-            }
-          }
-        }
-        updated[idx].total_price = (updated[idx].quantity || 0) * (updated[idx].unit_price || 0);
-      }
 
       // Recalculate total for qty/price changes
       if (['quantity', 'unit_price'].includes(field)) {
@@ -433,46 +284,6 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
     setServiceItems(prev => prev.filter((_, i) => i !== idx));
   };
 
-  // Auto-append a blank row when the last non-optional row has a line_item_name filled in
-  const prevLastItemKey = React.useRef(null);
-  useEffect(() => {
-    if (readOnly) return;
-    const lastRegular = serviceItems.filter(s => !s.is_optional).slice(-1)[0];
-    if (!lastRegular) return;
-    const lastKey = lastRegular._key || lastRegular.id;
-    if (lastRegular.line_item_name && lastKey !== prevLastItemKey.current) {
-      prevLastItemKey.current = lastKey;
-      setServiceItems(prev => {
-        const lastItem = prev.filter(s => !s.is_optional).slice(-1)[0];
-        if (!lastItem?.line_item_name) return prev; // already has a blank at end
-        return [...prev, {
-          _key: Date.now(),
-          category: '',
-          service_type: '',
-          line_item_name: '',
-          description: '',
-          labour_description: '',
-          plumbing_description: '',
-          electrical_description: '',
-          hvac_description: '',
-          quantity: 1,
-          unit_price: 0,
-          total_price: 0,
-          is_custom: false,
-          approval_status: 'N/A',
-          sort_order: 0,
-          quote_id: '',
-          scope_labour_prices: { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0 },
-        }];
-      });
-    }
-  }, [serviceItems, readOnly]);
-
-  const autoExpandRow = (rowKey, description) => {
-    if (description) {
-      setExpandedRows(prev => { const next = new Set(prev); next.add(rowKey); return next; });
-    }
-  };
 
   const [savingDefaultKey, setSavingDefaultKey] = useState(null);
   // Explicitly save the current description as the signed-in rep's personal
@@ -596,393 +407,6 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
     }]);
   };
 
-  const getFilteredCatalog = (serviceType) => {
-    const key = labelKey(serviceType);
-    return safeCatalog.filter(c => {
-      const matchServiceType = key && labelKey(c.service_type) === key;
-      const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !effectiveReno || c.renovation_type === effectiveReno;
-      const matchRegion = regionMatchesWithFallback(c.region, region);
-      return matchServiceType && matchRenovation && matchRegion;
-    });
-  };
-
-  // Searchable Line Item component
-  function LineItemSearch({ item, idx }) {
-    const [open, setOpen] = useState(false);
-    const [search, setSearch] = useState('');
-    const [focusedIndex, setFocusedIndex] = useState(-1);
-    const containerRef = useRef(null);
-    const listRef = useRef(null);
-    const catalogItems = getFilteredCatalog(item.service_type);
-    const filtered = catalogItems.filter(c => {
-      if (!search) return true;
-      const s = search.toLowerCase();
-      return (c.line_item || c.name || '').toLowerCase().includes(s)
-        || (c.description || '').toLowerCase().includes(s)
-        || (c.service_number?.toString() || '').includes(s);
-    });
-
-    // Check if current item has a dependency
-    const itemDependency = dependencies.find(d => d.service_number === item.service_number);
-    const isDependencySatisfied = !itemDependency || 
-      serviceItems.some(s => s.service_number === itemDependency.depends_on_service_number);
-
-    useEffect(() => {
-      const handler = (e) => {
-        if (containerRef.current && !containerRef.current.contains(e.target)) {
-          setOpen(false);
-          setSearch('');
-          setFocusedIndex(-1);
-        }
-      };
-      document.addEventListener('mousedown', handler);
-      return () => document.removeEventListener('mousedown', handler);
-    }, []);
-
-    // Reset focused index when search changes or dropdown opens
-    useEffect(() => {
-      setFocusedIndex(-1);
-    }, [search, open]);
-
-    // Scroll focused item into view
-    useEffect(() => {
-      if (focusedIndex >= 0 && listRef.current) {
-        const focusedElement = listRef.current.children[focusedIndex];
-        if (focusedElement) {
-          focusedElement.scrollIntoView({ block: 'nearest' });
-        }
-      }
-    }, [focusedIndex]);
-
-    // Helper to get line item name from service number
-    const getLineItemName = (serviceNumber) => {
-      const catalogItem = catalog.find(c => String(c.service_number) === String(serviceNumber));
-      return catalogItem?.line_item || catalogItem?.name || serviceNumber;
-    };
-
-    return (
-      <div ref={containerRef} className="relative">
-        <div
-          className={`h-9 flex items-center justify-between px-3 rounded-md border text-sm cursor-pointer hover:bg-accent/10 transition-colors gap-2 ${!isDependencySatisfied && item.line_item_name ? 'border-red-400 bg-red-50' : 'border-input bg-transparent'}`}
-          onClick={() => { if (item.service_type) { setOpen(o => !o); setSearch(''); } }}
-        >
-          <span className={`truncate flex-1 ${!isDependencySatisfied && item.line_item_name ? 'text-red-700' : item.line_item_name ? 'text-foreground' : 'text-muted-foreground'}`}>
-            {item.line_item_name || (item.service_type ? 'Select line item' : 'Select service first')}
-          </span>
-          {!isDependencySatisfied && item.line_item_name
-            ? <AlertTriangle className="w-3.5 h-3.5 text-red-500 shrink-0" />
-            : <Search className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-          }
-        </div>
-        {open && item.service_type && (
-          <div className="fixed z-50 bg-popover border border-border rounded-md shadow-lg min-w-[400px] max-w-[700px]" style={(() => {
-            const rect = containerRef.current?.getBoundingClientRect();
-            const DROPDOWN_HEIGHT = 280;
-            const spaceBelow = rect ? window.innerHeight - rect.bottom : 0;
-            const openUpward = rect ? spaceBelow < DROPDOWN_HEIGHT && rect.top > DROPDOWN_HEIGHT : false;
-            return {
-              top: openUpward ? Math.max(8, rect.top - DROPDOWN_HEIGHT - 4) : (rect ? rect.bottom + 4 : 0),
-              left: rect ? rect.left : 0,
-              maxHeight: DROPDOWN_HEIGHT,
-            };
-          })()}>
-            <div className="p-2 border-b">
-              <Input
-                autoFocus
-                placeholder="Search line items..."
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                onKeyDown={e => {
-                  if (e.key === 'ArrowDown') {
-                    e.preventDefault();
-                    setFocusedIndex(prev => Math.min(prev + 1, filtered.length - 1));
-                  } else if (e.key === 'ArrowUp') {
-                    e.preventDefault();
-                    setFocusedIndex(prev => Math.max(prev - 1, 0));
-                  } else if (e.key === 'Enter' && focusedIndex >= 0) {
-                    e.preventDefault();
-                    const selected = filtered[focusedIndex];
-                    if (selected) {
-                      const depForSelected = dependencies.find(d => String(d.service_number) === String(selected.service_number));
-                      const isSelectedDepSatisfied = !depForSelected || serviceItems.some(s => String(s.service_number) === String(depForSelected.depends_on_service_number));
-                      if (!isSelectedDepSatisfied) {
-                        toast.error(`"${getLineItemName(depForSelected.depends_on_service_number)}" must be added before selecting this item.`);
-                        return;
-                      }
-                      const selectedServiceNum = selected.service_number ? String(selected.service_number) : null;
-                      // `selected` is already the exact catalog row the user clicked
-                      // (it came from getFilteredCatalog(item.service_type)), so use it
-                      // directly. Re-finding by service_number can resolve to the wrong
-                      // category for renovation types that repeat the same line item
-                      // across multiple area categories (e.g. Tile Install), which is
-                      // what caused Backsplash picks to flip the row to Tub Enclosure.
-                      const selectedCatalogItem = selected;
-                      const autoServiceType = selectedCatalogItem?.service_type || serviceItems[idx]?.service_type;
-                      const basePrice = selectedCatalogItem?.unit_price ?? 0;
-                      const computedPrice = adjustedUnitPrice(basePrice, salesRepPriceAdjustment, selectedCatalogItem?.renovation_type);
-                      setServiceItems(prev => {
-                        const updated = [...prev];
-                        updated[idx] = {
-                          ...updated[idx],
-                          line_item_name: selected.line_item || selected.name,
-                          service_type: autoServiceType,
-                          category: autoServiceType,
-                          is_custom: false,
-                          approval_status: 'N/A',
-                          sort_order: CONSTRUCTION_ORDER.indexOf(autoServiceType) + 1,
-                          service_number: selectedServiceNum,
-                          unit_price: computedPrice,
-                          total_price: computedPrice * (updated[idx]?.quantity || 1),
-                          ...descFieldsFor(selectedCatalogItem),
-                          scope_labour_prices: {
-                            Labour: selectedCatalogItem?.labour || 0,
-                            Plumbing: selectedCatalogItem?.plumbing || 0,
-                            Electrical: selectedCatalogItem?.electrical || 0,
-                            HVAC: selectedCatalogItem?.hvac || 0,
-                          },
-                        };
-
-                        // Handle dependencies: auto-add Electrical permits only; block for others
-                        const dep = dependencies.find(d => String(d.service_number) === selectedServiceNum);
-                        if (dep) {
-                          const permitServiceNum = String(dep.depends_on_service_number);
-                          const permitCatalogItem = catalog.find(cat => String(cat.service_number) === permitServiceNum);
-                          if (permitCatalogItem) {
-                            const permitAlreadyExists = updated.some(s => String(s.service_number) === permitServiceNum || (permitCatalogItem && s.line_item_name === permitCatalogItem.line_item));
-                            if (!permitAlreadyExists) {
-                              if (permitCatalogItem.service_type === 'Electrical') {
-                                const permitPrice = (permitCatalogItem.unit_price ?? 0) * (1 + salesRepPriceAdjustment / 100);
-                                updated.push({
-                                  _key: Date.now() + 1,
-                                  category: permitCatalogItem.service_type,
-                                  service_type: permitCatalogItem.service_type,
-                                  line_item_name: permitCatalogItem.line_item,
-                                  description: permitCatalogItem.description || '',
-                                  labour_description: permitCatalogItem.labour_description || '',
-                                  plumbing_description: permitCatalogItem.plumbing_description || '',
-                                  electrical_description: permitCatalogItem.electrical_description || '',
-                                  hvac_description: permitCatalogItem.hvac_description || '',
-                                  quantity: 1,
-                                  unit_price: permitPrice,
-                                  total_price: permitPrice,
-                                  is_custom: false,
-                                  is_optional: !!item.is_optional,
-                                  approval_status: 'N/A',
-                                  sort_order: item.is_optional ? 999 : (CONSTRUCTION_ORDER.indexOf(permitCatalogItem.service_type) + 1),
-                                  service_number: permitServiceNum,
-                                  quote_id: '',
-                                  scope_labour_prices: {
-                                    Labour: permitCatalogItem.labour || 0,
-                                    Plumbing: permitCatalogItem.plumbing || 0,
-                                    Electrical: permitCatalogItem.electrical || 0,
-                                    HVAC: permitCatalogItem.hvac || 0,
-                                  },
-                                });
-                                toast.info(`"${permitCatalogItem.line_item}" added automatically.`);
-                              } else {
-                                // Non-Electrical: block selection, user must add dependency manually
-                                toast.error(`You must first add "${permitCatalogItem.line_item}" before selecting this item.`);
-                                return updated;
-                              }
-                            }
-                          }
-                        }
-
-                        return updated;
-                      });
-                      const rowKey = serviceItems[idx]?._key || serviceItems[idx]?.id || idx;
-                      autoExpandRow(rowKey, selectedCatalogItem?.description);
-                      setOpen(false);
-                      setSearch('');
-                    }
-                  } else if (e.key === 'Escape') {
-                    setOpen(false);
-                    setSearch('');
-                  }
-                }}
-                className="h-8 text-sm"
-                onClick={e => e.stopPropagation()}
-              />
-            </div>
-            <div ref={listRef} className="max-h-48 overflow-y-auto" role="listbox">
-              {filtered.length === 0 ? (
-                <div className="px-3 py-2 text-sm text-muted-foreground">No items found</div>
-              ) : (
-                filtered.map((c, index) => {
-                  const isFocused = index === focusedIndex;
-                  const depForItem = dependencies.find(d => String(d.service_number) === String(c.service_number));
-                  const isDepSatisfied = !depForItem || serviceItems.some(s => String(s.service_number) === String(depForItem.depends_on_service_number));
-                  const requiredItemName = depForItem ? getLineItemName(depForItem.depends_on_service_number) : null;
-
-                  return (
-                    <div
-                      key={c.id}
-                      role="option"
-                      aria-selected={isFocused}
-                      className={`px-3 py-2 text-sm transition-colors cursor-pointer ${!isDepSatisfied ? 'border-l-2 border-amber-300 bg-amber-50/60 hover:bg-amber-100' : `hover:bg-accent hover:text-accent-foreground ${item.line_item_name === (c.line_item || c.name) ? 'bg-accent/50 font-medium' : ''} ${isFocused ? 'bg-accent text-accent-foreground' : ''}`}`}
-                      onMouseDown={e => {
-                        e.preventDefault();
-                        // If dependency unmet, auto-add the permit first then select this item
-                        if (!isDepSatisfied && depForItem) {
-                          const permitServiceNum = String(depForItem.depends_on_service_number);
-                          const permitCatalogItem = catalog.find(cat => String(cat.service_number) === permitServiceNum);
-                          if (permitCatalogItem) {
-                            if (permitCatalogItem.service_type === 'Electrical') {
-                              // Electrical: auto-add as before
-                              const permitAlreadyExists = serviceItems.some(s => String(s.service_number) === permitServiceNum || (permitCatalogItem && s.line_item_name === permitCatalogItem.line_item));
-                              if (!permitAlreadyExists) {
-                                const permitPrice = (permitCatalogItem.unit_price ?? 0) * (1 + salesRepPriceAdjustment / 100);
-                                setServiceItems(prev => {
-                                  if (prev.some(s => String(s.service_number) === permitServiceNum)) return prev;
-                                  return [...prev, {
-                                    _key: Date.now() + 2,
-                                    category: permitCatalogItem.service_type,
-                                    service_type: permitCatalogItem.service_type,
-                                    line_item_name: permitCatalogItem.line_item,
-                                    description: permitCatalogItem.description || '',
-                                    labour_description: permitCatalogItem.labour_description || '',
-                                    plumbing_description: permitCatalogItem.plumbing_description || '',
-                                    electrical_description: permitCatalogItem.electrical_description || '',
-                                    hvac_description: permitCatalogItem.hvac_description || '',
-                                    quantity: 1,
-                                    unit_price: permitPrice,
-                                    total_price: permitPrice,
-                                    is_custom: false,
-                                    is_optional: !!item.is_optional,
-                                    approval_status: 'N/A',
-                                    sort_order: item.is_optional ? 999 : (CONSTRUCTION_ORDER.indexOf(permitCatalogItem.service_type) + 1),
-                                    service_number: permitServiceNum,
-                                    quote_id: '',
-                                    scope_labour_prices: {
-                                      Labour: permitCatalogItem.labour || 0,
-                                      Plumbing: permitCatalogItem.plumbing || 0,
-                                      Electrical: permitCatalogItem.electrical || 0,
-                                      HVAC: permitCatalogItem.hvac || 0,
-                                    },
-                                  }];
-                                });
-                                toast.info(`"${permitCatalogItem.line_item}" added automatically.`);
-                              }
-                            } else {
-                              // Non-Electrical (Floor, Wall, Labour, etc.): block selection, user must add dependency manually
-                              toast.error(`You must first add "${permitCatalogItem.line_item}" before selecting this item.`);
-                              return;
-                            }
-                          }
-                        }
-
-                        const selectedServiceNum = c.service_number ? String(c.service_number) : null;
-
-                        setServiceItems(prev => {
-                          const updated = [...prev];
-
-                          // Use the exact catalog row that was clicked (c) rather than
-                          // re-finding by service_number — Tile Install repeats the same
-                          // line item across many area categories, so the first
-                          // service_number match could be a different category (e.g.
-                          // Backsplash → Tub Enclosure).
-                          const selectedCatalogItem = c;
-
-                          const autoServiceType = selectedCatalogItem?.service_type || updated[idx]?.service_type;
-                          const basePrice = selectedCatalogItem?.unit_price ?? 0;
-                          const computedPrice = adjustedUnitPrice(basePrice, salesRepPriceAdjustment, selectedCatalogItem?.renovation_type);
-                          updated[idx] = {
-                            ...updated[idx],
-                            line_item_name: c.line_item || c.name,
-                            service_type: autoServiceType,
-                            category: autoServiceType,
-                            is_custom: false,
-                            approval_status: 'N/A',
-                            sort_order: CONSTRUCTION_ORDER.indexOf(autoServiceType) + 1,
-                            service_number: selectedServiceNum,
-                            unit_price: computedPrice,
-                            total_price: computedPrice * (updated[idx]?.quantity || 1),
-                            ...descFieldsFor(selectedCatalogItem),
-                            scope_labour_prices: {
-                              Labour: selectedCatalogItem?.labour || 0,
-                              Plumbing: selectedCatalogItem?.plumbing || 0,
-                              Electrical: selectedCatalogItem?.electrical || 0,
-                              HVAC: selectedCatalogItem?.hvac || 0,
-                            },
-                          };
-
-                          // Handle dependencies: auto-add Electrical permits only; warn for others
-                          const dep = dependencies.find(d => String(d.service_number) === selectedServiceNum);
-                          if (dep) {
-                            const permitServiceNum = String(dep.depends_on_service_number);
-                            const permitCatalogItem = catalog.find(cat => String(cat.service_number) === permitServiceNum);
-                            if (permitCatalogItem) {
-                              // Check if permit already exists by service_number ONLY (most reliable identifier)
-                              const permitAlreadyExists = updated.some(s => String(s.service_number) === permitServiceNum || (permitCatalogItem && s.line_item_name === permitCatalogItem.line_item));
-                              if (!permitAlreadyExists) {
-                                if (permitCatalogItem.service_type === 'Electrical') {
-                                  const permitPrice = (permitCatalogItem.unit_price ?? 0) * (1 + salesRepPriceAdjustment / 100);
-                                  updated.push({
-                                    _key: Date.now() + 1,
-                                    category: permitCatalogItem.service_type,
-                                    service_type: permitCatalogItem.service_type,
-                                    line_item_name: permitCatalogItem.line_item,
-                                    description: permitCatalogItem.description || '',
-                                    labour_description: permitCatalogItem.labour_description || '',
-                                    plumbing_description: permitCatalogItem.plumbing_description || '',
-                                    electrical_description: permitCatalogItem.electrical_description || '',
-                                    hvac_description: permitCatalogItem.hvac_description || '',
-                                    quantity: 1,
-                                    unit_price: permitPrice,
-                                    total_price: permitPrice,
-                                    is_custom: false,
-                                    is_optional: !!item.is_optional,
-                                    approval_status: 'N/A',
-                                    sort_order: item.is_optional ? 999 : (CONSTRUCTION_ORDER.indexOf(permitCatalogItem.service_type) + 1),
-                                    service_number: permitServiceNum,
-                                    quote_id: '',
-                                    scope_labour_prices: {
-                                      Labour: permitCatalogItem.labour || 0,
-                                      Plumbing: permitCatalogItem.plumbing || 0,
-                                      Electrical: permitCatalogItem.electrical || 0,
-                                      HVAC: permitCatalogItem.hvac || 0,
-                                    },
-                                  });
-                                  toast.info(`"${permitCatalogItem.line_item}" added automatically.`);
-                                } else {
-                                  toast.warning(dep.error_message || `"${permitCatalogItem.line_item}" is required for this service. Please add it manually.`);
-                                }
-                              }
-                            }
-                          }
-
-                          return updated;
-                        });
-
-                        const rowKey = serviceItems[idx]?._key || serviceItems[idx]?.id || idx;
-                        autoExpandRow(rowKey, c?.description);
-                        setOpen(false);
-                        setSearch('');
-                      }}
-                      onMouseEnter={() => setFocusedIndex(index)}
-                    >
-                      <div className="flex flex-col gap-0.5">
-                        <span className={`truncate ${!isDepSatisfied ? 'text-amber-800 font-medium' : ''}`}>{c.line_item || c.name}</span>
-                        {!isDepSatisfied && (
-                         <span className="text-xs text-red-700 flex items-center gap-1">
-                           <AlertTriangle className="w-3 h-3 shrink-0" />
-                             Requires <span className="truncate font-semibold">"{requiredItemName}"</span> — add it first
-                           </span>
-                         )}
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-    );
-  }
-
-
-
   const regularItems = serviceItems.filter(s => !s.is_optional && s.line_item_name !== PLUMBING_MIN_LABOUR_FEE_NAME);
   const optionalItems = serviceItems.filter(s => s.is_optional);
 
@@ -999,8 +423,8 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
     if (readOnly) return <div className="text-sm text-muted-foreground py-4">{label('No service lines.')}</div>;
     return (
       <div className="text-center py-6 flex gap-2 flex-wrap justify-center">
-        <Button variant="outline" onClick={addRow} className="gap-2">
-          <Plus className="w-4 h-4" /> {label('Add Service Line')}
+        <Button variant="outline" onClick={() => onOpenCatalog?.()} className="gap-2">
+          <BookOpen className="w-4 h-4" /> {label('Add from Catalog')}
         </Button>
         <Button variant="ghost" onClick={() => {
           setServiceItems(prev => [...prev, {
@@ -1199,20 +623,13 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
               <div className={`hidden sm:flex items-center gap-2 px-2 py-1.5`}>
                 {bulkMode && <Checkbox checked={selectedIdxs.has(idx)} onCheckedChange={() => toggleSelect(idx)} />}
                 <div className="w-28 shrink-0">
-                  {(item.is_custom || readOnly) ? (
-                    <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
-                  ) : (
-                    <Select value={canonicalFor(item.service_type) || ''} onValueChange={v => updateRow(idx, 'service_type', v)}>
-                      <SelectTrigger className="h-7 text-xs"><SelectValue placeholder="Service" /></SelectTrigger>
-                      <SelectContent>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent>
-                    </Select>
-                  )}
+                  <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
                 </div>
                 <div className="flex-1 min-w-0">
                   <LineItemWordingHover item={item}>
-                    {readOnly ? <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
-                      : item.is_custom ? <Input className="h-7 text-xs" defaultValue={item.line_item_name} key={`name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
-                      : <LineItemSearch item={item} idx={idx} />}
+                    {item.is_custom && !readOnly
+                      ? <Input className="h-7 text-xs" defaultValue={item.line_item_name} key={`name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
+                      : <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>}
                   </LineItemWordingHover>
                 </div>
                 <div className="w-12 shrink-0">
@@ -1239,21 +656,14 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                   <div className="flex-1 min-w-0 space-y-2">
                     <div>
                       <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Service</label>
-                      {(item.is_custom || readOnly) ? (
-                        <div className="h-11 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
-                      ) : (
-                        <Select value={canonicalFor(item.service_type) || ''} onValueChange={v => updateRow(idx, 'service_type', v)}>
-                          <SelectTrigger className="h-11 text-xs"><SelectValue placeholder="Service" /></SelectTrigger>
-                          <SelectContent>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent>
-                        </Select>
-                      )}
+                      <div className="h-11 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
                     </div>
                     <div>
                       <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Line Item</label>
                       <LineItemWordingHover item={item}>
-                        {readOnly ? <div className="h-11 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
-                          : item.is_custom ? <Input className="h-11 text-xs" defaultValue={item.line_item_name} key={`mob-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
-                          : <LineItemSearch item={item} idx={idx} />}
+                        {item.is_custom && !readOnly
+                          ? <Input className="h-11 text-xs" defaultValue={item.line_item_name} key={`mob-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
+                          : <div className="h-11 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>}
                       </LineItemWordingHover>
                     </div>
                     <div className={`grid gap-2 ${!hidePrices ? 'grid-cols-3' : 'grid-cols-1'}`}>
@@ -1381,8 +791,8 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
       </div>
 
       {!readOnly && <div className="mt-4 flex gap-2 flex-wrap">
-        <Button variant="outline" size="sm" onClick={addRow} className="gap-2">
-          <Plus className="w-4 h-4" /> {label('Add Service Line')}
+        <Button variant="outline" size="sm" onClick={() => onOpenCatalog?.()} className="gap-2">
+          <BookOpen className="w-4 h-4" /> {label('Add from Catalog')}
         </Button>
         <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground" onClick={() => {
           setServiceItems(prev => [...prev, {
@@ -1492,14 +902,13 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                     <div className="hidden sm:flex items-center gap-2 px-2 py-1.5">
                       {bulkMode && <Checkbox checked={selectedIdxs.has(idx)} onCheckedChange={() => toggleSelect(idx)} />}
                       <div className="w-28 shrink-0">
-                        {(item.is_custom || readOnly) ? <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
-                          : <Select value={canonicalFor(item.service_type) || ''} onValueChange={v => updateRow(idx, 'service_type', v)}><SelectTrigger className="h-7 text-xs"><SelectValue placeholder="Service" /></SelectTrigger><SelectContent>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent></Select>}
+                        <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
                       </div>
                       <div className="flex-1 min-w-0">
                         <LineItemWordingHover item={item}>
-                          {readOnly ? <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
-                            : item.is_custom ? <Input className="h-7 text-xs" defaultValue={item.line_item_name} key={`opt-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
-                            : <LineItemSearch item={item} idx={idx} />}
+                          {item.is_custom && !readOnly
+                            ? <Input className="h-7 text-xs" defaultValue={item.line_item_name} key={`opt-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
+                            : <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>}
                         </LineItemWordingHover>
                       </div>
                       <div className="w-12 shrink-0"><Input type="number" min="1" className="h-7 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value === '' ? '' : (parseInt(e.target.value) || 1))} onBlur={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} /></div>
@@ -1519,15 +928,14 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                         <div className="flex-1 min-w-0 space-y-2">
                           <div>
                             <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Service</label>
-                            {(item.is_custom || readOnly) ? <div className="h-11 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
-                              : <Select value={canonicalFor(item.service_type) || ''} onValueChange={v => updateRow(idx, 'service_type', v)}><SelectTrigger className="h-11 text-xs"><SelectValue placeholder="Service" /></SelectTrigger><SelectContent>{availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent></Select>}
+                            <div className="h-11 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
                           </div>
                           <div>
                             <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Line Item</label>
                             <LineItemWordingHover item={item}>
-                              {readOnly ? <div className="h-11 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
-                                : item.is_custom ? <Input className="h-11 text-xs" defaultValue={item.line_item_name} key={`mob-opt-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
-                                : <LineItemSearch item={item} idx={idx} />}
+                              {item.is_custom && !readOnly
+                                ? <Input className="h-11 text-xs" defaultValue={item.line_item_name} key={`mob-opt-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
+                                : <div className="h-11 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>}
                             </LineItemWordingHover>
                           </div>
                           <div className={`grid gap-2 ${!hidePrices ? 'grid-cols-3' : 'grid-cols-1'}`}>

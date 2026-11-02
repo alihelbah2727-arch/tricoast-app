@@ -1,8 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { ChevronDown, ChevronUp, Check, X, Trash2, Wrench, CircleDollarSign, Plus } from 'lucide-react';
-import ServiceItemSearch from '@/components/quote/ServiceItemSearch';
+import { ChevronDown, ChevronUp, Check, X, Trash2, Wrench, CircleDollarSign } from 'lucide-react';
 
 const num = (v) => parseFloat(v) || 0;
 
@@ -31,11 +30,11 @@ const rowValue = (row) => {
   return 0;
 };
 
-// One service line in the AFS configurator. Added rows are editable (name via
-// catalog picker + quantity; unit price is fixed from the catalog). Parent rows
-// are display-only with a delete (credit) action — services no longer carry an
-// AFS sold-unit-price field.
-export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile = false, initiallyEditing = false, services = [], parentRenovationType = '' }) {
+// One service line in the AFS configurator. Added rows come straight from the
+// service catalog (name + unit price set there) and stay editable for quantity,
+// description and — for custom lines added by hand — name and price. Parent rows
+// are display-only with a delete (credit) action.
+export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile = false, initiallyEditing = false }) {
   const [editing, setEditing] = useState(initiallyEditing);
   const snapshotRef = useRef(null);
 
@@ -56,114 +55,6 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
     setEditing(false);
   };
   const set = (field, value) => onUpdate(index, { ...row, [field]: value });
-
-  // Picking a catalog service item fills name/number/description, and for
-  // added rows also seeds the unit price + total (parent rows keep their
-  // locked contract price). The picked item's service_type becomes the row's
-  // category so the category dropdown stays in sync with the selection.
-  const pickService = (patch) => {
-    const next = {
-      ...row,
-      is_custom: false,
-      line_item_name: patch.line_item_name,
-      description: patch.description,
-      service_number: patch.service_number,
-      category: patch.service_type || row.category || '',
-      renovation_type: patch.renovation_type || row.renovation_type || '',
-    };
-    if (isAddon) {
-      next.unit_price = patch.unit_price;
-      next.total_price = (num(patch.unit_price) || 0) * (num(row.quantity) || 1);
-    }
-    onUpdate(index, next);
-  };
-
-  // Renovation types available in the catalog. The parent quote's renovation
-  // type is always offered first (even if the catalog has no rows for it) so a
-  // new added service defaults to the same reno type as the job being quoted.
-  const renovationTypes = (() => {
-    const seen = new Set();
-    const out = [];
-    if (parentRenovationType && !seen.has(parentRenovationType)) {
-      seen.add(parentRenovationType);
-      out.push(parentRenovationType);
-    }
-    (services || []).forEach((s) => {
-      const t = s.renovation_type;
-      if (t && !seen.has(t)) { seen.add(t); out.push(t); }
-    });
-    return out;
-  })();
-
-  // The catalog's bare "Custom" placeholder (service type + line item both
-  // "Custom") is dropped from the option lists: a custom line item is created
-  // with the dedicated "Custom line item" control below, which needs no
-  // category — so "Custom" is never offered as a Service Category. Every other
-  // category (including e.g. "Custom Additions (Price TBD By Office)") stays.
-  const isCustomPlaceholder = (s) => String(s.service_type || '').trim().toLowerCase() === 'custom'
-    && String(s.line_item || '').trim().toLowerCase() === 'custom';
-
-  // Catalog rows scoped to the selected renovation type. Falls back to the
-  // full catalog when no renovation type is set so existing rows (saved before
-  // this field existed) still surface their categories + line items.
-  const renoScoped = (row.renovation_type
-    ? (services || []).filter((s) => !s.renovation_type || s.renovation_type === 'All' || s.renovation_type === row.renovation_type)
-    : (services || [])).filter((s) => !isCustomPlaceholder(s));
-
-  // Service categories derived from the reno-scoped catalog (unique service_type
-  // values). Drives the category dropdown; the line-item picker is then scoped
-  // to the selected category.
-  const categories = (() => {
-    const seen = new Set();
-    const out = [];
-    renoScoped.forEach((s) => {
-      const t = s.service_type;
-      if (t && !seen.has(t)) { seen.add(t); out.push(t); }
-    });
-    return out.sort((a, b) => a.localeCompare(b));
-  })();
-
-  // Line items scoped to the selected category (within the reno-scoped set).
-  // When no category is selected, surface the full reno-scoped catalog so the
-  // picker can still show all line items for the chosen renovation type.
-  const scopedItems = row.category
-    ? renoScoped.filter((s) => s.service_type === row.category)
-    : renoScoped;
-
-  // Changing the renovation type clears any category + line item that no
-  // longer belongs to it, so the pickers can't hold an incompatible selection.
-  const changeRenovationType = (nextReno) => {
-    const stillValidCat = nextReno
-      ? (services || []).some((s) =>
-          (!s.renovation_type || s.renovation_type === 'All' || s.renovation_type === nextReno) &&
-          s.service_type === row.category && s.line_item === row.line_item_name)
-      : false;
-    const next = { ...row, renovation_type: nextReno };
-    if (!stillValidCat) {
-      next.category = '';
-      next.line_item_name = '';
-      next.description = '';
-      next.service_number = '';
-      if (isAddon) { next.unit_price = 0; next.total_price = 0; }
-    }
-    onUpdate(index, next);
-  };
-
-  // Changing the category clears any line item that no longer belongs to it,
-  // so the picker can't hold an incompatible selection.
-  const changeCategory = (nextCategory) => {
-    const stillValid = nextCategory
-      ? renoScoped.some((s) => s.service_type === nextCategory && s.line_item === row.line_item_name)
-      : false;
-    const next = { ...row, category: nextCategory };
-    if (!stillValid) {
-      next.line_item_name = '';
-      next.description = '';
-      next.service_number = '';
-      if (isAddon) { next.unit_price = 0; next.total_price = 0; }
-    }
-    onUpdate(index, next);
-  };
 
   // ---- Read-only summary row ----
   const readOnlyRow = (
@@ -304,72 +195,11 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
           </div>
         </div>
 
-        <div>
-          <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
-            Renovation Type
-          </label>
-          <select
-            value={row.renovation_type || ''}
-            onChange={(e) => changeRenovationType(e.target.value)}
-            className="h-9 w-full rounded-md border bg-transparent px-2 text-xs"
-            style={{ borderColor: C.inputBorder, color: C.textPrimary }}
-          >
-            <option value="">All renovation types</option>
-            {renovationTypes.map((rt) => (
-              <option key={rt} value={rt}>{rt}</option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
-            Service Category
-          </label>
-          <select
-            value={row.category || ''}
-            onChange={(e) => changeCategory(e.target.value)}
-            className="h-9 w-full rounded-md border bg-transparent px-2 text-xs"
-            style={{ borderColor: C.inputBorder, color: C.textPrimary }}
-          >
-            <option value="">All categories</option>
-            {categories.map((cat) => (
-              <option key={cat} value={cat}>{cat}</option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <div className="flex items-center justify-between mb-1">
-            <label className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>
+        {row.is_custom && (
+          <div>
+            <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
               Line Item
             </label>
-            <button
-              type="button"
-              onClick={() => {
-                const next = !row.is_custom;
-                const patch = { is_custom: next };
-                if (next) {
-                  patch.service_number = '';
-                } else {
-                  patch.line_item_name = '';
-                  patch.description = '';
-                  if (isAddon) { patch.unit_price = 0; patch.total_price = 0; }
-                }
-                onUpdate(index, { ...row, ...patch });
-              }}
-              className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-bold transition-colors"
-              style={row.is_custom
-                ? { background: C.emerald, color: '#fff', border: `1px solid ${C.emerald}` }
-                : { background: C.amberBadgeBg, color: C.amberBadgeText, border: '1px solid #f59e0b' }}
-              title={row.is_custom
-                ? 'Switch back to picking a service from the catalog'
-                : 'Add a custom line item that is not in the service catalog'}
-            >
-              {row.is_custom ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-              Custom line item
-            </button>
-          </div>
-          {row.is_custom ? (
             <Input
               value={row.line_item_name || ''}
               onChange={e => set('line_item_name', e.target.value)}
@@ -377,10 +207,8 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
               className="h-9 text-xs"
               style={{ borderColor: C.inputBorder }}
             />
-          ) : (
-            <ServiceItemSearch value={row.line_item_name} items={scopedItems} onChange={pickService} />
-          )}
-        </div>
+          </div>
+        )}
 
         <div>
           <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
