@@ -68,6 +68,40 @@ export const FR_LABELS = {
   'Printed name:': 'Nom en lettres moulées :',
   'Not yet signed': 'Pas encore signé',
   'Prices valid for 30 days': 'Prix valides pour 30 jours',
+
+  // ── Scope section headings (catalog trade names) ────────────────────────
+  // Every scope-of-work section is titled with its catalog trade name, so the
+  // headings are translated here: reviewed wording, no network call. Keys are
+  // the trade names in CONSTRUCTION_ORDER (quoteUtils), trimmed.
+  'Demolition (3PC)': 'Démolition (3 pièces)',
+  Demolition: 'Démolition',
+  'Framing / drywall': 'Charpente / gypse',
+  'Structural / Door Install': 'Structure / pose de porte',
+  'Tub / Shower Area': 'Zone baignoire / douche',
+  'Flooring and Wall Install': 'Pose de plancher et de mur',
+  'Floor and Wall Install': 'Pose de plancher et de mur',
+  Plumbing: 'Plomberie',
+  'Plummbing - Existing': 'Plomberie – existant',
+  Electrical: 'Électricité',
+  HVAC: 'CVAC',
+  'Drywall / Tape': 'Gypse / jointoiement',
+  Painting: 'Peinture',
+  Disposal: 'Broyeur à déchets',
+  'Powder Room': 'Salle d’eau',
+  'Flooring / Trim / Doors': 'Plancher / moulures / portes',
+  'Kitchen Installation': 'Installation de cuisine',
+  Backsplash: 'Dosseret',
+  Stairs: 'Escalier',
+  Appliances: 'Électroménagers',
+  'Laundry room': 'Salle de lavage',
+  Flooring: 'Plancher',
+  'Add ons / custom finishes': 'Ajouts / finis sur mesure',
+  'Add ons / Custom Finishes': 'Ajouts / finis sur mesure',
+  'Shower Glass Options': 'Options de verre de douche',
+  Custom: 'Personnalisé',
+  'Tub-To-Shower': 'Baignoire à douche',
+  Permits: 'Permis',
+  Labour: 'Main-d’œuvre',
   'Prices are valid for 30 days from the quote date.': 'Les prix sont valides 30 jours à compter de la date de la soumission.',
 
   // ── Quote builder chrome (page, dialogs, panels) ────────────────────────

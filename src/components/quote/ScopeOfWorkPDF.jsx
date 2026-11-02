@@ -8,6 +8,13 @@ import { formatQuoteAddress } from '@/lib/formatQuoteAddress';
 import { scopeDocServices, scopeDocMaterials } from '@/lib/afsScope';
 import { format } from 'date-fns';
 
+// Structural identity of a scope section — the catalog trade name. A French copy
+// carries the English original in `service_type_en` / `category_en`, so ordering
+// and the description-suppression rules below keep working while the heading
+// itself is shown in the document's language.
+const tradeKey = (s) => s?.service_type_en || s?.service_type || s?.category_en || s?.category;
+const tradeLabel = (items, key) => items?.[0]?.service_type || items?.[0]?.category || key;
+
 const getTaxLabel = (region) => {
   if (region === 'Alberta' || region === 'Calgary' || region === 'Edmonton') return 'GST';
   if (region === 'British Columbia') return 'PST+GST';
@@ -24,14 +31,14 @@ export default function ScopeOfWorkPDF({ quote, services, materials, sourceQuote
     const validServices = scopeDocServices(services)
       .filter(s => s.service_type && s.line_item_name && !s.is_optional)
       .sort((a, b) => {
-        const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
-        const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
+        const aIdx = CONSTRUCTION_ORDER.indexOf(tradeKey(a));
+        const bIdx = CONSTRUCTION_ORDER.indexOf(tradeKey(b));
         return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
       });
 
     const groupedServices = {};
     validServices.forEach(s => {
-      const key = s.service_type || s.category;
+      const key = tradeKey(s);
       if (!groupedServices[key]) groupedServices[key] = [];
       groupedServices[key].push(s);
     });
@@ -111,7 +118,7 @@ export default function ScopeOfWorkPDF({ quote, services, materials, sourceQuote
       }).join('');
       return `
         <div class="scope-group">
-          <div class="scope-heading">${key}</div>
+          <div class="scope-heading">${tradeLabel(items, key)}</div>
           <ul class="scope-list">${bullets}</ul>
         </div>`;
     };
@@ -122,7 +129,7 @@ export default function ScopeOfWorkPDF({ quote, services, materials, sourceQuote
         .map(({ label, items: renoServices }) => {
           const renoGrouped = {};
           renoServices.forEach(s => {
-            const trade = s.service_type || s.category;
+            const trade = tradeKey(s);
             if (!renoGrouped[trade]) renoGrouped[trade] = [];
             renoGrouped[trade].push(s);
           });

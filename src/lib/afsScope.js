@@ -7,8 +7,13 @@
 // like ordinary scope lines, but they are material changes rather than scope of
 // work, so they are filtered out of every scope document. Service changes
 // ('AFS Service Adjustment') stay in.
+// French copies keep the English catalog values in `category_en` /
+// `service_type_en`, so the exclusion must recognise both.
 export const isAfsMaterialChange = (line) =>
-  !!line && (line.category === 'AFS Adjustment' || line.service_type === 'AFS Adjustment');
+  !!line && (
+    line.category === 'AFS Adjustment' || line.service_type === 'AFS Adjustment'
+    || line.category_en === 'AFS Adjustment' || line.service_type_en === 'AFS Adjustment'
+  );
 
 export const isAfsArchivedMaterial = (material) => !!material && material.source === 'AFS Archive';
 

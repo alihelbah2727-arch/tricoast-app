@@ -1,4 +1,5 @@
 import { base44 } from '@/api/base44Client';
+import { labelFr, hasLabelFr } from '@/lib/i18n/labelTable';
 
 // Static UI labels shown in the quote preview + scope-of-work + contract docs.
 // Translating these lets the French toggle cover chrome, not just dynamic content.
@@ -48,8 +49,14 @@ export const collectQuoteStrings = ({ quote, services = [], materials = [], sour
   add(quote?.optional_line_items);
   (sourceQuotes || []).forEach((sq) => add(sq?.renovation_type));
   services.forEach((s) => {
-    // Do NOT translate line_item_name / service_type / category — they drive
-    // grouping keys and dependency matching. Only the descriptive text.
+    // Section headings (service_type / category) and the line item itself are
+    // translated too, so the scope sections read in French. The French copies
+    // keep the English originals in service_type_en / category_en /
+    // line_item_name_en, so grouping, ordering and the AFS / minimum-fee
+    // filters keep keying on the language-independent catalog values.
+    add(s.service_type);
+    add(s.category);
+    add(s.line_item_name);
     add(s.description);
     add(s.labour_description);
     add(s.plumbing_description);
@@ -91,6 +98,14 @@ export const buildFrenchData = ({ quote, services = [], materials = [], sourceQu
     const v = s == null ? s : String(s);
     return v != null && fr[v.trim()] ? fr[v.trim()] : s;
   };
+  // Section headings are catalog trade names with reviewed French wording, so
+  // they resolve from the label table first (no network, always consistent) and
+  // only fall back to the translated map for an unusual section name.
+  const trade = (s) => {
+    if (s == null) return s;
+    const v = String(s);
+    return hasLabelFr(v) ? labelFr(v) : (fr[v.trim()] || s);
+  };
   const frQuote = quote
     ? {
         ...quote,
@@ -102,6 +117,13 @@ export const buildFrenchData = ({ quote, services = [], materials = [], sourceQu
     : quote;
   const frServices = services.map((s) => ({
     ...s,
+    service_type: trade(s.service_type),
+    category: trade(s.category),
+    line_item_name: t(s.line_item_name),
+    // English originals — the documents group, order and filter on these.
+    service_type_en: s.service_type,
+    category_en: s.category,
+    line_item_name_en: s.line_item_name,
     description: t(s.description),
     labour_description: t(s.labour_description),
     plumbing_description: t(s.plumbing_description),
