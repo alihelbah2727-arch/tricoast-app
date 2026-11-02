@@ -25,7 +25,8 @@ import SubcontractorDashboard from '@/components/dashboard/SubcontractorDashboar
 import PMDashboard from '@/components/dashboard/PMDashboard';
 
 import { formatCurrency } from '@/lib/quoteUtils';
-import { format, subDays, differenceInDays } from 'date-fns';
+import { computeComplianceMetrics } from '@/lib/complianceMetrics';
+import { format, subDays } from 'date-fns';
 import DateRangeFilter, { getDateBounds } from '@/components/shared/DateRangeFilter';
 import { useKpiSoldQuotes } from '@/lib/useKpiQuotes';
 import { scopeQuotes } from '@/lib/kpiDefinitions';
@@ -512,6 +513,21 @@ export default function Dashboard() {
     staleTime: 300000,
   });
 
+  // Compliance documents live on vendors, credentials and installers — the same
+  // three sources the Subcontractors page reads (shared query keys share its cache).
+  const { data: complianceCredentials = [] } = useQuery({
+    queryKey: ['subcontractor-credentials'],
+    queryFn: () => base44.entities.VendorCredential.filter({ owner_type: 'subcontractor' }),
+    enabled: !!user && isAdmin,
+    staleTime: 300000,
+  });
+  const { data: complianceInstallers = [] } = useQuery({
+    queryKey: ['all-installers-compliance'],
+    queryFn: () => base44.entities.Installer.list(null, 2000),
+    enabled: !!user && isAdmin,
+    staleTime: 300000,
+  });
+
   // Active subcontractors — same population rule as the Subcontractor compliance
   // page (not archived, is_active !== false) so the two figures stay in sync.
   const activeSubs = useMemo(() => subcontractors.filter(s => !s.archived && s.is_active !== false), [subcontractors]);
@@ -598,21 +614,17 @@ export default function Dashboard() {
     return Math.round(cycles.reduce((a, b) => a + b, 0) / cycles.length);
   }, [filteredSold, leadsForCycle, quoteReports]);
 
-  // Compliance = all four requirements met (Liability Insurance + WSIB + HST +
-  // License), matching the SubcontractorComplianceTracker definition. Missing
-  // data counts as non-compliant, and a liability expiry of today is still valid.
+  // Compliance — computed exactly as the Subcontractors page does (valid or
+  // expiring documents out of every dated document across subcontractors,
+  // credentials and installers), so the KPI matches that page's percentage.
   const complianceRate = useMemo(() => {
-    if (!activeSubs.length) return null;
-    const today = new Date();
-    const compliant = activeSubs.filter(s => {
-      const liabilityOk = !!s.liability_insurance_expiry && differenceInDays(new Date(s.liability_insurance_expiry), today) >= 0;
-      const wsibOk = !!(s.wsib_expiry || s.wsib_document_url);
-      const hstOk = !!(s.hst_number);
-      const licenseOk = !!(s.license_number || s.license_document_url);
-      return liabilityOk && wsibOk && hstOk && licenseOk;
-    }).length;
-    return Math.round((compliant / activeSubs.length) * 100);
-  }, [activeSubs]);
+    const { complianceRate: rate, withExpiry } = computeComplianceMetrics({
+      subcontractors,
+      credentials: complianceCredentials,
+      installers: complianceInstallers,
+    });
+    return withExpiry > 0 ? rate : null;
+  }, [subcontractors, complianceCredentials, complianceInstallers]);
 
   const kpis = useMemo(() => ({
     soldQuotes: filteredSold,
