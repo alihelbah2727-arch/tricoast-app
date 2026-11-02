@@ -1268,8 +1268,8 @@ export default function AfsConfiguratorPanel({
               type="button"
               onClick={() => setCatalogOpen(true)}
               disabled={isLocked}
-              className="flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold rounded-md border-2 border-dashed transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              style={{ borderColor: C.emerald, color: C.emerald, background: '#ecfdf5' }}
+              className="flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold rounded-md border transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              style={{ borderColor: '#f35f20', color: '#ffffff', background: '#f35f20' }}
             >
               <Plus className="w-3.5 h-3.5" /> Add from Catalog
             </button>

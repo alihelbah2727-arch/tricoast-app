@@ -423,7 +423,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
     if (readOnly) return <div className="text-sm text-muted-foreground py-4">{label('No service lines.')}</div>;
     return (
       <div className="text-center py-6 flex gap-2 flex-wrap justify-center">
-        <Button variant="outline" onClick={() => onOpenCatalog?.()} className="gap-2">
+        <Button size="lg" onClick={() => onOpenCatalog?.()} className="gap-2 font-semibold shadow-md shadow-primary/25">
           <BookOpen className="w-4 h-4" /> {label('Add from Catalog')}
         </Button>
         <Button variant="ghost" onClick={() => {
@@ -791,7 +791,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
       </div>
 
       {!readOnly && <div className="mt-4 flex gap-2 flex-wrap">
-        <Button variant="outline" size="sm" onClick={() => onOpenCatalog?.()} className="gap-2">
+        <Button size="sm" onClick={() => onOpenCatalog?.()} className="gap-2 font-semibold shadow-sm">
           <BookOpen className="w-4 h-4" /> {label('Add from Catalog')}
         </Button>
         <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground" onClick={() => {
