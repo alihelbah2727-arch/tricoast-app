@@ -1,5 +1,5 @@
 import React from 'react';
-import { isChunkError, reloadOnChunkError } from '@/lib/chunkReload';
+import { isChunkError, reloadOnChunkError, reloadFresh } from '@/lib/chunkReload';
 
 // Catches "Failed to fetch dynamically imported module" errors thrown when a
 // lazy() component's chunk could not be fetched (stale chunk, or the dev server
@@ -29,7 +29,7 @@ export default class ChunkErrorBoundary extends React.Component {
           <button
             type="button"
             className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
-            onClick={() => window.location.reload()}
+            onClick={() => reloadFresh()}
           >
             Reload page
           </button>
