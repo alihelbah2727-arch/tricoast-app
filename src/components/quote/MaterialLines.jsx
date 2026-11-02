@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { usePersonalMaterials } from '@/lib/usePersonalMaterials';
+import { useMaterialCatalog } from '@/lib/useMaterialCatalog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -41,10 +42,9 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   const [confirmDelete, setConfirmDelete] = useState(null);
 
   const renovationType = parentQuote?.renovation_type || '';
-  const { data: materials = [] } = useQuery({
-    queryKey: ['materials', renovationType],
-    queryFn: () => base44.entities.Material.filter({ material_type: 'Finished' }),
-  });
+  // General material catalog (the list that existed before reps began adding
+  // their own entries) plus every row this rep created themselves.
+  const catalogMaterials = useMaterialCatalog(renovationType);
 
   const { data: stores = [] } = useQuery({
     queryKey: ['storeCatalog'],
@@ -55,13 +55,6 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   // list, so their additions are never shown to, or editable by, anyone else.
   // Only the signed-in user's personal rows are loaded.
   const { personalMaterials, savePersonalMaterial } = usePersonalMaterials();
-
-  const isTileInstallQuote = renovationType === 'Tile Install';
-  const catalogMaterials = materials.filter(m => {
-    if (m.material_type && m.material_type !== 'Finished') return false;
-    if (isTileInstallQuote) return m.renovation_type === 'Tile Install';
-    return !m.renovation_type || m.renovation_type !== 'Tile Install';
-  });
 
   // General catalog first, then the user's own additions that aren't already
   // in the catalog (matched by name so a personal row never duplicates one).

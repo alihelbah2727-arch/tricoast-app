@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Plus, Trash2, Loader2, Package, Wrench, Search, Pencil } from 'lucide-react';
 import { generateQuoteNumber } from '@/lib/quoteUtils';
 import { useServiceCatalog } from '@/lib/useServiceCatalog';
+import { useMaterialCatalog } from '@/lib/useMaterialCatalog';
 import { toast } from 'sonner';
 import MaterialSearch from '@/components/quote/MaterialSearch';
 import SkuInput from '@/components/quote/SkuInput';
@@ -156,20 +157,11 @@ export default function AddonInlineEditor({ open, parentQuote, onClose, onSaved,
 
   const renovationType = parentQuote?.renovation_type || '';
   const region = parentQuote?.region || '';
-  const isTileInstallQuote = renovationType === 'Tile Install';
 
   const { serviceTypes, lineItemsFor } = useServiceCatalog(renovationType, region);
 
-  const { data: materials = [] } = useQuery({
-    queryKey: ['materials', renovationType],
-    queryFn: () => base44.entities.Material.filter({ material_type: 'Finished' }),
-    enabled: open,
-  });
-  const finishedMaterials = materials.filter(m => {
-    if (m.material_type && m.material_type !== 'Finished') return false;
-    if (isTileInstallQuote) return m.renovation_type === 'Tile Install';
-    return !m.renovation_type || m.renovation_type !== 'Tile Install';
-  });
+  // General catalog (pre-rep baseline) plus this rep's own entries only.
+  const finishedMaterials = useMaterialCatalog(renovationType);
 
   // On open: create a fresh child add-on (create mode) or load the existing
   // add-on's line items (edit mode).

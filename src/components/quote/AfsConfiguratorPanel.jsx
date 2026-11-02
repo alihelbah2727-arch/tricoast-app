@@ -14,6 +14,7 @@ import { useAfsDraft } from '@/lib/useAfsDraft';
 import AfsContingencyControl from '@/components/quote/AfsContingencyControl';
 import AfsConsultantGuide from '@/components/quote/AfsConsultantGuide';
 import { usePersonalMaterials } from '@/lib/usePersonalMaterials';
+import { useMaterialCatalog } from '@/lib/useMaterialCatalog';
 
 // Design contract palette (enterprise AFS configurator)
 const C = {
@@ -356,25 +357,14 @@ export default function AfsConfiguratorPanel({
   const renovationType = parentQuote?.renovation_type || '';
   const region = parentQuote?.region || '';
   const { catalog: serviceCatalog = [] } = useServiceCatalog(renovationType, region);
-  const { data: catalogMaterials = [] } = useQuery({
-    queryKey: ['materials', renovationType],
-    queryFn: () => base44.entities.Material.filter({ material_type: 'Finished' }),
-    enabled: open,
-  });
-  const isTileInstallQuote = renovationType === 'Tile Install';
-  // The user's own saved materials lead the list (badged "Mine" in the picker),
-  // followed by the shared Finished-material catalog filtered by the parent
-  // quote's renovation type.
+  // General material catalog (pre-rep baseline) plus this rep's own entries,
+  // already filtered by the parent quote's renovation type.
+  const catalogMaterials = useMaterialCatalog(renovationType);
+  // The user's own saved materials lead the list (badged "Mine" in the picker).
   const { personalMaterials, savePersonalMaterial } = usePersonalMaterials();
   const materials = useMemo(
-    () => [
-      ...(personalMaterials || []),
-      ...catalogMaterials.filter((m) => {
-        if (isTileInstallQuote) return m.renovation_type === 'Tile Install';
-        return !m.renovation_type || m.renovation_type !== 'Tile Install';
-      }),
-    ],
-    [catalogMaterials, personalMaterials, isTileInstallQuote]
+    () => [...(personalMaterials || []), ...catalogMaterials],
+    [catalogMaterials, personalMaterials]
   );
 
   // Initialize the working copy whenever the panel opens.

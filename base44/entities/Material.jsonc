@@ -39,6 +39,11 @@
       "type": "number",
       "default": 0,
       "description": "Master unit price for this material (e.g. Home Depot Pricing master cost). Used as the auto-filled Unit $ when this material is selected on a quote line."
+    },
+    "is_general": {
+      "type": "boolean",
+      "default": false,
+      "description": "True for the general material catalog that every rep sees in quote material pickers. Entries added by individual reps have this false, so they only appear for the rep who created them."
     }
   },
   "required": [
