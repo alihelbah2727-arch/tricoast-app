@@ -59,7 +59,7 @@ function CostBreakdown({ quote, services = [], scopeLineItems = [], quoteReports
   // Scheduling's own condo toggle, falling back to the sales-side one. The
   // surcharge is 10% of the Labour scope subtotal.
   const condoEnabled = quote.scope_condo_charge_enabled ?? !!quote.condo_charge_enabled;
-  const condoCharge = computeCondoCharge(services, scopeLineItems, condoEnabled, quote.condo_charge);
+  const condoCharge = computeCondoCharge(services, scopeLineItems, condoEnabled);
 
   const rows = [
     { label: 'Services Total', value: quote.service_total },

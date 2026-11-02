@@ -474,7 +474,7 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
               // Scheduling's condo toggle (falls back to the sales-side one) adds
               // 10% of the Labour scope subtotal.
               const condoEnabled = quote.scope_condo_charge_enabled ?? !!quote.condo_charge_enabled;
-              const condoAmount = computeCondoCharge(services, scopeLineItems, condoEnabled, quote.condo_charge);
+              const condoAmount = computeCondoCharge(services, scopeLineItems, condoEnabled);
               const computedMgmtFee = quote.management_fee_enabled
                 ? ((quote.management_fee || 0) > 0
                   ? quote.management_fee

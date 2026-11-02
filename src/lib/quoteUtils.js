@@ -271,12 +271,12 @@ export function computeLabourScopeSubtotal(services = [], scopeLineItems = []) {
 }
 
 /**
- * The condo surcharge: 10% of the Labour scope subtotal, or a manually entered
- * amount when scheduling typed one in.
+ * The condo surcharge: always 10% of the Labour scope subtotal (the "Subtotal"
+ * line of the General Labour scope card). It is derived, never read from the
+ * stored quote.condo_charge, so a legacy amount can't override it.
  */
-export function computeCondoCharge(services = [], scopeLineItems = [], condoEnabled = false, fixedAmount = 0) {
+export function computeCondoCharge(services = [], scopeLineItems = [], condoEnabled = false) {
   if (!condoEnabled) return 0;
-  if (Number(fixedAmount) > 0) return Number(fixedAmount);
   return computeLabourScopeSubtotal(services, scopeLineItems) * 0.10;
 }
 

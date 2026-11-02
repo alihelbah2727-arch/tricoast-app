@@ -136,7 +136,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
   const [scheduleTrade, setScheduleTrade] = useState(null);
   const [scheduleAllOpen, setScheduleAllOpen] = useState(autoOpenSchedule);
   const [localStartDates, setLocalStartDates] = useState(quote?.trade_start_dates || {});
-  const [condoChargeInput, setCondoChargeInput] = useState(quote?.condo_charge || 0);
   // Scheduling-only condo surcharge toggle, decoupled from the Quote Builder's
   // sales-side condo_charge_enabled. Until scheduling sets it, fall back to the
   // sales-side value so existing jobs keep their previous behaviour.
@@ -470,8 +469,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
     // The condo surcharge lives only on the General Labour card, per business
     // rule — never on the other trade cards.
     if (!condoEnabled || trade !== 'Labour') return subtotal;
-    const condoAmt = condoChargeInput > 0 ? condoChargeInput : getLabourSubtotal() * 0.10;
-    return subtotal + condoAmt;
+    return subtotal + getLabourSubtotal() * 0.10;
   };
 
   const parseScopeDesc = (s) => {
@@ -1074,10 +1072,10 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                       const qty = item.quantity || 1;
                       return sum + (item.include_management_fee ? p * qty * 0.25 : 0);
                     }, 0);
-                    const labourSubtotal = getLabourSubtotal();
                     const hstRate = quote.tax_rate || 13;
+                    // 10% of this card's Subtotal — the figure shown just above.
                     const condoCharge = (condoEnabled && trade === 'Labour')
-                      ? (condoChargeInput > 0 ? condoChargeInput : labourSubtotal * 0.10)
+                      ? baseTotal * 0.10
                       : 0;
                     const hstAmount = (baseTotal + mgmtTotal + condoCharge) * (hstRate / 100);
                     const grandTotal = baseTotal + mgmtTotal + condoCharge + hstAmount;
@@ -1108,31 +1106,12 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                                     if (onQuoteUpdate) await onQuoteUpdate({ scope_condo_charge_enabled: !!checked });
                                   }}
                                 />
-                                Condo Surcharge
+                                Condo Surcharge (10% of subtotal)
                               </label>
-                              {condoEnabled && (
-                                <div className="flex items-center gap-1">
-                                  <span>$</span>
-                                  <Input
-                                    type="number"
-                                    min="0"
-                                    step="0.01"
-                                    value={condoChargeInput}
-                                    className="h-6 text-xs w-20 px-2"
-                                    onChange={e => setCondoChargeInput(parseFloat(e.target.value) || 0)}
-                                    onBlur={async () => {
-                                      if (onQuoteUpdate) await onQuoteUpdate({ condo_charge: condoChargeInput });
-                                    }}
-                                  />
-                                </div>
+                              {condoEnabled && condoCharge > 0 && (
+                                <span>{formatCurrency(condoCharge)}</span>
                               )}
                             </div>
-                            {condoCharge > 0 && (
-                              <div className="flex justify-between text-xs text-muted-foreground">
-                                <span>Condo Surcharge{condoChargeInput > 0 ? ` ($${condoChargeInput.toFixed(2)})` : ' (10%)'}</span>
-                                <span>{formatCurrency(condoCharge)}</span>
-                              </div>
-                            )}
                           </>
                         )}
                         <div className="flex justify-between text-xs font-semibold text-foreground border-t pt-1">
