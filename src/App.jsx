@@ -195,7 +195,7 @@ const AuthenticatedApp = () => {
         <Route path="/po-tracking" element={<POTracking />} />
         <Route path="/purchasing" element={<PurchasingDashboard />} />
         <Route path="/tax-rates" element={<TaxRateSettings />} />
-        <Route path="/quotes" element={<PullToRefresh><QuotesDashboard openInline /></PullToRefresh>} />
+        <Route path="/quotes" element={<PullToRefresh><QuotesDashboard /></PullToRefresh>} />
         <Route path="/hd-intake" element={<HDLeadIntakeDashboard />} />
         <Route path="/system-overview" element={<SystemOverview />} />
         <Route path="/payroll" element={<Payroll />} />

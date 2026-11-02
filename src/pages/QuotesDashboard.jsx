@@ -4,9 +4,13 @@ import { useQuery, useInfiniteQuery, useMutation, useQueryClient, keepPreviousDa
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, FileText, GitMerge, EyeOff, Eye, PenLine, Activity, Hammer, Wand2, MoreVertical, LayoutTemplate, ChevronDown, ChevronRight, ChevronsDownUp, Layers, Loader2, Trash2, CheckCircle2, Archive } from 'lucide-react';
-import QuoteCreditBackDialog, { materialCreditAmount } from '@/components/quote/QuoteCreditBackDialog';
+import { Plus, Search, FileText, GitMerge, EyeOff, Eye, PenLine, Activity, Hammer, Wand2, MoreVertical, LayoutTemplate, ChevronDown, ChevronRight, ChevronsDownUp, Layers, Loader2, MinusCircle, Trash2, CheckCircle2, Archive } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
+import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
+import NewQuoteDialog from '@/components/quote/NewQuoteDialog';
+import DrawingPad from '@/components/leads/DrawingPad';
+import MergeQuotesDialog from '@/components/MergeQuotesDialog';
 import QuoteRow from '@/components/quote/QuoteTableRow';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
@@ -30,16 +34,6 @@ import { toast } from 'sonner';
 // Lazy-load the inline preview modal so the standalone /quotes page (which
 // never opens it) doesn't pay for it in its bundle.
 const QuotePreviewModal = lazy(() => import('@/components/sales/QuotePreviewModal'));
-
-// Dialogs are opened on demand, so their code must not be part of this page's
-// initial module graph. Loading them statically made the browser pull ~700 KB of
-// extra modules (DrawingPad alone is huge) in one burst, and a single failed
-// request in that burst surfaced as "Failed to fetch dynamically imported
-// module: QuotesDashboard.jsx". Each is fetched on first open instead.
-const LoadTemplateDialog = lazy(() => import('@/components/quote/LoadTemplateDialog'));
-const NewQuoteDialog = lazy(() => import('@/components/quote/NewQuoteDialog'));
-const DrawingPad = lazy(() => import('@/components/leads/DrawingPad'));
-const MergeQuotesDialog = lazy(() => import('@/components/MergeQuotesDialog'));
 
 const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full'];
 const QUOTE_STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
@@ -94,7 +88,8 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
   const [privateLeadFilter, setPrivateLeadFilter] = useState('All');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
-  const [creditBackDialog, setCreditBackDialog] = useState(null); // { newQuoteId, parentServices, parentMaterials }
+  const [creditBackDialog, setCreditBackDialog] = useState(null); // { newQuoteId, parentServices }
+  const [selectedCreditIds, setSelectedCreditIds] = useState(new Set());
   const [selectedQuoteIds, setSelectedQuoteIds] = useState(new Set());
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [inlinePreviewId, setInlinePreviewId] = useState(null); // quote id for the inline preview modal (Sales Dashboard only)
@@ -109,6 +104,17 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
   const toggleParentExpand = (id) => setExpandedParents(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const navigate = useNavigate();
 
+  // Effective charged amount for a material line item — materials store their
+  // value across several fields (price_per_unit_sold, total_allowance,
+  // unit_price, retail), so consider any positive one when offering credits.
+  const materialCreditAmount = (m) => {
+    const qty = m.quantity || 1;
+    if ((m.price_per_unit_sold || 0) > 0) return m.price_per_unit_sold * qty;
+    if ((m.total_allowance || 0) > 0) return m.total_allowance;
+    if ((m.unit_price || 0) > 0) return m.unit_price * qty;
+    if ((m.retail || 0) > 0) return m.retail * qty;
+    return 0;
+  };
   const queryClient = useQueryClient();
 
   // The quotes list is an infinite query, so its cached data is a `{ pages }`
@@ -460,6 +466,7 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
       const billableServices = parentServices.filter(s => s.line_item_name && !s.is_optional && (s.unit_price || 0) > 0);
       const billableMaterials = (parentMaterials || []).filter(m => m.material && materialCreditAmount(m) > 0);
       if (billableServices.length > 0 || billableMaterials.length > 0) {
+        setSelectedCreditIds(new Set());
         setCreditBackDialog({ newQuoteId: newQuote.id, parentServices: billableServices, parentMaterials: billableMaterials });
       } else {
         navigate(`/quote/${newQuote.id}`);
@@ -1065,38 +1072,150 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
         </AlertDialogContent>
       </AlertDialog>
 
-      {mergeDialogOpen && (
-        <Suspense fallback={null}>
-          <MergeQuotesDialog open onOpenChange={setMergeDialogOpen} quotes={allMergeableQuotes} />
-        </Suspense>
-      )}
-      {sketchPadOpen && (
-        <Suspense fallback={null}>
-          <DrawingPad open onClose={() => setSketchPadOpen(false)} onSave={() => setSketchPadOpen(false)} />
-        </Suspense>
-      )}
-      {showNewQuotePrompt && (
-        <Suspense fallback={null}>
-          <NewQuoteDialog open onOpenChange={setShowNewQuotePrompt} />
-        </Suspense>
-      )}
+      <MergeQuotesDialog open={mergeDialogOpen} onOpenChange={setMergeDialogOpen} quotes={allMergeableQuotes} />
+      <DrawingPad open={sketchPadOpen} onClose={() => setSketchPadOpen(false)} onSave={() => setSketchPadOpen(false)} />
+      <NewQuoteDialog open={showNewQuotePrompt} onOpenChange={setShowNewQuotePrompt} />
 
       {/* Credit Back Dialog — shown after generating an add-on */}
-      <QuoteCreditBackDialog
-        dialog={creditBackDialog}
-        busy={addOnMutation.isPending}
-        onDone={(quoteId) => { setCreditBackDialog(null); navigate(`/quote/${quoteId}`); }}
+      <Dialog open={!!creditBackDialog} onOpenChange={(open) => { if (!open) { setCreditBackDialog(null); if (creditBackDialog) navigate(`/quote/${creditBackDialog.newQuoteId}`); } }}>
+        <DialogContent className="max-w-2xl w-[95vw] flex flex-col max-h-[80vh]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <MinusCircle className="w-4 h-4 text-amber-600" /> {t('quotes.creditBack')}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col flex-1 overflow-hidden py-2 space-y-3">
+            <p className="text-sm text-muted-foreground">
+              {t('quotes.creditBackBody')}
+            </p>
+            <div className="border rounded-lg flex-1 overflow-y-auto divide-y">
+              {creditBackDialog?.parentServices?.map(s => {
+                const key = `s:${s.id}`;
+                const checked = selectedCreditIds.has(key);
+                return (
+                  <label key={key} className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/40 cursor-pointer w-full overflow-hidden">
+                    <Checkbox
+                      checked={checked}
+                      onCheckedChange={val => {
+                        setSelectedCreditIds(prev => { const next = new Set(prev); val ? next.add(key) : next.delete(key); return next; });
+                      }}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="text-xs font-medium truncate">{s.line_item_name}</div>
+                      {s.description && <div className="text-[10px] text-muted-foreground truncate">{s.description}</div>}
+                    </div>
+                    <div className="text-xs font-semibold text-right shrink-0 text-red-600 min-w-[70px]">
+                      −${(s.unit_price * (s.quantity || 1)).toFixed(2)}
+                    </div>
+                  </label>
+                );
+              })}
+              {creditBackDialog?.parentMaterials?.map(m => {
+                const key = `m:${m.id}`;
+                const checked = selectedCreditIds.has(key);
+                const amount = materialCreditAmount(m);
+                return (
+                  <label key={key} className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/40 cursor-pointer w-full overflow-hidden">
+                    <Checkbox
+                      checked={checked}
+                      onCheckedChange={val => {
+                        setSelectedCreditIds(prev => { const next = new Set(prev); val ? next.add(key) : next.delete(key); return next; });
+                      }}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="text-xs font-medium truncate flex items-center gap-1.5">
+                        {m.material}
+                        <span className="text-[9px] uppercase tracking-wide px-1 py-0.5 rounded bg-blue-50 text-blue-600 border border-blue-100">Material</span>
+                      </div>
+                      {m.description && <div className="text-[10px] text-muted-foreground truncate">{m.description}</div>}
+                    </div>
+                    <div className="text-xs font-semibold text-right shrink-0 text-red-600 min-w-[70px]">
+                      −${Math.abs(amount).toFixed(2)}
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+            {selectedCreditIds.size > 0 && (
+              <p className="text-xs text-muted-foreground">
+                {tp('quotes.creditCount', selectedCreditIds.size)}
+              </p>
+            )}
+          </div>
+          <DialogFooter className="gap-2">
+            <button
+              className="text-sm text-muted-foreground hover:text-foreground underline-offset-2 hover:underline"
+              onClick={async () => {
+                const { newQuoteId } = creditBackDialog;
+                // Delete all copied service + material line items so the add-on starts with an empty list
+                await Promise.all([
+                  base44.entities.ServiceLineItem.deleteMany({ quote_id: newQuoteId }),
+                  base44.entities.MaterialLineItem.deleteMany({ quote_id: newQuoteId }),
+                ]);
+                setCreditBackDialog(null);
+                navigate(`/quote/${newQuoteId}`);
+              }}
+            >
+              {t('quotes.skipCredits')}
+            </button>
+            <button
+              disabled={selectedCreditIds.size === 0 || addOnMutation.isPending}
+              onClick={async () => {
+                const { newQuoteId, parentServices, parentMaterials } = creditBackDialog;
+                // Clear all copied line items first
+                await Promise.all([
+                  base44.entities.ServiceLineItem.deleteMany({ quote_id: newQuoteId }),
+                  base44.entities.MaterialLineItem.deleteMany({ quote_id: newQuoteId }),
+                ]);
+                // Add selected services as negative credits
+                const toCreditServices = parentServices.filter(s => selectedCreditIds.has(`s:${s.id}`));
+                for (const s of toCreditServices) {
+                  const { id: sid, created_date, updated_date, created_by, ...sRest } = s;
+                  await base44.entities.ServiceLineItem.create({
+                    ...sRest,
+                    quote_id: newQuoteId,
+                    unit_price: -(s.unit_price || 0),
+                    total_price: -(s.unit_price || 0) * (s.quantity || 1),
+                    line_item_name: `CREDIT — ${s.line_item_name}`,
+                    is_custom: true,
+                    approval_status: 'N/A',
+                  });
+                }
+                // Add selected materials as negative credits.
+                // The credit value is stored solely in unit_price (negative); all other
+                // price fields are zeroed so calculateQuoteTotals treats it as a raw
+                // credit (no 55% markup) that reduces the balance — and can drive it negative.
+                const toCreditMaterials = (parentMaterials || []).filter(m => selectedCreditIds.has(`m:${m.id}`));
+                for (const m of toCreditMaterials) {
+                  const { id: mid, created_date, updated_date, created_by, ...mRest } = m;
+                  await base44.entities.MaterialLineItem.create({
+                    ...mRest,
+                    quote_id: newQuoteId,
+                    unit_price: -materialCreditAmount(m),
+                    material_allowance: 0,
+                    retail: 0,
+                    total_allowance: 0,
+                    price_per_unit_sold: 0,
+                    material: `CREDIT — ${m.material}`,
+                    is_required: false,
+                  });
+                }
+                setCreditBackDialog(null);
+                navigate(`/quote/${newQuoteId}`);
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-primary text-primary-foreground text-sm font-medium disabled:opacity-50 hover:bg-primary/90 transition-colors"
+            >
+              {t('quotes.applyCredits')}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <LoadTemplateDialog
+        isOpen={selectedTemplate === 'pick'}
+        onClose={() => setSelectedTemplate(null)}
+        renovationType=""
+        onLoad={(template) => { setSelectedTemplate(null); sessionStorage.setItem('pendingTemplate', JSON.stringify(template)); navigate('/quote/new'); }}
       />
-      {selectedTemplate === 'pick' && (
-        <Suspense fallback={null}>
-          <LoadTemplateDialog
-            isOpen
-            onClose={() => setSelectedTemplate(null)}
-            renovationType=""
-            onLoad={(template) => { setSelectedTemplate(null); sessionStorage.setItem('pendingTemplate', JSON.stringify(template)); navigate('/quote/new'); }}
-          />
-        </Suspense>
-      )}
 
       {/* Inline quote preview modal — only when embedded in the Sales Dashboard */}
       {openInline && inlinePreviewId && (
