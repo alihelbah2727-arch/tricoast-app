@@ -22,6 +22,29 @@ const KEY = 'vite_chunk_reloads';
 const WINDOW_MS = 5 * 60 * 1000;
 const MAX_RELOADS = 10;
 
+// How many document reloads ONE recovery sequence may use, counted in the URL
+// itself. The stored budget above is the second net, but it lives in
+// sessionStorage and that is the weak point: the Sales page sat in an endless
+// refresh loop because the budget read back empty on every load (a browser
+// blocking or partitioning sessionStorage throws on access, which the readers
+// above swallow as "no reloads yet"), so the cap never engaged and the same
+// page reloaded forever. A counter carried in the URL cannot be lost that way:
+// after MAX_RECOVERY_ATTEMPTS the page stops reloading and offers a manual
+// retry instead. One reload is all a stale chunk after a deploy ever needs.
+const ATTEMPT_PARAM = 'ra';
+const MAX_RECOVERY_ATTEMPTS = 2;
+
+/** Attempt number of the current recovery sequence, read from the URL. */
+export function recoveryAttempts() {
+  try {
+    const raw = new URLSearchParams(window.location.search).get(ATTEMPT_PARAM);
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+
 export const isChunkError = (msg) =>
   typeof msg === 'string' &&
   (msg.includes('Failed to fetch dynamically imported module') ||
@@ -71,17 +94,36 @@ export const isRecoveryReload = () => {
 };
 
 /**
+ * A reload the user asked for. It starts a clean recovery sequence — budget
+ * handed back, attempt counter removed — so the manual "Reload page" button
+ * always gets a fresh try instead of landing straight back on the cap.
+ */
+export function reloadFresh() {
+  clearChunkReloadHistory();
+  const url = new URL(window.location.href);
+  url.searchParams.delete('t');
+  url.searchParams.delete(ATTEMPT_PARAM);
+  window.location.href = url.pathname + url.search + url.hash;
+}
+
+/**
  * Reloads the page with a cache-busting query when a chunk failed to load.
  * Returns true when a reload was started, false when the reload budget is
  * exhausted so the caller can surface the error instead.
  */
 export function reloadOnChunkError() {
+  const attempts = recoveryAttempts();
+  if (attempts >= MAX_RECOVERY_ATTEMPTS) return false;
   const recent = readRecentReloads();
   if (recent.length >= MAX_RELOADS) return false;
   const now = Date.now();
   writeRecentReloads([...recent, now]);
-  const sep = window.location.search ? '&' : '?';
-  window.location.href =
-    window.location.pathname + window.location.search + sep + 't=' + now;
+  // set() — never append — so the URL keeps exactly one attempt counter: a
+  // second `ra` parameter would be ignored by the read above and the counter
+  // would stop moving, which is the loop this guard exists to prevent.
+  const url = new URL(window.location.href);
+  url.searchParams.set('t', String(now));
+  url.searchParams.set(ATTEMPT_PARAM, String(attempts + 1));
+  window.location.href = url.pathname + url.search;
   return true;
 }
