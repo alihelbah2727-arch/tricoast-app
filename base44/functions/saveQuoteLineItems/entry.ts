@@ -137,6 +137,91 @@ export default async function(req) {
     const keptServices = oldServices.filter((s) => !svcToDelete.includes(s));
     const keptMaterials = matManaged.filter((m) => !matToDelete.includes(m));
 
+    // ── Multiplied-line guard ────────────────────────────────────────────────────
+    // A row list that has multiplied in the browser — the same line repeated, every
+    // copy carrying its own row key, so identity de-duplication above cannot see it —
+    // used to be committed as N separate records: one save once turned 14 lines into
+    // 81 copies of the same 14. Content is compared ONLY here, and only for rows this
+    // save would CREATE: a stored line updated in place is never affected, and genuine
+    // repeats the quote already holds keep all their records. A save that would
+    // multiply is refused outright, so nothing is written and the editor keeps the
+    // user's work on screen (the message tells them to use Quantity or reload).
+    const serviceSignature = (s) => [
+      String(s.line_item_name || s.service || '').trim().toLowerCase(),
+      String(s.service_number || ''),
+      Number(s.unit_price) || 0,
+      Number(s.quantity) || 1,
+      s.is_optional ? 'optional' : 'required',
+      String(s.source_quote_id || ''),
+    ].join('|');
+    const materialSignature = (m) => [
+      String(m.material || m.name || '').trim().toLowerCase(),
+      String(m.sku || ''),
+      Number(m.unit_price) || 0,
+      Number(m.material_allowance) || 0,
+      Number(m.quantity) || 1,
+      m.is_optional ? 'optional' : 'required',
+      String(m.source_quote_id || ''),
+    ].join('|');
+    // Mirrors the claim made at write time, so the guard judges exactly the rows the
+    // writes below will treat as existing.
+    const svcMatch = (s) => svcClaims.get(rowIdentity(s))
+      || claimRow({ client_row_id: s.client_row_id || (s._key != null ? String(s._key) : undefined) }, oldSvcById, oldSvcByCid);
+    const matMatch = (m) => matClaims.get(rowIdentity(m))
+      || claimRow({ client_row_id: m.client_row_id || (m._key != null ? String(m._key) : undefined) }, oldMatById, oldMatByCid);
+    // Content that will be on the quote once this save is applied: the rows this
+    // editor does not manage (untouched) plus the payload rows that claim a record.
+    // A creation matching any of it is a copy of an existing line, never new scope.
+    const contentCounts = (kept, rows, matches, sigOf) => {
+      const counts = new Map();
+      const bump = (k) => counts.set(k, (counts.get(k) || 0) + 1);
+      kept.forEach((r) => bump(sigOf(r)));
+      rows.forEach((r) => { if (matches(r)) bump(sigOf(r)); });
+      return counts;
+    };
+    const blockedCopies = (rows, matches, counts, sigOf, hasName) => {
+      const copies = [];
+      rows.forEach((r) => {
+        if (!hasName(r) || matches(r)) return;
+        const k = sigOf(r);
+        if ((counts.get(k) || 0) > 0) { copies.push(r); return; }
+        counts.set(k, 1); // the first genuinely new line of this content IS real scope
+      });
+      return copies;
+    };
+    const duplicatedServices = blockedCopies(
+      services, svcMatch,
+      contentCounts(keptServices, services, svcMatch, serviceSignature),
+      serviceSignature, (s) => !!(s.line_item_name || s.service),
+    );
+    const duplicatedMaterials = blockedCopies(
+      materials, matMatch,
+      contentCounts(keptMaterials, materials, matMatch, materialSignature),
+      materialSignature, (m) => !!(m.material || m.name),
+    );
+    if (duplicatedServices.length || duplicatedMaterials.length) {
+      const names = [...new Set([
+        ...duplicatedServices.map((s) => s.line_item_name || s.service),
+        ...duplicatedMaterials.map((m) => m.material || m.name),
+      ].map((n) => String(n || '').trim()).filter(Boolean))];
+      const count = duplicatedServices.length + duplicatedMaterials.length;
+      const label = names.slice(0, 3).join(', ') + (names.length > 3 ? ', …' : '');
+      try {
+        await retryWithBackoff(() => base44.asServiceRole.entities.QuoteActivityLog.create({
+          quote_id: quoteId,
+          quote_number: parent.quote_number || '',
+          actor_email: user.email,
+          actor_name: user.full_name || user.email,
+          action: 'line_items_duplicate_blocked',
+          description: `Blocked a save that would have added ${count} duplicate line${count === 1 ? '' : 's'} (${label}). Nothing was written.`,
+        }));
+      } catch (_) {}
+      return Response.json({
+        error: `This save would have added ${count} duplicate line${count === 1 ? '' : 's'} (${label}): the same line is already on this quote, so nothing was saved. Use the Quantity field to charge an item twice — or reload the quote if the editor is showing the same rows repeatedly.`,
+        duplicated_lines: true,
+      }, { status: 409 });
+    }
+
     // Services: delete only the managed rows the editor dropped, UPDATE the ones it
     // still lists in place (ids reused), create only genuinely new rows. Service
     // role bypasses RLS so lines created by another user/admin are actually
