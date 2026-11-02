@@ -82,23 +82,48 @@ export default async function(req) {
       </tr>`;
     })() : '';
 
+    // Column widths are declared up front so a long material name, SKU or
+    // description wraps inside its column instead of pushing the table past the
+    // printable page edge.
+    const colWidths = hidePrices
+      ? { material: 30, sku: 16, qty: 8, desc: 46, price: 0, variance: 0 }
+      : hasAfs
+        ? { material: 26, sku: 14, qty: 7, desc: 33, price: 10, variance: 10 }
+        : { material: 28, sku: 16, qty: 8, desc: 36, price: 12, variance: 0 };
+    const colgroupHtml = `<colgroup>
+    <col style="width:${colWidths.material}%"/>
+    <col style="width:${colWidths.sku}%"/>
+    <col style="width:${colWidths.qty}%"/>
+    <col style="width:${colWidths.desc}%"/>
+    ${hidePrices ? '' : `<col style="width:${colWidths.price}%"/>`}
+    ${hasAfs ? `<col style="width:${colWidths.variance}%"/>` : ''}
+  </colgroup>`;
+
     const pdfHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Material List – ${escapeHtml(quote.quote_number || '')}</title>
-<style>* { margin:0;padding:0;box-sizing:border-box; } body { font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#1a1a1a;padding:36px 44px; }
-.header { display:flex;align-items:flex-start;justify-content:space-between;border-bottom:3px solid #F47920;padding-bottom:14px;margin-bottom:18px; }
-.brand { font-size:20px;font-weight:900;color:#1B2A4A; } .brand span { color:#F47920; }
-.meta-grid { display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px; }
-.meta-box { background:#f6f7f8;border:1px solid #e5e7eb;border-radius:6px;padding:12px 14px; }
-.section-title { font-size:12px;font-weight:700;color:#1B2A4A;margin-bottom:8px;margin-top:4px; }
-table { width:100%;border-collapse:collapse;margin-bottom:16px; }
-.footer { margin-top:32px;padding-top:12px;border-top:1px solid #e5e7eb;text-align:center;font-size:10px;color:#999; }
+<style>
+  @page { size: Letter; margin: 12mm 10mm; }
+  * { margin:0;padding:0;box-sizing:border-box; }
+  body { font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#1a1a1a;width:100%; }
+  .header { border-bottom:3px solid #F47920;padding-bottom:14px;margin-bottom:18px; }
+  .brand { font-size:20px;font-weight:900;color:#1B2A4A; } .brand span { color:#F47920; }
+  table.meta { width:100%;table-layout:fixed;border-collapse:separate;border-spacing:12px 0;margin:0 0 16px; }
+  table.meta td { width:50%;vertical-align:top;background:#f6f7f8;border:1px solid #e5e7eb;border-radius:6px;padding:12px 14px; }
+  table.meta p { overflow-wrap:break-word;word-wrap:break-word;word-break:break-word; }
+  .section-title { font-size:12px;font-weight:700;color:#1B2A4A;margin-bottom:8px;margin-top:4px; }
+  table.items { width:100%;table-layout:fixed;border-collapse:collapse;margin-bottom:16px; }
+  table.items th, table.items td { vertical-align:top;overflow-wrap:break-word;word-wrap:break-word;word-break:break-word; }
+  table.items thead { display:table-header-group; }
+  table.items tr { page-break-inside:avoid; }
+  .footer { margin-top:32px;padding-top:12px;border-top:1px solid #e5e7eb;text-align:center;font-size:10px;color:#999; }
 </style></head><body>
-<div class="header"><div><div class="brand"><span>TriCoast</span> Renovations</div></div></div>
-<div class="meta-grid">
-  <div class="meta-box"><p style="font-weight:700">${escapeHtml(quote.customer_name || '')}</p>${quote.customer_address ? `<p>${escapeHtml(quote.customer_address)}</p>` : ''}</div>
-  <div class="meta-box"><p style="font-weight:700">${escapeHtml(quote.sales_rep_name || '')}</p><p>Quote: ${escapeHtml(quote.quote_number || '')}</p><p>${escapeHtml(formattedDate)}</p></div>
-</div>
+<div class="header"><div class="brand"><span>TriCoast</span> Renovations</div></div>
+<table class="meta"><tr>
+  <td><p style="font-weight:700">${escapeHtml(quote.customer_name || '')}</p>${quote.customer_address ? `<p>${escapeHtml(quote.customer_address)}</p>` : ''}</td>
+  <td><p style="font-weight:700">${escapeHtml(quote.sales_rep_name || '')}</p><p>Quote: ${escapeHtml(quote.quote_number || '')}</p><p>${escapeHtml(formattedDate)}</p></td>
+</tr></table>
 <div class="section-title">Finish Material List</div>
-<table>
+<table class="items">
+  ${colgroupHtml}
   <thead><tr>
     <th style="background:#1B2A4A;color:white;text-align:left;padding:7px 10px;font-size:10px;">Material</th>
     <th style="background:#1B2A4A;color:white;text-align:left;padding:7px 10px;font-size:10px;">SKU</th>
@@ -119,13 +144,13 @@ table { width:100%;border-collapse:collapse;margin-bottom:16px; }
     const subject = `Material List – ${quote.quote_number || quoteId}`;
 
     const emailBody = `
-      <div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.7;color:#333;max-width:600px;margin:0 auto;padding:32px 24px;">
+      <div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.7;color:#333;width:100%;max-width:600px;margin:0 auto;padding:32px 20px;box-sizing:border-box;overflow-wrap:break-word;word-break:break-word;">
         <div style="margin-bottom:28px;padding-bottom:20px;border-bottom:3px solid #F26522;">
           <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="Tri Coast Renovations" style="max-width:160px;height:auto;display:block;"/>
         </div>
         <p style="margin:0 0 18px;">Hi ${escapeHtml(quote.customer_name || 'there')},</p>
         <p style="margin:0 0 20px;">Please find attached the finish material list for your renovation project (Quote <strong>${escapeHtml(quote.quote_number || quoteId)}</strong>).</p>
-        ${message ? `<div style="margin:0 0 22px;padding:16px 18px;background:#f9f9f9;border-left:3px solid #F26522;border-radius:4px;font-size:14px;line-height:1.6;color:#333;white-space:pre-wrap;">${escapeHtml(message)}</div>` : ''}
+        ${message ? `<div style="margin:0 0 22px;padding:16px 18px;background:#f9f9f9;border-left:3px solid #F26522;border-radius:4px;font-size:14px;line-height:1.6;color:#333;white-space:pre-wrap;overflow-wrap:break-word;word-break:break-word;">${escapeHtml(message)}</div>` : ''}
         <p style="margin:0 0 24px;">If you have any questions about the materials, just reply to this email or call me anytime.</p>
         ${signatureHtml || `<p style="margin:0 0 6px;">Best regards,</p>
         <p style="margin:0 0 4px;">${escapeHtml(quote.sales_rep_name || user.full_name || 'Tri Coast Renovations')}</p>
