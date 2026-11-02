@@ -12,7 +12,7 @@ import MaterialRequestDialog from '@/components/quote/MaterialRequestDialog';
 import DeliveryTimePromptDialog from '@/components/scheduling/DeliveryTimePromptDialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { formatCurrency, computeTradeCosts } from '@/lib/quoteUtils';
+import { formatCurrency, computeTradeCosts, computeCondoCharge } from '@/lib/quoteUtils';
 import StatusPill from '@/components/StatusPill';
 import LeadProgressBar from '@/components/leads/LeadProgressBar';
 import { HoverCard, HoverCardTrigger, HoverCardContent } from '@/components/ui/hover-card';
@@ -471,6 +471,10 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
           {user?.role !== 'data_admin' && user?.role !== 'user' && (
           <Section title="Financials" icon={DollarSign} defaultOpen={false}>
             {(() => {
+              // Scheduling's condo toggle (falls back to the sales-side one) adds
+              // 10% of the Labour scope subtotal.
+              const condoEnabled = quote.scope_condo_charge_enabled ?? !!quote.condo_charge_enabled;
+              const condoAmount = computeCondoCharge(services, scopeLineItems, condoEnabled, quote.condo_charge);
               const computedMgmtFee = quote.management_fee_enabled
                 ? ((quote.management_fee || 0) > 0
                   ? quote.management_fee
@@ -486,7 +490,7 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
                   <InfoRow label="Service Total" value={formatCurrency(quote.service_total)} />
                   <InfoRow label="Material Total" value={formatCurrency(quote.material_total)} />
                   {quote.management_fee_enabled && <InfoRow label="Management Fee" value={formatCurrency(computedMgmtFee)} />}
-                  {quote.condo_charge_enabled && <InfoRow label="Condo Charge" value={formatCurrency(quote.condo_charge)} />}
+                  {condoAmount > 0 && <InfoRow label="Condo Charge (10% Labour)" value={formatCurrency(condoAmount)} />}
                   {quote.permit_enabled && <InfoRow label="Permit" value={formatCurrency(quote.permit_amount)} />}
                   <InfoRow label="Subtotal" value={formatCurrency(quote.subtotal)} />
                   <InfoRow label={`Tax (${quote.tax_rate || 13}%)`} value={formatCurrency(quote.tax_amount)} />
@@ -499,7 +503,7 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
             })()}
             {/* Margin Calculation */}
             {(() => {
-              const { totalScopeCosts } = computeTradeCosts(services, scopeLineItems, quote.condo_charge_enabled);
+              const { totalScopeCosts } = computeTradeCosts(services, scopeLineItems, quote.scope_condo_charge_enabled ?? !!quote.condo_charge_enabled);
               const material = quote.material_total || 0;
               const hdFee = (quote.subtotal || 0) * 0.12;
               const additionalHdFee = (quote.subtotal || 0) * 0.0125;

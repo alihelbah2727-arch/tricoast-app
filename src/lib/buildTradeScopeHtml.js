@@ -80,11 +80,13 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     return sum + base * 0.25;
   }, 0);
 
-  // Use custom condo charge amount if set, otherwise fall back to 10% of trade subtotal
-  const condoChargeFixed = quote.condo_charge > 0 ? quote.condo_charge : 0;
-  const condoCharge = condoEnabled
-    ? (condoChargeFixed > 0 ? condoChargeFixed : (baseTotal + mgmtFeeTotal) * 0.10)
-    : 0;
+  // The condo surcharge is 10% of the Labour scope subtotal and lives only on the
+  // General Labour scope — never on the other trades' documents.
+  const condoApplies = condoEnabled && trade === 'Labour';
+  const condoChargeFixed = Number(quote.condo_charge) > 0 ? Number(quote.condo_charge) : 0;
+  const condoCharge = !condoApplies
+    ? 0
+    : (condoChargeFixed > 0 ? condoChargeFixed : baseTotal * 0.10);
   const hstAmount = (baseTotal + mgmtFeeTotal + condoCharge) * (hstRate / 100);
   const grandTotal = baseTotal + mgmtFeeTotal + condoCharge + hstAmount;
 

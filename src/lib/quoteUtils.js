@@ -231,6 +231,56 @@ export function resolveQuoteTax(quote, calculatedTax, subtotal) {
 }
 
 /**
+ * Subtotal of the Labour scope — the exact figure the General Labour scope card
+ * shows as its "Subtotal" line, so the condo surcharge computed from it matches
+ * on screen, in the cost breakdown and on the printed/sent scope documents.
+ *
+ * @param {Array} services       ServiceLineItem records for the quote
+ * @param {Array} scopeLineItems ScopeLineItem records for the quote
+ * @returns {number}
+ */
+export function computeLabourScopeSubtotal(services = [], scopeLineItems = []) {
+  const TRADE_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
+  const normalizedScope = (scopeLineItems || []).map(s => ({
+    ...s,
+    assigned_scopes: s.assigned_scopes?.length > 0 ? s.assigned_scopes : [s.trade],
+    service_type: s.service_type || s.trade,
+    category: s.category || s.trade,
+  }));
+  return [...(services || []), ...normalizedScope]
+    .filter(s => {
+      if (s.is_hidden_from_subcontractor) return false;
+      if (s.is_optional) return false;
+      const name = s.line_item_name || s.description;
+      if (!name || !String(name).trim()) return false;
+      if (s.assigned_scopes?.length > 0) return s.assigned_scopes.includes('Labour');
+      if ((s.scope_labour_prices?.Labour || 0) > 0) return true;
+      const cat = s.service_type || s.category || '';
+      if (cat === 'Labour') return true;
+      const hasAnyPrice = TRADE_SCOPES.some(t => (s.scope_labour_prices?.[t] || 0) > 0);
+      const isOtherTrade = ['Plumbing', 'Electrical', 'HVAC'].includes(cat);
+      return !hasAnyPrice && !isOtherTrade;
+    })
+    .reduce((sum, s) => {
+      const scoped = s.scope_labour_prices?.Labour;
+      const price = (scoped !== undefined && scoped !== null && scoped !== '')
+        ? Number(scoped)
+        : (s.is_custom ? 0 : Number(s.unit_price || 0));
+      return sum + price * (s.quantity || 1);
+    }, 0);
+}
+
+/**
+ * The condo surcharge: 10% of the Labour scope subtotal, or a manually entered
+ * amount when scheduling typed one in.
+ */
+export function computeCondoCharge(services = [], scopeLineItems = [], condoEnabled = false, fixedAmount = 0) {
+  if (!condoEnabled) return 0;
+  if (Number(fixedAmount) > 0) return Number(fixedAmount);
+  return computeLabourScopeSubtotal(services, scopeLineItems) * 0.10;
+}
+
+/**
  * Compute trade cost breakdown for a quote, combining ServiceLineItem and
  * ScopeLineItem records. Scope-only line items added in the by-trade scope
  * documents are folded into the trade cost so they reflect in the cost
@@ -239,7 +289,7 @@ export function resolveQuoteTax(quote, calculatedTax, subtotal) {
  * @param {Array} services       ServiceLineItem records for the quote
  * @param {Array} scopeLineItems ScopeLineItem records for the quote
  * @param {boolean} condoChargeEnabled
- * @returns {{ totalScopeCosts: number, breakdown: Object<string, number> }}
+ * @returns {{ totalScopeCosts: number, breakdown: Object<string, number>, condoCharge: number }}
  */
 export function computeTradeCosts(services = [], scopeLineItems = [], condoChargeEnabled = false) {
   const TRADE_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
@@ -284,12 +334,19 @@ export function computeTradeCosts(services = [], scopeLineItems = [], condoCharg
     if (['Plumbing', 'Electrical', 'HVAC'].includes(trade) && subtotal > 0 && subtotal < TRADE_MINIMUM) {
       subtotal = TRADE_MINIMUM;
     }
-    if (condoChargeEnabled) subtotal *= 1.10;
     breakdown[trade] = subtotal;
     totalScopeCosts += subtotal;
   });
 
-  return { totalScopeCosts, breakdown };
+  // The condo surcharge is 10% of the Labour scope subtotal and applies to the
+  // Labour scope only — never to the Plumbing/Electrical/HVAC trade costs.
+  const condoCharge = condoChargeEnabled ? computeLabourScopeSubtotal(services, scopeLineItems) * 0.10 : 0;
+  if (condoCharge > 0) {
+    breakdown.Labour = (breakdown.Labour || 0) + condoCharge;
+    totalScopeCosts += condoCharge;
+  }
+
+  return { totalScopeCosts, breakdown, condoCharge };
 }
 
 // Tub to Shower is the one renovation type with a commission floor: below

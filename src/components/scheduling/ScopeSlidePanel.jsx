@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import ScopePanel from '@/components/quote/ScopePanel';
 import ScopeAuditTrail from '@/components/scheduling/ScopeAuditTrail';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
-import { formatCurrency, computeTradeCosts } from '@/lib/quoteUtils';
+import { formatCurrency, computeTradeCosts, computeCondoCharge } from '@/lib/quoteUtils';
 
 function CostBreakdown({ quote, services = [], scopeLineItems = [], quoteReports = [], onAfterDisposalSave }) {
   const [open, setOpen] = useState(false);
@@ -56,13 +56,18 @@ function CostBreakdown({ quote, services = [], scopeLineItems = [], quoteReports
     ? quote.material_total / (1 + materialsMarkup / 100)
     : 0;
 
+  // Scheduling's own condo toggle, falling back to the sales-side one. The
+  // surcharge is 10% of the Labour scope subtotal.
+  const condoEnabled = quote.scope_condo_charge_enabled ?? !!quote.condo_charge_enabled;
+  const condoCharge = computeCondoCharge(services, scopeLineItems, condoEnabled, quote.condo_charge);
+
   const rows = [
     { label: 'Services Total', value: quote.service_total },
     materialsCost > 0 && { label: `Materials Cost (pre ${materialsMarkup}% markup)`, value: materialsCost, sub: true },
     { label: 'Materials Total', value: quote.material_total },
     { label: 'Disposal Fee', value: disposalFee, editable: true },
     quote.management_fee_enabled && { label: '25% Management Fee', value: computedManagementFee },
-    quote.condo_charge_enabled && { label: 'Condo Surcharge', value: quote.condo_charge || 0 },
+    condoEnabled && condoCharge > 0 && { label: 'Condo Surcharge (10% Labour)', value: condoCharge },
     quote.contingency_enabled && quote.contingency_amount > 0 && { label: 'Contingency', value: quote.contingency_amount },
     { label: 'Subtotal', value: quote.subtotal, bold: true, border: true },
     { label: `${taxLabel} (${quote.tax_rate || 0}%)`, value: quote.tax_amount },
@@ -104,7 +109,7 @@ function CostBreakdown({ quote, services = [], scopeLineItems = [], quoteReports
           ))}
           {/* Margin section */}
           {(() => {
-            const { totalScopeCosts, breakdown } = computeTradeCosts(services, scopeLineItems, quote.condo_charge_enabled);
+            const { totalScopeCosts, breakdown } = computeTradeCosts(services, scopeLineItems, condoEnabled);
             const hdFee = (quote.subtotal || 0) * 0.12;
             const additionalHdFee = (quote.subtotal || 0) * 0.0125;
             const material = materialsCost || 0;
