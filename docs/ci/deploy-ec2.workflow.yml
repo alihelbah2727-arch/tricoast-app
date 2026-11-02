@@ -1,13 +1,13 @@
 name: Deploy TriCoast OS to AWS EC2
 
-# Phase 2 regression gate: the deploy job cannot start until the reusable
-# regression workflow passes for the same commit. That workflow now runs TWO
-# jobs in parallel — the Playwright suite (18 tests) and the Vitest unit suite
-# (236 tests). The reusable-workflow call (needs: regression) only reports
-# success when BOTH jobs pass, so the deploy is gated on 254 tests total.
-# Because the gate is a reusable-workflow call and not a separate trigger,
-# both push-to-main and manual workflow_dispatch go through it — there is no
-# workflow path that bypasses the regression check.
+# Deployments run on every push to main (and on manual workflow_dispatch)
+# without waiting for Vitest or Playwright: this workflow has no regression
+# gate, so a failing or slow test run never holds up a deploy.
+#
+# The tests still run and stay visible through the separate "Playwright
+# Regression" workflow (.github/workflows/regression.yml), which triggers on
+# pull_request and on push to main on its own. A test failure shows up there as
+# a red check; it does not block this deployment.
 #
 # The existing EC2 SSH, build and rsync deployment steps are unchanged.
 
@@ -21,22 +21,8 @@ permissions:
   contents: read
 
 jobs:
-  regression:
-    name: Required regression gate
-    uses: ./.github/workflows/regression.yml
-    # A reusable workflow does NOT inherit the caller's secrets. Pass the import
-    # token explicitly so the "Post results to QA Dashboard" steps authenticate
-    # in the workflow_call context (regression.yml declares it as a required
-    # workflow_call secret). Without this, the token is empty in the reusable
-    # run and the reporting steps fail with 401 — while the tests themselves
-    # still pass. Only the test steps block the deploy; reporting is non-blocking
-    # in regression.yml, so a reporting failure no longer skips a green deploy.
-    secrets:
-      QA_REGRESSION_IMPORT_TOKEN: ${{ secrets.QA_REGRESSION_IMPORT_TOKEN }}
-
   deploy:
     name: Deploy to EC2
-    needs: regression
     runs-on: ubuntu-latest
 
     steps:

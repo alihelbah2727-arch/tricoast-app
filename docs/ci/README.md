@@ -1,5 +1,13 @@
 # Phase 2 — Playwright + Vitest Regression Gate
 
+> **Current state: the deploy gate has been removed.** `docs/ci/deploy-ec2.workflow.yml`
+> no longer contains a `regression` job or a `needs: regression` dependency, so pushes
+> to `main` deploy without waiting for Vitest or Playwright. The suites still run
+> independently via `regression.yml` (pull_request, push to main) so failures stay
+> visible. The gate description below documents the earlier Phase 2 behaviour and is
+> kept for history. Remember to copy the updated `deploy-ec2.workflow.yml` into
+> `.github/workflows/` in the repo, since Base44 cannot write those files.
+
 Automated regression protection for TriCoast OS. Two fully-isolated suites run
 in CI and gate every EC2 deployment:
 
