@@ -7,10 +7,6 @@ import { useNavigate } from 'react-router-dom';
 import { Plus, Search, FileText, GitMerge, EyeOff, Eye, PenLine, Activity, Hammer, Wand2, MoreVertical, LayoutTemplate, ChevronDown, ChevronRight, ChevronsDownUp, Layers, Loader2, MinusCircle, Trash2, CheckCircle2, Archive } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
-import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
-import NewQuoteDialog from '@/components/quote/NewQuoteDialog';
-import DrawingPad from '@/components/leads/DrawingPad';
-import MergeQuotesDialog from '@/components/MergeQuotesDialog';
 import QuoteRow from '@/components/quote/QuoteTableRow';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
@@ -34,6 +30,16 @@ import { toast } from 'sonner';
 // Lazy-load the inline preview modal so the standalone /quotes page (which
 // never opens it) doesn't pay for it in its bundle.
 const QuotePreviewModal = lazy(() => import('@/components/sales/QuotePreviewModal'));
+
+// Dialogs are opened on demand, so their code must not be part of this page's
+// initial module graph. Loading them statically made the browser pull ~700 KB of
+// extra modules (DrawingPad alone is huge) in one burst, and a single failed
+// request in that burst surfaced as "Failed to fetch dynamically imported
+// module: QuotesDashboard.jsx". Each is fetched on first open instead.
+const LoadTemplateDialog = lazy(() => import('@/components/quote/LoadTemplateDialog'));
+const NewQuoteDialog = lazy(() => import('@/components/quote/NewQuoteDialog'));
+const DrawingPad = lazy(() => import('@/components/leads/DrawingPad'));
+const MergeQuotesDialog = lazy(() => import('@/components/MergeQuotesDialog'));
 
 const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full'];
 const QUOTE_STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
@@ -1072,9 +1078,21 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
         </AlertDialogContent>
       </AlertDialog>
 
-      <MergeQuotesDialog open={mergeDialogOpen} onOpenChange={setMergeDialogOpen} quotes={allMergeableQuotes} />
-      <DrawingPad open={sketchPadOpen} onClose={() => setSketchPadOpen(false)} onSave={() => setSketchPadOpen(false)} />
-      <NewQuoteDialog open={showNewQuotePrompt} onOpenChange={setShowNewQuotePrompt} />
+      {mergeDialogOpen && (
+        <Suspense fallback={null}>
+          <MergeQuotesDialog open onOpenChange={setMergeDialogOpen} quotes={allMergeableQuotes} />
+        </Suspense>
+      )}
+      {sketchPadOpen && (
+        <Suspense fallback={null}>
+          <DrawingPad open onClose={() => setSketchPadOpen(false)} onSave={() => setSketchPadOpen(false)} />
+        </Suspense>
+      )}
+      {showNewQuotePrompt && (
+        <Suspense fallback={null}>
+          <NewQuoteDialog open onOpenChange={setShowNewQuotePrompt} />
+        </Suspense>
+      )}
 
       {/* Credit Back Dialog — shown after generating an add-on */}
       <Dialog open={!!creditBackDialog} onOpenChange={(open) => { if (!open) { setCreditBackDialog(null); if (creditBackDialog) navigate(`/quote/${creditBackDialog.newQuoteId}`); } }}>
@@ -1210,12 +1228,16 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <LoadTemplateDialog
-        isOpen={selectedTemplate === 'pick'}
-        onClose={() => setSelectedTemplate(null)}
-        renovationType=""
-        onLoad={(template) => { setSelectedTemplate(null); sessionStorage.setItem('pendingTemplate', JSON.stringify(template)); navigate('/quote/new'); }}
-      />
+      {selectedTemplate === 'pick' && (
+        <Suspense fallback={null}>
+          <LoadTemplateDialog
+            isOpen
+            onClose={() => setSelectedTemplate(null)}
+            renovationType=""
+            onLoad={(template) => { setSelectedTemplate(null); sessionStorage.setItem('pendingTemplate', JSON.stringify(template)); navigate('/quote/new'); }}
+          />
+        </Suspense>
+      )}
 
       {/* Inline quote preview modal — only when embedded in the Sales Dashboard */}
       {openInline && inlinePreviewId && (
