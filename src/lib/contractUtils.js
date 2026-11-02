@@ -838,7 +838,7 @@ export const buildAlbertaContractHTML = (quote, services, materials, signatureDa
           <td style="border:1px solid #999;padding:3px 5px;font-family:monospace;font-size:10px;">${m.sku||''}</td>
           <td style="border:1px solid #999;padding:3px 5px;">${m.material}</td>
           <td style="border:1px solid #999;padding:3px 5px;">${m.description||''}</td>
-          <td style="border:1px solid #999;padding:3px 5px;text-align:right;">${formatCurrency(allowance*qty)}</td>
+          <td style="border:1px solid #999;padding:3px 5px;text-align:right;">${formatCurrency((m.unit_price || 0) > 0 ? (m.unit_price || 0) * qty : allowance * qty)}</td>
         </tr>`;
       }).join('')
     ).join('');
@@ -851,7 +851,7 @@ export const buildAlbertaContractHTML = (quote, services, materials, signatureDa
         <td style="border:1px solid #999;padding:3px 5px;font-family:monospace;font-size:10px;">${m.sku||''}</td>
         <td style="border:1px solid #999;padding:3px 5px;">${m.material}</td>
         <td style="border:1px solid #999;padding:3px 5px;">${m.description||''}</td>
-        <td style="border:1px solid #999;padding:3px 5px;text-align:right;">${formatCurrency(allowance*qty)}</td>
+        <td style="border:1px solid #999;padding:3px 5px;text-align:right;">${formatCurrency((m.unit_price || 0) > 0 ? (m.unit_price || 0) * qty : allowance * qty)}</td>
       </tr>`;
     }).join('');
   }

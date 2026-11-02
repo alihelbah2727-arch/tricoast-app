@@ -805,15 +805,23 @@ export const buildAlbertaContractHTML = (quote, services, materials, signatureDa
     return `<div style="font-weight:700;font-size:11px;margin:8px 0 3px 0;text-transform:uppercase;">${scope}</div><ul style="margin:0 0 8px 0;padding-left:18px;list-style-type:disc;">${items.map((s: any) => `<li style="margin-bottom:2px;font-size:10px;">${formatDescForHTML(getDesc(s)) || s.line_item_name}</li>`).join('')}</ul>`;
   }).join('');
 
+  // A material is priced EITHER by unit price OR by allowance, never both: a
+  // quote whose materials were priced with a unit price (the normal case) has a
+  // material_allowance of 0, so reading the allowance alone printed $0.00 for
+  // every line on the Alberta contract. Amount comes from the unit price when
+  // there is one, and falls back to the allowance — the same rule the BC and
+  // Ontario contracts already use.
   const materialRowsHtml = validMaterials.map((m: any, i: number) => {
     const qty = m.quantity || 1;
-    const allowance = m.material_allowance || 0;
+    const unitPrice = Number(m.unit_price || 0);
+    const allowance = Number(m.material_allowance || 0);
+    const lineAmount = unitPrice > 0 ? unitPrice * qty : allowance * qty;
     return `<tr style="background:${i%2===0?'white':'#fafafa'}">
       <td style="border:1px solid #999;padding:3px 5px;text-align:center;">${qty}</td>
       <td style="border:1px solid #999;padding:3px 5px;font-family:monospace;font-size:10px;">${m.sku||''}</td>
       <td style="border:1px solid #999;padding:3px 5px;">${m.material}</td>
       <td style="border:1px solid #999;padding:3px 5px;">${m.description||''}</td>
-      <td style="border:1px solid #999;padding:3px 5px;text-align:right;">${formatCurrency(allowance*qty)}</td>
+      <td style="border:1px solid #999;padding:3px 5px;text-align:right;">${formatCurrency(lineAmount)}</td>
     </tr>`;
   }).join('');
 
