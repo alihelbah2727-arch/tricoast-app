@@ -1,7 +1,8 @@
 import { fetchCompleteRecords } from '@/lib/kpiFetch';
 import React, { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { usePersonalMaterials } from '@/lib/usePersonalMaterials';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -30,7 +31,6 @@ const blankRow = (is_optional = false) => ({
 
 export default function MaterialLines({ materialItems, setMaterialItems, hidePrices, quoteId, readOnly = false, parentQuote = null }) {
   const { label } = useLanguage();
-  const queryClient = useQueryClient();
   const isSold = parentQuote && ['Sold', 'Sold Paid in Full'].includes(parentQuote.status);
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [newMaterialName, setNewMaterialName] = useState('');
@@ -51,19 +51,31 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
     queryFn: () => fetchCompleteRecords('StoreCatalog', {}, { sort: 'store_name', fields: ['id', 'created_date', 'store_number', 'store_name', 'district', 'address', 'status'] }),
   });
 
+  // Materials this user added from this dropdown live in their own material
+  // list, so their additions are never shown to, or editable by, anyone else.
+  // Only the signed-in user's personal rows are loaded.
+  const { personalMaterials, savePersonalMaterial } = usePersonalMaterials();
+
   const isTileInstallQuote = renovationType === 'Tile Install';
-  const finishedMaterials = materials.filter(m => {
+  const catalogMaterials = materials.filter(m => {
     if (m.material_type && m.material_type !== 'Finished') return false;
     if (isTileInstallQuote) return m.renovation_type === 'Tile Install';
     return !m.renovation_type || m.renovation_type !== 'Tile Install';
   });
 
+  // General catalog first, then the user's own additions that aren't already
+  // in the catalog (matched by name so a personal row never duplicates one).
+  const catalogNames = new Set(catalogMaterials.map(m => (m.name || '').trim().toLowerCase()));
+  const finishedMaterials = [
+    ...catalogMaterials,
+    ...personalMaterials.filter(m => !catalogNames.has((m.name || '').trim().toLowerCase())),
+  ];
+
   const handleCreateMaterial = async () => {
-    if (!newMaterialName.trim()) return;
-    const created = await base44.entities.Material.create({ name: newMaterialName.trim(), material_type: 'Finished' });
-    queryClient.setQueryData(['materials'], (old = []) => [...old, created]);
-    queryClient.invalidateQueries({ queryKey: ['materials'] });
-    if (addingFor !== null) updateRow(addingFor, 'material', created.name);
+    const name = newMaterialName.trim();
+    if (!name) return;
+    const created = await savePersonalMaterial({ name });
+    if (addingFor !== null && created) updateRow(addingFor, 'material', name);
     setNewMaterialName('');
     setShowAddDialog(false);
     setAddingFor(null);
