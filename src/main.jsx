@@ -2,7 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from '@/App.jsx'
 import { CACHE_VERSION } from '@/lib/cacheVersion.js'
-import { isChunkError, reloadOnChunkError, clearChunkReloadHistory } from '@/lib/chunkReload.js'
+import { isChunkError, reloadOnChunkError, clearChunkReloadHistory, isRecoveryReload } from '@/lib/chunkReload.js'
 import '@/index.css'
 
 function setupChunkErrorRecovery() {
@@ -23,10 +23,14 @@ function setupChunkErrorRecovery() {
 
 setupChunkErrorRecovery();
 
-// A page that gets this far and stays up for a few seconds has recovered, so
-// its reload budget is handed back — the cap is only meant to break a loop of
-// failures, never to punish a browser for an earlier rebuild.
-setTimeout(clearChunkReloadHistory, 4000);
+// The reload budget is handed back only on a load the user started themselves.
+// A load that was itself a recovery reload proves nothing: the app shell can be
+// up and idle while the page it opened (the quotes table, for example) still
+// cannot fetch its code, so handing the budget back a few seconds into that load
+// reset the cap on every attempt and turned an unloadable page into an endless
+// refresh loop. Keeping the budget across the whole recovery sequence bounds it:
+// the page either loads on a fresh document, or the cap is spent and it says so.
+if (!isRecoveryReload()) setTimeout(clearChunkReloadHistory, 4000);
 
 // Suppress the benign "ResizeObserver loop completed with undelivered
 // notifications" warning. ResizeObserver fires multiple observations in a

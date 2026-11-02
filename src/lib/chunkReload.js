@@ -15,8 +15,12 @@
  * looping forever.
  */
 const KEY = 'vite_chunk_reloads';
-const WINDOW_MS = 60000;
-const MAX_RELOADS = 6;
+// A deploy that replaces the built assets (rsync, CDN swap) can leave a browser
+// asking for chunk files that no longer exist for as long as the swap takes, so
+// the budget is generous — wide enough to survive a slow deploy, still finite so
+// a permanently broken module cannot reload in a loop forever.
+const WINDOW_MS = 5 * 60 * 1000;
+const MAX_RELOADS = 10;
 
 export const isChunkError = (msg) =>
   typeof msg === 'string' &&
@@ -52,6 +56,19 @@ const writeRecentReloads = (list) => {
 export function clearChunkReloadHistory() {
   writeRecentReloads([]);
 }
+
+/**
+ * True when THIS document was opened by a recovery reload (reloadOnChunkError
+ * appends `t=`). Such a load proves nothing about the page being healthy, so the
+ * reload budget must not be handed back on it — see src/main.jsx.
+ */
+export const isRecoveryReload = () => {
+  try {
+    return new URLSearchParams(window.location.search).has('t');
+  } catch {
+    return false;
+  }
+};
 
 /**
  * Reloads the page with a cache-busting query when a chunk failed to load.
