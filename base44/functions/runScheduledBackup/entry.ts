@@ -7,6 +7,8 @@ import { inBackupReadWindow } from '../../shared/backupTrafficWindow.ts';
 // be in flight at a time, an interrupted run resumes from its saved cursor (no part file
 // is ever rewritten), the daily folder stays until a monthly recovery point exists,
 // and administrators are emailed when a run fails, is incomplete or is unusually small.
+// The nightly start always creates that night's run first: a monthly recovery point copy that
+// is still in progress is advanced on the driver passes, never at the expense of the night.
 // Every step is written to BackupAuditLog.
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { secrets } from 'base44:runtime';
@@ -15,6 +17,7 @@ import {
   RETENTION_MONTHLY_DAYS,
   RETENTION_DAILY_DAYS,
   STALE_RUN_MS,
+  localDateIso,
   monthKeyFor,
   monthlyPrefixFor,
 } from '../../shared/backupPlan.ts';
@@ -703,6 +706,18 @@ async function refreshPolicy(base44, config, policy, user) {
 
 // ---------------------------------------------------------------- start / tick
 
+/**
+ * The run already started for a given local backup date, if any. A run closed as failed or
+ * incomplete does not count, so the nightly trigger can still start a fresh one for that date.
+ */
+async function findRunForDate(base44, runDate) {
+  const page = await retryWithBackoff(() =>
+    base44.asServiceRole.entities.BackupRun.filter({ run_date: runDate }, { sort: '-created_date', limit: 5 })
+  );
+  const records = Array.isArray(page) ? page : page.items || [];
+  return records.find((run) => !['failed', 'partial'].includes(String(run.status))) || null;
+}
+
 async function startScheduledRun(base44, config, policy, user) {
   const s3 = createS3Client(config);
   const reachable = await headBucket(s3, config);
@@ -777,6 +792,36 @@ async function tick(base44, config, policy, user, mode) {
     }
   }
 
+  // The nightly trigger fires once a day, so it must always produce that night's run. A monthly
+  // recovery-point copy waiting to be advanced is left to the later driver passes: advancing it
+  // here spent the whole pass copying, and the night's backup was never created at all.
+  if (mode === 'start') {
+    const runDate = localDateIso();
+    const alreadyStarted = await findRunForDate(base44, runDate);
+    if (alreadyStarted) {
+      await writeBackupAudit(base44, 'start_already_ran', {
+        severity: 'info',
+        message: 'The nightly backup for ' + runDate + ' was already started; this pass continues the work in flight',
+        run_id: alreadyStarted.id,
+        actor_email: user.email,
+        detail: { run_date: runDate, status: alreadyStarted.status },
+      });
+    } else {
+      try {
+        return await startScheduledRun(base44, config, policy, user);
+      } catch (error: any) {
+        const message = String((error && error.message) || error);
+        await writeBackupAudit(base44, 'run_start_failed', {
+          severity: 'error',
+          message: 'The nightly backup could not be started: ' + message,
+          actor_email: user.email,
+        });
+        await saveBackupPolicy(base44, policy, { next_action: 'The last scheduled start failed: ' + message });
+        return { mode: 'start', status: 'failed', error: message };
+      }
+    }
+  }
+
   const copying = await findCopyingJob(base44);
   if (copying) {
     try {
@@ -790,21 +835,6 @@ async function tick(base44, config, policy, user, mode) {
         actor_email: user.email,
       });
       return { mode: 'monthly', status: 'error', month_key: copying.month_key, error: message };
-    }
-  }
-
-  if (mode === 'start') {
-    try {
-      return await startScheduledRun(base44, config, policy, user);
-    } catch (error: any) {
-      const message = String((error && error.message) || error);
-      await writeBackupAudit(base44, 'run_start_failed', {
-        severity: 'error',
-        message: 'The nightly backup could not be started: ' + message,
-        actor_email: user.email,
-      });
-      await saveBackupPolicy(base44, policy, { next_action: 'The last scheduled start failed: ' + message });
-      return { mode: 'start', status: 'failed', error: message };
     }
   }
 
