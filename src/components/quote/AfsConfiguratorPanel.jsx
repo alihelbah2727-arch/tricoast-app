@@ -1475,8 +1475,8 @@ export default function AfsConfiguratorPanel({
       onClick={() => { if (!pressInsideRef.current) onClose(); }}
     >
       <div
-        className="h-full flex flex-col shadow-2xl"
-        style={{ width: '880px', maxWidth: '94vw', background: C.white, borderLeft: `1px solid ${C.border}` }}
+        className="h-full flex flex-col shadow-2xl w-[94vw] md:w-[50vw] md:min-w-[880px] max-w-[94vw]"
+        style={{ background: C.white, borderLeft: `1px solid ${C.border}` }}
         onMouseDown={() => { pressInsideRef.current = true; }}
         onClick={e => e.stopPropagation()}
       >

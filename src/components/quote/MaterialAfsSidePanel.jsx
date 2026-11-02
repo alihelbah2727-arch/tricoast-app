@@ -175,8 +175,8 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
       onClick={handleBackdropClick}
     >
       <div
-        className="h-full flex flex-col shadow-2xl"
-        style={{ width: '640px', maxWidth: '94vw', background: C.white, borderLeft: `1px solid ${C.border}` }}
+        className="h-full flex flex-col shadow-2xl w-[94vw] md:w-[50vw] md:min-w-[640px] max-w-[94vw]"
+        style={{ background: C.white, borderLeft: `1px solid ${C.border}` }}
         onClick={e => e.stopPropagation()}
       >
         {/* Header — hidden while the inline AFS Configurator is open, which
