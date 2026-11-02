@@ -55,7 +55,26 @@ window.addEventListener('unhandledrejection', (e) => {
 // Force a clean reload when the Vite dep-cache version changes to avoid
 // stale-chunk "Cannot read properties of null (reading 'useEffect')" errors
 // (browser holding mixed old/new optimized dependency chunks → duplicate React).
-const storedVersion = sessionStorage.getItem('vite_cache_version');
+//
+// The stored version is the ONLY thing that normally stops this reload from
+// repeating, so a browser where the write does not stick (blocked or
+// partitioned storage, which is common inside the preview frame) never stores it
+// and re-renders the redirect on every single load: an endless refresh loop
+// where no page ever appears. Two guards make that impossible:
+//   1. `cv=<version>` travels in the URL, so a load that was already refreshed
+//      for this version renders instead of reloading again, whatever storage
+//      does.
+//   2. Every storage access is best-effort; a failure means "no stored version",
+//      never a broken app.
+const CACHE_PARAM = 'cv';
+const readStoredVersion = () => {
+  try { return sessionStorage.getItem('vite_cache_version'); } catch { return null; }
+};
+const writeStoredVersion = (version) => {
+  try { sessionStorage.setItem('vite_cache_version', version); } catch { /* storage unavailable */ }
+};
+const storedVersion = readStoredVersion();
+const alreadyRefreshedForVersion = new URLSearchParams(window.location.search).get(CACHE_PARAM) === CACHE_VERSION;
 
 async function clearStaleBrowserCaches() {
   if ('serviceWorker' in navigator) {
@@ -72,17 +91,23 @@ async function clearStaleBrowserCaches() {
   }
 }
 
-if (storedVersion !== CACHE_VERSION) {
-  sessionStorage.setItem('vite_cache_version', CACHE_VERSION);
+if (storedVersion !== CACHE_VERSION && !alreadyRefreshedForVersion) {
+  writeStoredVersion(CACHE_VERSION);
   // Await cleanup so the next load starts from a clean slate.
   // Use a cache-busting URL (not reload()) to force the browser to
   // re-fetch the HTML document fresh, which references the current
-  // Vite dep chunks with their up-to-date ?v= hashes.
+  // Vite dep chunks with their up-to-date ?v= hashes. The params are SET, not
+  // appended, so the address never grows a chain of stale values.
   clearStaleBrowserCaches().then(() => {
-    const sep = window.location.search ? '&' : '?';
-    window.location.href = window.location.pathname + window.location.search + sep + 't=' + Date.now();
+    const url = new URL(window.location.href);
+    url.searchParams.set(CACHE_PARAM, CACHE_VERSION);
+    url.searchParams.set('t', String(Date.now()));
+    window.location.href = url.pathname + url.search + url.hash;
   });
 } else {
+  // Either the version already matched, or this load IS the one refresh for
+  // this version — record it (best-effort) and render instead of looping.
+  writeStoredVersion(CACHE_VERSION);
   ReactDOM.createRoot(document.getElementById('root')).render(
     <App />
   );
