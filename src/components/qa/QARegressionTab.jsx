@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -40,13 +40,15 @@ export default function QARegressionTab({ overview, environment, onChanged }) {
     enabled: !!vtBatch,
   });
 
-  const { data: manual = [] } = useQuery({
+  const { data: manualData, isLoading: loadingManual, hasNextPage, isFetchingNextPage, fetchNextPage } = useInfiniteQuery({
     queryKey: ['qa-manual-runs'],
-    queryFn: async () => {
-      const page = await base44.entities.QATestRun.filter({}, { sort: '-created_date', limit: 25 });
-      return page?.items || [];
-    },
+    queryFn: ({ pageParam }) =>
+      base44.entities.QATestRun.filter({}, { sort: '-created_date', limit: 25, ...(pageParam ? { cursor: pageParam } : {}) }),
+    initialPageParam: null,
+    getNextPageParam: (lastPage) => (lastPage?.has_more ? lastPage.next_cursor : undefined),
   });
+
+  const manual = (manualData?.pages || []).flatMap((page) => page?.items || []);
 
   const runImport = async (jsonText) => {
     if (!jsonText.trim()) {
@@ -173,16 +175,28 @@ export default function QARegressionTab({ overview, environment, onChanged }) {
           <p className="text-sm font-semibold text-foreground">Manual — recent runs</p>
           <span className="text-xs text-muted-foreground">{manualTotal ? `${manualTotal} recorded · ${manualRate}% passed` : ''}</span>
         </div>
-        {manual.length === 0 ? (
+        {loadingManual ? (
+          <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
+        ) : manual.length === 0 ? (
           <div className="p-4">
             <EmptyState icon={PlayCircle} title="No manual runs yet" description="Run a test case from the Test Manager." />
           </div>
         ) : (
-          <div className="max-h-[520px] divide-y divide-border overflow-y-auto">
-            {manual.map((run) => (
-              <QAManualRunRow key={run.id} run={run} />
-            ))}
-          </div>
+          <>
+            <div className="max-h-[520px] divide-y divide-border overflow-y-auto">
+              {manual.map((run) => (
+                <QAManualRunRow key={run.id} run={run} />
+              ))}
+            </div>
+            {hasNextPage && (
+              <div className="flex justify-center border-t border-border p-3">
+                <Button variant="outline" size="sm" onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
+                  {isFetchingNextPage ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+                  Load older runs
+                </Button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

@@ -4,11 +4,12 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ClipboardCheck, Plus, Play, Pencil, Search, Loader2 } from 'lucide-react';
+import { ClipboardCheck, Plus, Play, Pencil, Search, Loader2, History } from 'lucide-react';
 import { ENVIRONMENTS, TEST_PRIORITIES, TEST_STATUSES, TEST_TYPES } from '@/lib/qaConfig';
 import { PriorityBadge, TestStatusBadge, EnvironmentBadge, EmptyState, Tag } from '@/components/qa/QAMetric';
 import QATestCaseDialog from '@/components/qa/QATestCaseDialog';
 import QAExecuteDialog from '@/components/qa/QAExecuteDialog';
+import QATestRunHistoryDialog from '@/components/qa/QATestRunHistoryDialog';
 import { useQASettings } from '@/lib/useQASettings';
 
 const PAGE_SIZE = 25;
@@ -32,6 +33,7 @@ export default function QATestManagerTab() {
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState(null);
   const [executing, setExecuting] = useState(null);
+  const [viewingHistory, setViewingHistory] = useState(null);
 
   const { data, isLoading, isFetchingNextPage, hasNextPage, fetchNextPage, refetch } = useInfiniteQuery({
     queryKey: ['qa-cases', filters],
@@ -52,6 +54,7 @@ export default function QATestManagerTab() {
     queryClient.invalidateQueries({ queryKey: ['qa-overview'] });
     // A recorded run lands in the Regression tab's recent-runs list, so refresh it too.
     queryClient.invalidateQueries({ queryKey: ['qa-manual-runs'] });
+    queryClient.invalidateQueries({ queryKey: ['qa-run-history'] });
   };
 
   return (
@@ -133,6 +136,9 @@ export default function QATestManagerTab() {
                 {testCase.tester_name || testCase.tester_email || 'Unassigned'}
               </span>
               <div className="flex w-full gap-2 sm:w-auto">
+                <Button size="sm" variant="outline" onClick={() => setViewingHistory(testCase)}>
+                  <History className="w-3.5 h-3.5 mr-1" /> History
+                </Button>
                 <Button size="sm" variant="outline" onClick={() => setExecuting(testCase)}>
                   <Play className="w-3.5 h-3.5 mr-1" /> Run
                 </Button>
@@ -166,6 +172,11 @@ export default function QATestManagerTab() {
         onOpenChange={(next) => { if (!next) setExecuting(null); }}
         testCase={executing}
         onSaved={refresh}
+      />
+      <QATestRunHistoryDialog
+        open={!!viewingHistory}
+        onOpenChange={(next) => { if (!next) setViewingHistory(null); }}
+        testCase={viewingHistory}
       />
     </div>
   );
