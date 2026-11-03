@@ -782,7 +782,7 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
             <CheckCircle2 className="w-4 h-4" />
             {showArchived ? t('quotes.activeQuotes') : t('quotes.archived')}
           </Button>
-          {(isAdmin || isSalesManager || isConsultant) && (
+          {(isAdmin || isSalesManager || isConsultant || isSalesRep) && (
             <Button variant="outline" onClick={() => { setShowLifecycleArchived(v => !v); setShowLifecycleTrash(false); setShowDeleted(false); }} className={`gap-2 ${showLifecycleArchived ? 'border-amber-500 text-amber-700 bg-amber-50' : ''}`}>
               <Archive className="w-4 h-4" />
               {showLifecycleArchived ? t('quotes.activeQuotes') : t('quotes.autoArchived')}
