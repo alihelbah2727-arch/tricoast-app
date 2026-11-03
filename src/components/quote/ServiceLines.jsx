@@ -14,7 +14,9 @@ import { regionMatches, regionMatchesWithFallback } from '@/lib/regionUtils';
 import { toast } from 'sonner';
 import LineItemWordingHover from '@/components/quote/LineItemWordingHover';
 import { serviceKeyFor } from '@/lib/useServiceDescriptionPreferences';
-import { dedupeLabels, labelKey } from '@/lib/dedupeLabels';
+import { dedupeLabels, buildCanonicalLookup, labelKey } from '@/lib/dedupeLabels';
+import ServiceTypePicker from '@/components/quote/ServiceTypePicker';
+import LineItemPicker from '@/components/quote/LineItemPicker';
 import { useLanguage } from '@/lib/LanguageContext';
 
 function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, isPOOrderer, hidePrices, salesRepPriceAdjustment = 0, readOnly = false, canBypassApproval = false, showPriceAdjBadge = false, quoteId, quoteNumber, descriptionPreferences = {}, onOpenCatalog }) {
@@ -207,6 +209,37 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
     const bIdx = CONSTRUCTION_ORDER.indexOf(b);
     return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
   });
+  const canonicalFor = buildCanonicalLookup(availableServiceTypes);
+
+  // Catalog line items offered by a row's line-item dropdown: the rows for the
+  // chosen service type, scoped to this quote's renovation type and region.
+  const lineItemsFor = (serviceType) => safeCatalog.filter(c => {
+    if (!c.line_item) return false;
+    const matchType = !serviceType || labelKey(c.service_type) === labelKey(serviceType);
+    const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !effectiveReno || c.renovation_type === effectiveReno;
+    return matchType && matchRenovation && regionMatchesWithFallback(c.region, region);
+  });
+
+  // Adds an empty service line so its service and line-item dropdowns can be
+  // filled in by hand, the way the builder worked before the catalog picker.
+  const addRow = () => {
+    setServiceItems(prev => [...prev, {
+      _key: Date.now(),
+      category: '',
+      service_type: '',
+      line_item_name: '',
+      description: '',
+      quantity: 1,
+      unit_price: 0,
+      total_price: 0,
+      is_custom: false,
+      is_optional: false,
+      approval_status: 'N/A',
+      sort_order: 0,
+      quote_id: '',
+      scope_labour_prices: { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0 },
+    }]);
+  };
 
   const updateRow = (idx, field, value) => {
     setServiceItems(prev => {
