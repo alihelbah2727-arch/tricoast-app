@@ -1344,11 +1344,12 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
     // Apply the rep's user-specific price adjustment % once to each template service price.
     // Tub to Shower templates keep their prices unchanged (no adjustment applied).
     const adjPct = salesRepUser?.service_price_adjustment_pct || 0;
+    const stamp = Date.now();
     const newServices = template.service_lines?.map((line, idx) => {
       const adjustedPrice = Math.round(adjustedUnitPrice(line.unit_price ?? 0, adjPct, template.renovation_type) * 100) / 100;
       return {
         ...line,
-        _key: `template-${idx}-${Date.now()}`,
+        _key: `template-${stamp}-${idx}`,
         category: line.category || 'Custom',
         service_type: line.service_type || line.category || 'Custom',
         is_optional: line.is_optional ?? false,
@@ -1362,25 +1363,32 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
     // Load material lines from template — ensure unit_price and material_allowance are preserved
     const newMaterials = template.material_lines?.map((line, idx) => ({
       ...line,
-      _key: `template-${idx}-${Date.now()}`,
+      _key: `template-${stamp}-m${idx}`,
       source: line.source || 'Stock',
       unit_price: line.unit_price ?? 0,
       quantity: line.quantity ?? 1,
       material_allowance: line.material_allowance ?? 0,
     })) || [];
 
-    // Update quote with template settings (including renovation type)
-    setQuote_raw(prev => ({
-      ...prev,
-      renovation_type: template.renovation_type || prev.renovation_type,
-      management_fee_enabled: template.management_fee_enabled ?? false,
-      materials_markup_pct: template.materials_markup_pct ?? 0,
-    }));
+    // Template settings (renovation type, fees) only apply when this is the
+    // first template on the quote — loading a second template must not rewrite
+    // the quote's renovation type or fee settings.
+    const isFirstTemplate = serviceItems.length === 0 && materialItems.length === 0;
+    if (isFirstTemplate) {
+      setQuote_raw(prev => ({
+        ...prev,
+        renovation_type: template.renovation_type || prev.renovation_type,
+        management_fee_enabled: template.management_fee_enabled ?? false,
+        materials_markup_pct: template.materials_markup_pct ?? 0,
+      }));
+    }
 
-    setServiceItems_raw(newServices);
-    setMaterialItems_raw(newMaterials);
+    // Add the template's lines to what is already on the quote, so several
+    // templates can be combined on one quote.
+    setServiceItems_raw(prev => [...prev, ...newServices]);
+    setMaterialItems_raw(prev => [...prev, ...newMaterials]);
     setHasUnsavedChanges(true); hasEditsRef.current = true;
-    toast.success(`Loaded template: ${template.name}`);
+    toast.success(`Added template: ${template.name}`);
   };
 
   // Auto-save: silently persists drafts on existing quotes so work isn't lost
@@ -1649,8 +1657,9 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
             </DropdownMenu>
           )}
 
-          {/* Load Template — new quotes only */}
-          {isNew && (
+          {/* Load Template — available on new and existing quotes; loaded
+              templates are added to the lines already on the quote. */}
+          {!isPOOrderer && !isSold && (
             <Button variant="outline" onClick={() => setShowLoadTemplateDialog(true)} className="gap-2">
               <Upload className="w-4 h-4" /> {t('quotes.loadTemplate')}
             </Button>
