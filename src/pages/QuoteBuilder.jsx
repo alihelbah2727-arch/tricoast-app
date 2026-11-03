@@ -988,8 +988,8 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
 
   // Show rows that landed on the quote after this editor loaded (merge still
   // copying, advisor, another session) instead of hiding them until a reload.
-  useLateLineItems({ isNew, ready: existingServicesReady, serverRows: existingServices, loadedIds: loadedLineIds.current.services, append: extra => setServiceItems_raw(prev => [...prev, ...extra.map(s => ({ ...s, _key: s.id }))]) });
-  useLateLineItems({ isNew, ready: existingMaterialsRawReady, serverRows: existingMaterials, loadedIds: loadedLineIds.current.materials, append: extra => setMaterialItems_raw(prev => [...prev, ...extra.map(m => ({ ...m, _key: m.id }))]) });
+  useLateLineItems({ isNew, ready: existingServicesReady, serverRows: existingServices, loadedIds: loadedLineIds.current.services, screenRows: serviceItems, append: extra => setServiceItems_raw(prev => [...prev, ...extra.map(s => ({ ...s, _key: s.id }))]) });
+  useLateLineItems({ isNew, ready: existingMaterialsRawReady, serverRows: existingMaterials, loadedIds: loadedLineIds.current.materials, screenRows: materialItems, append: extra => setMaterialItems_raw(prev => [...prev, ...extra.map(m => ({ ...m, _key: m.id }))]) });
 
   useEffect(() => {
     if (existingReport.length > 0) {

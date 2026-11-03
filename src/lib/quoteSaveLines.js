@@ -47,11 +47,21 @@ export function applySavedLineIds(rows = [], savedRows = []) {
   const byCid = new Map();
   (savedRows || []).forEach(r => { if (r && r.id && r.client_row_id) byCid.set(String(r.client_row_id), r); });
   if (!byCid.size) return rows;
-  return (rows || []).map(r => {
+  const mapped = (rows || []).map(r => {
     const cid = rowCid(r);
     const saved = cid ? byCid.get(cid) : null;
     if (!saved) return r;
     if (saved.id === r.id && saved.client_row_id === r.client_row_id) return r;
     return { ...r, id: saved.id, client_row_id: saved.client_row_id };
+  });
+  // Two on-screen rows sharing one record id are the same line shown twice (a
+  // realtime refresh had already appended the row this save created). Collapse
+  // them so the duplicate can't survive into the next save.
+  const seenIds = new Set();
+  return mapped.filter(r => {
+    if (!r?.id) return true;
+    if (seenIds.has(r.id)) return false;
+    seenIds.add(r.id);
+    return true;
   });
 }
