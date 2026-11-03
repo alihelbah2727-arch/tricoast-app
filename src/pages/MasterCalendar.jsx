@@ -28,7 +28,7 @@ import {
   addWeeks, subWeeks, addDays, subDays
 } from 'date-fns';
 
-const ALLOWED_ROLES = ['admin', 'sales_manager', 'finance', 'scheduling', 'po_orderer', 'project_manager', 'data_admin', 'contractor', 'subcontractor', 'user'];
+const ALLOWED_ROLES = ['admin', 'sales_manager', 'finance', 'scheduling', 'po_orderer', 'project_manager', 'data_admin', 'contractor', 'subcontractor', 'contract_admin', 'user'];
 
 const EVENT_TYPES = {
   site_visit:        { label: 'Site Visit',        dot: 'bg-blue-500',    chip: 'bg-blue-50 text-blue-700',    icon: Clock },
