@@ -31,7 +31,7 @@ import POAuditReport from '@/components/finance/POAuditReport';
 import CreditsAppliedReport, { useCreditsApplied } from '@/components/finance/CreditsAppliedReport';
 import ErpPosTab from '@/components/finance/ErpPosTab';
 import SubcontractorInvoicesPanel from '@/components/finance/SubcontractorInvoicesPanel';
-import SubcontractorPayablesPanel from '@/components/finance/SubcontractorPayablesPanel';
+import SubcontractorPaymentsView from '@/components/finance/SubcontractorPaymentsView';
 import CommissionDeductionsPanel from '@/components/finance/CommissionDeductionsPanel';
 import HighMaterialCostPanel from '@/components/finance/HighMaterialCostPanel';
 import { computeArchivedSet } from '@/lib/jobArchived';
@@ -495,7 +495,6 @@ function SubcontractorsTab({ nonCompliantCount }) {
           <p className="text-sm text-muted-foreground">Payments, invoices and compliance holds</p>
         </div>
         <div className="flex gap-2">
-          <Button onClick={() => navigate('/subcontractor-payments')} variant="outline" size="sm">Payments <HardHat className="w-3.5 h-3.5 ml-1" /></Button>
           <Button onClick={() => navigate('/payment-holds')} variant="outline" size="sm">Holds <ShieldAlert className="w-3.5 h-3.5 ml-1" /></Button>
         </div>
       </div>
@@ -518,7 +517,7 @@ function SubcontractorsTab({ nonCompliantCount }) {
         </Card>
       )}
 
-      <SubcontractorPayablesPanel />
+      <SubcontractorPaymentsView />
       <SubcontractorInvoicesPanel />
     </div>
   );
