@@ -220,15 +220,6 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
     return matchType && matchRenovation && regionMatchesWithFallback(c.region, region);
   });
 
-  // Every catalog line item for this quote across all service types (same
-  // renovation/region scoping). Used only while searching a line-item dropdown,
-  // so a line item can be found without first narrowing to its service type.
-  const allLineItems = () => safeCatalog.filter(c => {
-    if (!c.line_item) return false;
-    const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !effectiveReno || c.renovation_type === effectiveReno;
-    return matchRenovation && regionMatchesWithFallback(c.region, region);
-  });
-
   // Picking a line item from another service type moves the row to that type
   // first, so the catalog price and wording still fill in from its own entry.
   const pickLineItem = (idx, name, catalogItem) => {
@@ -628,7 +619,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                       ? <Input className="h-7 text-xs" defaultValue={item.line_item_name} key={`name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
                       : readOnly
                         ? <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
-                        : <LineItemPicker value={item.line_item_name || ''} items={lineItemsFor(item.service_type)} allItems={allLineItems()} onChange={(v, cat) => pickLineItem(idx, v, cat)} />}
+                        : <LineItemPicker value={item.line_item_name || ''} items={lineItemsFor(item.service_type)} onChange={(v, cat) => pickLineItem(idx, v, cat)} />}
                   </LineItemWordingHover>
                 </div>
                 <div className="w-12 shrink-0">
@@ -665,7 +656,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                           ? <Input className="h-11 text-xs" defaultValue={item.line_item_name} key={`mob-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
                           : readOnly
                             ? <div className="h-11 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
-                            : <LineItemPicker mobile value={item.line_item_name || ''} items={lineItemsFor(item.service_type)} allItems={allLineItems()} onChange={(v, cat) => pickLineItem(idx, v, cat)} />}
+                            : <LineItemPicker mobile value={item.line_item_name || ''} items={lineItemsFor(item.service_type)} onChange={(v, cat) => pickLineItem(idx, v, cat)} />}
                       </LineItemWordingHover>
                     </div>
                     <div className={`grid gap-2 ${!hidePrices ? 'grid-cols-3' : 'grid-cols-1'}`}>
@@ -913,7 +904,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                             ? <Input className="h-7 text-xs" defaultValue={item.line_item_name} key={`opt-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
                             : readOnly
                               ? <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
-                              : <LineItemPicker value={item.line_item_name || ''} items={lineItemsFor(item.service_type)} allItems={allLineItems()} onChange={(v, cat) => pickLineItem(idx, v, cat)} />}
+                              : <LineItemPicker value={item.line_item_name || ''} items={lineItemsFor(item.service_type)} onChange={(v, cat) => pickLineItem(idx, v, cat)} />}
                         </LineItemWordingHover>
                       </div>
                       <div className="w-12 shrink-0"><Input type="number" min="1" className="h-7 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value === '' ? '' : (parseInt(e.target.value) || 1))} onBlur={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} /></div>
@@ -943,7 +934,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                                 ? <Input className="h-11 text-xs" defaultValue={item.line_item_name} key={`mob-opt-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
                                 : readOnly
                                   ? <div className="h-11 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
-                                  : <LineItemPicker mobile value={item.line_item_name || ''} items={lineItemsFor(item.service_type)} allItems={allLineItems()} onChange={(v, cat) => pickLineItem(idx, v, cat)} />}
+                                  : <LineItemPicker mobile value={item.line_item_name || ''} items={lineItemsFor(item.service_type)} onChange={(v, cat) => pickLineItem(idx, v, cat)} />}
                             </LineItemWordingHover>
                           </div>
                           <div className={`grid gap-2 ${!hidePrices ? 'grid-cols-3' : 'grid-cols-1'}`}>
