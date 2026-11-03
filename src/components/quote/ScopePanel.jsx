@@ -1484,6 +1484,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
         onOpenChange={setScheduleAllOpen}
         quote={quote}
         suggestedDate={suggestedScheduleDate}
+        hideSendScopes={isScheduling}
         onSaved={(newDates) => {
           setLocalStartDates(newDates);
           const scheduled = Object.entries(newDates || {})

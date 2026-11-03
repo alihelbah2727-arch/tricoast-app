@@ -41,7 +41,7 @@ const TRADE_COLORS = {
   'Garbage Pickup':   { bg: 'bg-rose-50',    text: 'text-rose-700',    border: 'border-rose-200' },
 };
 
-export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, suggestedDate, onSaved }) {
+export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, suggestedDate, onSaved, hideSendScopes = false }) {
   const queryClient = useQueryClient();
   const [tradeDates, setTradeDates] = useState({});
   const [tradeTimes, setTradeTimes] = useState({});
@@ -755,8 +755,8 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
             )}
           </div>
 
-          {/* Panel 2 — Send Scopes */}
-          {selectedTrades.length > 0 && (
+          {/* Panel 2 — Send Scopes (hidden where scheduling only sets dates) */}
+          {!hideSendScopes && selectedTrades.length > 0 && (
             <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3">
               <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
                 <Send className="w-4 h-4 text-teal-600" />
@@ -963,7 +963,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
           )}
 
           {/* Standalone send — hidden line items to any subcontractor */}
-          {(() => {
+          {!hideSendScopes && (() => {
             const allHidden = serviceLineItems.filter(s => s.is_hidden_from_subcontractor && s.line_item_name);
             if (allHidden.length === 0) return null;
             const chosenObj = activeContractors.find(con => con.name === hiddenSubName) ||
