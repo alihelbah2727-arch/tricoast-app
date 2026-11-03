@@ -587,7 +587,12 @@ Deno.serve(async (req) => {
               ? `🔥 HIGH-VALUE REPEAT CUSTOMER Lead: ${leadData.customer_name}`
               : `New Lead Assigned: ${leadData.customer_name}`;
           const ccEmails = await getNotificationCCEmails(base44);
-          const watchers = getLeadAssignmentWatchers(assignedEmail);
+          const watchers = getLeadAssignmentWatchers(assignedEmail, {
+            city: leadData.city,
+            region: leadData.region,
+            address: leadData.address,
+            store_name: (leadData as any).store_name,
+          });
           const repCc = Array.from(new Set([
             ...watchers,
             ...ccEmails.filter((e) => e.toLowerCase() !== (assignedEmail || '').toLowerCase() && !watchers.includes(e.toLowerCase())),

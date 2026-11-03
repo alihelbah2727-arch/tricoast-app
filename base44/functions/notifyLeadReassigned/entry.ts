@@ -97,7 +97,12 @@ Deno.serve(async (req) => {
     }
 
     const ccEmails = await getNotificationCCEmails(base44);
-    const watchers = getLeadAssignmentWatchers(newRepEmail);
+    const watchers = getLeadAssignmentWatchers(newRepEmail, {
+      city: lead.city,
+      region: lead.region,
+      address: lead.address,
+      store_name: lead.store_name,
+    });
     const cc = Array.from(new Set([
       ...(assigned_by_email ? [assigned_by_email] : []),
       ...watchers,

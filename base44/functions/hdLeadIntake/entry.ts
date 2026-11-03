@@ -382,10 +382,16 @@ Deno.serve(async (req) => {
       });
 
       // Send a copy of the assignment notification to any configured watchers
-      // (e.g. Tamara Olmstead for Rick Wilson) so they stay informed too.
+      // (e.g. Tamara Olmstead for Rick Wilson's Edmonton leads only — never his
+      // Calgary leads) so they stay informed too.
       try {
         const { getLeadAssignmentWatchers } = await import('../../shared/leadAssignmentWatchers.ts');
-        const watchers = assignmentFailed ? [] : getLeadAssignmentWatchers(assignedEmail);
+        const watchers = assignmentFailed ? [] : getLeadAssignmentWatchers(assignedEmail, {
+          city,
+          region: province,
+          address: fullAddress,
+          store_name: storeName,
+        });
         for (const watcherEmail of watchers) {
           if (watcherEmail === notifyEmail) continue;
           await base44.asServiceRole.integrations.Core.SendEmail({

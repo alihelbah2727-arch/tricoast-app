@@ -45,7 +45,12 @@ Deno.serve(async (req) => {
           (Array.isArray(data.email_attachments) && data.email_attachments.length > 0) ||
           ['Home Depot', 'Home Depot API', 'Outlook Email', 'Repeat Customer'].includes(data.source);
         if (assignedToEmail && !isHandledIngestion) {
-          const watchers = getLeadAssignmentWatchers(assignedToEmail);
+          const watchers = getLeadAssignmentWatchers(assignedToEmail, {
+            city: data.city,
+            region: data.region,
+            address: data.address,
+            store_name: data.store_name,
+          });
           const repCc = Array.from(new Set([
             notifyEmail,
             ...watchers,
