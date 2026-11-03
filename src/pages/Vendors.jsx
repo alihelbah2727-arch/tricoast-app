@@ -4,9 +4,10 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Building2, Plus, Search, Upload, Download, ChevronRight, ChevronDown, GitBranch, ShieldCheck, AlertTriangle, CheckCircle, CornerDownRight, Trash2, Archive, ArchiveRestore, PowerOff, Filter, Users } from 'lucide-react';
+import { Building2, Plus, Search, Upload, Download, ChevronRight, ChevronDown, GitBranch, ShieldCheck, AlertTriangle, CheckCircle, CornerDownRight, Trash2, Archive, ArchiveRestore, PowerOff, Filter, Users, Receipt } from 'lucide-react';
 import { exportSubcontractorsWithInstallers } from '@/lib/exportSubcontractors';
 import SubcontractorComplianceTracker from '@/components/subcontractors/SubcontractorComplianceTracker';
+import SubcontractorInvoicesPanel from '@/components/finance/SubcontractorInvoicesPanel';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
 import { computeComplianceMetrics } from '@/lib/complianceMetrics';
@@ -44,7 +45,7 @@ export default function Vendors() {
   const [expandedParents, setExpandedParents] = useState({});
   const [statusFilter, setStatusFilter] = useState('active'); // 'active' | 'inactive' | 'archived' | 'all'
   const [tradeFilter, setTradeFilter] = useState('all');
-  const [view, setView] = useState('list'); // 'list' | 'compliance'
+  const [view, setView] = useState('list'); // 'list' | 'compliance' | 'invoices'
   const location = useLocation();
 
   // Launch the Add Subcontractor form when arriving from the HR Portal onboarding action.
@@ -205,9 +206,6 @@ export default function Vendors() {
               <h1 className="text-lg font-bold truncate">Subcontractors</h1>
             </div>
             <div className="flex gap-1.5 shrink-0">
-              <Button size="sm" variant={view === 'compliance' ? 'default' : 'outline'} className="gap-1.5 h-8 text-xs" onClick={() => setView(v => v === 'compliance' ? 'list' : 'compliance')}>
-                <ShieldCheck className="w-3.5 h-3.5" /> Compliance
-              </Button>
               <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => exportSubcontractorsWithInstallers(subcontractors)}>
                 <Download className="w-3.5 h-3.5" /> Export
               </Button>
@@ -218,6 +216,27 @@ export default function Vendors() {
                 <Plus className="w-3.5 h-3.5" /> Add
               </Button>
             </div>
+          </div>
+
+          {/* View tabs: Subcontractors list · Compliance · Invoices */}
+          <div className="flex gap-1 p-1 mb-3 rounded-xl border bg-muted/40">
+            {[
+              { id: 'list', label: 'Subcontractors', icon: Building2 },
+              { id: 'compliance', label: 'Compliance', icon: ShieldCheck },
+              { id: 'invoices', label: 'Invoices', icon: Receipt },
+            ].map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                onClick={() => { setView(id); if (id !== 'list') setSelected(null); }}
+                className={`flex flex-1 items-center justify-center gap-1.5 px-2 py-1.5 text-xs font-medium rounded-lg transition-all ${
+                  view === id
+                    ? 'bg-primary/10 text-primary ring-1 ring-primary/20'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-background'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" /> {label}
+              </button>
+            ))}
           </div>
 
           {/* Compliance Metrics */}
@@ -355,7 +374,7 @@ export default function Vendors() {
                 return (
                   <div
                     key={s.id}
-                    onClick={() => setSelected(s)}
+                    onClick={() => { setSelected(s); if (view !== 'list') setView('list'); }}
                     className={`group flex items-center gap-2 cursor-pointer transition-all ${
                       s._isChild 
                         ? 'pl-7 pr-3 py-1.5 bg-muted/20 border-l-2 border-l-muted/50 hover:bg-muted/40' 
@@ -453,6 +472,12 @@ export default function Vendors() {
                 }
               }}
             />
+          </div>
+        ) : view === 'invoices' ? (
+          <div className="p-6">
+            <h2 className="text-lg font-bold mb-1">Subcontractor Invoices</h2>
+            <p className="text-sm text-muted-foreground mb-4">Review invoices uploaded by subcontractors and approve or reject them.</p>
+            <SubcontractorInvoicesPanel />
           </div>
         ) : selected ? (
           <SubcontractorDetailPanel
