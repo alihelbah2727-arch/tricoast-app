@@ -11,9 +11,16 @@ const norm = (v) => String(v ?? '').trim().toLowerCase();
 const ALL = '__all__';
 
 const CONTROL =
-  'flex h-[42px] w-full items-center justify-between gap-2.5 rounded-[9px] border border-[#ded2c3] bg-white px-3 text-[13px] text-[#514438] shadow-[0_1px_2px_#3e2c1d0a] transition-[border-color,box-shadow,background-color] [transition-duration:160ms] hover:border-[#d08b68] hover:bg-[#fffdfa] hover:shadow-[0_2px_7px_#7a52301a] active:bg-[#f8eee3] focus:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#e65f2e55] data-[placeholder]:text-[#81766b] [&>span]:line-clamp-1 [&>svg]:h-3 [&>svg]:w-3 [&>svg]:shrink-0 [&>svg]:text-[#948477] [&>svg]:opacity-100';
+  'flex h-[42px] w-full min-w-0 items-center justify-between gap-2.5 rounded-[9px] border border-[#ded2c3] bg-white px-3 text-[13px] text-[#514438] shadow-[0_1px_2px_#3e2c1d0a] transition-[border-color,box-shadow,background-color] [transition-duration:160ms] hover:border-[#d08b68] hover:bg-[#fffdfa] hover:shadow-[0_2px_7px_#7a52301a] active:bg-[#f8eee3] focus:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#e65f2e55] data-[placeholder]:text-[#81766b] [&>span]:min-w-0 [&>span]:truncate [&>svg]:h-3 [&>svg]:w-3 [&>svg]:shrink-0 [&>svg]:text-[#948477] [&>svg]:opacity-100';
 
 const FILTER_CONTROL = `${CONTROL} h-[39px] text-[12px]`;
+
+// Catalog line-item names can be very long (some run 250+ characters), which
+// used to stretch the open dropdown far wider than its field. Keep every option
+// list inside the width of the field it belongs to and truncate the labels.
+const SELECT_CONTENT = 'w-[var(--radix-select-trigger-width)] max-w-[var(--radix-select-trigger-width)] overflow-hidden';
+
+const SELECT_ITEM = '[&>span]:truncate';
 
 const SEARCH_INPUT =
   'h-[42px] rounded-[9px] border-[#ded2c3] bg-white pl-9 text-[13px] text-[#514438] shadow-[0_1px_2px_#3e2c1d0a] placeholder:text-[#81766b] transition-[border-color,box-shadow,background-color] [transition-duration:160ms] hover:border-[#d08b68] hover:bg-[#fffdfa] hover:shadow-[0_2px_7px_#7a52301a] focus:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#e65f2e55]';
@@ -218,9 +225,9 @@ export default function SubcontractorScopePricingDialog({ open, onOpenChange, ca
               <SelectTrigger className={CONTROL}>
                 <SelectValue placeholder="Select subcontractor" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className={SELECT_CONTENT}>
                 {subcontractors.map(s => (
-                  <SelectItem key={s.id} value={s.name}>
+                  <SelectItem key={s.id} value={s.name} className={SELECT_ITEM}>
                     {s.name}{s.trade ? ` · ${s.trade}` : ''}
                   </SelectItem>
                 ))}
@@ -248,10 +255,10 @@ export default function SubcontractorScopePricingDialog({ open, onOpenChange, ca
               <SelectTrigger className={FILTER_CONTROL}>
                 <SelectValue placeholder="All regions" />
               </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>All regions</SelectItem>
+              <SelectContent className={SELECT_CONTENT}>
+                <SelectItem value={ALL} className={SELECT_ITEM}>All regions</SelectItem>
                 {regions.map(v => (
-                  <SelectItem key={v} value={v}>{v}</SelectItem>
+                  <SelectItem key={v} value={v} className={SELECT_ITEM}>{v}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -262,10 +269,10 @@ export default function SubcontractorScopePricingDialog({ open, onOpenChange, ca
               <SelectTrigger className={FILTER_CONTROL}>
                 <SelectValue placeholder="All renovation types" />
               </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>All renovation types</SelectItem>
+              <SelectContent className={SELECT_CONTENT}>
+                <SelectItem value={ALL} className={SELECT_ITEM}>All renovation types</SelectItem>
                 {renovationTypes.map(v => (
-                  <SelectItem key={v} value={v}>{v}</SelectItem>
+                  <SelectItem key={v} value={v} className={SELECT_ITEM}>{v}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -276,10 +283,10 @@ export default function SubcontractorScopePricingDialog({ open, onOpenChange, ca
               <SelectTrigger className={FILTER_CONTROL}>
                 <SelectValue placeholder="All service types" />
               </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>All service types</SelectItem>
+              <SelectContent className={SELECT_CONTENT}>
+                <SelectItem value={ALL} className={SELECT_ITEM}>All service types</SelectItem>
                 {serviceTypes.map(v => (
-                  <SelectItem key={v} value={v}>{v}</SelectItem>
+                  <SelectItem key={v} value={v} className={SELECT_ITEM}>{v}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -290,10 +297,10 @@ export default function SubcontractorScopePricingDialog({ open, onOpenChange, ca
               <SelectTrigger className={FILTER_CONTROL}>
                 <SelectValue placeholder="All line items" />
               </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>All line items</SelectItem>
+              <SelectContent className={SELECT_CONTENT}>
+                <SelectItem value={ALL} className={SELECT_ITEM}>All line items</SelectItem>
                 {lineItems.map(v => (
-                  <SelectItem key={v} value={v}>{v}</SelectItem>
+                  <SelectItem key={v} value={v} className={SELECT_ITEM}>{v}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
