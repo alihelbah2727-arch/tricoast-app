@@ -45,11 +45,17 @@ export function recoveryAttempts() {
   }
 }
 
+// Beyond the dynamic-import phrasings, a STATIC import can fail the same way
+// when the dev/preview server answers 500 for one module while it rebuilds
+// (surfaced as "Module failed to load (500): /src/lib/whatever.js"). Those are
+// just as transient, so they belong in the same self-healing path.
 export const isChunkError = (msg) =>
   typeof msg === 'string' &&
   (msg.includes('Failed to fetch dynamically imported module') ||
     msg.includes('Importing a module script failed') ||
-    msg.includes('error loading dynamically imported module'));
+    msg.includes('error loading dynamically imported module') ||
+    msg.includes('Failed to load module script') ||
+    msg.includes('Module failed to load'));
 
 const readRecentReloads = () => {
   try {
