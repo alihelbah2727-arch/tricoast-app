@@ -34,6 +34,7 @@ import AttachmentsPanel from '@/components/quote/AttachmentsPanel';
 import SalesRepQuoteSummary from '@/components/quote/SalesRepQuoteSummary';
 import StatusPill from '@/components/StatusPill';
 import { generateQuoteNumber, calculateQuoteTotals, getCommission, getCommissionForQuote, REGION_TAX_RATES, CONSTRUCTION_ORDER, generateQuoteHTML, effectiveRenoType, resolveQuoteTotal, resolveQuoteTax, adjustedUnitPrice } from '@/lib/quoteUtils';
+import { pickMergedTotals } from '@/lib/mergedQuoteTotals';
 import { useAuth } from '@/lib/AuthContext';
 import { useServiceDescriptionPreferences, serviceKeyFor } from '@/lib/useServiceDescriptionPreferences';
 import { useNavigationGuard } from '@/lib/NavigationGuardContext';
@@ -477,7 +478,8 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
     const valid = (sourceQuotes || []).filter(Boolean);
     if ((quote.merged_from_quote_ids || []).length > 0 && valid.length > 0) {
       const sum = (f) => valid.reduce((s, sq) => s + (sq[f] || 0), 0);
-      base = { ...calculatedTotals, serviceTotal: sum('service_total'), materialTotal: sum('material_total'), managementFee: sum('management_fee'), condoCharge: sum('condo_charge'), subtotal: sum('subtotal'), taxAmount: sum('tax_amount'), total: sum('total') };
+      const combined = { serviceTotal: sum('service_total'), materialTotal: sum('material_total'), managementFee: sum('management_fee'), condoCharge: sum('condo_charge'), subtotal: sum('subtotal'), taxAmount: sum('tax_amount'), total: sum('total') };
+      base = { ...calculatedTotals, ...pickMergedTotals(calculatedTotals, combined) };
     }
     const agreed = contractLock?.original;
     if (!contractLocked || !agreed) return base;

@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, ChevronDown, UserPlus, Eye, Upload, Edit, Check, X, Link2, Mail, Languages, GitBranch, RotateCcw } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/quoteUtils';
+import { pickMergedTotals } from '@/lib/mergedQuoteTotals';
 import { buildContractHTML } from '@/lib/contractUtils';
 import { buildContractHtmlForQuote } from '@/lib/buildContractHtmlForQuote';
 import { CERA_STONE_LOGO_URL, isTileInstall } from '@/lib/tileInstallContract';
@@ -575,27 +576,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
   // For regular quotes, recalculate fresh from live service/material data.
   const getFreshTotals = () => {
     if (!quote) return { subtotal: 0, taxAmount: 0, total: 0, monthlyLoan: 0, serviceTotal: 0, materialTotal: 0, managementFee: 0, taxAmount: 0 };
-    const isMerged = (quote.merged_from_quote_ids || []).length > 0;
-    if (isMerged) {
-      // A merged quote's total IS the sum of its source quotes' totals. The merge
-      // de-duplicates line items shared across sources, so recalculating from the
-      // parent's own line items shrinks the total below what the customer was
-      // actually quoted. Fall back to the stored values until the source quotes
-      // have loaded.
-      const valid = (sourceQuotes || []).filter(Boolean);
-      const sum = (field) => valid.reduce((s, sq) => s + (sq[field] || 0), 0);
-      const combinedTotal = valid.length > 0 ? sum('total') : (quote.total || 0);
-      return {
-        serviceTotal: valid.length > 0 ? sum('service_total') : (quote.service_total || 0),
-        materialTotal: valid.length > 0 ? sum('material_total') : (quote.material_total || 0),
-        managementFee: valid.length > 0 ? sum('management_fee') : (quote.management_fee || 0),
-        subtotal: valid.length > 0 ? sum('subtotal') : (quote.subtotal || 0),
-        taxAmount: valid.length > 0 ? sum('tax_amount') : (quote.tax_amount || 0),
-        total: combinedTotal,
-        monthlyLoan: combinedTotal > 0 ? combinedTotal * 0.00899 : 0,
-      };
-    }
-    return calculateQuoteTotals(
+    const calculated = calculateQuoteTotals(
       services, materials,
       quote.management_fee_enabled,
       quote.materials_markup_pct,
@@ -608,6 +589,25 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
       quote.permit_amount || 0,
       quote.renovation_type
     );
+    const isMerged = (quote.merged_from_quote_ids || []).length > 0;
+    if (!isMerged) return calculated;
+    // A merged quote carries the sum of its source quotes' totals unless its own
+    // line items now add up to more (the scope was extended after the merge).
+    const valid = (sourceQuotes || []).filter(Boolean);
+    const sum = (field) => valid.reduce((s, sq) => s + (sq[field] || 0), 0);
+    const combined = valid.length > 0
+      ? {
+        serviceTotal: sum('service_total'), materialTotal: sum('material_total'),
+        managementFee: sum('management_fee'), condoCharge: sum('condo_charge'),
+        subtotal: sum('subtotal'), taxAmount: sum('tax_amount'), total: sum('total'),
+      }
+      : {
+        serviceTotal: quote.service_total || 0, materialTotal: quote.material_total || 0,
+        managementFee: quote.management_fee || 0, condoCharge: quote.condo_charge || 0,
+        subtotal: quote.subtotal || 0, taxAmount: quote.tax_amount || 0, total: quote.total || 0,
+      };
+    const resolved = { ...calculated, ...pickMergedTotals(calculated, combined) };
+    return { ...resolved, monthlyLoan: (resolved.total || 0) > 0 ? resolved.total * 0.00899 : 0 };
   };
 
   // Returns the best available description for a service line item
