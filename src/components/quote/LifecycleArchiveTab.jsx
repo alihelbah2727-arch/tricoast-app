@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tansta
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { Archive, Trash2, RotateCcw, Search, FileText, AlertCircle } from 'lucide-react';
+import { Archive, Trash2, RotateCcw, Search, FileText, AlertCircle, Clock, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
@@ -11,6 +11,7 @@ import { formatCurrency, getAddOnType } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import ReactivationRequestDialog from '@/components/quote/ReactivationRequestDialog';
 
 // Archived / Trash view for the Quotes dashboard. Lists quotes the automatic
 // lifecycle moved to `archived` (60 days unsold) or `trashed` (6 months unsold),
@@ -29,6 +30,10 @@ export default function LifecycleArchiveTab({ state }) {
   const [search, setSearch] = useState('');
   const [sortDir, setSortDir] = useState('-created_date');
   const [reactivateId, setReactivateId] = useState(null);
+  const [requestQuote, setRequestQuote] = useState(null);
+  // Admins and sales managers reactivate directly; everyone else (consultants)
+  // asks an admin to review the reactivation on the Approvals page.
+  const canReactivateDirectly = ['admin', 'sales_manager'].includes((user?.role || '').toLowerCase());
 
   const isTrash = state === 'trashed';
   const stampField = isTrash ? 'lifecycle_trashed_at' : 'lifecycle_archived_at';
@@ -76,6 +81,27 @@ export default function LifecycleArchiveTab({ state }) {
     refetchOnWindowFocus: false,
   });
 
+  // Reactivation requests for the quotes on screen, so each row shows whether a
+  // request is already pending review (or was declined earlier).
+  const quoteIds = useMemo(() => rows.map((r) => r.id), [rows]);
+  const { data: requests = [], refetch: refetchRequests } = useQuery({
+    queryKey: ['quote-reactivation-requests', quoteIds],
+    queryFn: async () => {
+      const p = await base44.entities.QuoteReactivationRequest.filter(
+        { quote_id: { $in: quoteIds } },
+        { sort: '-created_date', limit: 200 }
+      );
+      return Array.isArray(p) ? p : (p.items || []);
+    },
+    enabled: !!user && quoteIds.length > 0,
+    refetchOnWindowFocus: false,
+  });
+  const requestByQuote = useMemo(() => {
+    const map = new Map();
+    requests.forEach((r) => { if (!map.has(r.quote_id)) map.set(r.quote_id, r); });
+    return map;
+  }, [requests]);
+
   const reactivateMutation = useMutation({
     mutationFn: (quoteId) => base44.functions.invoke('reactivateQuote', { quote_id: quoteId }),
     onSuccess: (res) => {
@@ -90,9 +116,12 @@ export default function LifecycleArchiveTab({ state }) {
 
   const Icon = isTrash ? Trash2 : Archive;
   const title = isTrash ? 'Trash (auto, 6 months unsold)' : 'Auto-Archived (60 days unsold)';
-  const subtitle = isTrash
+  const baseSubtitle = isTrash
     ? 'Unsold quotes moved here after 6 calendar months. They are recoverable — nothing is permanently deleted.'
     : 'Unsold quotes moved here after 60 days. They are recoverable and excluded from the active list.';
+  const subtitle = canReactivateDirectly
+    ? baseSubtitle
+    : `${baseSubtitle} Reactivation is reviewed by an admin — send a request from any row.`;
 
   return (
     <div className="space-y-4">
@@ -159,6 +188,8 @@ export default function LifecycleArchiveTab({ state }) {
               <tbody>
                 {rows.map((q) => {
                   const addOnType = getAddOnType(q);
+                  const request = requestByQuote.get(q.id);
+                  const pendingRequest = request?.status === 'Pending';
                   return (
                     <tr key={q.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
                       <td className="px-3 py-3">
@@ -199,21 +230,45 @@ export default function LifecycleArchiveTab({ state }) {
                           <Button variant="ghost" size="sm" className="h-8 px-2 gap-1 text-xs" onClick={() => navigate(`/quote/${q.id}`)} title="View quote">
                             <FileText className="w-3.5 h-3.5" /> View
                           </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-8 px-2 gap-1 text-xs"
-                            disabled={reactivateMutation.isPending && reactivateId === q.id}
-                            onClick={() => setReactivateId(q.id)}
-                            title="Reactivate quote to active views"
-                          >
-                            {reactivateMutation.isPending && reactivateId === q.id ? (
-                              <span className="w-3.5 h-3.5 border-2 border-muted border-t-primary rounded-full animate-spin" />
-                            ) : (
-                              <RotateCcw className="w-3.5 h-3.5" />
-                            )}
-                            Reactivate
-                          </Button>
+                          {canReactivateDirectly ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-8 px-2 gap-1 text-xs"
+                              disabled={reactivateMutation.isPending && reactivateId === q.id}
+                              onClick={() => setReactivateId(q.id)}
+                              title="Reactivate quote to active views"
+                            >
+                              {reactivateMutation.isPending && reactivateId === q.id ? (
+                                <span className="w-3.5 h-3.5 border-2 border-muted border-t-primary rounded-full animate-spin" />
+                              ) : (
+                                <RotateCcw className="w-3.5 h-3.5" />
+                              )}
+                              Reactivate
+                            </Button>
+                          ) : pendingRequest ? (
+                            <span
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-amber-200 bg-amber-50 text-[11px] font-medium text-amber-700"
+                              title={`Requested${request?.created_date ? ` ${format(new Date(request.created_date), 'MMM d, yyyy')}` : ''} — awaiting admin review`}
+                            >
+                              <Clock className="w-3 h-3" /> Request pending
+                            </span>
+                          ) : (
+                            <>
+                              {request?.status === 'Closed' && (
+                                <span className="text-[10px] text-muted-foreground" title="The previous request was declined by an admin">Declined</span>
+                              )}
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-8 px-2 gap-1 text-xs"
+                                onClick={() => setRequestQuote(q)}
+                                title="Ask an admin to reactivate this quote"
+                              >
+                                <Send className="w-3.5 h-3.5" /> Request Reactivation
+                              </Button>
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -258,6 +313,13 @@ export default function LifecycleArchiveTab({ state }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <ReactivationRequestDialog
+        quote={requestQuote}
+        open={!!requestQuote}
+        onOpenChange={(open) => { if (!open) setRequestQuote(null); }}
+        onSubmitted={() => refetchRequests()}
+      />
     </div>
   );
 }

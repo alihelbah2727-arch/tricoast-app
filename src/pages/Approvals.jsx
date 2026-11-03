@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { Search, Check, X, ShieldCheck, Trash2, Paperclip, ExternalLink, ChevronLeft, ChevronRight, ClipboardList, HardHat, Package, Loader2 } from 'lucide-react';
+import { Search, Check, X, ShieldCheck, Trash2, Paperclip, ExternalLink, ChevronLeft, ChevronRight, ClipboardList, HardHat, Package, Loader2, RotateCcw } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
@@ -18,6 +18,7 @@ import { format } from 'date-fns';
 import ApprovalsMetrics from '@/components/approvals/ApprovalsMetrics';
 import CommentPopover from '@/components/approvals/CommentPopover';
 import QuoteApprovalsTab from '@/components/approvals/QuoteApprovalsTab';
+import ReactivationRequestsTab from '@/components/approvals/ReactivationRequestsTab';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import ScopeSlidePanel from '@/components/scheduling/ScopeSlidePanel';
 import POPendingApprovals from '@/components/finance/POPendingApprovals';
@@ -96,6 +97,12 @@ export default function Approvals() {
   const { data: pendingQuotes = [] } = useQuery({
     queryKey: ['pendingQuotesCount'],
     queryFn: () => base44.entities.Quote.filter({ approval_status: 'pending_approval' }, '-approval_requested_at', 200),
+  });
+
+  // Consultant requests to reactivate an auto-archived quote.
+  const { data: pendingReactivationRequests = [] } = useQuery({
+    queryKey: ['quoteReactivationRequests', 'pending'],
+    queryFn: () => base44.entities.QuoteReactivationRequest.filter({ status: 'Pending' }, '-created_date', 200),
   });
 
   const { data: pendingPOApprovals = [] } = useQuery({
@@ -492,7 +499,7 @@ export default function Approvals() {
         <div>
           <h1 className="text-2xl font-bold">Approvals</h1>
           <p className="text-sm text-muted-foreground">
-            {pendingLineCount} custom line items · {pendingQuotes.length} quotes · {pendingScopeReviews.length} scope reviews · {pendingPOApprovals.length} POs · {pendingCatalogSuggestions.length} catalog suggestions pending
+            {pendingLineCount} custom line items · {pendingQuotes.length} quotes · {pendingScopeReviews.length} scope reviews · {pendingReactivationRequests.length} reactivation requests · {pendingPOApprovals.length} POs · {pendingCatalogSuggestions.length} catalog suggestions pending
           </p>
         </div>
       </div>
@@ -554,6 +561,17 @@ export default function Approvals() {
               {pendingScopeReviews.length > 0 && (
                 <span className="ml-1 bg-amber-500 text-white text-xs rounded-full px-1.5 py-0.5 font-bold">
                   {pendingScopeReviews.length}
+                </span>
+              )}
+            </TabsTrigger>
+          )}
+          {(isAdmin || isSalesManager) && (
+            <TabsTrigger value="reactivation-requests" className="gap-2">
+              <RotateCcw className="w-4 h-4" />
+              Reactivation Requests
+              {pendingReactivationRequests.length > 0 && (
+                <span className="ml-1 bg-amber-500 text-white text-xs rounded-full px-1.5 py-0.5 font-bold">
+                  {pendingReactivationRequests.length}
                 </span>
               )}
             </TabsTrigger>
@@ -773,6 +791,12 @@ export default function Approvals() {
         <TabsContent value="po-approvals">
           <POPendingApprovals filter={filter} />
         </TabsContent>
+
+        {(isAdmin || isSalesManager) && (
+          <TabsContent value="reactivation-requests">
+            <ReactivationRequestsTab search={search} filter={filter} />
+          </TabsContent>
+        )}
 
         {isAdmin && (
           <TabsContent value="catalog-suggestions">
