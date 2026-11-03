@@ -2,7 +2,7 @@ import React, { useMemo, useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
-import { generateSchedule, TRADE_STYLES, formatRange } from '@/lib/scheduleUtils';
+import { generateSchedule, TRADE_STYLES, TRADES, formatRange, addWorkdays, formatDate } from '@/lib/scheduleUtils';
 import { effectiveRenoType } from '@/lib/quoteUtils';
 import { CalendarPlus, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
@@ -88,6 +88,47 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
       const duration = Math.max(1, Math.round((end - start) / 86400000) + 1);
       return { ...t, end_date: newEnd, duration_days: duration };
     }));
+  };
+
+  // Rename a generated task before saving.
+  const renameTask = (idx, name) => {
+    setGeneratedTasks(prev => prev.map((t, i) => (i === idx ? { ...t, name } : t)));
+  };
+
+  // Edit a task's duration: the end date is recomputed from its start date in
+  // workdays, the same way the template generation counts duration.
+  const setTaskDuration = (idx, days) => {
+    setGeneratedTasks(prev => prev.map((t, i) => {
+      if (i !== idx) return t;
+      const d = Math.max(1, Math.min(120, Math.round(Number(days) || 1)));
+      if (!t.start_date) return { ...t, duration_days: d };
+      const end = addWorkdays(new Date(t.start_date + 'T12:00:00'), d - 1);
+      return { ...t, duration_days: d, end_date: formatDate(end) };
+    }));
+  };
+
+  // Add an extra task the scheduler needs but the template did not include.
+  // It is placed on the last task's end date (or the project start) and is
+  // saved with the rest of the schedule.
+  const addTask = () => {
+    setGeneratedTasks(prev => {
+      const last = prev[prev.length - 1];
+      const start = last?.end_date || projectStart || '';
+      const seq = (prev.reduce((max, t) => Math.max(max, t.sequence || 0), 0)) + 1;
+      return [...prev, {
+        task_id: `custom_${Date.now()}`,
+        name: 'New task',
+        trade: 'Labour',
+        sequence: seq,
+        duration_days: 1,
+        start_date: start,
+        end_date: start,
+        depends_on: [],
+        same_day_with_prev: false,
+        is_milestone: false,
+        is_custom: true,
+      }];
+    });
   };
 
   const [savingSchedule, setSavingSchedule] = useState(false);
@@ -195,7 +236,7 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
       {generatedTasks.length > 0 && (
         <div className="rounded-lg border border-teal-200 bg-white overflow-hidden">
           <p className="px-2.5 py-1.5 text-[11px] font-semibold text-teal-800 bg-teal-50/60 border-b border-teal-100 flex items-center gap-1.5">
-            <CheckCircle2 className="w-3 h-3" /> {generatedTasks.length} tasks generated — edit dates then click <span className="font-semibold underline">Save Schedule</span>
+            <CheckCircle2 className="w-3 h-3" /> {generatedTasks.length} tasks — edit task names, days or dates (or add tasks) then click <span className="font-semibold underline">Save Schedule</span>
           </p>
           <div className="max-h-56 overflow-y-auto divide-y divide-border/60">
             <div className="flex items-center gap-2 px-2.5 py-1 text-[10px] font-medium text-muted-foreground bg-muted/30 border-b border-border/60">
@@ -204,13 +245,31 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
               <span className="flex-1">Task</span>
               <span className="shrink-0 w-[124px]">Start</span>
               <span className="shrink-0 w-[124px]">End</span>
-              <span className="shrink-0 w-7 text-right">Days</span>
+              <span className="shrink-0 w-11 text-right">Days</span>
             </div>
             {generatedTasks.map((t, i) => (
               <div key={t.task_id || i} className="flex items-center gap-2 px-2.5 py-1.5 text-[11px]">
                 <span className="text-muted-foreground/60 w-4 text-right shrink-0">{i + 1}</span>
-                <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium shrink-0 w-16 text-center truncate ${TRADE_STYLES[t.trade] || TRADE_STYLES.General}`}>{t.trade}</span>
-                <span className="font-medium truncate flex-1" title={t.name}>{t.name}</span>
+                {t.is_custom ? (
+                  <select
+                    value={t.trade}
+                    onChange={e => setGeneratedTasks(prev => prev.map((x, i2) => (i2 === i ? { ...x, trade: e.target.value } : x)))}
+                    className="shrink-0 w-16 h-7 text-[10px] font-medium border border-input rounded bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                    title="Trade"
+                  >
+                    {TRADES.map(tr => <option key={tr} value={tr}>{tr}</option>)}
+                  </select>
+                ) : (
+                  <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium shrink-0 w-16 text-center truncate ${TRADE_STYLES[t.trade] || TRADE_STYLES.General}`}>{t.trade}</span>
+                )}
+                <input
+                  type="text"
+                  value={t.name || ''}
+                  onChange={e => renameTask(i, e.target.value)}
+                  placeholder="Task name"
+                  title={t.name}
+                  className="min-w-0 flex-1 h-7 text-[11px] font-medium border border-input rounded px-1.5 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                />
                 <input
                   type="date"
                   value={t.start_date || ''}
@@ -223,29 +282,48 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
                   onChange={e => setTaskEnd(i, e.target.value)}
                   className="shrink-0 w-[124px] h-7 text-[11px] border border-input rounded px-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
                 />
-                <span className="shrink-0 w-7 text-right text-muted-foreground/60">{t.duration_days}d</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={120}
+                  value={t.duration_days ?? 1}
+                  onChange={e => setTaskDuration(i, e.target.value)}
+                  title="Duration in workdays"
+                  className="shrink-0 w-11 h-7 text-[11px] text-right border border-input rounded px-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                />
               </div>
             ))}
           </div>
-          <div className="flex items-center justify-end gap-2 px-2.5 py-2 border-t border-teal-100 bg-teal-50/40">
+          <div className="flex items-center justify-between gap-2 px-2.5 py-2 border-t border-teal-100 bg-teal-50/40">
             <Button
               size="sm"
               variant="outline"
-              className="h-8 text-xs"
-              onClick={() => { setGeneratedTasks([]); setStatus(null); }}
+              className="h-8 text-xs gap-1 border-teal-300 text-teal-800 hover:bg-teal-50"
+              onClick={addTask}
               disabled={savingSchedule}
             >
-              Discard
+              <CalendarPlus className="w-3.5 h-3.5" /> Add Task
             </Button>
-            <Button
-              size="sm"
-              className="h-8 text-xs gap-1.5 bg-teal-600 hover:bg-teal-700 text-white border-0"
-              onClick={saveSchedule}
-              disabled={savingSchedule}
-            >
-              {savingSchedule ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
-              {savingSchedule ? 'Saving...' : 'Save Schedule'}
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 text-xs"
+                onClick={() => { setGeneratedTasks([]); setStatus(null); }}
+                disabled={savingSchedule}
+              >
+                Discard
+              </Button>
+              <Button
+                size="sm"
+                className="h-8 text-xs gap-1.5 bg-teal-600 hover:bg-teal-700 text-white border-0"
+                onClick={saveSchedule}
+                disabled={savingSchedule}
+              >
+                {savingSchedule ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+                {savingSchedule ? 'Saving...' : 'Save Schedule'}
+              </Button>
+            </div>
           </div>
         </div>
       )}
