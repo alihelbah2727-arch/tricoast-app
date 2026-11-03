@@ -772,7 +772,7 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
               <GitMerge className="w-4 h-4" /> {t('quotes.mergeQuotes')}
             </Button>
           )}
-          {!isDataAdmin && (
+          {!isDataAdmin && !isSalesRep && !isConsultant && (
             <Button variant="outline" onClick={() => setShowInactive(v => !v)} className={`gap-2 ${showInactive ? 'border-amber-400 text-amber-700 bg-amber-50' : ''}`}>
               {showInactive ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
               {showInactive ? t('quotes.activeQuotes') : t('quotes.inactiveQuotes')}
@@ -912,7 +912,7 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
           <p className="text-muted-foreground">
             {search ? t('quotes.noneMatching', { search }) : t('quotes.noneFound')}
           </p>
-          {search && quotes.some(q => {
+          {!isSalesRep && !isConsultant && search && quotes.some(q => {
             const searchLower = search.toLowerCase();
             const matchesSearch = q.customer_name?.toLowerCase().includes(searchLower) || 
               q.quote_number?.toLowerCase().includes(searchLower) ||
