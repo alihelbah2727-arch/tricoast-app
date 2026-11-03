@@ -462,6 +462,9 @@ function PaymentsTab() {
         </Button>
       </div>
 
+      {/* Commissions & deductions sit first so they are seen before the long payment worklist */}
+      <CommissionDeductionsPanel />
+
       {/* PO sign-off: approve or reject inline, or clear several at once */}
       <POPendingApprovals allowBulk />
 
@@ -469,8 +472,6 @@ function PaymentsTab() {
       <Suspense fallback={<div className="flex justify-center py-16"><div className="w-7 h-7 border-[3px] border-muted border-t-primary rounded-full animate-spin" /></div>}>
         <PaymentSummary />
       </Suspense>
-
-      <CommissionDeductionsPanel />
     </div>
   );
 }
