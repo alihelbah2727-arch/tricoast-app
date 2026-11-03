@@ -134,6 +134,12 @@ export default function SchedulingDataGrid({
         catch (e) { /* notification is best-effort */ }
       }
       toast.success(value ? 'Delivery date saved' : 'Delivery date cleared');
+      // Re-open the delivery time prompt for the date just saved (new or edited)
+      // so the customer's time window is always set against the current date.
+      if (value) {
+        const q = rows.find(r => r.id === quoteId);
+        setDeliveryTimePrompt({ quoteId, startDate: q?.job_start_date || '', deliveryDate: value });
+      }
     } catch (e) {
       toast.error('Failed to save delivery date');
     }

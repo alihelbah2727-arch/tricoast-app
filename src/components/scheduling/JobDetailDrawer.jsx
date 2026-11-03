@@ -603,7 +603,6 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
                   disabled={!schedulingGate.gatesMet || (user?.role !== 'admin' && user?.role !== 'scheduling')}
                   title={!schedulingGate.gatesMet ? schedulingGate.reason : undefined}
                   onChange={e => {
-                    const wasEmpty = !quote?.customer_delivery_date;
                     const newDate = e.target.value;
                     setDeliveryDate(newDate);
                     if (newDate === (quote?.customer_delivery_date || '')) return;
@@ -617,9 +616,10 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
                           catch { /* notification is best-effort */ }
                         }
                         toast.success(newDate ? 'Delivery date saved' : 'Delivery date cleared');
-                        // Auto-prompt for the delivery time window the moment a
-                        // delivery date is newly filled in and no time is set yet.
-                        if (newDate && wasEmpty && !quote?.customer_delivery_time) {
+                        // Prompt for the delivery time window whenever the delivery
+                        // date changes — a first entry and an edit alike — so the
+                        // window always matches the date just saved.
+                        if (newDate) {
                           setEditingDeliveryTime(true);
                         }
                       } catch (e2) {

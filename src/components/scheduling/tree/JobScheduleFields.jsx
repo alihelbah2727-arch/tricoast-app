@@ -38,7 +38,6 @@ export default function JobScheduleFields({ quote, p1Verified }) {
   const jobStartDisabled = !schedulingGate.gatesMet || !deliveryDate || !canEdit;
 
   const saveDeliveryDate = async (newDate) => {
-    const wasEmpty = !quote?.customer_delivery_date;
     const value = newDate ?? deliveryDate;
     if (value === (quote?.customer_delivery_date || '')) return;
     setSavingDelivery(true);
@@ -50,9 +49,9 @@ export default function JobScheduleFields({ quote, p1Verified }) {
         catch { /* best-effort */ }
       }
       toast.success(value ? 'Delivery date saved' : 'Delivery date cleared');
-      // Auto-prompt for the delivery time window the moment a delivery date is
-      // newly filled in (not when editing an existing date) and no time is set yet.
-      if (value && wasEmpty && !quote?.customer_delivery_time) {
+      // Prompt for the delivery time window whenever the delivery date changes —
+      // a first entry and an edit alike — so the window always matches the date.
+      if (value) {
         setEditingDeliveryTime(true);
       }
     } catch (e) {
