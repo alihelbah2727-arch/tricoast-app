@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { generateSchedule, TRADE_STYLES, TRADES, formatRange, addWorkdays, formatDate } from '@/lib/scheduleUtils';
 import { effectiveRenoType } from '@/lib/quoteUtils';
-import { CalendarPlus, Loader2, CheckCircle2, AlertCircle, Clock } from 'lucide-react';
+import { CalendarPlus, Loader2, CheckCircle2, AlertCircle, Clock, UserCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 
@@ -22,6 +22,20 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
     queryKey: ['scheduling-templates'],
     queryFn: () => base44.entities.SchedulingTemplate.filter({ is_active: true }),
   });
+
+  // Subcontractors that can be assigned to a generated task.
+  const { data: subcontractors = [] } = useQuery({
+    queryKey: ['schedule-template-subcontractor-options'],
+    queryFn: () => base44.entities.Subcontractor.list('-updated_date', 500),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const contractorOptions = useMemo(() => {
+    const names = new Set();
+    subcontractors.forEach(s => { if (s.name && s.is_active !== false) names.add(s.name); });
+    Object.values(quote?.trade_contractors || {}).forEach(n => { if (n) names.add(n); });
+    return Array.from(names).sort();
+  }, [subcontractors, quote?.trade_contractors]);
 
   const matched = useMemo(
     () => templates.find(t => t.renovation_type === effectiveRenoType(quote?.renovation_type)) || null,
@@ -51,7 +65,11 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
     setGenerating(true);
     setStatus(null);
     try {
-      const scheduled = generateSchedule(tpl.tasks || [], projectStart);
+      // Each generated task starts with the subcontractor already set for its
+      // trade on the quote, so scheduling only adjusts where it differs.
+      const tradeContractors = quote?.trade_contractors || {};
+      const scheduled = generateSchedule(tpl.tasks || [], projectStart)
+        .map(t => ({ ...t, assigned_contractor_name: tradeContractors[t.trade] || '' }));
       const schedulable = scheduled.filter(t => t.start_date && t.end_date);
       if (schedulable.length === 0) {
         setStatus({ type: 'error', msg: 'Template has no schedulable tasks.' });
@@ -105,6 +123,11 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
       const end = addWorkdays(new Date(t.start_date + 'T12:00:00'), d - 1);
       return { ...t, duration_days: d, end_date: formatDate(end) };
     }));
+  };
+
+  // Subcontractor the crew belongs to for this task.
+  const setTaskContractor = (idx, name) => {
+    setGeneratedTasks(prev => prev.map((t, i) => (i === idx ? { ...t, assigned_contractor_name: name } : t)));
   };
 
   // Time frame the crew is on site for this task (optional, e.g. 08:00–16:00).
@@ -167,7 +190,7 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
           same_day_with_prev: !!t.same_day_with_prev,
           is_milestone: !!t.is_milestone,
           status: 'Not Started',
-          assigned_contractor_name: '',
+          assigned_contractor_name: t.assigned_contractor_name || '',
         }));
       if (records.length === 0) {
         setStatus({ type: 'error', msg: 'No valid tasks to save.' });
@@ -243,7 +266,7 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
       {generatedTasks.length > 0 && (
         <div className="rounded-lg border border-teal-200 bg-white overflow-hidden">
           <p className="px-2.5 py-1.5 text-[11px] font-semibold text-teal-800 bg-teal-50/60 border-b border-teal-100 flex items-center gap-1.5">
-            <CheckCircle2 className="w-3 h-3" /> {generatedTasks.length} tasks — edit names, days, dates or the time frame (or add tasks) then click <span className="font-semibold underline">Save Schedule</span>
+            <CheckCircle2 className="w-3 h-3" /> {generatedTasks.length} tasks — edit names, days, dates, the time frame or the subcontractor (or add tasks) then click <span className="font-semibold underline">Save Schedule</span>
           </p>
           <div className="max-h-56 overflow-y-auto divide-y divide-border/60">
             <div className="flex items-center gap-2 px-2.5 py-1 text-[10px] font-medium text-muted-foreground bg-muted/30 border-b border-border/60">
@@ -318,6 +341,21 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
                     title="Crew on site until"
                     className="h-6 w-[82px] text-[10px] border border-input rounded px-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
                   />
+                  <span className="ml-2 shrink-0 flex items-center gap-1">
+                    <UserCheck className="w-3 h-3 shrink-0" />
+                    <select
+                      value={t.assigned_contractor_name || ''}
+                      onChange={e => setTaskContractor(i, e.target.value)}
+                      title="Subcontractor assigned to this task"
+                      className="h-6 max-w-[160px] text-[10px] border border-input rounded px-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                    >
+                      <option value="">Unassigned</option>
+                      {contractorOptions.map(name => <option key={name} value={name}>{name}</option>)}
+                      {t.assigned_contractor_name && !contractorOptions.includes(t.assigned_contractor_name) && (
+                        <option value={t.assigned_contractor_name}>{t.assigned_contractor_name}</option>
+                      )}
+                    </select>
+                  </span>
                 </div>
               </div>
             ))}
