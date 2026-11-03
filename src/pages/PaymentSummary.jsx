@@ -91,9 +91,25 @@ export default function PaymentSummary() {
   const quotes = useMemo(() => [...soldQuotes, ...paidQuotes], [soldQuotes, paidQuotes]);
   const loadingQuotes = loadingSold || loadingPaid;
 
+  // Payment records are loaded for the jobs actually on this page. Loading the
+  // newest N reports globally dropped older jobs (thousands of reports exist),
+  // which showed healthy jobs as "No payment amounts set".
+  const reportQuoteIds = useMemo(
+    () => Array.from(new Set([...quotes, ...cancelledQuotes].map(q => q.id).filter(Boolean))),
+    [quotes, cancelledQuotes]
+  );
+
   const { data: reports = [], isLoading: loadingReports } = useQuery({
-    queryKey: ['payment-summary-reports'],
-    queryFn: () => base44.entities.QuoteReport.list('-updated_date', 2000),
+    queryKey: ['payment-summary-reports', reportQuoteIds.length, reportQuoteIds[0], reportQuoteIds[reportQuoteIds.length - 1]],
+    enabled: reportQuoteIds.length > 0,
+    queryFn: async () => {
+      const chunks = [];
+      for (let i = 0; i < reportQuoteIds.length; i += 150) chunks.push(reportQuoteIds.slice(i, i + 150));
+      const pages = await Promise.all(
+        chunks.map(ids => base44.entities.QuoteReport.filter({ quote_id: { $in: ids } }, '-updated_date', 500))
+      );
+      return pages.flat();
+    },
   });
 
   // Credit-back line items applied across add-on contracts (negative line items
