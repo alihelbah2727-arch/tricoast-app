@@ -3,7 +3,6 @@ import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AlertTriangle, Loader2, Search } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
@@ -18,6 +17,7 @@ import {
 } from '@/lib/catalogMatching';
 import { adjustedUnitPrice } from '@/lib/quoteUtils';
 import CatalogRow from '@/components/quote/catalog/CatalogRow';
+import CatalogServiceFilter from '@/components/quote/catalog/CatalogServiceFilter';
 import CatalogSelectionBar from '@/components/quote/catalog/CatalogSelectionBar';
 import CatalogDuplicatePrompt from '@/components/quote/catalog/CatalogDuplicatePrompt';
 
@@ -313,8 +313,8 @@ export default function CatalogPanel({
               </TabsList>
             </Tabs>
 
-            <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
-              <div className="relative min-w-0 flex-1">
+            <div className="border-b px-3 py-2">
+              <div className="relative min-w-0">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   ref={searchRef}
@@ -326,18 +326,9 @@ export default function CatalogPanel({
                   aria-label="Search the service catalog"
                 />
               </div>
-              <Select value={service} onValueChange={setService}>
-                <SelectTrigger className="h-9 w-[190px] text-xs" aria-label="Service filter">
-                  <SelectValue placeholder="All services" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All services</SelectItem>
-                  {serviceOptions.map((name) => (
-                    <SelectItem key={name} value={name}>{name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
             </div>
+
+            <CatalogServiceFilter services={serviceOptions} value={service} onChange={setService} />
 
             <div ref={listRef} role="listbox" aria-multiselectable="true" className="min-h-0 flex-1 overflow-y-auto">
               {tab === 'all' && isLoading ? (
