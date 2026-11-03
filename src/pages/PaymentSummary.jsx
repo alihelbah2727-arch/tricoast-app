@@ -17,6 +17,7 @@ import DeclinedPaymentDialog from '@/components/finance/DeclinedPaymentDialog';
 import ConsultantCommissionPanel from '@/components/finance/ConsultantCommissionPanel';
 import AddAddonDialog from '@/components/finance/AddAddonDialog';
 import PaymentJobCard from '@/components/finance/PaymentJobCard';
+import PaymentsExportButton from '@/components/finance/PaymentsExportButton';
 import CancelledJobsList from '@/components/finance/CancelledJobsList';
 import { differenceInDays } from 'date-fns';
 import { toast } from 'sonner';
@@ -631,9 +632,24 @@ export default function PaymentSummary() {
 
       {/* Filters */}
       <Card className="p-4">
-        <div className="relative w-full mb-3">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder="Search by customer, quote #, or rep..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+        <div className="flex items-center gap-3 mb-3">
+          <div className="relative flex-1 min-w-0">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input placeholder="Search by customer, quote #, or rep..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+          </div>
+          <PaymentsExportButton
+            rows={filtered}
+            filters={{
+              status: filterStatus,
+              rep: filterRep,
+              aging: filterAging,
+              consultantPaid: filterConsultantPaid,
+              confirmedStart: filterConfirmedStart,
+              dateFrom: filterDateFrom,
+              dateTo: filterDateTo,
+              search,
+            }}
+          />
         </div>
         <div className="flex flex-col sm:flex-row gap-3">
           <Select value={filterStatus} onValueChange={setFilterStatus}>
