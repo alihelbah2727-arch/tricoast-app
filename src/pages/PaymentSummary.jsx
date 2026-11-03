@@ -413,10 +413,11 @@ export default function PaymentSummary() {
     return activeRows.filter(r => {
       if (filterStatus === 'p1_verified' && !r.p1Verified) return false;
       else if (filterStatus === 'p2_verified' && !r.p2Verified) return false;
+      else if (filterStatus === 'p2_unverified' && r.p2Verified) return false;
       else if (filterStatus === 'p3_verified' && !r.p3Verified) return false;
       else if (filterStatus === 'declined' && r.p1Status !== 'Declined' && r.p2Status !== 'Declined' && r.p3Status !== 'Declined') return false;
       else if (filterStatus === 'processed' && r.p1Status !== 'Processed' && r.p2Status !== 'Processed' && r.p3Status !== 'Processed') return false;
-      else if (!['all','p1_verified','p2_verified','p3_verified','declined','processed'].includes(filterStatus) && r.paymentStatus !== filterStatus) return false;
+      else if (!['all','p1_verified','p2_verified','p2_unverified','p3_verified','declined','processed'].includes(filterStatus) && r.paymentStatus !== filterStatus) return false;
       if (filterRep !== 'all' && r.salesRepName !== filterRep) return false;
       if (filterAging && r.agingBucket !== filterAging) return false;
       if (filterConsultantPaid === 'unpaid' && r.consultantPaid) return false;
@@ -661,6 +662,7 @@ export default function PaymentSummary() {
               <SelectItem value="unpaid">Unpaid</SelectItem>
               <SelectItem value="p1_verified">P1 Verified</SelectItem>
               <SelectItem value="p2_verified">P2 Verified</SelectItem>
+              <SelectItem value="p2_unverified">Not P2 Verified</SelectItem>
               <SelectItem value="p3_verified">P3 Verified</SelectItem>
               <SelectItem value="declined">Declined</SelectItem>
               <SelectItem value="processed">Processed</SelectItem>

@@ -80,6 +80,7 @@ const STATUS_FILTER_LABELS = {
   unpaid: 'Unpaid',
   p1_verified: 'P1 Verified',
   p2_verified: 'P2 Verified',
+  p2_unverified: 'Not P2 Verified',
   p3_verified: 'P3 Verified',
   declined: 'Declined',
   processed: 'Processed',
