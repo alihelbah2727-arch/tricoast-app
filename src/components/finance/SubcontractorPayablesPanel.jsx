@@ -52,91 +52,15 @@ export default function SubcontractorPayablesPanel() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [expanded, setExpanded] = useState(null);
 
-  const { data: subcontractors = [], isLoading: loadingSubs } = useQuery({
-    queryKey: ['subcontractors-all'],
-    queryFn: () => base44.entities.Subcontractor.filter({ is_active: true }, null, 500),
-  });
-  const { data: quotes = [] } = useQuery({
-    queryKey: ['quotes-sold-paid'],
-    queryFn: async () => {
-      const [sold, soldPif] = await Promise.all([
-        base44.entities.Quote.filter({ status: 'Sold' }, '-created_date', 1000),
-        base44.entities.Quote.filter({ status: 'Sold Paid in Full' }, '-created_date', 500),
-      ]);
-      return [...sold, ...soldPif].filter(q => q.is_active !== false);
-    },
-  });
-  const { data: reports = [] } = useQuery({
-    queryKey: ['reports-all'],
-    queryFn: () => base44.entities.QuoteReport.list('-created_date', 2000),
+  // Served by getSubcontractorPayables: amounts come from the per-trade scope
+  // pricing saved in Scheduling (the same numbers the scope document shows).
+  const { data: payablesResponse, isLoading: loadingPayables } = useQuery({
+    queryKey: ['subcontractor-payables'],
+    queryFn: async () => (await base44.functions.invoke('getSubcontractorPayables', {})).data,
+    staleTime: 60000,
   });
 
-  // Map a trade key from Quote.trade_contractors to its matching cost field on QuoteReport.
-  // Only the four standard scheduling trades (Labour, Plumbing, Electrical, HVAC) have a
-  // stored cost; any custom trade name (e.g. "Rebuild") has no matching field, so it carries 0
-  // rather than falling back to labour_cost (which would double-count the Labour trade).
-  const tradeCostField = (trade) => {
-    const t = (trade || '').toLowerCase();
-    if (t === 'labour') return 'labour_cost';
-    if (t === 'plumbing') return 'plumbing_cost';
-    if (t === 'electrical') return 'electrical_cost';
-    if (t === 'hvac') return 'hvac_cost';
-    return null;
-  };
-
-  const payables = useMemo(() => {
-    const reportMap = new Map(reports.map(r => [r.quote_id, r]));
-    const subNameMap = new Map(subcontractors.map(s => [s.name, s]));
-    const grouped = new Map(); // subcontractor name → { sub, jobs: [] }
-
-    quotes.forEach(quote => {
-      const tc = quote.trade_contractors;
-      if (!tc || typeof tc !== 'object') return;
-      Object.entries(tc).forEach(([trade, contractorName]) => {
-        const name = (contractorName || '').trim();
-        if (!name) return;
-        const sub = subNameMap.get(name);
-        if (!sub) return; // only show known subcontractors
-        if (!grouped.has(name)) grouped.set(name, { sub, jobs: [] });
-        const report = reportMap.get(quote.id);
-        const costField = tradeCostField(trade);
-        const cost = report && costField ? (report[costField] || 0) : 0;
-        const isPaid = quote.status === 'Sold Paid in Full';
-        grouped.get(name).jobs.push({
-          quoteId: quote.id,
-          quoteNumber: quote.quote_number,
-          customerName: quote.customer_name,
-          trade,
-          amount: cost,
-          status: isPaid ? 'Paid' : 'Pending',
-          quoteDate: quote.quote_date,
-        });
-      });
-    });
-
-    const out = [];
-    grouped.forEach(({ sub, jobs }) => {
-      let totalOwed = 0;
-      let totalPaid = 0;
-      jobs.forEach(j => { if (j.status === 'Paid') totalPaid += j.amount; else totalOwed += j.amount; });
-      let status = 'Paid';
-      if (totalOwed > 0 && totalPaid > 0) status = 'Pending';
-      else if (totalOwed > 0 && totalPaid === 0) status = 'Overdue';
-      out.push({
-        subcontractorId: sub.id,
-        name: sub.name,
-        trade: sub.trade,
-        email: sub.email,
-        phone: sub.phone,
-        totalOwed,
-        totalPaid,
-        status,
-        jobCount: jobs.length,
-        jobs,
-      });
-    });
-    return out.sort((a, b) => b.totalOwed - a.totalOwed);
-  }, [subcontractors, quotes, reports]);
+  const payables = useMemo(() => payablesResponse?.rows || [], [payablesResponse]);
 
   const filtered = useMemo(() => {
     return payables.filter(p => {
@@ -156,9 +80,9 @@ export default function SubcontractorPayablesPanel() {
     overdue: filtered.filter(p => p.status === 'Overdue').length,
   }), [filtered]);
 
-  const trades = useMemo(() => [...new Set(subcontractors.map(s => s.trade).filter(Boolean))], [subcontractors]);
+  const trades = useMemo(() => [...new Set(payables.map(p => p.trade).filter(Boolean))], [payables]);
 
-  if (loadingSubs) {
+  if (loadingPayables) {
     return (
       <Card className="p-5">
         <div className="flex items-center justify-center py-8">
