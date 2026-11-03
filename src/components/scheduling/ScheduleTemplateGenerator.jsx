@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { generateSchedule, TRADE_STYLES, TRADES, formatRange, addWorkdays, formatDate } from '@/lib/scheduleUtils';
 import { effectiveRenoType } from '@/lib/quoteUtils';
-import { CalendarPlus, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { CalendarPlus, Loader2, CheckCircle2, AlertCircle, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 
@@ -107,6 +107,11 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
     }));
   };
 
+  // Time frame the crew is on site for this task (optional, e.g. 08:00–16:00).
+  const setTaskTime = (idx, field, value) => {
+    setGeneratedTasks(prev => prev.map((t, i) => (i === idx ? { ...t, [field]: value } : t)));
+  };
+
   // Add an extra task the scheduler needs but the template did not include.
   // It is placed on the last task's end date (or the project start) and is
   // saved with the rest of the schedule.
@@ -154,6 +159,8 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
           duration_days: t.duration_days || 1,
           start_date: t.start_date,
           end_date: t.end_date,
+          start_time: t.start_time || '',
+          end_time: t.end_time || '',
           baseline_start_date: t.start_date,
           baseline_end_date: t.end_date,
           depends_on: t.depends_on || [],
@@ -236,7 +243,7 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
       {generatedTasks.length > 0 && (
         <div className="rounded-lg border border-teal-200 bg-white overflow-hidden">
           <p className="px-2.5 py-1.5 text-[11px] font-semibold text-teal-800 bg-teal-50/60 border-b border-teal-100 flex items-center gap-1.5">
-            <CheckCircle2 className="w-3 h-3" /> {generatedTasks.length} tasks — edit task names, days or dates (or add tasks) then click <span className="font-semibold underline">Save Schedule</span>
+            <CheckCircle2 className="w-3 h-3" /> {generatedTasks.length} tasks — edit names, days, dates or the time frame (or add tasks) then click <span className="font-semibold underline">Save Schedule</span>
           </p>
           <div className="max-h-56 overflow-y-auto divide-y divide-border/60">
             <div className="flex items-center gap-2 px-2.5 py-1 text-[10px] font-medium text-muted-foreground bg-muted/30 border-b border-border/60">
@@ -248,7 +255,8 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
               <span className="shrink-0 w-11 text-right">Days</span>
             </div>
             {generatedTasks.map((t, i) => (
-              <div key={t.task_id || i} className="flex items-center gap-2 px-2.5 py-1.5 text-[11px]">
+              <div key={t.task_id || i} className="px-2.5 py-1.5 text-[11px]">
+                <div className="flex items-center gap-2">
                 <span className="text-muted-foreground/60 w-4 text-right shrink-0">{i + 1}</span>
                 {t.is_custom ? (
                   <select
@@ -291,6 +299,26 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
                   title="Duration in workdays"
                   className="shrink-0 w-11 h-7 text-[11px] text-right border border-input rounded px-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
                 />
+                </div>
+                <div className="flex items-center gap-1.5 mt-1 pl-6 text-[10px] text-muted-foreground">
+                  <Clock className="w-3 h-3 shrink-0" />
+                  <span className="shrink-0">Time frame</span>
+                  <input
+                    type="time"
+                    value={t.start_time || ''}
+                    onChange={e => setTaskTime(i, 'start_time', e.target.value)}
+                    title="Crew on site from"
+                    className="h-6 w-[82px] text-[10px] border border-input rounded px-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                  />
+                  <span className="shrink-0">to</span>
+                  <input
+                    type="time"
+                    value={t.end_time || ''}
+                    onChange={e => setTaskTime(i, 'end_time', e.target.value)}
+                    title="Crew on site until"
+                    className="h-6 w-[82px] text-[10px] border border-input rounded px-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                  />
+                </div>
               </div>
             ))}
           </div>

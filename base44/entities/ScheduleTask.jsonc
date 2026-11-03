@@ -47,6 +47,14 @@
       "type": "string",
       "format": "date"
     },
+    "start_time": {
+      "type": "string",
+      "description": "Optional time frame the crew is on site from, entered by scheduling per task when the schedule is generated (24h HH:MM, e.g. 08:00). Pairs with end_time."
+    },
+    "end_time": {
+      "type": "string",
+      "description": "Optional time frame the crew is on site until (24h HH:MM, e.g. 16:00). Pairs with start_time."
+    },
     "baseline_start_date": {
       "type": "string",
       "format": "date",

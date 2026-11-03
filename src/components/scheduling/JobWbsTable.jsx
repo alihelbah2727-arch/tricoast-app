@@ -79,6 +79,7 @@ export default function JobWbsTable({ quoteId }) {
                 <th className="text-left font-semibold px-3 py-2 w-20">Days</th>
                 <th className="text-left font-semibold px-3 py-2 w-32">Start</th>
                 <th className="text-left font-semibold px-3 py-2 w-32">End</th>
+                <th className="text-left font-semibold px-3 py-2 w-28">Time frame</th>
                 <th className="text-left font-semibold px-3 py-2 w-28">Depends on</th>
                 <th className="text-left font-semibold px-3 py-2 w-40">Contractor</th>
                 <th className="text-left font-semibold px-3 py-2 w-28">Status</th>
@@ -102,6 +103,9 @@ export default function JobWbsTable({ quoteId }) {
                     <td className="px-3 py-2 text-xs">{t.duration_days || 1}</td>
                     <td className="px-3 py-2 text-xs">{start}</td>
                     <td className="px-3 py-2 text-xs">{end}</td>
+                    <td className="px-3 py-2 text-xs text-muted-foreground">
+                      {t.start_time || t.end_time ? `${t.start_time || '—'} – ${t.end_time || '—'}` : '—'}
+                    </td>
                     <td className="px-3 py-2 text-xs text-muted-foreground">
                       {t.depends_on && t.depends_on.length > 0 ? (
                         <span className="inline-flex items-center gap-1">
