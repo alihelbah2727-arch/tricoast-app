@@ -38,18 +38,33 @@ async function readLinesForQuotes(entityApi, quoteIds) {
 
 const emptyTradeTotals = () => TRADE_SCOPES.reduce((acc, trade) => { acc[trade] = 0; return acc; }, {});
 
-function addLineCost(tradeTotalsByQuote, quoteId, line) {
+function addLineCost(tradeTotalsByJob, jobId, line) {
   const prices = line.scope_labour_prices || {};
   const quantity = Number(line.quantity) || 1;
   const hasFee = line.include_management_fee === true;
-  if (!tradeTotalsByQuote[quoteId]) tradeTotalsByQuote[quoteId] = emptyTradeTotals();
-  const totals = tradeTotalsByQuote[quoteId];
+  if (!tradeTotalsByJob[jobId]) tradeTotalsByJob[jobId] = emptyTradeTotals();
+  const totals = tradeTotalsByJob[jobId];
   TRADE_SCOPES.forEach((trade) => {
     const unit = Number(prices[trade]) || 0;
     if (unit <= 0) return;
     const base = unit * quantity;
     totals[trade] += base + (hasFee ? base * 0.25 : 0);
   });
+}
+
+// A quote's own customer-facing value (manual override wins, as everywhere else).
+const effectiveTotal = (quote) => {
+  const override = quote?.manual_total_override;
+  if (override !== null && override !== undefined && Number(override) !== 0) return Number(override);
+  return Number(quote?.total) || 0;
+};
+
+// Label an add-on the same way the Quotes dashboard does: AFS price-after-signing,
+// credit-back contract, or a regular add-on contract.
+function addOnLabel(quote) {
+  if (quote.renovation_type === 'AFS Add-on') return 'AFS';
+  if ((Number(quote.service_total) || 0) < 0) return 'Credit';
+  return 'Add-on';
 }
 
 export default async function (req) {
@@ -69,21 +84,40 @@ export default async function (req) {
       readAll(db.Quote, { status: 'Sold Paid in Full' }, '-created_date', 500, 10),
     ]);
 
-    const quotes = [...soldQuotes, ...soldPaidQuotes].filter((q) => q && q.is_active !== false);
+    const quotes = [...soldQuotes, ...soldPaidQuotes]
+      .filter((q) => q && q.is_active !== false && q.is_deleted !== true && q.status !== 'Merged');
     const quoteIds = quotes.map((q) => q.id);
+    const quoteById = new Map(quotes.map((q) => [q.id, q]));
+
+    // AFS add-ons, credit-backs and add-on contracts roll into the main job they
+    // were raised against, so every figure below is measured on the OVERALL job
+    // (main contract + its add-ons, net of credit-backs) instead of per document.
+    const jobIdByQuote = new Map();
+    quotes.forEach((q) => {
+      const parentId = q.parent_quote_id && quoteById.has(q.parent_quote_id) ? q.parent_quote_id : null;
+      jobIdByQuote.set(q.id, parentId || q.id);
+    });
+
+    const jobQuotes = new Map();
+    quotes.forEach((q) => {
+      const jobId = jobIdByQuote.get(q.id);
+      if (!jobQuotes.has(jobId)) jobQuotes.set(jobId, []);
+      jobQuotes.get(jobId).push(q);
+    });
 
     const [serviceLines, scopeLines] = await Promise.all([
       readLinesForQuotes(db.ServiceLineItem, quoteIds),
       readLinesForQuotes(db.ScopeLineItem, quoteIds),
     ]);
 
-    // Per quote, per trade subcontractor cost — the same pricing the Scheduling
-    // scope editor writes, so the amount due matches the scope document.
-    const tradeTotalsByQuote = {};
+    // Per overall job, per trade subcontractor cost — the same pricing the
+    // Scheduling scope editor writes, so the amount due matches the scope document.
+    const tradeTotalsByJob = {};
     [...serviceLines, ...scopeLines].forEach((line) => {
-      if (line?.quote_id) addLineCost(tradeTotalsByQuote, line.quote_id, line);
+      const jobId = line?.quote_id ? jobIdByQuote.get(line.quote_id) : null;
+      if (jobId) addLineCost(tradeTotalsByJob, jobId, line);
     });
-    Object.values(tradeTotalsByQuote).forEach((totals) => {
+    Object.values(tradeTotalsByJob).forEach((totals) => {
       MINIMUM_TRADES.forEach((trade) => {
         if (totals[trade] > 0 && totals[trade] < TRADE_MINIMUM) totals[trade] = TRADE_MINIMUM;
       });
@@ -92,47 +126,81 @@ export default async function (req) {
     const subByName = new Map();
     subcontractors.forEach((sub) => subByName.set(nameKey(sub.name), sub));
 
-    // Trade → contractor: the quote's trade assignment wins; otherwise the
-    // assignment saved on the individual scope line items.
-    const assignmentByQuote = {};
+    // Trade → contractor, resolved on the whole job: the main contract's trade
+    // assignment wins, then any add-on's, then the assignment saved on the
+    // individual scope line items (which may live on an add-on quote).
+    const lineAssignmentByJob = {};
     serviceLines.forEach((line) => {
       const trade = line?.assigned_contractor_trade;
       const name = normalizeName(line?.assigned_contractor_name);
       if (!line?.quote_id || !trade || !name) return;
-      if (!assignmentByQuote[line.quote_id]) assignmentByQuote[line.quote_id] = {};
-      if (!assignmentByQuote[line.quote_id][trade]) assignmentByQuote[line.quote_id][trade] = name;
+      const jobId = jobIdByQuote.get(line.quote_id);
+      if (!jobId) return;
+      if (!lineAssignmentByJob[jobId]) lineAssignmentByJob[jobId] = {};
+      if (!lineAssignmentByJob[jobId][trade]) lineAssignmentByJob[jobId][trade] = name;
     });
 
     const grouped = new Map();
-    quotes.forEach((quote) => {
-      const lineAssignments = assignmentByQuote[quote.id] || {};
-      const quoteAssignments = quote.trade_contractors && typeof quote.trade_contractors === 'object'
-        ? quote.trade_contractors
-        : {};
-      const trades = new Set([
-        ...Object.keys(quoteAssignments),
-        ...Object.keys(lineAssignments),
-      ]);
-      const tradeTotals = tradeTotalsByQuote[quote.id] || emptyTradeTotals();
+    jobQuotes.forEach((jobGroup, jobId) => {
+      const jobQuote = quoteById.get(jobId) || jobGroup[0];
+      const lineAssignments = lineAssignmentByJob[jobId] || {};
+
+      const jobAssignments = {};
+      jobGroup.forEach((q) => {
+        const assignments = q.trade_contractors && typeof q.trade_contractors === 'object'
+          ? q.trade_contractors
+          : {};
+        Object.entries(assignments).forEach(([trade, name]) => {
+          if (!normalizeName(name)) return;
+          if (!jobAssignments[trade]) jobAssignments[trade] = name;
+        });
+      });
+
+      const trades = new Set([...Object.keys(jobAssignments), ...Object.keys(lineAssignments)]);
+      const tradeTotals = tradeTotalsByJob[jobId] || emptyTradeTotals();
+
+      // Overall job value: main contract + add-ons, with credit-backs netted out.
+      let mainTotal = 0;
+      let addOnTotal = 0;
+      let creditTotal = 0;
+      const addOnLabels = [];
+      jobGroup.forEach((q) => {
+        const value = effectiveTotal(q);
+        if (q.id === jobId) {
+          mainTotal += value;
+          return;
+        }
+        if (value < 0) creditTotal += Math.abs(value);
+        else addOnTotal += value;
+        const label = addOnLabel(q);
+        if (!addOnLabels.includes(label)) addOnLabels.push(label);
+      });
+      const jobTotal = mainTotal + addOnTotal - creditTotal;
+      const isPaid = jobGroup.every((q) => q.status === 'Sold Paid in Full');
 
       trades.forEach((trade) => {
-        const rawName = quoteAssignments[trade] || lineAssignments[trade];
+        const rawName = jobAssignments[trade] || lineAssignments[trade];
         const name = normalizeName(rawName);
         if (!name) return;
         const sub = subByName.get(nameKey(name));
         if (!sub) return;
 
         if (!grouped.has(sub.id)) grouped.set(sub.id, { sub, jobs: [] });
-        const amount = Number(tradeTotals[trade]) || 0;
-        const isPaid = quote.status === 'Sold Paid in Full';
         grouped.get(sub.id).jobs.push({
-          quoteId: quote.id,
-          quoteNumber: quote.quote_number,
-          customerName: quote.customer_name,
+          quoteId: jobQuote.id,
+          quoteNumber: jobQuote.quote_number,
+          customerName: jobQuote.customer_name,
           trade,
-          amount,
+          amount: Number(tradeTotals[trade]) || 0,
           status: isPaid ? 'Paid' : 'Pending',
-          quoteDate: quote.quote_date,
+          quoteDate: jobQuote.quote_date,
+          // Consolidated overall-job figures shown alongside the trade amount.
+          jobTotal,
+          mainTotal,
+          addOnTotal,
+          creditTotal,
+          addOnCount: jobGroup.length - 1,
+          addOnLabels,
         });
       });
     });
@@ -157,7 +225,7 @@ export default async function (req) {
         totalOwed,
         totalPaid,
         status,
-        jobCount: jobs.length,
+        jobCount: new Set(jobs.map((job) => job.quoteId)).size,
         jobs: jobs.sort((a, b) => b.amount - a.amount),
       });
     });

@@ -209,7 +209,8 @@ export default function SubcontractorPayablesPanel() {
                             <th className="pb-2 font-medium">Customer</th>
                             <th className="pb-2 font-medium">Trade</th>
                             <th className="pb-2 font-medium">Date</th>
-                            <th className="pb-2 font-medium text-right">Amount</th>
+                            <th className="pb-2 font-medium text-right" title="Overall job value: main contract plus any AFS / add-on contracts, net of credit-backs">Job Total</th>
+                            <th className="pb-2 font-medium text-right">Trade Due</th>
                             <th className="pb-2 font-medium">Status</th>
                             <th className="pb-2"></th>
                           </tr>
@@ -223,6 +224,14 @@ export default function SubcontractorPayablesPanel() {
                                 <Badge className={`text-[10px] ${TRADE_COLORS[job.trade] || 'bg-slate-50 text-slate-700'}`}>{job.trade}</Badge>
                               </td>
                               <td className="py-2 text-muted-foreground">{safeFormatDate(job.quoteDate)}</td>
+                              <td className="py-2 text-right text-muted-foreground">
+                                {formatCurrency(job.jobTotal)}
+                                {job.addOnCount > 0 && (
+                                  <span className="block text-[10px] text-purple-600">
+                                    incl. {job.addOnLabels?.join(' + ')}
+                                  </span>
+                                )}
+                              </td>
                               <td className="py-2 text-right font-semibold">{formatCurrency(job.amount)}</td>
                               <td className="py-2">
                                 <Badge variant="outline" className={`text-[10px] ${STATUS_COLORS[job.status]}`}>{job.status}</Badge>
