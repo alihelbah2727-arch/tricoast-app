@@ -149,6 +149,31 @@ export function sortSectionsByConstructionOrder(names = []) {
   );
 }
 
+/**
+ * Every identity a catalog row or a quote line can be matched by: the catalog
+ * service number when there is one, and the line name + section as a fallback
+ * so a line saved without a service number still matches its catalog row.
+ */
+export function catalogKeys(row) {
+  if (!row) return [];
+  const keys = [];
+  const number = row.service_number ? String(row.service_number).trim() : '';
+  if (number) keys.push(`n:${number}`);
+  const name = String(row.line_item || row.line_item_name || '').trim().toLowerCase();
+  if (name) {
+    const title = String(row.title || row.service_type || '').trim().toLowerCase();
+    keys.push(`l:${name}|${title}`);
+  }
+  return keys;
+}
+
+/** Every identity already on the quote — one lookup covers all of its lines. */
+export function existingCatalogKeys(lines = []) {
+  const set = new Set();
+  lines.forEach((line) => catalogKeys(line).forEach((key) => set.add(key)));
+  return set;
+}
+
 /** Stable identity of a catalog row across regions and across quote lines. */
 export function catalogKey(row) {
   if (!row) return '';
@@ -220,19 +245,19 @@ export function buildLineFromCatalog(service, { quantity = 1, adjustmentPct = 0,
 }
 
 /**
- * The existing quote line this catalog row would duplicate, or null.
- * Lines already carrying a trade scope are deliberate separate scope lines, so
- * they never count as duplicates of a plain catalog line.
+ * The existing quote line this catalog row would duplicate, or null. A line
+ * matches on its catalog service number, or on its line name + section when the
+ * line carries no number; a line already assigned to trade scopes is still the
+ * same service on the same quote, so it counts too — the catalog can never add
+ * a second copy of a service the quote already has.
  */
 export function findDuplicateLine(lines = [], service) {
-  const key = catalogKey(service);
-  if (!key) return null;
+  const keys = catalogKeys(service);
+  if (keys.length === 0) return null;
   return (
     lines.find((line) => {
       if (!line) return false;
-      const scoped = Array.isArray(line.assigned_scopes) && line.assigned_scopes.length > 0;
-      if (scoped) return false;
-      return catalogKey(line) === key;
+      return catalogKeys(line).some((key) => keys.includes(key));
     }) || null
   );
 }

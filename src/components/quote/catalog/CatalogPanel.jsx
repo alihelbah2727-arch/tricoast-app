@@ -11,6 +11,8 @@ import { useCatalogUsage } from '@/hooks/useCatalogUsage';
 import {
   buildLineFromCatalog,
   catalogKey,
+  catalogKeys,
+  existingCatalogKeys,
   findDuplicateLine,
   isCompatibleRenovation,
   sortSectionsByConstructionOrder,
@@ -124,15 +126,11 @@ export default function CatalogPanel({
     setActiveIndex(-1);
   }, [tab, search, service]);
 
-  const existingKeys = useMemo(() => {
-    const set = new Set();
-    existingLines.forEach((line) => {
-      if (Array.isArray(line?.assigned_scopes) && line.assigned_scopes.length > 0) return;
-      const key = catalogKey(line);
-      if (key) set.add(key);
-    });
-    return set;
-  }, [existingLines]);
+  // Everything the quote already carries, by service number or by name+section,
+  // including lines already assigned to trade scopes.
+  const existingKeys = useMemo(() => existingCatalogKeys(existingLines), [existingLines]);
+
+  const isOnQuote = (row) => catalogKeys(row).some((key) => existingKeys.has(key));
 
   const toggleSelect = (service) => {
     if (readOnly || !hasReno) return;
@@ -198,7 +196,6 @@ export default function CatalogPanel({
 
   const commitAdd = async (mode) => {
     if (adding || selected.length === 0) return;
-    const duplicateKeys = new Set((duplicates || []).map((dup) => dup.key));
     const newLines = [];
     const increments = [];
     const usedServices = [];
@@ -207,8 +204,7 @@ export default function CatalogPanel({
       // Revalidate at the moment of adding — a stale page or a stored favorite
       // must never let another renovation type into the quote.
       if (!isCompatibleRenovation(service.renovation_type, renovationType)) return;
-      const key = catalogKey(service);
-      if (duplicateKeys.has(key)) {
+      if (isOnQuote(service)) {
         if (mode === 'skip') return;
         const existing = findDuplicateLine(existingLines, service);
         if (existing) {
@@ -248,7 +244,7 @@ export default function CatalogPanel({
   const handleAddClick = () => {
     if (adding || selected.length === 0) return;
     const dupes = selected
-      .filter(({ service }) => existingKeys.has(catalogKey(service)))
+      .filter(({ service }) => isOnQuote(service))
       .map(({ service, quantity }) => ({ key: catalogKey(service), service, quantity }));
     if (dupes.length > 0) {
       setDuplicates(dupes);

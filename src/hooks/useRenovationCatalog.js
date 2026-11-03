@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { effectiveRenoType } from '@/lib/quoteUtils';
+import { catalogKeys, existingCatalogKeys } from '@/lib/catalogMatching';
 
 /**
  * Renovation-type guard for the lines already on a quote.
@@ -90,8 +91,17 @@ export default function useRenovationCatalog({ serviceItems = [], setServiceItem
           return { ...line, quantity, total_price: quantity * (line.unit_price || 0) };
         });
         if (newLines.length > 0) {
+          // Last line of defence: a service the quote already carries is never
+          // appended again, however stale the panel's snapshot was.
+          const seen = existingCatalogKeys(next);
+          const additions = newLines.filter((line) => {
+            const keys = catalogKeys(line);
+            if (keys.some((key) => seen.has(key))) return false;
+            keys.forEach((key) => seen.add(key));
+            return true;
+          });
           const stamp = Date.now();
-          next = [...next, ...newLines.map((line, index) => ({ ...line, _key: `catalog-${stamp}-${index}` }))];
+          next = [...next, ...additions.map((line, index) => ({ ...line, _key: `catalog-${stamp}-${index}` }))];
         }
         return next;
       });
