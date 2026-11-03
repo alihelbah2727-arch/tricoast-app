@@ -65,7 +65,7 @@ export default function LineItemPicker({ value, items = [], allItems = [], onCha
           <ChevronsUpDown className="h-3 w-3 shrink-0 opacity-50" />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="p-0 w-[320px] max-w-[92vw]">
+      <PopoverContent align="start" className="p-0 w-[var(--radix-popover-trigger-width)] min-w-[var(--radix-popover-trigger-width)]">
         <Command value={search} onValueChange={setSearch}>
           <CommandInput placeholder="Search line items..." className="h-8 text-xs" />
           <CommandList className="max-h-60">
