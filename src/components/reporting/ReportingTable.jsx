@@ -26,7 +26,7 @@ const TD = ({ children, right, className = '', sticky, stickyLeft }) => (
   </td>
 );
 
-export default function ReportingTable({ rows, reportMap = {}, onMarkPaidInFull, canMarkPaidInFull }) {
+export default function ReportingTable({ rows, reportMap = {}, onMarkPaidInFull, canMarkPaidInFull, onOpenScope }) {
   const navigate = useNavigate();
 
   if (rows.length === 0) {
@@ -42,6 +42,7 @@ export default function ReportingTable({ rows, reportMap = {}, onMarkPaidInFull,
             <tr className="border-b text-muted-foreground bg-muted/30">
               <TH sticky stickyLeft={0}>Quote #</TH>
               <TH sticky stickyLeft={80}>Customer</TH>
+              <TH>Scope</TH>
               <TH>Sales Rep</TH>
               <TH>Sold Date</TH>
               <TH right>Total Cost (Pre-Tax)</TH>
@@ -94,6 +95,15 @@ export default function ReportingTable({ rows, reportMap = {}, onMarkPaidInFull,
                 >
                   <TD sticky stickyLeft={0} className="bg-white group-hover:bg-muted/20"><span className="font-mono">{row.quote_number}</span></TD>
                   <TD sticky stickyLeft={80} className="bg-white group-hover:bg-muted/20"><span className="font-medium">{row.customer_name}</span></TD>
+                  <TD>
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); onOpenScope?.(row); }}
+                      className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground hover:text-primary hover:bg-primary/10 text-xs font-medium transition-colors"
+                    >
+                      View
+                    </button>
+                  </TD>
                   <TD className="text-muted-foreground">{row.sales_rep_name || '—'}</TD>
                   <TD className="text-muted-foreground font-mono text-xs">{formatDateDisplay(row.quote_date)}</TD>
                   <TD right>{formatCurrency(row.subtotal)}</TD>
@@ -208,6 +218,13 @@ export default function ReportingTable({ rows, reportMap = {}, onMarkPaidInFull,
                 </div>
               </div>
               <div className="flex items-center gap-1.5 flex-wrap">
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); onOpenScope?.(row); }}
+                  className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground text-xs font-medium active:bg-primary/10"
+                >
+                  Scope
+                </button>
                 {isAddOn && <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-xs font-medium">Add-On</span>}
                 {[
                   { label: '1st', date: report.payment_1_date, amount: report.payment_1_amount },

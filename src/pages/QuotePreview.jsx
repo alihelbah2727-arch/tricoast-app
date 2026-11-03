@@ -19,6 +19,7 @@ import { buildMergedGroups } from '@/lib/mergedQuoteGroups';
 import { evaluateDocumentationStatus, canMarkSoldWithImages, SOLD_REQUIRES_IMAGE_MESSAGE, canSendContractWithImages, CONTRACT_REQUIRES_IMAGE_MESSAGE } from '@/lib/attachmentUtils';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import { scopeDocServices, scopeDocMaterials } from '@/lib/afsScope';
+import { getScopeDesc } from '@/lib/getScopeDesc';
 import { translateQuoteToFrench, buildFrenchData } from '@/lib/quoteFrench';
 import { useToast } from '@/components/ui/use-toast';
 import { format } from 'date-fns';
@@ -622,6 +623,14 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
     return catalogFrench[String(raw).trim()] || t(raw);
   };
 
+  // Same as tItem, but resolves the trade's own scope document wording, so an
+  // edit saved against a trade in Scheduling shows up here for that trade.
+  const tItemFor = (s, trade) => {
+    const raw = getScopeDesc(s, trade) || getDesc(s);
+    if (!frenchMode || !raw) return raw;
+    return catalogFrench[String(raw).trim()] || t(raw);
+  };
+
   // Format description text with bullet points (converts lines starting with - or • to proper bullets)
   const formatDescription = (desc) => {
     if (!desc) return null;
@@ -670,6 +679,14 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
     // language the document is generated in; only the display text is French.
     const tradeKeyOf = (s) => s.service_type_en || s.service_type || s.category_en || s.category;
     const tradeLabelOf = (items, key) => items[0]?.service_type || items[0]?.category || key;
+    // The printed scope document uses each trade's saved scope wording, matching
+    // the Scope Documents editor in Scheduling.
+    const docDescOf = (s) => {
+      const trade = s.service_type || s.category_en || s.category;
+      const raw = getScopeDesc(s, trade) || getDesc(s);
+      if (!frenchMode || !raw) return raw;
+      return catalogFrench[String(raw).trim()] || t(raw);
+    };
 
     const sortedServices = scopeDocServices(SV)
       .filter(s => {
@@ -723,7 +740,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
           .filter(key => renoGrouped[key])
           .map(key => {
             const items = renoGrouped[key];
-            const itemsHtml = items.map(s => `<li>${getDesc(s)}</li>`).join('');
+            const itemsHtml = items.map(s => `<li>${docDescOf(s)}</li>`).join('');
             return `<div style="font-weight:700; margin:10px 0 4px 0;">${t(tradeLabelOf(items, key))}</div><ul style="margin:0 0 8px 18px; padding:0;">${itemsHtml}</ul>`;
           }).join('');
         return `<div style="font-weight:800; font-size:13px; margin:16px 0 6px 0; padding:4px 8px; background:#f0f0f0; border-left:3px solid #F26522;">${headerLabel}</div>${innerHtml}`;
@@ -733,7 +750,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
         .filter(key => grouped[key])
         .map(key => {
           const items = grouped[key];
-          const itemsHtml = items.map(s => `<li>${getDesc(s)}</li>`).join('');
+          const itemsHtml = items.map(s => `<li>${docDescOf(s)}</li>`).join('');
           return `<div style="font-weight:700; margin:12px 0 6px 0;">${t(tradeLabelOf(items, key))}</div><ul style="margin:0 0 10px 18px; padding:0;">${itemsHtml}</ul>`;
         }).join('');
     }
@@ -1606,7 +1623,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
                               <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 4px 4px', overflow: 'hidden' }}>
                                 {renoGrouped[scope].map((s, i) => (
                                   <div key={i} style={{ padding: '8px 12px', borderBottom: i < renoGrouped[scope].length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
-                                    {formatDescription(tItem(s))}
+                                    {formatDescription(tItemFor(s, scope))}
                                   </div>
                                 ))}
                               </div>
@@ -1626,7 +1643,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
                   <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 4px 4px', overflow: 'hidden' }}>
                   {groupedServices[scope].map((s, i) => (
                   <div key={i} style={{ padding: '8px 12px', borderBottom: i < groupedServices[scope].length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
-                    {formatDescription(tItem(s))}
+                    {formatDescription(tItemFor(s, scope))}
                   </div>
                   ))}
                   </div>

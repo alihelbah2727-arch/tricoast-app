@@ -17,6 +17,8 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { TrendingUp, DollarSign, FileText, Users, AlertTriangle, Download, FolderDown, CheckCircle2 } from 'lucide-react';
 import ReportingKPICard from '@/components/reporting/ReportingKPICard';
 import ReportingTable from '@/components/reporting/ReportingTable';
+import TradeScopeDocsDialog from '@/components/reporting/TradeScopeDocsDialog';
+import { getScopeDesc } from '@/lib/getScopeDesc';
 import FinancePanel from '@/components/reporting/FinancePanel';
 import CommissionsPanel from '@/components/reporting/CommissionsPanel';
 import CostBreakdownCard from '@/components/reporting/CostBreakdownCard';
@@ -75,6 +77,7 @@ export default function Reporting() {
   const [searchName, setSearchName] = useState('');
   const [clickedFilter, setClickedFilter] = useState(null); // { type: 'rep' | 'reno' | 'status', value: string }
   const [showAllRows, setShowAllRows] = useState(false);
+  const [scopeRow, setScopeRow] = useState(null);
   const [showProjectExport, setShowProjectExport] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [exportingProject, setExportingProject] = useState(false);
@@ -318,6 +321,34 @@ export default function Reporting() {
       });
     });
 
+    return map;
+  }, [allServiceLines, allScopeLineItems]);
+
+  // Per-quote, per-trade scope wording — the same saved source the Scheduling
+  // scope editor writes, so the profitability drill-down matches Quote Preview.
+  const scopeDocsByQuote = useMemo(() => {
+    const map = {};
+    const TRADE_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
+    const push = (qid, trade, name, desc) => {
+      if (!qid || !trade) return;
+      if (!map[qid]) map[qid] = {};
+      if (!map[qid][trade]) map[qid][trade] = [];
+      map[qid][trade].push({ name, desc });
+    };
+    allServiceLines.forEach(s => {
+      if (!s.quote_id) return;
+      let trades = s.assigned_scopes?.length > 0
+        ? s.assigned_scopes
+        : Object.keys(s.scope_labour_prices || {}).filter(t => TRADE_SCOPES.includes(t));
+      if (trades.length === 0 && TRADE_SCOPES.includes(s.category || s.service_type)) {
+        trades = [s.category || s.service_type];
+      }
+      trades.forEach(t => push(s.quote_id, t, s.line_item_name, getScopeDesc(s, t)));
+    });
+    allScopeLineItems.forEach(s => {
+      if (!s.quote_id || !s.trade) return;
+      push(s.quote_id, s.trade, s.line_item_name, s.description || '');
+    });
     return map;
   }, [allServiceLines, allScopeLineItems]);
 
@@ -766,7 +797,7 @@ export default function Reporting() {
             <ExcelExportButton onClick={exportFilteredExcel} count={filteredRows.length} label="Export Excel" className="h-9" />
           </div>
           <h3 className="text-sm font-semibold mb-4">Filtered Quotes — Detailed Profitability</h3>
-          <ReportingTable rows={showAllRows ? filteredRows : filteredRows.slice(0, 15)} reportMap={reportMap} onMarkPaidInFull={handleMarkPaidInFull} canMarkPaidInFull={canMarkPaidInFull} />
+          <ReportingTable rows={showAllRows ? filteredRows : filteredRows.slice(0, 15)} reportMap={reportMap} onMarkPaidInFull={handleMarkPaidInFull} canMarkPaidInFull={canMarkPaidInFull} onOpenScope={setScopeRow} />
           {filteredRows.length > 15 && (
             <div className="mt-4 flex justify-center">
               <Button variant="outline" size="sm" onClick={() => setShowAllRows(v => !v)}>
@@ -776,6 +807,13 @@ export default function Reporting() {
           )}
         </Card>
       </>}
+
+      <TradeScopeDocsDialog
+        open={!!scopeRow}
+        onOpenChange={(v) => { if (!v) setScopeRow(null); }}
+        row={scopeRow}
+        docs={scopeRow ? scopeDocsByQuote[scopeRow.id] : null}
+      />
 
       <Dialog open={showProjectExport} onOpenChange={setShowProjectExport}>
         <DialogContent className="max-w-md">
