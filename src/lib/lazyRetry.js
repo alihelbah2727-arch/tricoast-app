@@ -6,12 +6,14 @@ import { isChunkError, reloadOnChunkError } from '@/lib/chunkReload';
 // import for a few seconds before falling back to a reload. A short retry window
 // used to give up while a large page was still being rebuilt and turn a routine
 // rebuild into a visible "Failed to fetch dynamically imported module" error.
-// The preview server rebuilds the whole module graph after an edit, and a page
-// this large (QuotesDashboard) can take far longer than ten seconds to be
-// servable again. Giving up inside that window surfaced a routine rebuild as a
+// The preview server rebuilds the whole module graph after an edit, and the
+// large pages here (QuotesDashboard, QuoteBuilder) can take far longer than ten
+// seconds to be servable again — editing a 2,000+ line page rebuilds enough of
+// the graph that QuotesDashboard stayed unfetchable well past the earlier
+// window. Giving up inside that window surfaced a routine rebuild as a
 // "Failed to fetch dynamically imported module" error, so the window is wide
-// enough to outlast a slow rebuild: ~23 seconds of retries before a reload.
-const RETRY_DELAYS_MS = [400, 1000, 2000, 4000, 6000, 9000];
+// enough to outlast a slow rebuild: ~66 seconds of retries before a reload.
+const RETRY_DELAYS_MS = [400, 1000, 2000, 4000, 6000, 9000, 12000, 15000, 18000];
 
 const importWithRetry = async (factory) => {
   let lastError;

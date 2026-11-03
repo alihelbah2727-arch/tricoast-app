@@ -81,6 +81,28 @@ export function clearChunkReloadHistory() {
 }
 
 /**
+ * Ends the current recovery sequence after the app has been up and usable for a
+ * while. The attempt counter and reload budget only exist to cap CONSECUTIVE
+ * failures; leaving them in place meant a transient chunk failure earlier in the
+ * session could leave `ra=2` in the address, so the next unrelated rebuild hit
+ * the cap immediately and surfaced a raw "Failed to fetch dynamically imported
+ * module" error with no self-healing left. A document that has survived this
+ * long proves the app loads, so the sequence starts fresh for whatever is next.
+ */
+export function resetChunkRecovery() {
+  clearChunkReloadHistory();
+  try {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has(ATTEMPT_PARAM) && !url.searchParams.has('t')) return;
+    url.searchParams.delete(ATTEMPT_PARAM);
+    url.searchParams.delete('t');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+  } catch {
+    /* no URL access — the budget above was still cleared */
+  }
+}
+
+/**
  * True when THIS document was opened by a recovery reload (reloadOnChunkError
  * appends `t=`). Such a load proves nothing about the page being healthy, so the
  * reload budget must not be handed back on it — see src/main.jsx.
