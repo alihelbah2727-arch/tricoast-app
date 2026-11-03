@@ -1,4 +1,5 @@
-// Documentation completeness helper.
+// Documentation completeness helper (shared by Quote Builder, Quotes Dashboard,
+// Quote Preview and the contract send gate).
 // A quote counts as having visual documentation when it has an attachment
 // explicitly labeled "Drawing" or "Photo", OR any image file (by MIME type or
 // file extension) — because the "Material" category historically fell back to
