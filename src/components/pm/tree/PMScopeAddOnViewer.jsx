@@ -3,25 +3,30 @@ import { Eye } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
 import JobScopeAttachmentsContent from '@/components/scheduling/JobScopeAttachmentsContent';
+import PMAfsChangesPanel from './PMAfsChangesPanel';
+import { isAfsQuote } from '@/lib/jobAfsRollup';
+
+const COMBINED = 'combined';
 
 /**
- * Read-only Scope & Documents viewer for a PM job. When the main job has
- * linked AFS / add-on quotes, a single-selection picker lets the project
- * manager look through one job at a time; the content itself is view only.
+ * Read-only Scope & Documents viewer for a PM job. The main job's scope is shown
+ * together with the scope changes its AFS change orders brought in (labeled with
+ * the change order each came from); the picker still allows looking through one
+ * job at a time. The content itself is view only.
  */
 export default function PMScopeAddOnViewer({ quote, childQuotes = [] }) {
-  const options = [quote, ...(childQuotes || []).filter(c => c?.id && c.id !== quote?.id)]
-    .filter(q => q?.id)
-    .map((q, i) => ({ quote: q, isMain: i === 0 }));
+  const others = (childQuotes || []).filter(c => c?.id && c.id !== quote?.id);
+  const afsQuotes = others.filter(isAfsQuote);
 
-  const [selectedId, setSelectedId] = useState(quote?.id);
-  useEffect(() => { setSelectedId(quote?.id); }, [quote?.id]);
+  const [selectedId, setSelectedId] = useState(others.length > 0 ? COMBINED : quote?.id);
+  useEffect(() => { setSelectedId(others.length > 0 ? COMBINED : quote?.id); }, [quote?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (options.length < 2) {
+  if (others.length === 0) {
     return <JobScopeAttachmentsContent quote={quote} generalLabour />;
   }
 
-  const selected = options.find(o => o.quote.id === selectedId)?.quote || quote;
+  const isCombined = selectedId === COMBINED;
+  const selected = others.find(q => q.id === selectedId) || quote;
 
   return (
     <>
@@ -37,13 +42,19 @@ export default function PMScopeAddOnViewer({ quote, childQuotes = [] }) {
             <SelectValue placeholder="Select a job" />
           </SelectTrigger>
           <SelectContent>
-            {options.map(({ quote: q, isMain }) => (
+            <SelectItem value={COMBINED} className="text-xs">
+              <span className="flex items-center gap-1.5 min-w-0">
+                <span className="font-mono">{quote?.quote_number || '—'}</span>
+                <span className="text-muted-foreground">Main job + AFS changes</span>
+              </span>
+            </SelectItem>
+            {[quote, ...others].filter(q => q?.id).map(q => (
               <SelectItem key={q.id} value={q.id} className="text-xs">
                 <span className="flex items-center gap-1.5 min-w-0">
                   <span className="font-mono">{q.quote_number || '—'}</span>
                   <AddOnTypeBadge quote={q} />
                   <span className="text-muted-foreground truncate">
-                    {isMain ? 'Main job' : (q.renovation_type || 'Add-on')}
+                    {q.id === quote?.id ? 'Main job' : (q.renovation_type || 'Add-on')}
                   </span>
                 </span>
               </SelectItem>
@@ -53,7 +64,12 @@ export default function PMScopeAddOnViewer({ quote, childQuotes = [] }) {
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto">
-        <JobScopeAttachmentsContent key={selected.id} quote={selected} generalLabour />
+        {isCombined && afsQuotes.length > 0 && (
+          <div className="mb-3">
+            <PMAfsChangesPanel afsQuotes={afsQuotes} sections={['scope']} title="AFS Scope Changes" />
+          </div>
+        )}
+        <JobScopeAttachmentsContent key={isCombined ? quote?.id : selected.id} quote={isCombined ? quote : selected} generalLabour />
       </div>
     </>
   );

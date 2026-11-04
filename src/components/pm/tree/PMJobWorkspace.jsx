@@ -16,7 +16,9 @@ import MaterialRequestDialog from '@/components/quote/MaterialRequestDialog';
 import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
 import JobDiscussionPanel from '@/components/shared/JobDiscussionPanel';
 import PMChildAddOnsPanel from './PMChildAddOnsPanel';
+import PMAfsChangesPanel from './PMAfsChangesPanel';
 import ManualRoughApprovalButton from './ManualRoughApprovalButton';
+import { isAfsQuote } from '@/lib/jobAfsRollup';
 import { format, differenceInDays } from 'date-fns';
 
 const extractDate = (v) => (v && typeof v === 'object' ? v.date : v);
@@ -120,6 +122,10 @@ export default function PMJobWorkspace({ job, roughLists, childQuotes = [], addO
 
   const jobRoughLists = (roughLists || []).filter(r => r.quote_number === quote.quote_number);
   const roughNotApproved = jobRoughLists.length === 0 || !jobRoughLists.some(r => r.status === 'approved');
+
+  // AFS change orders belong to this job — their scope and material changes are
+  // shown here, labeled with the change order they came from.
+  const afsQuotes = (addOnQuotes.length ? addOnQuotes : childQuotes).filter(isAfsQuote);
 
   const handleVocAction = async (response) => {
     setVocLoading(true);
@@ -258,6 +264,9 @@ export default function PMJobWorkspace({ job, roughLists, childQuotes = [], addO
           </div>
         </div>
       )}
+
+      {/* AFS change orders rolled into this job */}
+      {afsQuotes.length > 0 && <PMAfsChangesPanel afsQuotes={afsQuotes} />}
 
       {/* Trade schedule */}
       {quote.trade_start_dates && Object.keys(quote.trade_start_dates).length > 0 && (
