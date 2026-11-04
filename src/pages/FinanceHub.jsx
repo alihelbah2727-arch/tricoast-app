@@ -34,6 +34,7 @@ import SubcontractorInvoicesPanel from '@/components/finance/SubcontractorInvoic
 import SubcontractorPaymentsView from '@/components/finance/SubcontractorPaymentsView';
 import CommissionDeductionsPanel from '@/components/finance/CommissionDeductionsPanel';
 import HighMaterialCostPanel from '@/components/finance/HighMaterialCostPanel';
+import HubHeroHeader from '@/components/shared/HubHeroHeader';
 import { computeArchivedSet } from '@/lib/jobArchived';
 import { useAuth } from '@/lib/AuthContext';
 import moment from 'moment';
@@ -715,17 +716,12 @@ export default function FinanceHub() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border bg-card p-6 shadow-sm">
-        <div className="flex items-center gap-4">
-          <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-primary/10 ring-1 ring-primary/20 shrink-0">
-            <DollarSign className="w-6 h-6 text-primary" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-foreground tracking-tight">Finance Hub</h1>
-            <p className="text-sm text-muted-foreground mt-0.5">Centralized financial operations, payments, and compliance</p>
-          </div>
-        </div>
-      </div>
+      <HubHeroHeader
+        image="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/66c8a82e0_generated_71a9200c.png"
+        alt="Project costing desk with plans, invoice and cost charts"
+        title="Finance Hub"
+        subtitle="Centralized financial operations, payments, and compliance"
+      />
 
       <div className="flex flex-wrap gap-1.5 p-1.5 rounded-2xl border bg-card/80 backdrop-blur shadow-sm">
         {visibleTabs.map(({ id, label, icon: Icon }) => {

@@ -9,6 +9,7 @@ import {
 import PMSummary from './PMSummary';
 import PMTreeFilters from './PMTreeFilters';
 import PMJobWorkspace from './PMJobWorkspace';
+import HubHeroHeader from '@/components/shared/HubHeroHeader';
 // Reuse the generic tree renderer (it only needs job objects with the right shape).
 import PurchasingTree from '@/components/purchasing/tree/PurchasingTree';
 import EscalationsPanel from '@/components/escalations/EscalationsPanel';
@@ -380,13 +381,16 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-3">
-        <div className="p-2.5 rounded-xl bg-teal-500/10"><HardHat className="w-5 h-5 text-teal-600" /></div>
-        <div>
-          <h1 className="text-2xl font-bold">Project Manager Hub</h1>
-          <p className="text-sm text-muted-foreground">Ongoing · Rough Materials · VOC</p>
-        </div>
-      </div>
+      <HubHeroHeader
+        image="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/be5377cec_generated_28f7e88a.png"
+        alt="Project manager reviewing plans with a crew on a renovation site"
+        title="Project Manager Hub"
+        subtitle="Ongoing · Rough Materials · VOC"
+        counts={[
+          { value: soldQuotes.length, label: 'active jobs' },
+          { value: archivedQuotes.length, label: 'archived' },
+        ]}
+      />
       <PMSummary metrics={metrics} onMetric={handleMetric} />
 
       {/* Scope toggle */}
