@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useCommentSidebar } from '@/lib/CommentSidebarContext';
-import { Loader2, ChevronsDownUp, ChevronsUpDown, X, CalendarClock, BookOpen } from 'lucide-react';
+import { Loader2, ChevronsDownUp, ChevronsUpDown, X, BookOpen } from 'lucide-react';
 import MaterialsPOTracker from '@/components/scheduling/tree/MaterialsPOTracker';
 import SchedulingExportButton from '@/components/scheduling/tree/SchedulingExportButton';
 import { getAddOnType } from '@/lib/quoteUtils';
@@ -24,6 +24,7 @@ import SchedulingTree from './SchedulingTree';
 import SchedulingJobWorkspace from './SchedulingJobWorkspace';
 import SavedViewsBar from './SavedViewsBar';
 import DailyBriefingOverview from '@/components/scheduling/DailyBriefingOverview';
+import SchedulingHubHeader from '@/components/scheduling/SchedulingHubHeader';
 import ScopeSlidePanel from '@/components/scheduling/ScopeSlidePanel';
 import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
 import SendScopeDialog from '@/components/quote/SendScopeDialog';
@@ -839,14 +840,11 @@ export default function SchedulingTreeHub() {
   return (
     <div>
       {/* Hub Header */}
-      <div className="mb-6">
-        <div className="flex items-center gap-3 mb-1">
-          <div className="p-2.5 rounded-xl bg-teal-500/10"><CalendarClock className="w-5 h-5 text-teal-600" /></div>
-          <div>
-            <h1 className="text-2xl font-bold">Operations Hub</h1>
-            <p className="text-sm text-muted-foreground">Scheduling · Materials · Tree</p>
-          </div>
-          <div className="ml-auto flex items-center gap-2">
+      <SchedulingHubHeader
+        activeCount={filteredJobs.length}
+        archivedCount={archivedQuotes.length}
+        actions={
+          <>
             {viewMode === 'active' && (
               <SchedulingExportButton jobs={filteredJobs} />
             )}
@@ -857,9 +855,9 @@ export default function SchedulingTreeHub() {
             >
               <BookOpen className="w-4 h-4" /> Hub Manual
             </button>
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {/* Daily briefing */}
       {!isLoading && quotes.length > 0 && (
