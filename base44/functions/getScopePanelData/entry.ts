@@ -60,9 +60,26 @@ export default async function(req: Request): Promise<Response> {
       svc.entities.EmailLog.filter({ quote_id: quoteId }, '-created_date', 200).catch(() => []),
     ]);
 
+    // AFS change orders on this job. Their adjustment lines belong in this
+    // job's own trade scope documents (credited at the ORIGINAL trade price),
+    // so the panel receives them alongside the job's own services.
+    let afsServices: any[] = [];
+    if (!quote.parent_quote_id) {
+      const children = await svc.entities.Quote.filter({ parent_quote_id: quoteId }).catch(() => []);
+      const afsChildren = (children || []).filter((c: any) => c?.renovation_type === 'AFS Add-on');
+      if (afsChildren.length) {
+        const grouped = await Promise.all(afsChildren.map(async (child: any) => {
+          const lines = await svc.entities.ServiceLineItem.filter({ quote_id: child.id }).catch(() => []);
+          return (lines || []).map((line: any) => ({ ...line, afs_quote_number: child.quote_number || '' }));
+        }));
+        afsServices = grouped.flat();
+      }
+    }
+
     return Response.json({
       quote,
       services,
+      afsServices,
       scopeLineItems,
       attachments,
       scopeReviews,

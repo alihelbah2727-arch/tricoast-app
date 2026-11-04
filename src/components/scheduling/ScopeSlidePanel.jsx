@@ -8,6 +8,7 @@ import ScopePanel from '@/components/quote/ScopePanel';
 import ScopeAuditTrail from '@/components/scheduling/ScopeAuditTrail';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import { formatCurrency, computeTradeCosts, computeCondoCharge } from '@/lib/quoteUtils';
+import { applyOriginalTradePricing } from '@/lib/afsTradePricing';
 import useJobAfsRollup from '@/lib/useJobAfsRollup';
 
 function CostBreakdown({ quote, services = [], scopeLineItems = [], quoteReports = [], onAfterDisposalSave }) {
@@ -186,6 +187,13 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, auto
   });
 
   const services = panelData?.services || [];
+
+  // AFS change orders on this job show inside the matching trade card, credited
+  // at the original job's trade price for the changed service.
+  const afsServices = React.useMemo(
+    () => applyOriginalTradePricing(panelData?.afsServices || [], services),
+    [panelData?.afsServices, services],
+  );
   const scopeLineItems = panelData?.scopeLineItems || [];
   const attachments = panelData?.attachments || [];
   const scopeReviews = panelData?.scopeReviews || [];
@@ -221,6 +229,7 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, auto
       <ScopePanel
         quote={quote}
         services={services}
+        afsServices={afsServices}
         attachments={attachments}
         scopeLineItems={scopeLineItems}
         scopeReviews={scopeReviews}

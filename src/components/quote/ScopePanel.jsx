@@ -20,6 +20,7 @@ import { getScopeDesc } from '@/lib/getScopeDesc';
 import { buildScopePriceIndex, contractorScopePricePatch } from '@/lib/contractorScopePricing';
 import { scopeDocServices } from '@/lib/afsScope';
 import useAfsPricedServices from '@/lib/useAfsPricedServices';
+import { afsOriginalServiceName } from '@/lib/afsTradePricing';
 import SendScopeDialog from '@/components/quote/SendScopeDialog';
 import { logScopeAudit } from '@/lib/scopeAuditLog';
 import { isHeicFile, heicFileToPdf } from '@/lib/heicToPdf';
@@ -59,7 +60,7 @@ const TRADE_COLORS = {
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
-export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesSaved, isSalesRep = false, buildGeneralLabourHtml, onSendGeneralLabour, suggestedScheduleDate, autoOpenSchedule = false, autoOpenPreviewTrade = null, isScheduling = false, servicesLoadError, attachments = [], scopeLineItems = [], scopeReviews = [], refetchScopeLineItems = async () => {}, refetchAttachments = async () => {}, contractors: providedContractors = null, emailLogs: providedEmailLogs }) {
+export default function ScopePanel({ quote, services, afsServices = [], onQuoteUpdate, onServicesSaved, isSalesRep = false, buildGeneralLabourHtml, onSendGeneralLabour, suggestedScheduleDate, autoOpenSchedule = false, autoOpenPreviewTrade = null, isScheduling = false, servicesLoadError, attachments = [], scopeLineItems = [], scopeReviews = [], refetchScopeLineItems = async () => {}, refetchAttachments = async () => {}, contractors: providedContractors = null, emailLogs: providedEmailLogs }) {
   const { user } = useAuth();
   const actor = { email: user?.email || '', name: user?.full_name || user?.display_name || user?.email || '' };
   const audit = (trade, action, description) => logScopeAudit({ quote, trade, action, description, actor });
@@ -439,8 +440,18 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
       return false;
     }).map(enrichWithCatalog);
     const fromScope = scopeLineItems.filter(s => s.trade === trade).map(s => ({ ...s, _scopeOnly: true }));
-    return [...fromServices, ...fromScope];
+    // AFS change orders on this job: an adjustment line rides in the trade the
+    // ORIGINAL job credited it to, so the credit is visible (and netted) here.
+    // These rows are read-only — the change order owns them.
+    const fromAfs = (afsServices || [])
+      .filter(s => s._afs_original_trade_prices?.[trade] !== undefined)
+      .map(s => ({ ...s, _afsChange: true }));
+    return [...fromServices, ...fromScope, ...fromAfs];
   };
+
+  // Everything the user can edit and save from this panel. AFS change-order
+  // lines are informational here and are never written from the job's scope.
+  const getWritableTradeItems = (trade) => getTradeItems(trade).filter(s => !s._afsChange);
 
   // getScopeDesc is imported from @/lib/getScopeDesc
 
@@ -496,10 +507,10 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
     }
     setExpandedTrade(trade);
     if (!editItems[trade]) {
-      setEditItems(prev => ({ ...prev, [trade]: getTradeItems(trade).map(s => ({ ...s })) }));
+      setEditItems(prev => ({ ...prev, [trade]: getWritableTradeItems(trade).map(s => ({ ...s })) }));
     }
     if (!selectedContractors[trade]) {
-      const tradeItems = getTradeItems(trade);
+      const tradeItems = getWritableTradeItems(trade);
       const withContractor = tradeItems.find(s => s.assigned_contractor_name);
       if (withContractor) {
         const matched = contractors.find(c => c.name === withContractor.assigned_contractor_name);
@@ -538,8 +549,8 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
 
   const saveItems = async (trade) => {
     setSavingTrade(trade);
-    const items = editItems[trade] || [];
-    const originals = Object.fromEntries(getTradeItems(trade).filter(s => s.id).map(s => [s.id, s]));
+    const items = (editItems[trade] || []).filter(s => !s._afsChange);
+    const originals = Object.fromEntries(getWritableTradeItems(trade).filter(s => s.id).map(s => [s.id, s]));
     const chosen = selectedContractors[trade] || null;
 
     for (let i = 0; i < items.length; i++) {
@@ -752,12 +763,13 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
         {TRADES.map(trade => {
             const items = getTradeItems(trade);
             const edits = editItems[trade] || [];
+            const afsItems = items.filter(s => s._afsChange);
             const colors = TRADE_COLORS[trade];
             const isExpanded = expandedTrade === trade;
             const tradeAttachments = attachments.filter(a => a.trade === trade);
             const contractor = selectedContractors[trade];
             // Use live edit state for total when expanded so new/edited items reflect immediately
-            const displayItems = isExpanded && edits.length > 0 ? edits : items;
+            const displayItems = isExpanded && edits.length > 0 ? [...edits, ...afsItems] : items;
             const total = getTradeTotal(displayItems, trade);
 
           const latestReview = getScopeReviewStatus(trade);
@@ -947,7 +959,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                       {showFinancials && <div className="col-span-1 text-center truncate">Price</div>}
                       {showFinancials && showLineAmounts && <div className="col-span-1 text-right truncate">Total</div>}
                     </div>
-                    {(edits.length > 0 ? edits : items).map((item, idx) => {
+                    {(edits.length > 0 ? edits : items.filter(s => !s._afsChange)).map((item, idx) => {
                       const unitPrice = getTradePrice(item, trade);
                       const qty = item.quantity || 1;
                       const itemMgmtFee = item.include_management_fee ?? false;
@@ -1067,13 +1079,44 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                       );
                     })}
 
+                    {afsItems.length > 0 && (
+                      <div className="space-y-1.5">
+                        {afsItems.map((item, idx) => {
+                          const price = getTradePrice(item, trade);
+                          const qty = item.quantity || 1;
+                          return (
+                            <div key={`afs-${item.id || idx}`} className="rounded-lg p-2 border border-dashed border-primary/40 bg-primary/5">
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <p className="text-xs font-medium text-foreground break-words">
+                                    {afsOriginalServiceName(item.line_item_name) || item.line_item_name}
+                                  </p>
+                                  <p className="text-[11px] text-muted-foreground">
+                                    AFS change{item.afs_quote_number ? ` · ${item.afs_quote_number}` : ''} — {price < 0 ? 'credit' : 'addition'}
+                                  </p>
+                                </div>
+                                <div className="text-right shrink-0">
+                                  <p className={`text-xs font-semibold ${price < 0 ? 'text-red-600' : 'text-foreground'}`}>
+                                    {formatCurrency(price * qty)}
+                                  </p>
+                                  {showFinancials && qty !== 1 && (
+                                    <p className="text-[10px] text-muted-foreground">{qty} × {formatCurrency(price)}</p>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
                     <Button variant="outline" size="sm" className="gap-2 w-full text-xs" onClick={() => addCustomItem(trade)}>
                       <Plus className="w-3.5 h-3.5" /> Add Line Item
                     </Button>
                   </div>
 
                   {showFinancials && showTotals && (() => {
-                    const visibleEdits = edits.filter(item => !item.is_hidden_from_subcontractor);
+                    const visibleEdits = [...edits, ...afsItems].filter(item => !item.is_hidden_from_subcontractor);
                     const baseTotal = visibleEdits.reduce((sum, item) => {
                       const p = getTradePrice(item, trade);
                       const qty = item.quantity || 1;
@@ -1162,7 +1205,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                           };
                         });
 
-                        const tradeItems = getTradeItems(trade);
+                        const tradeItems = getWritableTradeItems(trade);
                         if (tradeItems.length > 0) {
                           setSavingContractor(trade);
                           await Promise.all(tradeItems.map((s) => {
