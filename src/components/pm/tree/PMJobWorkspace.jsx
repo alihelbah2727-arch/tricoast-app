@@ -65,7 +65,7 @@ const RENOVATION_STEPS = [
   { key: 'check_submitted', label: 'Ensure check is submitted to Admin team ASAP' },
 ];
 
-export default function PMJobWorkspace({ job, roughLists, childQuotes = [], materialsByQuote = {} }) {
+export default function PMJobWorkspace({ job, roughLists, childQuotes = [], addOnQuotes = [], materialsByQuote = {} }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [quote, setQuote] = useState(job?.quote || null);
@@ -357,7 +357,12 @@ export default function PMJobWorkspace({ job, roughLists, childQuotes = [], mate
       <JobDiscussionPanel quoteId={quote.id} />
 
       {showRoughMaterials && (
-        <RoughMaterialsEditModal quote={quote} open={showRoughMaterials} onClose={() => setShowRoughMaterials(false)} />
+        <RoughMaterialsEditModal
+          quote={quote}
+          open={showRoughMaterials}
+          onClose={() => setShowRoughMaterials(false)}
+          childQuotes={addOnQuotes.length ? addOnQuotes : childQuotes}
+        />
       )}
       <MaterialRequestDialog
         open={showMaterialRequest}

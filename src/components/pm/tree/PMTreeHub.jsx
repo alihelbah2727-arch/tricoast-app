@@ -533,6 +533,7 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
             job={selectedJob}
             roughLists={roughMaterialLists}
             childQuotes={(selectedJob?.childJobs || []).map(j => j.quote)}
+            addOnQuotes={selectedJob ? (childQuotesByParent[selectedJob.quote.id] || []) : []}
             materialsByQuote={itemsByQuote}
           />
         </div>

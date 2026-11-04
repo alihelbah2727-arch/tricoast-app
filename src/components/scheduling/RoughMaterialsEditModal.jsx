@@ -13,7 +13,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
 import SendRoughMaterialsEmailDialog from '@/components/roughmaterials/SendRoughMaterialsEmailDialog';
 import InlineRoughMaterialGenerator from '@/components/roughmaterials/InlineRoughMaterialGenerator';
-import JobScopeAttachmentsContent from '@/components/scheduling/JobScopeAttachmentsContent';
+import PMScopeAddOnViewer from '@/components/pm/tree/PMScopeAddOnViewer';
 import ConfidenceReasonRow from '@/components/roughmaterials/ConfidenceReasonRow';
 import RoughMaterialNamePicker from '@/components/roughmaterials/RoughMaterialNamePicker';
 import SendDiscussionNoteDialog from '@/components/roughmaterials/SendDiscussionNoteDialog';
@@ -25,7 +25,7 @@ const MIN_ITEMS_WIDTH = 360;
 const DEFAULT_SCOPE_WIDTH = 460;
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@/components/ui/resizable';
 
-export default function RoughMaterialsEditModal({ quote, open, onClose }) {
+export default function RoughMaterialsEditModal({ quote, open, onClose, childQuotes = [] }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -500,9 +500,7 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
                     <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Scope & Attachments</p>
                     <button onClick={() => setScopeViewerOpen(false)} className="text-xs text-muted-foreground hover:text-foreground">✕</button>
                   </div>
-                  <div className="flex-1 min-h-0 overflow-y-auto">
-                    <JobScopeAttachmentsContent quote={quote} generalLabour />
-                  </div>
+                  <PMScopeAddOnViewer quote={quote} childQuotes={childQuotes} />
                 </aside>
               )}
 
