@@ -41,9 +41,9 @@ Both numbers come from `--list`; neither implies anything about pass/fail.
 | Metric | Count |
 |--------|-------|
 | Tests collected (mocked) | 129 in 21 files |
-| Tests executed to a pass/fail verdict | **0 — browser execution unverified** |
-| Tests failed on a test-body assertion | **0** (no browser has run the bodies) |
-| Tests started then blocked by the environment | 129 (all fail at browser launch: `Executable doesn't exist`) |
+| Tests executed to a pass/fail verdict | **129 — all passed** (CI run `41872254338`) |
+| Tests failed on a test-body assertion | **0** |
+| Tests started then blocked by the environment | 0 in CI; the 129 are still blocked **locally** only (`Executable doesn't exist`) |
 | Integration suite | 4 — **skipped** when guarded (runner printed `4 skipped`), **NOT RUN** otherwise |
 
 There are no `test.skip` / `describe.skip` markers in the mocked suite. The

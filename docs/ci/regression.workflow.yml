@@ -17,7 +17,7 @@ name: Playwright + Vitest Regression
 # Collection is defined by playwright.traffic.config.js, not by this file: a spec
 # added to that testMatch list is collected with no workflow edit at all.
 #
-#   2. unit-tests   — the Vitest unit suite (339 tests across 28 files). Pure
+#   2. unit-tests   — the Vitest unit suite (353 tests). Pure
 #      logic tests with no network access; they never touch the Base44 database.
 #
 # Triggers:
@@ -51,12 +51,12 @@ name: Playwright + Vitest Regression
 # It needs an explicitly approved non-production environment plus a session, so
 # it stays operator-run.
 #
-# STATUS OF THIS WORKFLOW'S RESULTS: no successful GitHub Actions run has been
-# observed from the builder environment (no browsers can be installed there, and
-# no gh access). The 129 mocked tests are collected and start, failing locally
-# only with "Executable doesn't exist" — an environment problem, NOT executed
-# test bodies and NOT passing tests. Until a real CI run is green, report the
-# suite as UNVERIFIED, not as "129 passing".
+# STATUS OF THIS WORKFLOW'S RESULTS: GREEN. Run 41872254338 (commit a87095a,
+# 2026-11-04) finished both jobs successfully — Playwright 129 passed / 0 failed
+# in a real browser, Vitest 353 passed / 0 failed — and both results were
+# imported into the QA Dashboard. The builder sandbox still cannot run the
+# browser suite locally (Chromium cannot be installed), so a local run remains an
+# environment failure rather than a signal.
 
 on:
   pull_request:
@@ -175,7 +175,7 @@ jobs:
           if-no-files-found: ignore
 
   unit-tests:
-    name: Vitest unit suite (339 tests)
+    name: Vitest unit suite (353 tests)
     runs-on: ubuntu-latest
     timeout-minutes: 10
 

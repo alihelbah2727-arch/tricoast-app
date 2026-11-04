@@ -10,18 +10,18 @@ Two fully-isolated suites run in CI and report independently:
 
 - **Playwright** — **129 mocked browser tests across 21 files**, confirmed by
   `npx playwright test --config playwright.traffic.config.js --list`.
-- **Vitest** — 339 unit tests across 28 files.
+- **Vitest** — 353 unit tests (count as reported by the CI results file).
 
 A separate **live-backend integration suite** exists (`tests/integration`, 4 tests
 in 1 file, `playwright.integration.config.js`). It is operator-run only, is not
 collected by CI, and is described in `tests/integration/README.md`.
 
-> **Verification status:** a successful GitHub Actions browser run has **not**
-> been observed — no browsers can be installed in the builder sandbox. Locally the
-> 129 mocked tests are collected and start, then fail with
-> `Executable doesn't exist`; that is an environment problem, not executed test
-> bodies and not passing tests. Until a real CI run is green, report the suite as
-> **unverified**.
+> **Verification status: GREEN.** GitHub Actions run `41872254338` (commit
+> `a87095a`, 2026-11-04) finished both jobs successfully — Playwright
+> **129 passed / 0 failed** in a real browser, and the imported Vitest results
+> **353 passed / 0 failed**. The QA Dashboard import accepted both.
+> The builder sandbox still cannot run the browser suite at all (Chromium cannot
+> be installed), so a **local** run remains an environment failure, not a signal.
 
 ### Why no regression run exists yet (verified 2026-11-04 against GitHub)
 
@@ -68,13 +68,18 @@ the workflow does:**
 | 5–10 | "BOTH must pass before an EC2 deploy can start" and "124 tests across 20 spec files" | "They report on their own and gate NOTHING" + "129 tests across 21 spec files"; note the gate was removed on purpose |
 | 18–19 | `workflow_call` "reused by deploy-ec2.yml so a deploy can only start after this gate passes" | "kept for optional manual reuse only. Nothing calls it today" |
 | 30 | "only an actual test failure blocks a deploy" | "a reporting problem never fails a job — and neither does anything here block a deploy" |
-| 36–38 | quote-load "intentionally NOT run here … would risk touching production data" | quote-load **is** collected (fully mocked); the live `tests/integration` suite is the separate, operator-run one; add that no CI browser run has been observed yet |
+| 36–38 | quote-load "intentionally NOT run here … would risk touching production data" | quote-load **is** collected (fully mocked); the live `tests/integration` suite is the separate, operator-run one; add that CI is verified green (run `41872254338`) |
 | 56 | `name: Playwright regression (128 tests)` | `name: Playwright regression (129 tests, not a deploy gate)` |
 | 80 | "so a test failure always blocks deploy" | "this job is not a deploy gate: deploy-ec2.yml does not depend on it" |
 | 174 | "so a unit-test failure always blocks deploy" | "like the Playwright job, it gates no deployment" |
 
 Renaming the job (line 56) also changes the status-check name, so update any
 branch-protection required check that references the old label.
+
+**Still live today:** the labels read `Playwright regression (128 tests)` and
+`Vitest unit suite (339 tests)`, while the suites now run **129** and **353**
+tests. The mirror carries the corrected labels (`… (129 tests, not a deploy
+gate)` and `Vitest unit suite (353 tests)`); apply them in the same manual commit.
 
 **Never do:** add `needs: regression` (or a `workflow_call` of this file) to
 `deploy-ec2.yml`. That would reintroduce the gate.
@@ -120,7 +125,7 @@ why it gates no deployment. It has two parallel jobs:
 - On failure it uploads the Playwright HTML report and the `test-results`
   folder (screenshots + traces) as build artifacts for 14 days.
 
-### 2. `unit-tests` — Vitest (339 tests)
+### 2. `unit-tests` — Vitest (353 tests)
 - Checks out the commit, `npm ci`, and runs `npx vitest run`.
 - Pure logic tests (commission calc, contract lock, lifecycle, KPI
   consistency, retry/backoff, undo-send, backup plan, etc.) with no network
@@ -173,7 +178,7 @@ suites are failing, optionally add them as required status checks:
 - Repo → Settings → Branches → branch protection rule for `main` (or a
   ruleset) → **Require status checks to pass before merging** → add both:
   - `Playwright regression (129 tests, not a deploy gate)` (job name in `regression.yml`)
-  - `Vitest unit suite (339 tests)` (job name in `regression.yml`)
+  - `Vitest unit suite (339 tests)` today, `Vitest unit suite (353 tests)` once the mirror's label is committed (job name in `regression.yml`)
 - Optional by design: without it a failing PR check shows red but an admin can
   still merge, and a deploy still proceeds. Branch protection is the intended
   place to add friction, not the deploy workflow.
@@ -320,11 +325,11 @@ exercise the same code path with `npm run build && npx playwright test` /
 npm run build
 npx playwright test --config playwright.traffic.config.js
 
-# Vitest (339 tests) — no build needed
+# Vitest (353 tests) — no build needed
 npx vitest run
 ```
 
 A non-zero exit from either suite makes that `regression` job red. It does not
 stop a deploy. In this builder sandbox the Playwright suites cannot run at all
 (Chromium cannot be installed), so a local result is only available on a machine
-with browsers — otherwise the honest status is **unverified**.
+with browsers — CI (run `41872254338`) is the verified green result.
