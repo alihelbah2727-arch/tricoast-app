@@ -24,7 +24,7 @@ import SchedulingTree from './SchedulingTree';
 import SchedulingJobWorkspace from './SchedulingJobWorkspace';
 import SavedViewsBar from './SavedViewsBar';
 import DailyBriefingOverview from '@/components/scheduling/DailyBriefingOverview';
-import SchedulingHubHeader from '@/components/scheduling/SchedulingHubHeader';
+import HubHeroHeader from '@/components/shared/HubHeroHeader';
 import ScopeSlidePanel from '@/components/scheduling/ScopeSlidePanel';
 import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
 import SendScopeDialog from '@/components/quote/SendScopeDialog';
@@ -840,9 +840,15 @@ export default function SchedulingTreeHub() {
   return (
     <div>
       {/* Hub Header */}
-      <SchedulingHubHeader
-        activeCount={filteredJobs.length}
-        archivedCount={archivedQuotes.length}
+      <HubHeroHeader
+        image="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/829afe2b0_generated_image.png"
+        alt="Construction schedule planner with crew calendar and site plans"
+        title="Scheduling"
+        subtitle="Every job, every trade, every date — in one tree."
+        counts={[
+          { value: filteredJobs.length, label: 'on the tree' },
+          archivedQuotes.length > 0 ? { value: archivedQuotes.length, label: 'archived' } : null,
+        ]}
         actions={
           <>
             {viewMode === 'active' && (
