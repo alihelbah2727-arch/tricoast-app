@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { SOLD_STATUSES, dedupeById, isSoldJob } from '@/lib/kpiDefinitions';
 import { fetchAllQuotes } from '@/lib/kpiFetch';
-import { rollUpJobRows } from '@/lib/jobRollup';
 
 /**
  * THE shared sold-job dataset.
@@ -15,11 +14,6 @@ import { rollUpJobRows } from '@/lib/jobRollup';
  *
  * Records are loaded completely (no 200/500 cap) and filtered by the canonical
  * sold-job definition in lib/kpiDefinitions.
- *
- * The rows are JOB-level (lib/jobRollup): a signed add-on / change order is a
- * separate contract but not a second job, so its value is folded into the main
- * job once and the add-on row never appears as its own job. One query already
- * returns both the main jobs and their sold add-ons.
  */
 export const KPI_SOLD_QUOTES_QUERY_KEY = ['kpi', 'sold-quotes'];
 
@@ -29,7 +23,7 @@ export async function loadKpiSoldQuotes() {
   if (truncated) {
     throw new Error('Sold-job record ceiling reached; refusing to display incomplete totals.');
   }
-  return rollUpJobRows(soldQuotes);
+  return soldQuotes;
 }
 
 export function useKpiSoldQuotes({ enabled = true } = {}) {

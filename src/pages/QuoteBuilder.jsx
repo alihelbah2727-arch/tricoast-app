@@ -59,7 +59,6 @@ import QuoteEngagementWidget from '@/components/quote/QuoteEngagementWidget';
 import RoughMaterialsTab from '@/components/quote/RoughMaterialsTab';
 import MergeQuotesDialog from '@/components/MergeQuotesDialog';
 import AfsUpdateFromAddon from '@/components/quote/AfsUpdateFromAddon';
-import JobChangeOrdersSection from '@/components/quote/JobChangeOrdersSection';
 import MaterialAfsSidePanel from '@/components/quote/MaterialAfsSidePanel';
 import JobActivityDrawer from '@/components/quote/JobActivityDrawer';
 import QuoteLabelEditor from '@/components/quote/QuoteLabelEditor';
@@ -1877,9 +1876,21 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
         </div>
       )}
 
-      {/* Add-ons / Change Orders — separate contracts, counted once inside this job */}
-      {!isNew && !quote.parent_quote_id && (
-        <JobChangeOrdersSection quote={quote} addOnQuotes={childAddOnQuotes} isAdmin={isAdmin} />
+      {/* Child Add-On Contracts Banner */}
+      {childAddOnQuotes.filter(c => !c.is_deleted).length > 0 && (
+        <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-blue-600 uppercase tracking-wide">{label('Add-On Contracts:')}</span>
+          {childAddOnQuotes.filter(c => !c.is_deleted).map(child => (
+            <span
+              key={child.id}
+              className="inline-flex items-center gap-1.5 bg-white border border-blue-200 rounded-full px-3 py-1 text-xs font-medium text-blue-700"
+            >
+              <span className="font-mono text-primary">{child.quote_number}</span>
+              {child.renovation_type && <><span className="text-blue-400">·</span><span>{child.renovation_type}</span></>}
+              {child.status && <span className={`ml-1 px-1.5 py-0.5 rounded text-xs ${child.status === 'Sold' || child.status === 'Sold Paid in Full' ? 'bg-emerald-100 text-emerald-700' : 'bg-muted text-muted-foreground'}`}>{child.status}</span>}
+            </span>
+          ))}
+        </div>
       )}
 
       {/* Single-column scrolling layout */}
