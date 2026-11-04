@@ -71,6 +71,7 @@ import SendMaterialListButton from '@/components/quote/SendMaterialListButton';
 import HighMaterialCostBanner from '@/components/quote/HighMaterialCostBanner';
 import QuoteEmailChain from '@/components/quote/QuoteEmailChain';
 import ContractValueLockPanel from '@/components/quote/ContractValueLockPanel';
+import LinkedAddOnsSection from '@/components/quote/LinkedAddOnsSection';
 
 
 import { DEFAULT_RENO_TYPES, STATUSES, VALID_STATUSES, CANADIAN_REGIONS, PAYMENT_MILESTONE_FIELDS } from '@/lib/quoteBuilderConstants';
@@ -1876,22 +1877,8 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
         </div>
       )}
 
-      {/* Child Add-On Contracts Banner */}
-      {childAddOnQuotes.filter(c => !c.is_deleted).length > 0 && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-blue-600 uppercase tracking-wide">{label('Add-On Contracts:')}</span>
-          {childAddOnQuotes.filter(c => !c.is_deleted).map(child => (
-            <span
-              key={child.id}
-              className="inline-flex items-center gap-1.5 bg-white border border-blue-200 rounded-full px-3 py-1 text-xs font-medium text-blue-700"
-            >
-              <span className="font-mono text-primary">{child.quote_number}</span>
-              {child.renovation_type && <><span className="text-blue-400">·</span><span>{child.renovation_type}</span></>}
-              {child.status && <span className={`ml-1 px-1.5 py-0.5 rounded text-xs ${child.status === 'Sold' || child.status === 'Sold Paid in Full' ? 'bg-emerald-100 text-emerald-700' : 'bg-muted text-muted-foreground'}`}>{child.status}</span>}
-            </span>
-          ))}
-        </div>
-      )}
+      {/* Linked add-on contracts — original / approved changes / credits / revised */}
+      <LinkedAddOnsSection quote={quote} childAddOnQuotes={childAddOnQuotes} />
 
       {/* Single-column scrolling layout */}
       <div className="space-y-4">
