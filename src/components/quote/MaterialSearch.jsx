@@ -93,19 +93,19 @@ export default function MaterialSearch({ value, materials, onChange, disabled, t
     }
   };
 
-  // A catalog name with no match is the moment a rep wants Home Depot, so look
-  // it up automatically (one call per typed query, debounced).
+  // Typing searches homedepot.ca live (debounced, one call per settled query) so
+  // live Home Depot matches always appear in their own section next to the catalog.
   useEffect(() => {
     if (!open) return;
     const q = search.trim();
-    if (q.length < 3 || filtered.length > 0) return;
+    if (q.length < 2) return;
     if (lastAutoQuery.current === q) return;
     const timer = setTimeout(() => {
       lastAutoQuery.current = q;
       searchHomeDepot(q);
-    }, 800);
+    }, 700);
     return () => clearTimeout(timer);
-  }, [search, open, filtered.length]);
+  }, [search, open]);
 
   const selectHdResult = (product) => {
     onChange(product.name, {
@@ -113,7 +113,8 @@ export default function MaterialSearch({ value, materials, onChange, disabled, t
       sku: product.sku || '',
       description: product.description || '',
       unit_price: typeof product.unit_price === 'number' ? product.unit_price : 0,
-      store: '',
+      store: 'Home Depot Canada',
+      product_url: product.product_url || '',
     });
     closeDropdown();
   };
@@ -188,41 +189,46 @@ export default function MaterialSearch({ value, materials, onChange, disabled, t
               onClick={e => e.stopPropagation()}
             />
           </div>
-          <div className="px-2 py-1.5 border-b bg-muted/30">
-            <button
-              type="button"
-              onMouseDown={e => { e.preventDefault(); searchHomeDepot(); }}
-              disabled={hdLoading || search.trim().length < 2}
-              className="w-full flex items-center gap-1.5 text-xs font-semibold text-left text-primary disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {hdLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Store className="w-3.5 h-3.5" />}
-              <span className="truncate">
-                {hdLoading ? 'Searching homedepot.ca…' : `Search homedepot.ca${search.trim().length >= 2 ? ` for “${search.trim()}”` : ''}`}
+          <div className="px-3 py-1.5 border-b bg-muted/40">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <Store className="w-3 h-3" /> Home Depot Canada
               </span>
-            </button>
-            {hdError && <div className="text-[11px] text-muted-foreground mt-1">{hdError}</div>}
+              <span className="inline-flex items-center gap-1.5">
+                {hdLoading ? (
+                  <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+                    <Loader2 className="w-3 h-3 animate-spin" /> Searching…
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onMouseDown={e => { e.preventDefault(); searchHomeDepot(); }}
+                    disabled={search.trim().length < 2}
+                    className="text-[10px] font-semibold text-primary disabled:opacity-40 disabled:cursor-not-allowed hover:underline"
+                  >
+                    Search again
+                  </button>
+                )}
+                <a
+                  href={`https://www.homedepot.ca/s/${encodeURIComponent(search.trim())}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-100 text-orange-800 border border-orange-200 hover:underline"
+                  onMouseDown={e => e.stopPropagation()}
+                >
+                  homedepot.ca <ExternalLink className="w-2.5 h-2.5" />
+                </a>
+              </span>
+            </div>
+            {hdError && <div className="text-[11px] text-muted-foreground mt-0.5">{hdError}</div>}
+            {!hdError && hdResults.length === 0 && search.trim().length < 2 && (
+              <div className="text-[11px] text-muted-foreground mt-0.5">
+                Type a name or SKU to search live Home Depot Canada products.
+              </div>
+            )}
           </div>
           {hdResults.length > 0 && (
             <div className="max-h-52 overflow-y-auto border-b">
-              <div className="sticky top-0 z-10 bg-popover px-3 pt-2 pb-1.5 border-b border-border/60">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                    Live results
-                  </span>
-                  <a
-                    href={`https://www.homedepot.ca/s/${encodeURIComponent(search.trim())}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-100 text-orange-800 border border-orange-200 hover:underline"
-                    onMouseDown={e => e.stopPropagation()}
-                  >
-                    homedepot.ca <ExternalLink className="w-2.5 h-2.5" />
-                  </a>
-                </div>
-                <div className="text-[10px] text-muted-foreground mt-0.5">
-                  Picking one fills the name, SKU and price from Home Depot Canada.
-                </div>
-              </div>
               {hdResults.map((product, hdIndex) => (
                 <div
                   key={`hd-${hdIndex}-${product.name}`}
@@ -254,13 +260,18 @@ export default function MaterialSearch({ value, materials, onChange, disabled, t
               ))}
             </div>
           )}
+          <div className="px-3 py-1.5 bg-muted/40 border-b">
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              Materials catalog{filtered.length > 0 ? ` · ${filtered.length}` : ''}
+            </span>
+          </div>
           <div ref={listRef} className={`${hdResults.length > 0 ? 'max-h-40' : 'max-h-52'} overflow-y-auto`} role="listbox">
             {filtered.length === 0 ? (
               <div className="px-3 py-2 text-sm text-muted-foreground">
                 {hdLoading
                   ? 'No catalog match — searching homedepot.ca…'
                   : search.trim().length >= 2
-                    ? 'No catalog match — see Home Depot results above, or press Enter to search homedepot.ca.'
+                    ? 'No catalog match — Home Depot results are listed above.'
                     : 'No materials found'}
               </div>
             ) : (
