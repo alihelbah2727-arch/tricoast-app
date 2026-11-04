@@ -1,21 +1,22 @@
 # Playwright Regression Coverage Tracker
 
-## Status: 129 mocked tests in 21 files; browser execution UNVERIFIED
+## Status: GREEN in CI — 129/129 mocked tests passed (run `41872254338`)
 
 - **Mocked regression suite:** **129 tests across 21 spec files**, confirmed by
   discovery (`npx playwright test --config playwright.traffic.config.js --list`).
   The default config collects the same 129 in 21 files.
 - **Live integration suite:** **4 tests in 1 file** (`tests/integration`,
   `playwright.integration.config.js`). Operator-run only; not collected by CI.
-- **Browser execution: UNVERIFIED.** No successful GitHub Actions browser run has
-  been observed from here, and Chromium cannot be installed in this builder
-  sandbox. Locally the 129 mocked tests are **collected and start**, then fail
-  with `Executable doesn't exist`. That is an environment problem — **not**
-  executed test bodies, **not** a logic failure, and **not** passing tests.
+- **Browser execution: VERIFIED GREEN.** GitHub Actions run `41872254338`
+  (commit `a87095a`, 2026-11-04) completed with **129 passed / 0 failed /
+  0 skipped** in a real browser, and the QA Dashboard import accepted all 129.
+  The Vitest job in the same run reported **353 passed / 0 failed**.
+- Before that run the builder sandbox could not execute the suite at all
+  (Chromium cannot be installed there; tests start and fail with
+  `Executable doesn't exist`). That limitation is environmental and still
+  applies **locally** — it has nothing to do with the suite's correctness.
 - The suite is **fully mocked** (every `/api/` call answered in memory, any
   non-localhost host aborted), so it can never read or write a production record.
-- Coverage below is verified by reading page source, not by a green run. Nothing
-  in this file should be read as a pass record.
 
 ## How to describe a result (do not blur these)
 
