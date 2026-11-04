@@ -116,7 +116,7 @@ export default function QuotePreviewModal({ quoteId, onClose }) {
               <Button variant="ghost" size="sm" onClick={() => setEditorMode(false)} className="gap-1.5 -ml-2">
                 <ArrowLeft className="w-4 h-4" /> Back to summary
               </Button>
-              <div className="text-xs text-muted-foreground truncate">
+              <div className="text-xs text-muted-foreground truncate pr-10 mr-0.5">
                 {quote ? `Editing ${quote.quote_number}` : 'Loading…'}
               </div>
             </div>
@@ -143,7 +143,7 @@ export default function QuotePreviewModal({ quoteId, onClose }) {
               <Button variant="ghost" size="sm" onClick={() => setPreviewMode(false)} className="gap-1.5 -ml-2">
                 <ArrowLeft className="w-4 h-4" /> Back to summary
               </Button>
-              <div className="text-xs text-muted-foreground truncate">
+              <div className="text-xs text-muted-foreground truncate pr-10 mr-0.5">
                 {quote ? `Previewing ${quote.quote_number}` : 'Loading…'}
               </div>
             </div>
