@@ -3,8 +3,6 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Search, Plus, Check, Loader2, X, Store, ExternalLink } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
-import { useQuery } from '@tanstack/react-query';
-import { fetchCompleteRecords } from '@/lib/kpiFetch';
 
 const num = (v) => parseFloat(v) || 0;
 
@@ -16,7 +14,7 @@ const num = (v) => parseFloat(v) || 0;
  * a new material to their own list straight from the dropdown. The caller
  * persists it and applies it to its row.
  */
-export default function MaterialSearch({ value, materials, onChange, disabled, triggerClassName = 'h-7', onCreateMaterial, store = '' }) {
+export default function MaterialSearch({ value, materials, onChange, disabled, triggerClassName = 'h-7', onCreateMaterial }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [focusedIndex, setFocusedIndex] = useState(-1);
@@ -28,14 +26,6 @@ export default function MaterialSearch({ value, materials, onChange, disabled, t
   const [hdLoading, setHdLoading] = useState(false);
   const [hdResults, setHdResults] = useState([]);
   const [hdError, setHdError] = useState('');
-  // The Home Depot search is always scoped to one store the user picks, so a
-  // result is only ever a product that store actually carries.
-  const [hdStore, setHdStore] = useState(store || '');
-  const { data: storeOptions = [] } = useQuery({
-    queryKey: ['storeCatalog'],
-    queryFn: () => fetchCompleteRecords('StoreCatalog', {}, { sort: 'store_name', fields: ['id', 'created_date', 'store_number', 'store_name', 'district', 'address', 'status'] }),
-    enabled: open,
-  });
 
   const filtered = materials.filter(m => {
     if (!search) return true;
@@ -79,19 +69,15 @@ export default function MaterialSearch({ value, materials, onChange, disabled, t
   // catalog yet; picking a result applies its name, SKU, price and description.
   const searchHomeDepot = async () => {
     const q = search.trim();
-    if (q.length < 2 || hdLoading || !hdStore) return;
+    if (q.length < 2 || hdLoading) return;
     setHdLoading(true);
     setHdError('');
     setHdResults([]);
-    const pickedStore = storeOptions.find(s => (s.store_name || s.store_number) === hdStore);
-    const storeLabel = pickedStore
-      ? `${pickedStore.store_name || ''}${pickedStore.store_number ? ` (Home Depot store #${String(pickedStore.store_number).trim()})` : ''}`.trim()
-      : hdStore;
     try {
-      const res = await base44.functions.invoke('searchHomeDepotProduct', { query: q, store: storeLabel });
+      const res = await base44.functions.invoke('searchHomeDepotProduct', { query: q });
       const results = res?.data?.results || [];
       setHdResults(results);
-      if (!results.length) setHdError(`No Home Depot products found for ${hdStore}.`);
+      if (!results.length) setHdError('No Home Depot products found.');
     } catch (e) {
       setHdError('Home Depot search failed — try again.');
     } finally {
@@ -105,7 +91,7 @@ export default function MaterialSearch({ value, materials, onChange, disabled, t
       sku: product.sku || '',
       description: product.description || '',
       unit_price: typeof product.unit_price === 'number' ? product.unit_price : 0,
-      store: hdStore,
+      store: '',
     });
     closeDropdown();
   };
@@ -133,7 +119,7 @@ export default function MaterialSearch({ value, materials, onChange, disabled, t
     <div ref={containerRef} className="relative flex-1">
       <div
         className={`${triggerClassName} flex items-center justify-between px-2 rounded-md border border-input bg-transparent text-xs gap-1.5 ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-accent/10 transition-colors'}`}
-        onClick={() => { if (!disabled) { if (open) { closeDropdown(); } else { setCreating(false); setOpen(true); setSearch(''); if (!hdStore && store) setHdStore(store); } } }}
+        onClick={() => { if (!disabled) { if (open) { closeDropdown(); } else { setCreating(false); setOpen(true); setSearch(''); } } }}
       >
         <span className={`truncate flex-1 ${value ? 'text-foreground' : 'text-muted-foreground'}`}>
           {value || 'Select material'}
@@ -169,42 +155,24 @@ export default function MaterialSearch({ value, materials, onChange, disabled, t
               onClick={e => e.stopPropagation()}
             />
           </div>
-          <div className="px-2 py-1.5 border-b bg-muted/30 space-y-1.5">
-            <select
-              value={hdStore}
-              onChange={e => { setHdStore(e.target.value); setHdResults([]); setHdError(''); }}
-              onMouseDown={e => e.stopPropagation()}
-              className="h-7 w-full rounded border border-input bg-background px-1.5 text-xs text-foreground"
-              title="Home Depot store to search"
-            >
-              <option value="">{storeOptions.length ? 'Choose a store…' : 'No stores available'}</option>
-              {storeOptions.map(s => (
-                <option key={s.id} value={s.store_name || s.store_number}>
-                  {s.store_name}{s.store_number ? ` (${String(s.store_number).trim()})` : ''}
-                </option>
-              ))}
-            </select>
+          <div className="px-2 py-1.5 border-b bg-muted/30">
             <button
               type="button"
               onMouseDown={e => { e.preventDefault(); searchHomeDepot(); }}
-              disabled={hdLoading || !hdStore || search.trim().length < 2}
+              disabled={hdLoading || search.trim().length < 2}
               className="w-full flex items-center gap-1.5 text-xs font-semibold text-left text-primary disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {hdLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Store className="w-3.5 h-3.5" />}
               <span className="truncate">
-                {hdLoading
-                  ? 'Searching Home Depot…'
-                  : hdStore
-                    ? `Search Home Depot${search.trim().length >= 2 ? ` for “${search.trim()}”` : ''}`
-                    : 'Pick a store to search Home Depot'}
+                {hdLoading ? 'Searching Home Depot…' : `Search Home Depot${search.trim().length >= 2 ? ` for “${search.trim()}”` : ''}`}
               </span>
             </button>
-            {hdError && <div className="text-[11px] text-muted-foreground">{hdError}</div>}
+            {hdError && <div className="text-[11px] text-muted-foreground mt-1">{hdError}</div>}
           </div>
           {hdResults.length > 0 && (
             <div className="max-h-52 overflow-y-auto border-b">
               <div className="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                Home Depot results — {hdStore}
+                Home Depot results
               </div>
               {hdResults.map((product, hdIndex) => (
                 <div

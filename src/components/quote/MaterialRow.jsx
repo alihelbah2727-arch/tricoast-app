@@ -42,7 +42,7 @@ export default function MaterialRow({
       {/* Desktop row */}
       <div className={`hidden lg:grid items-center gap-2 px-2 py-1.5 ${gridCols}`}>
         <div className="flex items-center gap-1 min-w-0">
-          <MaterialSearch value={item.material} materials={finishedMaterials} onChange={(v, picked) => onUpdate(idx, 'material', v, picked)} disabled={readOnly || isSold} store={item.store} />
+          <MaterialSearch value={item.material} materials={finishedMaterials} onChange={(v, picked) => onUpdate(idx, 'material', v, picked)} disabled={readOnly || isSold} />
           {editable && (
             <button type="button" className="w-6 h-7 flex items-center justify-center rounded border border-input hover:bg-accent/20 text-muted-foreground shrink-0" title="Add new material" onClick={() => onAddNewMaterial(idx)}>
               <Plus className="w-3 h-3" />
@@ -79,7 +79,7 @@ export default function MaterialRow({
           <div className="flex-1 min-w-0">
             <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Material</label>
             <div className="flex items-center gap-1">
-              <MaterialSearch value={item.material} materials={finishedMaterials} onChange={(v, picked) => onUpdate(idx, 'material', v, picked)} disabled={readOnly || isSold} store={item.store} triggerClassName="h-11" />
+              <MaterialSearch value={item.material} materials={finishedMaterials} onChange={(v, picked) => onUpdate(idx, 'material', v, picked)} disabled={readOnly || isSold} triggerClassName="h-11" />
               {editable && (
                 <button type="button" className="w-11 h-11 flex items-center justify-center rounded border border-input hover:bg-accent/20 text-muted-foreground shrink-0" onClick={() => onAddNewMaterial(idx)}>
                   <Plus className="w-3 h-3" />
