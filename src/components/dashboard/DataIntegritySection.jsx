@@ -4,7 +4,6 @@ import { base44 } from '@/api/base44Client';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Loader2, ShieldAlert, Database, AlertOctagon, AlertTriangle, Info, CheckCircle2 } from 'lucide-react';
-import AddOnLinkReconciliation from '@/components/dashboard/AddOnLinkReconciliation';
 
 const QK = ['data-integrity-investigations'];
 
@@ -179,7 +178,6 @@ export default function DataIntegritySection() {
           )}
         </CardContent>
       </Card>
-      <AddOnLinkReconciliation />
     </section>
   );
 }

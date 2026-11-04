@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { SOLD_STATUSES, dedupeById, isSoldRecord } from '@/lib/kpiDefinitions';
-import { consolidateJobValues } from '@/lib/addOnRollup';
+import { SOLD_STATUSES, dedupeById, isSoldJob } from '@/lib/kpiDefinitions';
 import { fetchAllQuotes } from '@/lib/kpiFetch';
 
 /**
@@ -13,21 +12,18 @@ import { fetchAllQuotes } from '@/lib/kpiFetch';
  * reason for two roles to see different totals. Use the scope bar to make that
  * restriction visible instead of letting it look like a discrepancy.
  *
- * ONE JOB, ONE VALUE: the read returns the main contracts AND their signed
- * add-ons; consolidateJobValues then folds each committed add-on into its
- * parent and drops it as a row, so a $20,000 contract plus a signed $3,000
- * add-on is one $23,000 job — never two jobs and never a doubled total.
- * Draft, rejected and cancelled add-ons are dropped without adding anything.
+ * Records are loaded completely (no 200/500 cap) and filtered by the canonical
+ * sold-job definition in lib/kpiDefinitions.
  */
 export const KPI_SOLD_QUOTES_QUERY_KEY = ['kpi', 'sold-quotes'];
 
 export async function loadKpiSoldQuotes() {
   const { items, truncated } = await fetchAllQuotes({ status: { $in: SOLD_STATUSES }, is_active: { $ne: false }, is_deleted: { $ne: true } }, { sort: '-sold_date' });
-  const soldRecords = dedupeById(items).filter(isSoldRecord);
+  const soldQuotes = dedupeById(items).filter(isSoldJob);
   if (truncated) {
     throw new Error('Sold-job record ceiling reached; refusing to display incomplete totals.');
   }
-  return consolidateJobValues(soldRecords);
+  return soldQuotes;
 }
 
 export function useKpiSoldQuotes({ enabled = true } = {}) {

@@ -18,7 +18,6 @@ export const BACKUP_ENTITY_NAMES = [
   'AICallingSettings',
   'AIQualificationQuestion',
   'ActionPin',
-  'AddOnLinkReview',
   'AfsConfiguratorDraft',
   'AgentLearningNote',
   'AppPasscode',

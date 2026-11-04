@@ -1,7 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
 import { buildLockRecord, lockFlags } from '../../shared/contractLock.ts';
 import { retryWithBackoff } from '../../shared/retryWithBackoff.ts';
-import { raiseAddOnReviewFlag } from '../../shared/addOnReviewFlags.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -84,24 +83,6 @@ Deno.serve(async (req) => {
       // A signing must never fail because of the snapshot — the Sold-status lock
       // workflow picks the recorded sale values up as a backstop.
       console.error('Contract value lock on signature failed:', lockErr);
-    }
-
-    // 1c. Signing an ADD-ON commits a scope change to the main job. Flag it for
-    //     the operational teams on the parent job so scheduling, purchasing and
-    //     project management can review it — deliberately WITHOUT creating any
-    //     order, booking, task or assignment, which would duplicate the job's
-    //     work. The add-on itself stays a separate contract. Never fails a
-    //     signing.
-    if (existingQuote.parent_quote_id) {
-      try {
-        const [parentQuote, freshAddon] = await retryWithBackoff(() => Promise.all([
-          base44.asServiceRole.entities.Quote.get(existingQuote.parent_quote_id),
-          base44.asServiceRole.entities.Quote.get(targetQuoteId),
-        ]));
-        await raiseAddOnReviewFlag(base44, freshAddon, parentQuote);
-      } catch (flagErr) {
-        console.error('Add-on review flag failed:', flagErr?.message || flagErr);
-      }
     }
 
     // 2. Write a backup log entry — preserved even if the quote is later overwritten

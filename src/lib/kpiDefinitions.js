@@ -26,8 +26,6 @@
  *  - Records are counted once, by id.
  */
 
-import { isChildQuote } from '@/lib/addOnRollup';
-
 export const SOLD_STATUSES = ['Sold', 'Sold Paid in Full'];
 export const ACTIVE_QUOTE_STATUSES = ['New', 'Pending', 'Sent'];
 export const CLOSED_QUOTE_STATUSES = ['Merged', 'Cancelled'];
@@ -61,21 +59,8 @@ export function isActiveRecord(record) {
   return record?.is_active !== false && record?.is_deleted !== true;
 }
 
-/**
- * The one definition every "Jobs Sold" figure must use.
- *
- * ONE JOB RULE: an add-on / AFS change order carries its own Sold status but is
- * a separate contract on an existing job, never a job of its own — counting it
- * would turn one $20,000 job plus a signed $3,000 add-on into two jobs. Add-on
- * money is folded into the parent job by consolidateJobValues in lib/addOnRollup
- * before any KPI is computed.
- */
+/** The one definition every "Jobs Sold" figure must use. */
 export function isSoldJob(quote) {
-  return !!quote && !isChildQuote(quote) && SOLD_STATUSES.includes(quote.status) && isActiveRecord(quote);
-}
-
-/** A sold record including add-ons — used only to build the consolidated set. */
-export function isSoldRecord(quote) {
   return !!quote && SOLD_STATUSES.includes(quote.status) && isActiveRecord(quote);
 }
 
@@ -132,28 +117,16 @@ export function scopeQuotes(quotes, scope = {}) {
  */
 export function computeSoldKpis(quotes) {
   const list = dedupeById(quotes);
-  const revenue = list.reduce((sum, q) => sum + soldJobRevenue(q), 0);
-  const originalRevenue = list.reduce((sum, q) => sum + (q.addon_rollup ? q.original_subtotal || q.original_total || 0 : soldJobRevenue(q)), 0);
-  const addonRevenue = list.reduce((sum, q) => sum + (q.addon_rollup?.net_change || 0), 0);
+  const revenue = list.reduce((sum, q) => sum + (q.subtotal || q.total || 0), 0);
   return {
     quotes: list,
     jobsSold: list.length,
     revenue,
-    // The main contracts' own value, and the signed add-on money folded into it.
-    originalRevenue,
-    addonRevenue,
-    addOnChangeCount: list.reduce((n, q) => n + (q.addon_rollup?.committed_count || 0), 0),
     avgDeal: list.length > 0 ? revenue / list.length : 0,
   };
 }
 
-/**
- * Revenue of one sold job.
- *
- * The quote set handed to every KPI is already consolidated (signed add-on
- * money folded into the main job by consolidateJobValues), so this reads the
- * job's own value and never sums add-ons a second time.
- */
+/** Revenue of one sold job. */
 export function soldJobRevenue(quote) {
-  return Number(quote?.subtotal) || Number(quote?.total) || 0;
+  return quote?.subtotal || quote?.total || 0;
 }
