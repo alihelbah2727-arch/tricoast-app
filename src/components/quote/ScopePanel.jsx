@@ -19,6 +19,7 @@ import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 import { getScopeDesc } from '@/lib/getScopeDesc';
 import { buildScopePriceIndex, contractorScopePricePatch } from '@/lib/contractorScopePricing';
 import { scopeDocServices } from '@/lib/afsScope';
+import useAfsPricedServices from '@/lib/useAfsPricedServices';
 import SendScopeDialog from '@/components/quote/SendScopeDialog';
 import { logScopeAudit } from '@/lib/scopeAuditLog';
 import { isHeicFile, heicFileToPdf } from '@/lib/heicToPdf';
@@ -400,9 +401,13 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
     (s.line_item_name || '').toLowerCase().includes('tub/shower area')
   ));
 
+  // On an AFS add-on, scope documents credit each trade at the ORIGINAL job's
+  // trade price for the changed service rather than at the AFS line's own price.
+  const scopeServices = useAfsPricedServices(quote, services);
+
   // Scope documents list the service scope only — AFS material changes are not
   // part of any trade's scope of work.
-  const validServices = scopeDocServices(services)
+  const validServices = scopeDocServices(scopeServices)
     .filter(s => s.line_item_name && s.line_item_name.trim() !== '' && !s.is_optional &&
       !(s.line_item_name === PLUMBING_MIN_LABOUR_FEE_NAME && hasTubShowerAreaItem))
     .map(s => ({ ...s, category: s.category || s.service_type }))
@@ -441,6 +446,10 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
     // Respect an explicitly-set scope price — including 0 (consultants can zero
     // out a price). Only fall back to unit_price when no scope price was set.
     if (scoped !== undefined && scoped !== null && scoped !== '') return scoped;
+    // AFS add-on lines credit the trade at the ORIGINAL job's trade price for the
+    // same service, never at the AFS change-order line's own price.
+    const afsOriginal = s._afs_original_trade_prices?.[trade];
+    if (afsOriginal !== undefined) return afsOriginal;
     // Custom line items must never reflect their quote-builder unit_price in the
     // scope document — only the trade scope price applies.
     if (s.is_custom) return 0;
@@ -1515,7 +1524,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
           trade={previewSendTrade}
           quote={quote}
           items={(editItems[previewSendTrade] && editItems[previewSendTrade].length > 0) ? editItems[previewSendTrade] : getTradeItems(previewSendTrade)}
-          allServiceLineItems={services}
+          allServiceLineItems={scopeServices}
           contractors={contractors}
           attachments={attachments}
           getTradeItems={getTradeItems}

@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
+import useAfsPricedServices from '@/lib/useAfsPricedServices';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -140,11 +141,14 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
   const [sendingGeneralLabour, setSendingGeneralLabour] = useState(false);
   const [scopeMessage, setScopeMessage] = useState('');
 
-  const { data: scopeServices = [] } = useQuery({
+  const { data: rawScopeServices = [] } = useQuery({
     queryKey: ['service-line-items', quote.id],
     queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: quote.id }),
     enabled: !!quote.id,
   });
+  // On an AFS add-on, trade scope documents credit the ORIGINAL job's trade
+  // price for each changed service rather than the AFS line's own price.
+  const scopeServices = useAfsPricedServices(quote, rawScopeServices);
   const { data: scopeLineItems = [] } = useQuery({
     queryKey: ['scope-line-items', quote.id],
     queryFn: () => base44.entities.ScopeLineItem.filter({ quote_id: quote.id }),

@@ -17,6 +17,10 @@ function getTradePrice(s, trade) {
   // document never inflates a trade total with a quote-builder unit_price the
   // consultant intentionally cleared.
   if (scoped !== undefined && scoped !== null && scoped !== '') return Number(scoped);
+  // AFS add-on lines credit the trade at the ORIGINAL job's trade price for the
+  // same service, never at the AFS change-order line's own price.
+  const afsOriginal = s._afs_original_trade_prices?.[trade];
+  if (afsOriginal !== undefined) return Number(afsOriginal) || 0;
   // Custom line items must never reflect their quote-builder unit_price in the
   // scope document — only the trade scope price applies. Non-custom catalog
   // items still fall back to unit_price so un-split items show a line amount.
