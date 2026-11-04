@@ -1,91 +1,120 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import * as cheerio from 'npm:cheerio@1.0.0-rc.12';
 
-Deno.serve(async (req) => {
-    try {
-        const base44 = createClientFromRequest(req);
-        const user = await base44.auth.me();
-        if (!user) {
-            return Response.json({ error: 'Unauthorized' }, { status: 401 });
-        }
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+const MAX_RESULTS = 8;
 
-        const { productName } = await req.json();
-        if (!productName) {
-            return Response.json({ error: 'Product name is required' }, { status: 400 });
-        }
+function parsePrice(text) {
+  if (text == null) return null;
+  const m = String(text).match(/(\d{1,3}(?:,\d{3})*(?:\.\d{2})|\d+\.\d{2})/);
+  if (!m) return null;
+  const n = parseFloat(m[1].replace(/,/g, ''));
+  return isNaN(n) ? null : n;
+}
 
-        // Search Home Depot Canada website
-        const searchUrl = `https://www.homedepot.ca/s/${encodeURIComponent(productName)}`;
-        
-        const searchResponse = await fetch(searchUrl, {
-            headers: {
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
-            }
-        });
+/** Read the live homedepot.ca search results page. Akamai often blocks this, so
+ *  an empty array simply means "fall back to the web-search lookup". */
+async function scrapeSearch(query: string) {
+  try {
+    const res = await fetch(`https://www.homedepot.ca/s/${encodeURIComponent(query)}`, {
+      headers: { 'User-Agent': UA, 'Accept-Language': 'en-CA,en;q=0.9' },
+      signal: AbortSignal.timeout(15000),
+      redirect: 'follow',
+    });
+    if (!res.ok) return [];
+    const $ = cheerio.load(await res.text());
+    const results = [];
+    const seen = new Set();
+    $('a[href*="/product/"]').each((_i, el) => {
+      if (results.length >= MAX_RESULTS) return;
+      const href = $(el).attr('href') || '';
+      if (!href || seen.has(href)) return;
+      const card = $(el).closest('div, li, article');
+      const name = ($(el).attr('aria-label') || $(el).text() || '').replace(/\s+/g, ' ').trim();
+      if (!name || name.length < 4) return;
+      seen.add(href);
+      const skuMatch = href.match(/\/(\d{6,})\b/);
+      results.push({
+        name,
+        sku: skuMatch ? skuMatch[1] : '',
+        unit_price: parsePrice(card.text()),
+        product_url: href.startsWith('http') ? href : `https://www.homedepot.ca${href}`,
+      });
+    });
+    return results;
+  } catch (e) {
+    console.log(`Home Depot direct search failed (${e.message}); using web search.`);
+    return [];
+  }
+}
 
-        if (!searchResponse.ok) {
-            return Response.json({ error: 'Failed to search Home Depot' }, { status: 500 });
-        }
+/** Web-search lookup for Home Depot Canada products. */
+async function webSearch(base44, query: string) {
+  const prompt =
+    `Search the Home Depot Canada website (homedepot.ca) for products matching: "${query}". ` +
+    `Return up to ${MAX_RESULTS} real products sold on homedepot.ca that match the search, most relevant first. ` +
+    `For each product give the exact product name as shown on homedepot.ca, its SKU / model number, ` +
+    `its current selling price in Canadian dollars (number only, no currency symbol, before tax), ` +
+    `a one-sentence description, and the full homedepot.ca product URL. ` +
+    `Only return products from homedepot.ca — never Home Depot US (homedepot.com) or other retailers. ` +
+    `If nothing matches, return an empty products list.`;
+  const res = await base44.integrations.Core.InvokeLLM({
+    prompt,
+    add_context_from_internet: true,
+    response_json_schema: {
+      type: 'object',
+      properties: {
+        products: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              name: { type: 'string' },
+              sku: { type: 'string' },
+              unit_price: { type: 'number' },
+              description: { type: 'string' },
+              product_url: { type: 'string' },
+            },
+            required: ['name'],
+          },
+        },
+      },
+      required: ['products'],
+    },
+  });
+  const data = res?.data ?? res;
+  const products = Array.isArray(data?.products) ? data.products : [];
+  return products
+    .filter((p) => p && typeof p.name === 'string' && p.name.trim())
+    .slice(0, MAX_RESULTS)
+    .map((p) => ({
+      name: p.name.trim(),
+      sku: p.sku ? String(p.sku).trim() : '',
+      unit_price: typeof p.unit_price === 'number' ? p.unit_price : parsePrice(p.unit_price),
+      description: p.description || '',
+      product_url: p.product_url || '',
+    }));
+}
 
-        const searchHtml = await searchResponse.text();
-        const $ = cheerio.load(searchHtml);
+export default async function (req) {
+  try {
+    const base44 = createClientFromRequest(req);
+    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
+    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-        // Find first product result
-        const productLink = $('a[data-content-id="product"]').first();
-        if (!productLink.length) {
-            return Response.json({ error: 'No products found' }, { status: 404 });
-        }
+    const body = await req.json().catch(() => ({}));
+    const query = String(body.query || body.productName || '').trim();
+    if (!query) return Response.json({ error: 'query is required' }, { status: 400 });
 
-        const productUrl = 'https://www.homedepot.ca' + productLink.attr('href');
-        
-        // Fetch product detail page
-        const productResponse = await fetch(productUrl, {
-            headers: {
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
-            }
-        });
-
-        if (!productResponse.ok) {
-            return Response.json({ error: 'Failed to load product page' }, { status: 500 });
-        }
-
-        const productHtml = await productResponse.text();
-        const $$ = cheerio.load(productHtml);
-
-        // Extract product details
-        const product_name = $$('h1[data-testid="product-title"]').first().text().trim() || 
-                            $$('h1').first().text().trim();
-        
-        const price = $$('[data-testid="product-price"]').first().text().trim() ||
-                     $$('.price').first().text().trim();
-        
-        const image_url = $$('img[data-testid="product-primary-image"]').attr('src') ||
-                         $$('img.product-image').attr('src') ||
-                         $$('img[alt*="product"]').first().attr('src');
-        
-        const description = $$('div[data-testid="product-description"]').first().text().trim() ||
-                           $$('.product-description').first().text().trim() ||
-                           $$('meta[name="description"]').attr('content');
-        
-        const sku = $$('span[itemprop="productID"]').text().trim() ||
-                   $$('.model-number').text().replace(/Model|SKU|#/gi, '').trim();
-
-        if (!product_name) {
-            return Response.json({ error: 'Could not extract product details' }, { status: 404 });
-        }
-
-        return Response.json({
-            success: true,
-            product: {
-                product_name,
-                sku: sku || null,
-                description: description || null,
-                price: price || null,
-                image_url: image_url || null,
-                product_url: productUrl
-            }
-        });
-    } catch (error) {
-        return Response.json({ error: error.message }, { status: 500 });
+    let results = await scrapeSearch(query);
+    let source = 'homedepot.ca';
+    if (!results.length) {
+      results = await webSearch(base44, query);
+      source = 'web';
     }
-});
+
+    return Response.json({ success: true, source, query, results, product: results[0] || null });
+  } catch (error) {
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+}

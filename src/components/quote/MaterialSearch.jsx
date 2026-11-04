@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, Plus, Check, Loader2, X } from 'lucide-react';
+import { Search, Plus, Check, Loader2, X, Store, ExternalLink } from 'lucide-react';
+import { base44 } from '@/api/base44Client';
 
 const num = (v) => parseFloat(v) || 0;
 
@@ -22,6 +23,9 @@ export default function MaterialSearch({ value, materials, onChange, disabled, t
   const [draft, setDraft] = useState({ name: '', sku: '', unit_price: '' });
   const containerRef = useRef(null);
   const listRef = useRef(null);
+  const [hdLoading, setHdLoading] = useState(false);
+  const [hdResults, setHdResults] = useState([]);
+  const [hdError, setHdError] = useState('');
 
   const filtered = materials.filter(m => {
     if (!search) return true;
@@ -31,7 +35,14 @@ export default function MaterialSearch({ value, materials, onChange, disabled, t
       || (m.description || '').toLowerCase().includes(s);
   });
 
-  const closeDropdown = () => { setOpen(false); setSearch(''); setFocusedIndex(-1); setCreating(false); };
+  const closeDropdown = () => {
+    setOpen(false);
+    setSearch('');
+    setFocusedIndex(-1);
+    setCreating(false);
+    setHdResults([]);
+    setHdError('');
+  };
 
   useEffect(() => {
     const handler = (e) => {
@@ -54,6 +65,37 @@ export default function MaterialSearch({ value, materials, onChange, disabled, t
 
   const selectItem = (m) => { onChange(m.name); closeDropdown(); };
 
+  // On-demand live search of homedepot.ca for materials that are not in the
+  // catalog yet; picking a result applies its name, SKU, price and description.
+  const searchHomeDepot = async () => {
+    const q = search.trim();
+    if (q.length < 2 || hdLoading) return;
+    setHdLoading(true);
+    setHdError('');
+    setHdResults([]);
+    try {
+      const res = await base44.functions.invoke('searchHomeDepotProduct', { query: q });
+      const results = res?.data?.results || [];
+      setHdResults(results);
+      if (!results.length) setHdError('No Home Depot products found.');
+    } catch (e) {
+      setHdError('Home Depot search failed — try again.');
+    } finally {
+      setHdLoading(false);
+    }
+  };
+
+  const selectHdResult = (product) => {
+    onChange(product.name, {
+      name: product.name,
+      sku: product.sku || '',
+      description: product.description || '',
+      unit_price: typeof product.unit_price === 'number' ? product.unit_price : 0,
+      store: '',
+    });
+    closeDropdown();
+  };
+
   const openCreate = () => {
     setDraft({ name: search.trim(), sku: '', unit_price: '' });
     setCreating(true);
@@ -71,7 +113,7 @@ export default function MaterialSearch({ value, materials, onChange, disabled, t
     }
   };
 
-  const dropdownHeight = onCreateMaterial ? 350 : 280;
+  const dropdownHeight = hdResults.length > 0 ? 560 : (onCreateMaterial ? 350 : 280);
 
   return (
     <div ref={containerRef} className="relative flex-1">
@@ -102,7 +144,7 @@ export default function MaterialSearch({ value, materials, onChange, disabled, t
               autoFocus
               placeholder="Search by name, SKU..."
               value={search}
-              onChange={e => setSearch(e.target.value)}
+              onChange={e => { setSearch(e.target.value); setHdResults([]); setHdError(''); }}
               onKeyDown={e => {
                 if (e.key === 'ArrowDown') { e.preventDefault(); setFocusedIndex(prev => Math.min(prev + 1, filtered.length - 1)); }
                 else if (e.key === 'ArrowUp') { e.preventDefault(); setFocusedIndex(prev => Math.max(prev - 1, 0)); }
@@ -113,7 +155,54 @@ export default function MaterialSearch({ value, materials, onChange, disabled, t
               onClick={e => e.stopPropagation()}
             />
           </div>
-          <div ref={listRef} className="max-h-52 overflow-y-auto" role="listbox">
+          <div className="px-2 py-1.5 border-b bg-muted/30">
+            <button
+              type="button"
+              onMouseDown={e => { e.preventDefault(); searchHomeDepot(); }}
+              disabled={hdLoading || search.trim().length < 2}
+              className="w-full flex items-center gap-1.5 text-xs font-semibold text-left text-primary disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {hdLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Store className="w-3.5 h-3.5" />}
+              <span className="truncate">
+                {hdLoading ? 'Searching Home Depot…' : `Search Home Depot${search.trim().length >= 2 ? ` for “${search.trim()}”` : ''}`}
+              </span>
+            </button>
+            {hdError && <div className="text-[11px] text-muted-foreground mt-1">{hdError}</div>}
+          </div>
+          {hdResults.length > 0 && (
+            <div className="max-h-52 overflow-y-auto border-b">
+              <div className="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                Home Depot results
+              </div>
+              {hdResults.map((product, hdIndex) => (
+                <div
+                  key={`hd-${hdIndex}-${product.name}`}
+                  className="px-3 py-2 text-sm cursor-pointer transition-colors hover:bg-accent hover:text-accent-foreground"
+                  onMouseDown={e => { e.preventDefault(); selectHdResult(product); }}
+                >
+                  <div className="font-medium leading-snug">{product.name}</div>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    {product.sku && <span>SKU: {product.sku}</span>}
+                    {typeof product.unit_price === 'number' && product.unit_price > 0 && (
+                      <span className="font-semibold text-foreground">${product.unit_price.toFixed(2)}</span>
+                    )}
+                    {product.product_url && (
+                      <a
+                        href={product.product_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-0.5 text-primary hover:underline"
+                        onMouseDown={e => e.stopPropagation()}
+                      >
+                        View <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          <div ref={listRef} className={`${hdResults.length > 0 ? 'max-h-40' : 'max-h-52'} overflow-y-auto`} role="listbox">
             {filtered.length === 0 ? (
               <div className="px-3 py-2 text-sm text-muted-foreground">No materials found</div>
             ) : (

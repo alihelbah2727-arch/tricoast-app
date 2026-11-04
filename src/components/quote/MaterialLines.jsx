@@ -78,12 +78,14 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
 
   const makeRequired = (idx) => updateRow(idx, 'is_optional', false);
 
-  const updateRow = (idx, field, value) => {
+  // `picked` carries a material chosen from outside the shared catalog (a Home
+  // Depot search result), so its SKU, price and description fill the row too.
+  const updateRow = (idx, field, value, picked = null) => {
     setMaterialItems(prev => {
       const updated = [...prev];
       updated[idx] = { ...updated[idx], [field]: value };
       if (field === 'material') {
-        const selectedMaterial = finishedMaterials.find(m => m.name === value);
+        const selectedMaterial = picked || finishedMaterials.find(m => m.name === value);
         if (selectedMaterial) {
           updated[idx].sku = selectedMaterial.sku || '';
           updated[idx].store = selectedMaterial.store || '';
