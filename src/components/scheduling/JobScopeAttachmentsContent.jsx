@@ -7,7 +7,6 @@ import AttachmentLightbox from '@/components/quote/AttachmentLightbox';
 import GeneralLabourScopeView from '@/components/scheduling/GeneralLabourScopeView';
 import { getScopeDesc, getItemTrade } from '@/lib/getScopeDesc';
 import { formatCurrency } from '@/lib/quoteUtils';
-import AddOnScopeMaterialsSummary from '@/components/pm/AddOnScopeMaterialsSummary';
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
@@ -35,7 +34,7 @@ function isImageAtt(att) {
  * Dialog (via JobScopeAttachmentsViewer) or inline as a side panel next to the
  * Rough Materials table.
  */
-export default function JobScopeAttachmentsContent({ quote, initialTab = 'scope', loading: loadingProp, generalLabour = false, showSummary = false }) {
+export default function JobScopeAttachmentsContent({ quote, initialTab = 'scope', loading: loadingProp, generalLabour = false }) {
   const [tab, setTab] = useState(initialTab);
   const [lightboxIndex, setLightboxIndex] = useState(null);
 
@@ -269,16 +268,6 @@ export default function JobScopeAttachmentsContent({ quote, initialTab = 'scope'
           )}
         </TabsContent>
       </Tabs>
-
-      {showSummary && (
-        <AddOnScopeMaterialsSummary
-          quote={quote}
-          serviceLines={serviceLines}
-          scopeLines={scopeLines}
-          materialLines={materialLines}
-          attachments={attachments}
-        />
-      )}
 
       {lightboxIndex !== null && (
         <AttachmentLightbox

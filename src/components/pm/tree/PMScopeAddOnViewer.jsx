@@ -18,7 +18,7 @@ export default function PMScopeAddOnViewer({ quote, childQuotes = [] }) {
   useEffect(() => { setSelectedId(quote?.id); }, [quote?.id]);
 
   if (options.length < 2) {
-    return <JobScopeAttachmentsContent quote={quote} generalLabour showSummary />;
+    return <JobScopeAttachmentsContent quote={quote} generalLabour />;
   }
 
   const selected = options.find(o => o.quote.id === selectedId)?.quote || quote;
@@ -53,7 +53,7 @@ export default function PMScopeAddOnViewer({ quote, childQuotes = [] }) {
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto">
-        <JobScopeAttachmentsContent key={selected.id} quote={selected} generalLabour showSummary />
+        <JobScopeAttachmentsContent key={selected.id} quote={selected} generalLabour />
       </div>
     </>
   );
