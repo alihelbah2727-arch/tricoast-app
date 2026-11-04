@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -5,35 +6,63 @@ import { useAuth } from '@/lib/AuthContext';
 /**
  * The shared Finished-material options a user may pick on a quote.
  *
- * Only two kinds of shared rows are returned:
- *  - the general catalog marked `is_general` (the list that existed before reps
- *    started adding their own entries), and
- *  - rows the signed-in user created themselves.
+ * The catalog is the full shared list — the core rows plus every material any
+ * rep has saved — so nothing that was picked before disappears from the
+ * dropdown. Duplicates are removed by material name (one entry per name), so a
+ * material saved many times still appears exactly once. The signed-in user's
+ * own row wins, then the core (general) row, then the most complete entry.
  *
- * Materials added by other reps never surface here. The user's own
- * PersonalMaterial list is merged in by the caller.
+ * The user's own PersonalMaterial list is merged in by the caller.
  *
  * @param {string} renovationType - renovation type of the quote being edited;
  *   Tile Install quotes only see rows scoped to Tile Install and every other
  *   renovation type sees the unscoped rows.
  */
+
+const normName = (name) => String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+
+function rank(material, userId) {
+  let score = 0;
+  if (material.is_general) score += 10;
+  if (userId && material.created_by_id === userId) score += 6;
+  for (const field of ['sku', 'store', 'category', 'description', 'renovation_type']) {
+    if (material[field]) score += 1;
+  }
+  if (Number(material.unit_price) > 0) score += 2;
+  return score;
+}
+
 export function useMaterialCatalog(renovationType = '') {
   const { user } = useAuth();
 
   const { data: materials = [] } = useQuery({
-    queryKey: ['materialCatalog', user?.id, renovationType],
-    queryFn: () => base44.entities.Material.filter({
-      $or: [{ is_general: true }, { created_by_id: user.id }],
-    }),
+    queryKey: ['materialCatalog', renovationType],
+    queryFn: () => base44.entities.Material.filter({ material_type: 'Finished' }),
     enabled: !!user?.id,
     staleTime: 60 * 1000,
   });
 
   const isTileInstallQuote = renovationType === 'Tile Install';
+  const userId = user?.id;
 
-  return (materials || []).filter((m) => {
-    if (m.material_type && m.material_type !== 'Finished') return false;
-    if (isTileInstallQuote) return m.renovation_type === 'Tile Install';
-    return !m.renovation_type || m.renovation_type !== 'Tile Install';
-  });
+  return useMemo(() => {
+    const byName = new Map();
+    for (const material of materials || []) {
+      const key = normName(material.name);
+      if (!key) continue;
+      if (material.material_type && material.material_type !== 'Finished') continue;
+      if (isTileInstallQuote) {
+        if (material.renovation_type !== 'Tile Install') continue;
+      } else if (material.renovation_type === 'Tile Install') {
+        continue;
+      }
+      const existing = byName.get(key);
+      if (!existing || rank(material, userId) > rank(existing, userId)) {
+        byName.set(key, material);
+      }
+    }
+    return Array.from(byName.values()).sort((a, b) =>
+      String(a.name || '').localeCompare(String(b.name || ''))
+    );
+  }, [materials, isTileInstallQuote, userId]);
 }
