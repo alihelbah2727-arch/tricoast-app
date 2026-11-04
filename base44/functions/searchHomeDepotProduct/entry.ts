@@ -49,9 +49,14 @@ async function scrapeSearch(query: string) {
 }
 
 /** Web-search lookup for Home Depot Canada products. */
-async function webSearch(base44, query: string) {
+async function webSearch(base44, query: string, store: string) {
+  const storeRule = store
+    ? `Only include products that Home Depot Canada lists as available at this specific store: ${store}. ` +
+      `Each product must be in stock or available to order / pick up at that store — if Home Depot does not list it for that store, leave it out. `
+    : '';
   const prompt =
     `Search the Home Depot Canada website (homedepot.ca) for products matching: "${query}". ` +
+    storeRule +
     `Return up to ${MAX_RESULTS} real products sold on homedepot.ca that match the search, most relevant first. ` +
     `For each product give the exact product name as shown on homedepot.ca, its SKU / model number, ` +
     `its current selling price in Canadian dollars (number only, no currency symbol, before tax), ` +
@@ -106,14 +111,17 @@ export default async function (req) {
     const query = String(body.query || body.productName || '').trim();
     if (!query) return Response.json({ error: 'query is required' }, { status: 400 });
 
-    let results = await scrapeSearch(query);
-    let source = 'homedepot.ca';
+    const store = String(body.store || '').trim();
+    // A store-scoped search can only come from the store-aware lookup: the
+    // generic page scrape returns products with no store availability at all.
+    let results = store ? [] : await scrapeSearch(query);
+    let source = store ? 'web' : 'homedepot.ca';
     if (!results.length) {
-      results = await webSearch(base44, query);
+      results = await webSearch(base44, query, store);
       source = 'web';
     }
 
-    return Response.json({ success: true, source, query, results, product: results[0] || null });
+    return Response.json({ success: true, source, query, store, results, product: results[0] || null });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
