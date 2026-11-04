@@ -180,8 +180,12 @@ test.describe('Quote Builder load reliability', () => {
   test('opens a saved quote with Quote Details and Customer Information populated', async ({ page }) => {
     const f = await mockApp(page, fixtureSet());
 
-    // Hold the quote's own read so the page-level loading gate is observable.
+    // Hold the quote's own read so the page-level loading gate is observable, and
+    // hold the related-records read too. The related hold must be on this FIRST
+    // load: ['serviceLines', id] is cached for 60s afterwards, so a revisit issues
+    // no request at all and correctly shows no loading notice.
     const releaseQuote = await holdReads(page, new RegExp(`/entities/Quote/${QUOTE_ID}(\\?|$)`));
+    const releaseServices = await holdReads(page, /\/entities\/ServiceLineItem(\/v2\/list)?(\?|$)/);
     await f.open('/quote/' + QUOTE_ID);
 
     // Loading state: a spinner, never the blank initial form.
@@ -189,8 +193,18 @@ test.describe('Quote Builder load reliability', () => {
     await expect(page.locator(DETAILS_CARD)).toHaveCount(0);
     await expectNeverBlankForm(page);
 
+    // The quote resolved while the related records are still in flight: the
+    // notice is up and the SAVED details are already on screen (saving is paused
+    // until the records land, editing is not lost).
     releaseQuote();
+    await expect(page.getByText(RELATED_LOADING, { exact: false })).toBeVisible();
+    await expect(page.locator(CUSTOMER_EMAIL_FIELD)).toHaveValue(CUSTOMER_EMAIL);
+    await expect(page.locator(CUSTOMER_PHONE_FIELD)).toHaveValue(CUSTOMER_PHONE);
 
+    // Once the related records land, the notice clears on its own and the saved
+    // details are still intact.
+    releaseServices();
+    await expect(page.getByText(RELATED_LOADING, { exact: false })).toHaveCount(0);
     await expectSectionsLoaded(page);
     await expectNeverBlankForm(page);
 
@@ -199,17 +213,6 @@ test.describe('Quote Builder load reliability', () => {
     await expect(page.locator(MATERIALS_SECTION)).toContainText(MATERIAL_NAME);
     expect(f.reads.some((r) => r.entity === 'ServiceLineItem' && r.q?.quote_id === QUOTE_ID)).toBe(true);
     expect(f.reads.some((r) => r.entity === 'MaterialLineItem' && r.q?.quote_id === QUOTE_ID)).toBe(true);
-
-    // A related-records read in flight shows its loading notice while the saved
-    // details stay on screen (saving paused), then clears on its own.
-    await backToQuotes(page);
-    const releaseServices = await holdReads(page, /\/entities\/ServiceLineItem(\/v2\/list)?(\?|$)/);
-    await openQuoteFromList(page);
-    await expect(page.getByText(RELATED_LOADING, { exact: false })).toBeVisible();
-    await expect(page.locator(CUSTOMER_EMAIL_FIELD)).toHaveValue(CUSTOMER_EMAIL);
-    releaseServices();
-    await expect(page.getByText(RELATED_LOADING, { exact: false })).toHaveCount(0);
-    await expect(page.locator(SERVICES_SECTION)).toContainText(SERVICE_NAME);
 
     expect(f.errors).toEqual([]);
   });
@@ -240,14 +243,12 @@ test.describe('Quote Builder load reliability', () => {
     await f.open('/quotes');
     await markPageLoad(page);
 
-    // A healthy first load, so a later failure cannot be blamed on bad fixtures.
-    await openQuoteFromList(page);
-    await expectSectionsLoaded(page);
-    await backToQuotes(page);
-
-    // 1: create the production condition — Material Order resolves the SAME
-    //    ['quote', id] key with Quote.filter({ id }) and no rows come back, so an
-    //    empty SUCCESS is cached and stays fresh for the whole freshness window.
+    // 1: create the production condition BEFORE anything caches a good quote.
+    //    Material Order resolves the SAME ['quote', id] key with
+    //    Quote.filter({ id }); with no rows the empty array is cached as a
+    //    SUCCESS and stays fresh for the freshness window. Poisoning first is what
+    //    makes it deterministic: after a healthy Builder load the shared entry is
+    //    already fresh, so Material Order never even issues the read.
     let poisoning = true;
     let poisonedReads = 0;
     await page.route(/\/entities\/Quote\?/, async (route) => {
@@ -261,6 +262,13 @@ test.describe('Quote Builder load reliability', () => {
     await clickRowAction(page, 'Material Order');
     await expect(page).toHaveURL(/\/material-order\//);
     await expect.poll(() => poisonedReads, { message: 'Material Order never cached the empty quote read' }).toBeGreaterThan(0);
+    // The empty answer went to Material Order's own single-quote lookup for THIS
+    // quote (a filtered read, suffix '' with q.id) — that is the shared entry the
+    // Builder will be handed.
+    expect(
+      f.reads.some((r) => r.entity === 'Quote' && r.suffix === '' && r.q?.id === QUOTE_ID),
+      'the poisoned read must be the shared quote lookup for this quote'
+    ).toBe(true);
     poisoning = false;
 
     // 2: stop faking reads and open the Builder for that same quote. The cached
@@ -270,6 +278,16 @@ test.describe('Quote Builder load reliability', () => {
     // the app shell's Back control (always present, always history-back).
     await page.getByRole('button', { name: 'Back', exact: true }).first().click();
     await expect(page).toHaveURL(/\/quotes(\?|$)/);
+
+    // Count quote reads from here on. Recovery means the Builder consulted the
+    // gateway instead of trusting the cached empty result — independent of
+    // whether it reads by id or by filter.
+    let recoveryReads = 0;
+    await page.route(/\/entities\/Quote(\/|\?|$)/, async (route) => {
+      if (route.request().method() === 'GET') recoveryReads += 1;
+      return route.fallback();
+    });
+
     expect(await openQuoteFromList(page)).toBe(QUOTE_ID);
 
     await expectNeverBlankForm(page);
@@ -278,8 +296,7 @@ test.describe('Quote Builder load reliability', () => {
 
     // Recovered in the same page load, and by re-reading the record itself.
     expect(await pageLoadMark(page)).toBe('kept');
-    const quoteReads = f.reads.filter((r) => r.entity === 'Quote' && r.suffix === QUOTE_ID).length;
-    expect(quoteReads, 'the Builder must re-read the quote it was handed as empty').toBeGreaterThanOrEqual(2);
+    expect(recoveryReads, 'the Builder must re-read the quote it was handed as empty').toBeGreaterThanOrEqual(1);
 
     expect(f.errors).toEqual([]);
   });

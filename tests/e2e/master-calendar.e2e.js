@@ -25,8 +25,14 @@ test.describe('Master Calendar — admin rendering', () => {
     await f.open('/master-calendar');
 
     await expect(page.getByRole('heading', { name: 'Master Calendar' })).toBeVisible();
-    // The site-visit chip includes the customer name.
-    await expect(page.getByText(/Cal Customer/)).toBeVisible();
+    // The site-visit chip includes the customer name. Scope to the chip itself:
+    // the same customer also appears in the agenda row, whose accessible name is
+    // "Site Visit — Cal Customer 3PC Bathroom", so a bare text match resolves to
+    // two elements. The month chip carries the event title on its own `title`
+    // ("Site Visit — Cal Customer — click for lead details").
+    const siteVisitChip = page.locator('div[title^="Site Visit — Cal Customer"]');
+    await expect(siteVisitChip).toBeVisible();
+    await expect(siteVisitChip).toContainText('Cal Customer');
     expect(f.errors).toEqual([]);
   });
 

@@ -1374,7 +1374,7 @@
               ],
               "id": "58dc23ec1dbcc1513dad-48b978f99029b346651c",
               "file": "master-calendar.e2e.js",
-              "line": 33,
+              "line": 39,
               "column": 3
             },
             {
@@ -1394,7 +1394,7 @@
               ],
               "id": "58dc23ec1dbcc1513dad-c5d94348c74a268e1995",
               "file": "master-calendar.e2e.js",
-              "line": 47,
+              "line": 53,
               "column": 3
             }
           ]
@@ -1402,7 +1402,7 @@
         {
           "title": "Master Calendar — consultant restrictions",
           "file": "master-calendar.e2e.js",
-          "line": 57,
+          "line": 63,
           "column": 6,
           "specs": [
             {
@@ -1422,7 +1422,7 @@
               ],
               "id": "58dc23ec1dbcc1513dad-da3ee228e975a227a871",
               "file": "master-calendar.e2e.js",
-              "line": 58,
+              "line": 64,
               "column": 3
             },
             {
@@ -1442,7 +1442,7 @@
               ],
               "id": "58dc23ec1dbcc1513dad-b8f544bca7d0bbc09d74",
               "file": "master-calendar.e2e.js",
-              "line": 74,
+              "line": 80,
               "column": 3
             },
             {
@@ -1462,7 +1462,7 @@
               ],
               "id": "58dc23ec1dbcc1513dad-96da24b4cfe1b71e2080",
               "file": "master-calendar.e2e.js",
-              "line": 82,
+              "line": 88,
               "column": 3
             }
           ]
@@ -1470,7 +1470,7 @@
         {
           "title": "Master Calendar — view modes",
           "file": "master-calendar.e2e.js",
-          "line": 91,
+          "line": 97,
           "column": 6,
           "specs": [
             {
@@ -1490,7 +1490,7 @@
               ],
               "id": "58dc23ec1dbcc1513dad-05c3e40fc6801fab1df4",
               "file": "master-calendar.e2e.js",
-              "line": 92,
+              "line": 98,
               "column": 3
             }
           ]
@@ -2637,7 +2637,7 @@
               ],
               "id": "4c68367ff56a16893e82-f24cd7c48e002f354cac",
               "file": "quote-load.e2e.js",
-              "line": 217,
+              "line": 220,
               "column": 3
             },
             {
@@ -2657,7 +2657,7 @@
               ],
               "id": "4c68367ff56a16893e82-7c2fe6a23a1e456fefb6",
               "file": "quote-load.e2e.js",
-              "line": 238,
+              "line": 241,
               "column": 3
             },
             {
@@ -2677,7 +2677,7 @@
               ],
               "id": "4c68367ff56a16893e82-e3fd5f8c57a44e7fd35f",
               "file": "quote-load.e2e.js",
-              "line": 287,
+              "line": 304,
               "column": 3
             }
           ]
@@ -3286,8 +3286,8 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-11-04T16:17:57.947Z",
-    "duration": 1022.8760000000001,
+    "startTime": "2026-11-04T16:44:27.465Z",
+    "duration": 720.882,
     "expected": 0,
     "skipped": 129,
     "unexpected": 0,
