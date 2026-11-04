@@ -4,23 +4,24 @@
  * import). Used to show Original / Approved Changes / Credits / Revised on a
  * locked contract without an extra round-trip.
  */
-export const LOCKED_STATUSES = ['Sold', 'Sold Paid in Full'];
+import { COMMITTED_CHANGE_STATUSES, isCommittedChange } from '@/lib/jobRollup';
+import { soldJobRevenue } from '@/lib/kpiDefinitions';
+
+export const LOCKED_STATUSES = COMMITTED_CHANGE_STATUSES;
 
 const money = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 100) / 100;
 
 export function summarizeContractChanges(childQuotes = [], originalTotal = 0) {
-  const sold = (childQuotes || []).filter((c) => c
-    && c.is_deleted !== true
-    && c.status !== 'Cancelled'
-    && c.status !== 'Merged'
-    && LOCKED_STATUSES.includes(c.status));
+  // Same rule as the job rollup (lib/jobRollup): only signed / approved add-ons
+  // move committed value; cancelled, archived and unsigned ones never do.
+  const sold = (childQuotes || []).filter(isCommittedChange);
 
   const changeOrders = sold.map((c) => ({
     id: c.id,
     quote_number: c.quote_number || '',
     renovation_type: c.renovation_type || '',
     status: c.status,
-    amount: money(c.total),
+    amount: money(soldJobRevenue(c)),
     sold_date: c.sold_date || null,
   }));
 
