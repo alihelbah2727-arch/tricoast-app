@@ -216,6 +216,9 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
     const fromServices = (services || []).filter(s => {
       if (s.is_optional) return false;
       if (!s.line_item_name?.trim()) return false;
+      // An AFS adjustment line belongs to the trade the ORIGINAL job credited
+      // for that service — never the Labour catch-all below.
+      if (s._afs_original_trade_prices) return s._afs_original_trade_prices[trade] !== undefined;
       if (s.assigned_scopes?.length > 0) return s.assigned_scopes.includes(trade);
       if (s.scope_labour_prices?.[trade] > 0) return true;
       const cat = s.service_type || s.category || '';

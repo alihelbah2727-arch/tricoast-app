@@ -42,6 +42,13 @@ export function getItemTrade(item) {
   const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
   const cat = item.service_type || item.category || '';
 
+  // An AFS adjustment line belongs to the trade the ORIGINAL job credited
+  const afsOriginal = item._afs_original_trade_prices;
+  if (afsOriginal) {
+    const priced = TRADES.filter(t => afsOriginal[t] !== undefined);
+    if (priced.length > 0) return priced[0];
+  }
+
   // Explicit scope assignment
   if (item.assigned_scopes?.length > 0) return item.assigned_scopes[0];
 

@@ -420,6 +420,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
   const getTradeItems = (trade) => {
     const KNOWN_TRADES = ['Plumbing', 'Electrical', 'HVAC', 'Labour'];
     const fromServices = validServices.filter(s => {
+      // 0. An AFS adjustment line belongs to the trade the ORIGINAL job credited
+      //    for that service — never the Labour catch-all below.
+      if (s._afs_original_trade_prices) return s._afs_original_trade_prices[trade] !== undefined;
       // 1. Explicit scope assignment wins
       if (s.assigned_scopes?.length > 0) return s.assigned_scopes.includes(trade);
       // 2. Non-zero scope_labour_prices routes the item to that trade

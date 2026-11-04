@@ -10,10 +10,23 @@ const originalService = {
   scope_labour_prices: { Plumbing: 700, Labour: 300 },
 };
 
+// Original job: a plumbing service with no trade split — it only ever sat in
+// the Plumbing scope, at its unit price.
+const plumbingOnly = {
+  id: 'p-s2', line_item_name: 'Replace shut-off valve', quantity: 1, unit_price: 480,
+  service_type: 'Plumbing',
+};
+
 const removedAdjustment = {
   id: 'a1', category: 'AFS Service Adjustment', service_type: 'AFS Service Adjustment',
   line_item_name: 'Removed service — Rough-in plumbing', description: 'Removed service — Rough-in plumbing',
   quantity: 1, unit_price: -2000, total_price: -2000,
+};
+
+const removedPlumbingOnly = {
+  id: 'a3', category: 'AFS Service Adjustment', service_type: 'AFS Service Adjustment',
+  line_item_name: 'Removed service — Replace shut-off valve', description: 'Removed service — Replace shut-off valve',
+  quantity: 1, unit_price: -480, total_price: -480,
 };
 
 const addedService = {
@@ -23,9 +36,14 @@ const addedService = {
 };
 
 describe('AFS trade scope pricing', () => {
-  it('credits the original trade price for a removed service, keeping the credit sign', () => {
+  it('credits the original trade prices for a removed service, keeping the credit sign', () => {
     const [priced] = applyOriginalTradePricing([removedAdjustment], [originalService]);
-    expect(priced._afs_original_trade_prices).toEqual({ Labour: -300, Plumbing: -700, Electrical: 0, HVAC: 0 });
+    expect(priced._afs_original_trade_prices).toEqual({ Plumbing: -700, Labour: -300 });
+  });
+
+  it('credits only the trade the original job used, using its original scope price', () => {
+    const [priced] = applyOriginalTradePricing([removedPlumbingOnly], [plumbingOnly]);
+    expect(priced._afs_original_trade_prices).toEqual({ Plumbing: -480 });
   });
 
   it('leaves added services and non-AFS lines untouched', () => {
