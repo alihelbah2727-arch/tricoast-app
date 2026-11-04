@@ -275,11 +275,13 @@ export default function AddonInlineEditor({ open, parentQuote, onClose, onSaved,
     };
     return next;
   });
-  const updateMaterial = (idx, field, value) => setMaterialItems(prev => {
+  // `picked` is a material chosen outside the shared catalog (a Home Depot
+  // search result) — its SKU, price and description fill the row as well.
+  const updateMaterial = (idx, field, value, picked = null) => setMaterialItems(prev => {
     const next = [...prev];
     next[idx] = { ...next[idx], [field]: value };
     if (field === 'material') {
-      const sel = finishedMaterials.find(m => m.name === value);
+      const sel = picked || finishedMaterials.find(m => m.name === value);
       if (sel) {
         next[idx].sku = sel.sku || '';
         next[idx].store = sel.store || '';
@@ -456,7 +458,7 @@ export default function AddonInlineEditor({ open, parentQuote, onClose, onSaved,
               {materialItems.map((m, idx) => (
                 <div key={m._key} className="border rounded-md p-2 space-y-1.5 bg-background">
                   <div className="grid grid-cols-[minmax(0,1fr)_140px_28px] gap-1.5 items-center">
-                    <MaterialSearch value={m.material} materials={finishedMaterials} onChange={v => updateMaterial(idx, 'material', v)} triggerClassName="h-8" />
+                    <MaterialSearch value={m.material} materials={finishedMaterials} onChange={(v, picked) => updateMaterial(idx, 'material', v, picked)} triggerClassName="h-8" />
                     <SkuInput value={m.sku || ''} onChange={v => updateMaterial(idx, 'sku', v)} className="h-8 text-xs" />
                     <button type="button" className="w-7 h-8 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive" onClick={() => setMaterialItems(p => p.filter((_, i) => i !== idx))}>
                       <Trash2 className="w-3.5 h-3.5" />

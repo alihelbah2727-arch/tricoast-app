@@ -12,6 +12,12 @@ function parsePrice(text) {
   return isNaN(n) ? null : n;
 }
 
+/** The SKU on homedepot.ca is the trailing product id of the product URL. */
+function skuFromUrl(url) {
+  const m = String(url || '').match(/\/(\d{6,})(?:[/?#]|$)/);
+  return m ? m[1] : '';
+}
+
 /** Read the live homedepot.ca search results page. Akamai often blocks this, so
  *  an empty array simply means "fall back to the web-search lookup". */
 async function scrapeSearch(query: string) {
@@ -87,13 +93,19 @@ async function webSearch(base44, query: string) {
   return products
     .filter((p) => p && typeof p.name === 'string' && p.name.trim())
     .slice(0, MAX_RESULTS)
-    .map((p) => ({
-      name: p.name.trim(),
-      sku: p.sku ? String(p.sku).trim() : '',
-      unit_price: typeof p.unit_price === 'number' ? p.unit_price : parsePrice(p.unit_price),
-      description: p.description || '',
-      product_url: p.product_url || '',
-    }));
+    .map((p) => {
+      // Only keep Canadian store links; the SKU is the trailing product id on a
+      // homedepot.ca URL, so derive it whenever the lookup omits one.
+      const url = /homedepot\.ca/i.test(p.product_url || '') ? p.product_url : '';
+      const sku = p.sku ? String(p.sku).trim() : skuFromUrl(url || p.product_url || '');
+      return {
+        name: p.name.trim(),
+        sku,
+        unit_price: typeof p.unit_price === 'number' ? p.unit_price : parsePrice(p.unit_price),
+        description: p.description || '',
+        product_url: url,
+      };
+    });
 }
 
 export default async function (req) {

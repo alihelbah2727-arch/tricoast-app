@@ -45,8 +45,10 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
   // fields (sku, store, description, unit price) — same behavior as the Quote
   // Builder's MaterialLines. Free rows that aren't in the catalog keep their
   // existing values untouched.
-  const selectMaterial = (name) => {
-    const selected = materials.find((m) => m.name === name);
+  // `picked` is a Home Depot search result: it carries the SKU, price and
+  // description that a shared-catalog row would otherwise supply.
+  const selectMaterial = (name, picked = null) => {
+    const selected = picked || materials.find((m) => m.name === name);
     if (selected) {
       onUpdate(index, {
         ...row,
