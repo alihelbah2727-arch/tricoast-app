@@ -2,12 +2,20 @@ name: Playwright + Vitest Regression
 
 # Phase 3 of automated regression protection for TriCoast OS.
 #
-# Two jobs run in parallel; BOTH must pass before an EC2 deploy can start:
+# Two jobs run in parallel. They report on their own and gate NOTHING:
+# deploy-ec2.yml has no `needs:` on this workflow, so a failing or slow run
+# shows a red check but never holds up an EC2 deploy. (An earlier Phase 2
+# revision did gate the deploy; that gate was removed on purpose and must not be
+# reintroduced here.)
 #
-#   1. regression   — the fully-mocked Playwright suite (124 tests across 20 spec
-#      files). It intercepts every /api/ call with page.route and aborts any
-#      non-localhost host, so it can never read or write a production Base44
-#      record. No signed-in session and no secrets are required.
+#   1. regression   — the fully-mocked Playwright suite (129 tests across 21 spec
+#      files, confirmed by `playwright test --list`). It intercepts every /api/
+#      call with page.route and aborts any non-localhost host, so it can never
+#      read or write a production Base44 record. No signed-in session and no
+#      secrets are required.
+#
+# Collection is defined by playwright.traffic.config.js, not by this file: a spec
+# added to that testMatch list is collected with no workflow edit at all.
 #
 #   2. unit-tests   — the Vitest unit suite (339 tests across 28 files). Pure
 #      logic tests with no network access; they never touch the Base44 database.
@@ -15,8 +23,9 @@ name: Playwright + Vitest Regression
 # Triggers:
 #   - pull_request          : status feedback on every PR
 #   - push to main          : status badge on the deployed branch
-#   - workflow_call         : reused by deploy-ec2.yml so a deploy can only
-#                             start after this gate passes for the same commit
+#   - workflow_call         : kept for optional manual reuse only. Nothing calls
+#                             it today — deploy-ec2.yml does not, which is why
+#                             this workflow gates no deployment.
 #
 # SECRETS (workflow_call): the reusable call does NOT inherit the caller's
 # secrets. The caller (deploy-ec2.yml) must pass QA_REGRESSION_IMPORT_TOKEN
@@ -27,15 +36,27 @@ name: Playwright + Vitest Regression
 # step reports `no_token` (a warning) instead of sending an empty header.
 #
 # REPORTING vs TEST FAILURES: the test steps (Run Playwright / Run Vitest) alone
-# decide the job conclusion, so only an actual test failure blocks a deploy.
+# decide each job's conclusion, so a reporting problem never fails a job — and
+# neither does anything here block a deploy.
 # The reporting (POST) steps are `continue-on-error` and always exit 0: they
 # never fail the job, but they surface the HTTP status, curl exit code and the
 # response body (never the token) plus a ::warning:: annotation, so a reporting
 # failure is visible without silently blocking or silently passing.
 #
-# The authenticated quote-load suite is intentionally NOT run here: it needs a
-# signed-in session and has no isolated staging backend, so running it in CI
-# would risk touching production data.
+# quote-load.e2e.js IS collected here: it is fully mocked now (no session, no
+# backend, every /api/ call answered in memory), so it cannot touch real data.
+#
+# The separate LIVE-backend suite (tests/integration, 4 tests in 1 file, run via
+# playwright.integration.config.js) is NOT collected here and does not run in CI.
+# It needs an explicitly approved non-production environment plus a session, so
+# it stays operator-run.
+#
+# STATUS OF THIS WORKFLOW'S RESULTS: no successful GitHub Actions run has been
+# observed from the builder environment (no browsers can be installed there, and
+# no gh access). The 129 mocked tests are collected and start, failing locally
+# only with "Executable doesn't exist" — an environment problem, NOT executed
+# test bodies and NOT passing tests. Until a real CI run is green, report the
+# suite as UNVERIFIED, not as "129 passing".
 
 on:
   pull_request:
@@ -53,7 +74,7 @@ permissions:
 
 jobs:
   regression:
-    name: Playwright regression (125 gate tests)
+    name: Playwright regression (129 tests, not a deploy gate)
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -76,8 +97,9 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
-      # The test step. Its outcome ALONE decides whether this job (and thus the
-      # reusable gate) passes or fails — so a test failure always blocks deploy.
+      # The test step. Its outcome ALONE decides whether this job passes or
+      # fails (reporting steps are non-blocking). This job is not a deploy gate:
+      # deploy-ec2.yml does not depend on it.
       # No --reporter override: the config's reporters include the json reporter
       # that writes playwright-results.json for the import step below.
       - name: Run Playwright regression
@@ -86,7 +108,7 @@ jobs:
 
       # Phase 3: POST the JSON report to the QA Dashboard so individual test
       # results (not just pass/fail) land beside manual runs. Runs even on test
-      # failure so failing cases reach the gate. NON-BLOCKING: continue-on-error
+      # failure so failing cases reach the QA Dashboard. NON-BLOCKING: continue-on-error
       # + always exit 0, so a reporting problem never fails the job (only a test
       # failure does). It prints the HTTP status, curl exit code and response
       # body, and emits a ::warning:: on failure — surfaced, never silent. The
@@ -171,7 +193,7 @@ jobs:
         run: npm ci
 
       # The test step. Its outcome ALONE decides whether this job passes or
-      # fails — so a unit-test failure always blocks deploy. The json reporter
+      # fails — and, like the Playwright job, it gates no deployment. The json reporter
       # writes vitest-results.json even on test failure, so the import step below
       # always has a report to send.
       - name: Run Vitest unit suite

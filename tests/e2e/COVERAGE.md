@@ -1,111 +1,105 @@
 # Playwright Regression Coverage Tracker
 
-## Status: Batches 1–11 verified statically; execution blocked locally (no Chromium)
+## Status: 129 mocked tests in 21 files; browser execution UNVERIFIED
 
-The Playwright suite is **fully mocked** (intercepts all `/api/` traffic, aborts
-non-localhost hosts). It cannot run in this builder sandbox because Chromium
-browser binaries cannot be installed here. The CI workflow
-(`.github/workflows/regression.yml`) installs Chromium via
-`npx playwright install --with-deps chromium` and runs the suite on every PR,
-push to main, and as a reusable gate before EC2 deploys. **No CI run has been
-observed from here**, so results are reported as **blocked** until a real run
-confirms them.
+- **Mocked regression suite:** **129 tests across 21 spec files**, confirmed by
+  discovery (`npx playwright test --config playwright.traffic.config.js --list`).
+  The default config collects the same 129 in 21 files.
+- **Live integration suite:** **4 tests in 1 file** (`tests/integration`,
+  `playwright.integration.config.js`). Operator-run only; not collected by CI.
+- **Browser execution: UNVERIFIED.** No successful GitHub Actions browser run has
+  been observed from here, and Chromium cannot be installed in this builder
+  sandbox. Locally the 129 mocked tests are **collected and start**, then fail
+  with `Executable doesn't exist`. That is an environment problem — **not**
+  executed test bodies, **not** a logic failure, and **not** passing tests.
+- The suite is **fully mocked** (every `/api/` call answered in memory, any
+  non-localhost host aborted), so it can never read or write a production record.
+- Coverage below is verified by reading page source, not by a green run. Nothing
+  in this file should be read as a pass record.
 
-## Count reconciliation 129 vs 125 (verified against real CI runs)
+## How to describe a result (do not blur these)
 
-A CI run executes **125** tests. The live workflow job label still reads
-"Playwright regression (128 tests)" — cosmetic only, and the earlier 124 figure
-was the same: an older snapshot. Neither hides a missing spec:
+| Term | Means |
+|------|-------|
+| Collected | `--list` counted it; the file parsed and imported cleanly |
+| Started, not executed | The test began and hit an environment error before the body ran (e.g. missing browser) |
+| Executed — passed / failed | A real browser ran the body and reached an assertion outcome |
+| Skipped | The runner printed `N skipped` (e.g. the integration guard) |
+| NOT RUN | No runner output exists for that environment |
 
-| Number | What it counts |
-|--------|----------------|
-| 129 | Every `test()` authored under `tests/e2e/` — 21 spec files |
-| 125 | Every `test()` in the 20 specs listed in `playwright.traffic.config.js` `testMatch` |
-| 4 | `quote-load.e2e.js` only — the one spec that drives a **real signed-in**
-  session against a live backend (`page.goto('/quotes')` with no mock harness), so
-  it cannot run in the hermetic gate |
+## Counts (current baseline — discovery, not execution)
 
-Per-file check (all 20 allow-listed files, `test()` counts): traffic-resilience 7,
-quote-builder-persistence 2, role-access 5, lifecycle-ui 2, subcontractor-portal 2,
-leads-crm 6, quotes-dashboard 5, sales-dashboard 6, master-calendar 7, customers 4,
-quote-builder-workflows 6, quote-builder-save-gate 6, quote-lifecycle 9,
-material-orders 8, permissions-deep 5, ai-calling 11, lead-automation 11,
-failure-handling 6, public-flows 9, admin-dashboard 8 → **125**. There are no
-`test.skip` / `describe.skip` markers anywhere in the suite. The job label is
-cosmetic but cannot be fixed from the app: the builder blocks all writes under
-`.github/workflows/`, and the sync token carries only `repo` scope (a workflow
-write returns 403, "without `workflow` scope"). The editable mirror
-`docs/ci/regression.workflow.yml` already says 125 gate tests; to finish, change
-line 56 of `.github/workflows/regression.yml` to
-`name: Playwright regression (125 tests)`.
+Both numbers come from `--list`; neither implies anything about pass/fail.
 
-## Counts (as of this baseline)
+| Suite | Config | Files | Tests | In CI? |
+|-------|--------|-------|-------|--------|
+| Mocked regression | `playwright.traffic.config.js` | 21 | **129** | Yes (reports separately; deployment is **not** gated on it) |
+| Mocked regression (default config) | `playwright.config.js` | 21 | 129 | — same set |
+| Live integration | `playwright.integration.config.js` | 1 | **4** | **No** — operator-run only |
 
-| Metric    | Count |
-|-----------|-------|
-| Spec files implemented | 21 (20 in CI traffic config + quote-load excluded) |
-| Tests implemented      | 129 |
-| Tests collected (full `--list`)         | 129 |
-| Tests collected (CI traffic config)     | 125 (quote-load.e2e.js intentionally excluded) |
-| Tests passed   | 0 (browser run not executable in this sandbox) |
-| Tests failed   | 0 (no real browser run; every "failure" is the missing-Chromium error, not logic) |
-| Tests skipped  | 0 |
-| Tests blocked  | 0 — browsers run in CI (they cannot be installed in the local sandbox) |
+| Metric | Count |
+|--------|-------|
+| Tests collected (mocked) | 129 in 21 files |
+| Tests executed to a pass/fail verdict | **0 — browser execution unverified** |
+| Tests failed on a test-body assertion | **0** (no browser has run the bodies) |
+| Tests started then blocked by the environment | 129 (all fail at browser launch: `Executable doesn't exist`) |
+| Integration suite | 4 — **skipped** when guarded (runner printed `4 skipped`), **NOT RUN** otherwise |
 
-### Latest CI-observed results (real runs, not static checks)
-- `7987938` — Playwright 120 passed / 5 failed; Vitest 339 passed.
-- `5b2fff4` — Playwright 124 passed / 1 failed; Vitest 339 passed. The single
-  failure was a test-side assumption: a freshly added, empty service line renders
-  a different remove-control set than a saved row, so a fixed `+2` delta was
-  wrong. The assertion now requires the visible row count to grow.
-- The 124 → 125 collection change is `sales-dashboard.e2e.js` carrying 6 tests
-  (the per-file inventory here previously said 5).
+There are no `test.skip` / `describe.skip` markers in the mocked suite. The
+integration suite's skip is the environment guard, which is why it is reported as
+skipped only when the runner actually prints it.
 
-### Local execution results (this turn)
-- `npm run build` — **PASS** (exit 0). CI's "Build application" step will succeed.
-- `npx vitest run` — **PASS** (339 tests across 28 files, 0 failures). The shared
-  mock aggregate change lives in `tests/e2e/lib/mockApp.mjs`, which is not
-  imported by the vitest unit suite, so no unit regressions.
-- `npx playwright test --config=playwright.traffic.config.js --list` — **PASS**:
-  collects 124 tests across 20 files (every spec parsed and imported cleanly,
-  confirming `mockApp.mjs` and the new `admin-dashboard.e2e.js` load without
-  error). No browser launch attempted — Chromium cannot be installed here.
-- CI (GitHub Actions) — **not triggerable or inspectable from this sandbox**
-  (no `gh` CLI / auth). The browser run and its logs remain pending a real CI
-  run.
+### Historical: earlier 125-vs-128 reconciliation (superseded)
 
-### CI testMatch fix (this turn)
-`playwright.traffic.config.js` `testMatch` is an explicit allow-list. It had
-not been updated for Batches 9–11, so CI silently skipped `failure-handling`,
-`public-flows`, and `admin-dashboard` (23 tests). All three are now listed, so
-CI runs the full mocked suite (124 tests). `quote-load.e2e.js` stays excluded
-(authenticated; no staging backend).
+Before `quote-load.e2e.js` was made hermetic it drove a real session and could not
+join the mocked gate, so the gate ran 125 of 129 and the job label lagged at 128.
+That spec is now fully mocked and is in the allow-list, so the gate runs all 129
+and there is no longer a gap to reconcile.
 
-### Workflow review (`.github/workflows/regression.yml`)
-- Steps run in the required order: `npm ci` → `npm run build` →
-  `npx playwright install --with-deps chromium` →
-  `npx playwright test --config playwright.traffic.config.js`.
-- The `regression` job has **no `if:` skip condition** — it runs on every
-  `pull_request`, `push` to `main`, and `workflow_call`. No unintentional skip.
-- Artifact uploads were `if: failure()`; updated to `if: always()` in the
-  editable source `docs/ci/regression.workflow.yml` (the live
-  `.github/workflows/regression.yml` is read-only to the sync app and must be
-  applied by manual copy — see open todo).
+### Deployment relationship (corrected)
 
-### Count reconciliation (101 → 120 → 128)
-The pre-Batch-9/10 baseline assumed in an earlier note was 101. The
-authoritative `playwright test --list` baseline (excluding `failure-handling`,
-`public-flows`, and `admin-dashboard`) is **105** — the four "extra" tests are
-real, pre-existing tests in `subcontractor-portal.e2e.js` (2) and
-`quote-load.e2e.js` (4, of which the inventory previously undercounted by 4).
-105 + 6 (Batch 9) + 9 (Batch 10) + 8 (Batch 11) = **128** in 21 files. No tests
-are missing or duplicated; `--list` confirms every file's count.
+- `deploy-ec2.yml` has **no `needs:`** on the regression workflow and does not
+  call it, so a regression run never blocks an EC2 deploy. Regression runs
+  separately on `pull_request` / `push to main` and reports a red check.
+- An earlier revision of this file described the suite as "a reusable gate
+  before EC2 deploys". That was the Phase 2 design and it has been removed on
+  purpose. Do not reintroduce it.
+- The live `.github/workflows/regression.yml` header still contains the old
+  gate wording (it is read-only to the app); the editable mirror
+  `docs/ci/regression.workflow.yml` is corrected. See the manual-change list in
+  `docs/ci/README.md`.
 
-### Discrepancy note (45 vs 46)
-An earlier summary claimed "28 new" tests in Batch 1. The authoritative
-`playwright test --list` shows **27 new** tests (customers 4, leads-crm 6,
-master-calendar 7, quotes-dashboard 5, sales-dashboard 5). 18 existing + 27 new
-= **45** (now 51 after Batch 2 added 6). No tests were missing or duplicated.
+### Known issue — suspected, UNVERIFIED: brief "Quote not found" flash
+
+- On the poisoned-cache path (a `['quote', id]` entry cached as an empty
+  success by another screen) the Builder can render **"Quote not found"** for a
+  frame or two before the re-read lands. The recovered query is already in a
+  "fetched" state, so the recovery runs in an effect after that render.
+- **Status: suspected, unverified.** It has never been reproduced or measured in
+  a running browser. It is not a confirmed defect and no fix has been applied.
+- What the hermetic test actually proves: **eventual recovery** — a re-read
+  happens in-app (no reload) and the saved values render. It does **not** assert
+  that the flash is absent, and the live integration spec asserts the same
+  eventual-recovery shape.
+- To settle it, a browser run must observe the first painted frame. Until then,
+  treat it as open and do not describe it as fixed.
+
+### Historical local checks (superseded)
+
+- `npm run build` — exit 0; `npx vitest run` — 339 tests passing at that time.
+- `--list` then collected 124 tests across 20 files; the current suite is 129
+  across 21.
+- GitHub Actions is not triggerable or inspectable from this sandbox (no `gh`
+  CLI / auth), so no browser result has ever been observed from here.
+- CI runs observed earlier (`7987938` — 120 passed / 5 failed; `5b2fff4` —
+  124 passed / 1 failed) predate the current 129-test suite. The second failure
+  was a test-side assumption about a freshly added service line's remove-control
+  count; the assertion now requires the row count to grow.
+- Artifact uploads use `if: always()` in the editable mirror; the live workflow
+  file remains read-only to the app.
+
+> The batch sections below are **historical snapshots**. Counts quoted inside
+> them describe the suite at the time they were written, not its current size.
 
 ## Static verification performed (Batch 1)
 

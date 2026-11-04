@@ -1,20 +1,58 @@
-# Phase 2 — Playwright + Vitest Regression Gate
+# Automated regression for TriCoast OS (no deploy gate)
 
-> **Current state: the deploy gate has been removed.** `docs/ci/deploy-ec2.workflow.yml`
-> no longer contains a `regression` job or a `needs: regression` dependency, so pushes
-> to `main` deploy without waiting for Vitest or Playwright. The suites still run
-> independently via `regression.yml` (pull_request, push to main) so failures stay
-> visible. The gate description below documents the earlier Phase 2 behaviour and is
-> kept for history. Remember to copy the updated `deploy-ec2.workflow.yml` into
-> `.github/workflows/` in the repo, since Base44 cannot write those files.
+> **There is no deploy gate.** `deploy-ec2.yml` has no `needs:` on the regression
+> workflow, so a push to `main` deploys without waiting for Vitest or Playwright.
+> The suites still run on their own via `regression.yml` (pull_request, push to
+> main) and a failure shows up there as a red check. The earlier Phase 2 gate was
+> removed deliberately; do not reintroduce it.
 
-Automated regression protection for TriCoast OS. Two fully-isolated suites run
-in CI and gate every EC2 deployment:
+Two fully-isolated suites run in CI and report independently:
 
-- **Playwright** — 18 mocked browser tests across 5 spec files.
-- **Vitest** — 236 unit tests across 18 files.
+- **Playwright** — **129 mocked browser tests across 21 files**, confirmed by
+  `npx playwright test --config playwright.traffic.config.js --list`.
+- **Vitest** — 339 unit tests across 28 files.
 
-Both suites must pass (254 tests total) before any deploy starts.
+A separate **live-backend integration suite** exists (`tests/integration`, 4 tests
+in 1 file, `playwright.integration.config.js`). It is operator-run only, is not
+collected by CI, and is described in `tests/integration/README.md`.
+
+> **Verification status:** a successful GitHub Actions browser run has **not**
+> been observed from the builder environment — no browsers can be installed there
+> and there is no GitHub CLI access. Locally the 129 mocked tests are collected and
+> start, then fail with `Executable doesn't exist`; that is an environment
+> problem, not executed test bodies and not passing tests. Until a real CI run is
+> green, report the suite as **unverified**.
+
+## Pending manual edits in `.github/workflows/regression.yml`
+
+Base44 cannot write under `.github/workflows/`, so the live file must be edited
+in the repo by hand. The editable mirror `docs/ci/regression.workflow.yml`
+already contains all of the corrections below.
+
+**Required for the tests to be collected and run: NOTHING.** Collection is
+defined by `playwright.traffic.config.js` `testMatch`, and the workflow's test
+step (`npx playwright test --config playwright.traffic.config.js`, after
+`npx playwright install --with-deps chromium`) already runs that config. The
+129 mocked tests need no workflow change.
+
+**Cosmetic only — labels and comments that currently state the opposite of what
+the workflow does:**
+
+| Line(s) | Current | Change to |
+|---------|---------|-----------|
+| 5–10 | "BOTH must pass before an EC2 deploy can start" and "124 tests across 20 spec files" | "They report on their own and gate NOTHING" + "129 tests across 21 spec files"; note the gate was removed on purpose |
+| 18–19 | `workflow_call` "reused by deploy-ec2.yml so a deploy can only start after this gate passes" | "kept for optional manual reuse only. Nothing calls it today" |
+| 30 | "only an actual test failure blocks a deploy" | "a reporting problem never fails a job — and neither does anything here block a deploy" |
+| 36–38 | quote-load "intentionally NOT run here … would risk touching production data" | quote-load **is** collected (fully mocked); the live `tests/integration` suite is the separate, operator-run one; add that no CI browser run has been observed yet |
+| 56 | `name: Playwright regression (128 tests)` | `name: Playwright regression (129 tests, not a deploy gate)` |
+| 80 | "so a test failure always blocks deploy" | "this job is not a deploy gate: deploy-ec2.yml does not depend on it" |
+| 174 | "so a unit-test failure always blocks deploy" | "like the Playwright job, it gates no deployment" |
+
+Renaming the job (line 56) also changes the status-check name, so update any
+branch-protection required check that references the old label.
+
+**Never do:** add `needs: regression` (or a `workflow_call` of this file) to
+`deploy-ec2.yml`. That would reintroduce the gate.
 
 ## Why these files live here
 
@@ -38,18 +76,18 @@ it stays version-controlled with the app source.
 2. Keep `docs/ci/` in sync whenever the workflows change — these are the source
    of truth that gets copied into `.github/workflows/`.
 
-## What the gate does
+## What the workflows do
 
-`regression.yml` runs on **pull_request**, **push to main**, and as a
-**reusable workflow** (`workflow_call`). It has two parallel jobs:
+`regression.yml` runs on **pull_request** and **push to main**. It also declares
+`workflow_call`, kept only for optional manual reuse — nothing calls it, which is
+why it gates no deployment. It has two parallel jobs:
 
-### 1. `regression` — Playwright (18 tests)
+### 1. `regression` — Playwright (129 tests)
 - Checks out the commit, `npm ci`, `npm run build`, installs Playwright
   Chromium, and runs `npx playwright test --config playwright.traffic.config.js`.
-- The config's `testMatch` allow-list runs all 5 spec files:
-  `traffic-resilience.e2e.js`, `quote-builder-persistence.e2e.js`,
-  `role-access.e2e.js`, `lifecycle-ui.e2e.js`, `subcontractor-portal.e2e.js`
-  (18 tests total).
+- The config's `testMatch` allow-list runs all 21 spec files (129 tests), including
+  `quote-load.e2e.js`, which is now fully mocked. Collection is defined by that
+  allow-list, so adding a spec needs no workflow edit.
 - The suite serves the real build from `http://127.0.0.1:4174` via
   `tests/e2e/serveTrafficBuild.mjs` and mocks every `/api/` call with
   `page.route`, aborting any non-localhost host. It can never reach a
@@ -57,25 +95,26 @@ it stays version-controlled with the app source.
 - On failure it uploads the Playwright HTML report and the `test-results`
   folder (screenshots + traces) as build artifacts for 14 days.
 
-### 2. `unit-tests` — Vitest (236 tests)
+### 2. `unit-tests` — Vitest (339 tests)
 - Checks out the commit, `npm ci`, and runs `npx vitest run`.
 - Pure logic tests (commission calc, contract lock, lifecycle, KPI
   consistency, retry/backoff, undo-send, backup plan, etc.) with no network
   access. They never touch the Base44 database.
 
-`deploy-ec2.yml` calls `regression.yml` as a reusable workflow
-(`needs: regression`). A reusable workflow only reports success when **every**
-job in it passes, so the deploy is gated on both suites with no extra wiring.
+`deploy-ec2.yml` does **not** call `regression.yml`. Its `deploy` job has no
+`needs:` and no `workflow_call`, so it starts as soon as a push to `main` lands.
 
-## Why no deploy path can bypass the gate
+## Deployment is independent of the tests
 
-- **Push to main**: `deploy` has `needs: regression`. GitHub will not start the
-  deploy job until the called regression workflow succeeds for that same
-  commit — meaning both the Playwright and Vitest jobs passed. The regression
-  run is pinned to the exact SHA by the reusable workflow call.
-- **Manual `workflow_dispatch`**: the same `needs: regression` runs first for
-  the dispatched SHA, so a manual trigger cannot skip the tests.
-- **No other workflow** deploys to EC2, so there is no alternative path.
+- **Push to main**: `deploy` runs immediately; the regression run starts in
+  parallel and never holds it up.
+- **Manual `workflow_dispatch`**: deploys immediately, with no test step.
+- **A failing test run** therefore shows a red check after the deploy has
+  already shipped. The suites are a signal, not a gate — by design, so a slow or
+  flaky suite cannot freeze delivery.
+- If a release needs a hard stop, use the QA Dashboard Release Gate (below),
+  which reads the same imported results. Do not wire `needs: regression` back
+  into `deploy-ec2.yml`.
 
 ## Why the tests cannot write to production
 
@@ -88,29 +127,31 @@ job in it passes, so the deploy is gated on both suites with no extra wiring.
   against synthetic inputs. There is no SDK client and no network call, so it
   has no path to the Base44 database.
 
-## What is NOT gated by this change
+## What is NOT covered in CI
 
 - **Base44 production publishing** (the platform's own publish) is a separate,
-  platform-controlled path. It is **not** gated by these GitHub workflows. Do
-  not assume it is — it would need independent verification on the Base44 side.
-- The **authenticated `quote-load` suite** is intentionally not run in CI. It
-  needs a signed-in session and there is no isolated staging backend, so
-  running it would risk writing to production data. It stays a local/manual
-  suite until a true staging backend exists.
+  platform-controlled path, unrelated to these GitHub workflows.
+- The **live-backend integration suite** (`tests/integration`, 4 tests) is not
+  collected in CI. It needs an approved non-production environment plus a stored
+  session, and it refuses production hosts — including
+  `mirror.tricoast-os.com`, which runs on the production Base44 backend. See
+  `tests/integration/README.md`.
+- The mocked `quote-load` spec **is** in the CI suite now; it needs no session
+  and no backend.
 
 ## Branch protection (requires GitHub repo settings)
 
-The `needs: regression` dependency already blocks a *failed* run from
-deploying. To also block **merging a PR** while regression is failing, add the
-checks as required status checks:
+Nothing gates deployment, so the only way a red regression check can stop
+anything is GitHub-side branch protection. To block **merging a PR** while the
+suites are failing, optionally add them as required status checks:
 
 - Repo → Settings → Branches → branch protection rule for `main` (or a
   ruleset) → **Require status checks to pass before merging** → add both:
-  - `Playwright regression (18 tests)` (the job name in `regression.yml`)
-  - `Vitest unit suite (236 tests)` (the job name in `regression.yml`)
-- This is a GitHub-side configuration step; it cannot be applied from the app
-  source. Without it, a failing PR regression shows red but can still be
-  merged by an admin (the deploy gate still catches it afterwards).
+  - `Playwright regression (129 tests, not a deploy gate)` (job name in `regression.yml`)
+  - `Vitest unit suite (339 tests)` (job name in `regression.yml`)
+- Optional by design: without it a failing PR check shows red but an admin can
+  still merge, and a deploy still proceeds. Branch protection is the intended
+  place to add friction, not the deploy workflow.
 
 ## Phase 3 — GitHub Actions results auto-imported into the QA Dashboard
 
@@ -161,9 +202,10 @@ The gate now has **two** blocking regression criteria, shown separately:
 - `vitest_regression` — all required Vitest unit tests pass for the release's commit.
 
 After a successful import, the function re-evaluates every `QARelease` linked to
-that commit, so the gate status updates without a manual refresh. The existing
-deploy gate (`deploy-ec2.yml` → `needs: regression`) is unchanged — Phase 3 only
-adds reporting steps, it does not alter what blocks a deploy.
+that commit, so the gate status updates without a manual refresh. Note this
+**Release Gate** is a QA Dashboard concept, not a deployment gate:
+`deploy-ec2.yml` has no `needs:` on the regression workflow, so importing
+results never changes whether a deploy is allowed to ship.
 
 ### Separate pass rates
 
@@ -175,17 +217,16 @@ evidence panel shows both suites.
 
 1. Add the repository secret `QA_REGRESSION_IMPORT_TOKEN` with the same value as
    the app secret (Settings → Secrets and variables → Actions → New repository
-   secret). This single secret is read by both the standalone regression
-   workflow (pull_request / push triggers, where repo secrets are auto-available)
-   and the reusable call from `deploy-ec2.yml`.
-2. Copy **both** updated workflows into the repo — the regression workflow AND the
-   deploy workflow, because `deploy-ec2.yml` must now pass the secret to the
-   reusable call:
+   secret). The standalone regression workflow (pull_request / push triggers)
+   reads it where repo secrets are auto-available. No caller passes it today:
+   `deploy-ec2.yml` does not invoke this workflow.
+2. Copy the regression workflow into the repo. The deploy workflow needs no change
+   for reporting, because it no longer calls the reusable workflow:
    ```bash
    cp docs/ci/regression.workflow.yml .github/workflows/regression.yml
    cp docs/ci/deploy-ec2.workflow.yml   .github/workflows/deploy-ec2.yml
    git add .github/workflows/regression.yml .github/workflows/deploy-ec2.yml
-   git commit -m "ci: pass QA import token to reusable regression; non-blocking reporting (Phase 3)"
+   git commit -m "ci: report regression results to QA Dashboard; deploy stays ungated"
    git push
    ```
 3. No additional GitHub permissions are needed — the workflow only needs the
@@ -214,15 +255,13 @@ cause is obvious rather than a generic 401.
 ### Reporting failures vs test failures
 
 Only the **test** steps (`Run Playwright regression`, `Run Vitest unit suite`)
-decide each job's conclusion, so an actual test failure always blocks the
-deploy (the reusable workflow only reports success when both jobs pass). The
+decide each job's conclusion. Neither job gates a deployment. The
 **reporting** (POST) steps are `continue-on-error` and always exit 0, so a
-reporting failure never blocks a green deploy — but it is never silent either:
+reporting failure never fails a job — but it is never silent either:
 it prints the HTTP status code, the curl exit code, and the first 20 lines of
 the response body, and emits a `::warning::` annotation, plus a per-job
 "reporting status" step that prints both the test outcome and the import
-status. This keeps strict regression enforcement (test failures block) while
-distinguishing reporting failures clearly.
+status.
 
 ### Pull requests cannot deploy
 
@@ -249,16 +288,18 @@ A real GitHub Actions run is the end-to-end confirmation; locally you can
 exercise the same code path with `npm run build && npx playwright test` /
 `npx vitest run` and the manual paste importer.
 
-## Verifying the gate locally
+## Verifying the suites locally
 
 ```bash
-# Playwright (18 tests) — requires the build first
+# Playwright (129 tests) — requires the build first
 npm run build
 npx playwright test --config playwright.traffic.config.js
 
-# Vitest (236 tests) — no build needed
+# Vitest (339 tests) — no build needed
 npx vitest run
 ```
 
-A non-zero exit from either suite makes the `regression` workflow fail, which
-skips the `deploy` job.
+A non-zero exit from either suite makes that `regression` job red. It does not
+stop a deploy. In this builder sandbox the Playwright suites cannot run at all
+(Chromium cannot be installed), so a local result is only available on a machine
+with browsers — otherwise the honest status is **unverified**.

@@ -15,27 +15,46 @@ import { test, expect } from '@playwright/test';
  * never to a fake pass and never to a run against production.
  *
  * Required environment:
- *   PLAYWRIGHT_BASE_URL        Non-production URL of the app (e.g. a staging
- *                              clone or a preview/branch deployment).
- *   PLAYWRIGHT_STORAGE_STATE   Path to a Playwright storage-state JSON holding a
- *                              signed-in session for that environment
- *                              (npx playwright open <url> → sign in → save state).
- *   QUOTE_ID                   Id of a dedicated, saved, non-customer-facing
- *                              test quote in that environment.
+ *   PLAYWRIGHT_BASE_URL            Non-production URL of the app (e.g. a staging
+ *                                  clone or a preview/branch deployment).
+ *   PLAYWRIGHT_STORAGE_STATE       Path to a Playwright storage-state JSON holding
+ *                                  a signed-in session for that environment
+ *                                  (npx playwright open <url> → sign in → save).
+ *   QUOTE_ID                       Id of a dedicated, saved, non-customer-facing
+ *                                  test quote in that environment.
+ *   PLAYWRIGHT_TEST_ENV_APPROVED   The hostname of that environment, set only
+ *                                  after a person has confirmed it is backed by
+ *                                  non-production data. Must equal the host in
+ *                                  PLAYWRIGHT_BASE_URL.
  *
  * Run:
  *   PLAYWRIGHT_BASE_URL=… PLAYWRIGHT_STORAGE_STATE=… QUOTE_ID=… \
- *     npm run test:integration
+ *   PLAYWRIGHT_TEST_ENV_APPROVED=<host> npm run test:integration
  *
- * The suite SKIPS itself (with the reason printed) when any variable is absent,
- * and refuses to run against the production hosts. See ./README.md.
+ * The suite SKIPS itself (with the reason printed) when any variable is absent.
+ * It refuses any host that is a production host or sits on the production
+ * Base44 backend, and it requires the explicit per-run environment approval
+ * above — a hostname alone is not evidence that the data behind it is
+ * non-production (mirror.tricoast-os.com is a separate hostname on the SAME
+ * production backend). See ./README.md.
  */
 
 const BASE_URL = process.env.PLAYWRIGHT_BASE_URL || '';
 const STORAGE_STATE = process.env.PLAYWRIGHT_STORAGE_STATE || '';
 const QUOTE_ID = process.env.QUOTE_ID || '';
+const APPROVED_ENV = process.env.PLAYWRIGHT_TEST_ENV_APPROVED || '';
 
-const PRODUCTION_HOSTS = ['tricoast-os.base44.app', 'tricoast-os.com', 'www.tricoast-os.com'];
+// Hosts that serve production data. mirror.tricoast-os.com looks like a
+// separate site but runs on the SAME production Base44 backend, which is why a
+// hostname list can never be the only guard.
+const PRODUCTION_HOSTS = [
+  'tricoast-os.base44.app',
+  'tricoast-os.com',
+  'www.tricoast-os.com',
+  'mirror.tricoast-os.com',
+];
+// Any host under these suffixes is production or an unvetted Base44 app host.
+const PRODUCTION_SUFFIXES = ['.tricoast-os.com', '.base44.app'];
 
 const CUSTOMER_SECTION = '[data-tour="customer-section"]';
 const DETAILS_CARD = '[data-tour="quote-details"]';
@@ -51,6 +70,7 @@ function skipReason() {
   if (!BASE_URL) missing.push('PLAYWRIGHT_BASE_URL');
   if (!STORAGE_STATE) missing.push('PLAYWRIGHT_STORAGE_STATE');
   if (!QUOTE_ID) missing.push('QUOTE_ID');
+  if (!APPROVED_ENV) missing.push('PLAYWRIGHT_TEST_ENV_APPROVED');
   if (missing.length) {
     return `integration suite not run — set ${missing.join(', ')} (see tests/integration/README.md)`;
   }
@@ -60,8 +80,16 @@ function skipReason() {
   } catch {
     return `integration suite not run — PLAYWRIGHT_BASE_URL is not a valid URL`;
   }
-  if (PRODUCTION_HOSTS.includes(host)) {
-    return `integration suite refused — ${host} is a production host; point PLAYWRIGHT_BASE_URL at a non-production environment`;
+  const isProduction =
+    PRODUCTION_HOSTS.includes(host) || PRODUCTION_SUFFIXES.some((s) => host.endsWith(s));
+  if (isProduction) {
+    return `integration suite refused — ${host} serves production data (or sits on the production Base44 backend); point PLAYWRIGHT_BASE_URL at a non-production environment`;
+  }
+  // Explicit approval, not a hostname guess: a different hostname can still be
+  // a mirror of production, so the operator must name the approved environment
+  // for this run and it must match the URL actually under test.
+  if (APPROVED_ENV !== host) {
+    return `integration suite not run — ${host} is not an explicitly approved test environment; set PLAYWRIGHT_TEST_ENV_APPROVED=${host} only after confirming it is backed by non-production data`;
   }
   return '';
 }

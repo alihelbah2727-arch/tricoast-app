@@ -6,7 +6,7 @@
       "test",
       "--config",
       "playwright.traffic.config.js",
-      "tests/e2e/quote-load.e2e.js"
+      "--list"
     ],
     "configFile": "/app/playwright.traffic.config.js",
     "rootDir": "/app/tests/e2e",
@@ -19,18 +19,14 @@
     "grep": {},
     "grepInvert": null,
     "maxFailures": 0,
-    "metadata": {
-      "actualWorkers": 1
-    },
+    "metadata": {},
     "preserveOutput": "always",
     "projects": [
       {
         "outputDir": "/app/test-results",
         "repeatEach": 1,
         "retries": 0,
-        "metadata": {
-          "actualWorkers": 1
-        },
+        "metadata": {},
         "id": "",
         "name": "",
         "testDir": "/app/tests/e2e",
@@ -68,9 +64,7 @@
         "outputDir": "/app/test-results",
         "repeatEach": 1,
         "retries": 0,
-        "metadata": {
-          "actualWorkers": 1
-        },
+        "metadata": {},
         "name": "",
         "testDir": "/app/tests/e2e",
         "snapshotDir": "/app/tests/e2e",
@@ -149,6 +143,2451 @@
   },
   "suites": [
     {
+      "title": "admin-dashboard.e2e.js",
+      "file": "admin-dashboard.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Admin dashboard analytics",
+          "file": "admin-dashboard.e2e.js",
+          "line": 84,
+          "column": 6,
+          "specs": [
+            {
+              "title": "At a Glance KPIs reflect the mocked sold-quote dataset",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7b26799aa08edcbca09e-7bbc9c917cf5b411243a",
+              "file": "admin-dashboard.e2e.js",
+              "line": 85,
+              "column": 3
+            },
+            {
+              "title": "Executive Pulse renders Lead Conversion, Avg Margin, Avg Cycle Time, Contractor Compliance",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7b26799aa08edcbca09e-76a3782b5d23798effbd",
+              "file": "admin-dashboard.e2e.js",
+              "line": 102,
+              "column": 3
+            },
+            {
+              "title": "Projected Revenue reflects the pending-pipeline aggregate",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7b26799aa08edcbca09e-299c06fe0448a804144a",
+              "file": "admin-dashboard.e2e.js",
+              "line": 116,
+              "column": 3
+            },
+            {
+              "title": "the Sold Quotes tile opens a drilldown listing the sold jobs",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7b26799aa08edcbca09e-efc90bab2db6ebb3b82b",
+              "file": "admin-dashboard.e2e.js",
+              "line": 127,
+              "column": 3
+            },
+            {
+              "title": "the Pending Approvals tile opens its own drilldown",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7b26799aa08edcbca09e-6464a2f5b05bdf7cef30",
+              "file": "admin-dashboard.e2e.js",
+              "line": 145,
+              "column": 3
+            },
+            {
+              "title": "Visual Insights section renders for admin",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7b26799aa08edcbca09e-118ca5089b861b740008",
+              "file": "admin-dashboard.e2e.js",
+              "line": 157,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Role isolation on the dashboard",
+          "file": "admin-dashboard.e2e.js",
+          "line": 170,
+          "column": 6,
+          "specs": [
+            {
+              "title": "a regular consultant does not see admin KPI sections",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7b26799aa08edcbca09e-853a1039af6c1257d7d8",
+              "file": "admin-dashboard.e2e.js",
+              "line": 171,
+              "column": 3
+            },
+            {
+              "title": "a finance user sees Finance at a Glance, not the admin tiles",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7b26799aa08edcbca09e-2ff34c2186d751b389c4",
+              "file": "admin-dashboard.e2e.js",
+              "line": 183,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "ai-calling.e2e.js",
+      "file": "ai-calling.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "AI Calling — queue rendering",
+          "file": "ai-calling.e2e.js",
+          "line": 61,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders seeded queue rows with status, attempts, and priority",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "19083c578c146d3a1542-63478ff4732232999bd1",
+              "file": "ai-calling.e2e.js",
+              "line": 62,
+              "column": 3
+            },
+            {
+              "title": "shows the empty state when the queue is empty",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "19083c578c146d3a1542-b7869824e51141865e8b",
+              "file": "ai-calling.e2e.js",
+              "line": 81,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "AI Calling — per-row queue actions",
+          "file": "ai-calling.e2e.js",
+          "line": 90,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Call Now enqueues a manual call (source manual_call_now)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "19083c578c146d3a1542-0684997b3c715bb6b5ae",
+              "file": "ai-calling.e2e.js",
+              "line": 91,
+              "column": 3
+            },
+            {
+              "title": "Retry overrides eligibility (force:true)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "19083c578c146d3a1542-20e87c59b1c273c41c79",
+              "file": "ai-calling.e2e.js",
+              "line": 104,
+              "column": 3
+            },
+            {
+              "title": "Cancel drops the queued call (no reason)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "19083c578c146d3a1542-3cda0995cf2a85e9d28b",
+              "file": "ai-calling.e2e.js",
+              "line": 117,
+              "column": 3
+            },
+            {
+              "title": "Do Not Call opts the lead out (reason do_not_call)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "19083c578c146d3a1542-2a792f840ed2694afe43",
+              "file": "ai-calling.e2e.js",
+              "line": 130,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "AI Calling — bulk delete & clear queue",
+          "file": "ai-calling.e2e.js",
+          "line": 144,
+          "column": 6,
+          "specs": [
+            {
+              "title": "bulk select + Delete selected invokes bulkDeleteAICallQueueRows",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "19083c578c146d3a1542-76618c9932813197694d",
+              "file": "ai-calling.e2e.js",
+              "line": 145,
+              "column": 3
+            },
+            {
+              "title": "Clear Queue invokes clearAICallQueue with the active filters",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "19083c578c146d3a1542-9450db85d81d960798c2",
+              "file": "ai-calling.e2e.js",
+              "line": 166,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "AI Calling — call details drawer outcome display",
+          "file": "ai-calling.e2e.js",
+          "line": 183,
+          "column": 6,
+          "specs": [
+            {
+              "title": "a voicemail call renders as Voicemail and hides the score (never Qualified)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "19083c578c146d3a1542-587598be16de28ca3a85",
+              "file": "ai-calling.e2e.js",
+              "line": 184,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "AI Calling — action failures & live calls",
+          "file": "ai-calling.e2e.js",
+          "line": 219,
+          "column": 6,
+          "specs": [
+            {
+              "title": "a failed action surfaces a friendly error toast",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "19083c578c146d3a1542-cf8bb1ec29900a710414",
+              "file": "ai-calling.e2e.js",
+              "line": 220,
+              "column": 3
+            },
+            {
+              "title": "Send to voicemail on a live call invokes cancelQueuedLeadCall reason voicemail",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "19083c578c146d3a1542-47734897e80432297a4a",
+              "file": "ai-calling.e2e.js",
+              "line": 233,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "customers.e2e.js",
+      "file": "customers.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Customers — list rendering",
+          "file": "customers.e2e.js",
+          "line": 14,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders seeded customers",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "252a79c9f87341363999-74f0c6bc40d7f4c76f43",
+              "file": "customers.e2e.js",
+              "line": 15,
+              "column": 3
+            },
+            {
+              "title": "shows an empty state when no customers exist",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "252a79c9f87341363999-2ed0de989fff72d735dd",
+              "file": "customers.e2e.js",
+              "line": 29,
+              "column": 3
+            },
+            {
+              "title": "reads the Customer entity via the SDK",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "252a79c9f87341363999-fff6ca48bc08e70a3b9a",
+              "file": "customers.e2e.js",
+              "line": 38,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Customers — search",
+          "file": "customers.e2e.js",
+          "line": 48,
+          "column": 6,
+          "specs": [
+            {
+              "title": "search narrows visible customers",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "252a79c9f87341363999-79e35c5b1141cc6ab25f",
+              "file": "customers.e2e.js",
+              "line": 49,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "failure-handling.e2e.js",
+      "file": "failure-handling.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Failure handling — 429 on writes",
+          "file": "failure-handling.e2e.js",
+          "line": 97,
+          "column": 6,
+          "specs": [
+            {
+              "title": "a 429 on Quote PUT is not retried: one PUT, input preserved, no duplicate record",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "a3ad84a03f05b547d7a9-83422c30423aaa487f20",
+              "file": "failure-handling.e2e.js",
+              "line": 98,
+              "column": 3
+            },
+            {
+              "title": "a 429 on write then a manual retry succeeds and persists the edit",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "a3ad84a03f05b547d7a9-fbd633af72f8e57eb171",
+              "file": "failure-handling.e2e.js",
+              "line": 123,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Failure handling — network failures",
+          "file": "failure-handling.e2e.js",
+          "line": 147,
+          "column": 6,
+          "specs": [
+            {
+              "title": "an aborted (network-drop) Quote PUT shows a clear error and a retry succeeds",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "a3ad84a03f05b547d7a9-e91ccd6ebd697e94349c",
+              "file": "failure-handling.e2e.js",
+              "line": 148,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Failure handling — partial saves",
+          "file": "failure-handling.e2e.js",
+          "line": 175,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Quote PUT succeeds but line-item save fails: error reported, retry completes",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "a3ad84a03f05b547d7a9-d08a9922876c0b9d8c22",
+              "file": "failure-handling.e2e.js",
+              "line": 176,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Failure handling — repeated clicks & concurrent saves",
+          "file": "failure-handling.e2e.js",
+          "line": 209,
+          "column": 6,
+          "specs": [
+            {
+              "title": "repeated save clicks fire only one PUT (synchronous mutex) and the button is disabled in flight",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "a3ad84a03f05b547d7a9-b2a5a9d725ac9fe55c9e",
+              "file": "failure-handling.e2e.js",
+              "line": 210,
+              "column": 3
+            },
+            {
+              "title": "a conflict (409) on write preserves edits and surfaces an error (no silent loss)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "a3ad84a03f05b547d7a9-ab9b982d9401d44945fe",
+              "file": "failure-handling.e2e.js",
+              "line": 238,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "lead-automation.e2e.js",
+      "file": "lead-automation.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Lead Automation — role gate",
+          "file": "lead-automation.e2e.js",
+          "line": 27,
+          "column": 6,
+          "specs": [
+            {
+              "title": "an admin sees the Lead Automation page and its tab strip",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "857f14949ae7315bce97-7a028ef029357b99b33c",
+              "file": "lead-automation.e2e.js",
+              "line": 28,
+              "column": 3
+            },
+            {
+              "title": "a sales rep is denied access to the page",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "857f14949ae7315bce97-eafb0178a9dfed1ba939",
+              "file": "lead-automation.e2e.js",
+              "line": 39,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Lead Automation — Lead Intake tab",
+          "file": "lead-automation.e2e.js",
+          "line": 50,
+          "column": 6,
+          "specs": [
+            {
+              "title": "only email-parsed leads render (intake filter excludes manual leads)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "857f14949ae7315bce97-b09012bd48715c0330fe",
+              "file": "lead-automation.e2e.js",
+              "line": 51,
+              "column": 3
+            },
+            {
+              "title": "the intake summary counts assigned vs unassigned leads",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "857f14949ae7315bce97-017a64d39ccfff1a2c0a",
+              "file": "lead-automation.e2e.js",
+              "line": 66,
+              "column": 3
+            },
+            {
+              "title": "Fetch new leads invokes pollOutlookInboxForLeads and toasts the created count",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "857f14949ae7315bce97-1bf0b003730878d806b0",
+              "file": "lead-automation.e2e.js",
+              "line": 87,
+              "column": 3
+            },
+            {
+              "title": "intake search narrows the list client-side — no server-side $regex",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "857f14949ae7315bce97-c86d16e5b2b76ff60a82",
+              "file": "lead-automation.e2e.js",
+              "line": 104,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Lead Automation — Duplicates Review",
+          "file": "lead-automation.e2e.js",
+          "line": 128,
+          "column": 6,
+          "specs": [
+            {
+              "title": "detects a same-email duplicate group with the \"Same email address\" reason",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "857f14949ae7315bce97-1cfe6639a6811fcc75a3",
+              "file": "lead-automation.e2e.js",
+              "line": 129,
+              "column": 3
+            },
+            {
+              "title": "detects a same-address group across unit-number and suffix spelling differences",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "857f14949ae7315bce97-49b0a75b942687cf84f1",
+              "file": "lead-automation.e2e.js",
+              "line": 146,
+              "column": 3
+            },
+            {
+              "title": "Link under updates the child lead with parent_lead_id and toasts",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "857f14949ae7315bce97-2a1754870d501e5f3ee1",
+              "file": "lead-automation.e2e.js",
+              "line": 164,
+              "column": 3
+            },
+            {
+              "title": "Dismiss hides the duplicate group and reveals the all-clear state",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "857f14949ae7315bce97-80ded79beca669859f13",
+              "file": "lead-automation.e2e.js",
+              "line": 188,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Lead Automation — stats",
+          "file": "lead-automation.e2e.js",
+          "line": 212,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders the five automation stat cards with computed counts",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "857f14949ae7315bce97-7c41445511ee1a40686e",
+              "file": "lead-automation.e2e.js",
+              "line": 213,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "leads-crm.e2e.js",
+      "file": "leads-crm.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Leads CRM — list rendering",
+          "file": "leads-crm.e2e.js",
+          "line": 17,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders seeded leads in the list",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7492e9a5de10156e087e-47d7267fca33a7c20aff",
+              "file": "leads-crm.e2e.js",
+              "line": 18,
+              "column": 3
+            },
+            {
+              "title": "shows an empty state when no leads exist",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7492e9a5de10156e087e-94984857510a82ec4351",
+              "file": "leads-crm.e2e.js",
+              "line": 35,
+              "column": 3
+            },
+            {
+              "title": "reads the Lead entity via the SDK (not a raw fetch)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7492e9a5de10156e087e-07e48d454292ef53a566",
+              "file": "leads-crm.e2e.js",
+              "line": 45,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Leads CRM — search",
+          "file": "leads-crm.e2e.js",
+          "line": 55,
+          "column": 6,
+          "specs": [
+            {
+              "title": "search filters the list in place — client-side, no server-side $regex query",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7492e9a5de10156e087e-00cb8d93211469f2d0eb",
+              "file": "leads-crm.e2e.js",
+              "line": 56,
+              "column": 3
+            },
+            {
+              "title": "search narrows visible results",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7492e9a5de10156e087e-a8db5167f72f8bd1fbdf",
+              "file": "leads-crm.e2e.js",
+              "line": 82,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Leads CRM — consultant scoping",
+          "file": "leads-crm.e2e.js",
+          "line": 97,
+          "column": 6,
+          "specs": [
+            {
+              "title": "a sales rep only receives their own leads via RLS query",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7492e9a5de10156e087e-ee046050bfb259d6bcd1",
+              "file": "leads-crm.e2e.js",
+              "line": 98,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "lifecycle-ui.e2e.js",
+      "file": "lifecycle-ui.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "the Auto-Archived tab loads only archived quotes via a server-side lifecycle filter",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "dec9fbce65e9092596e1-679e4835d3212d32ded0",
+          "file": "lifecycle-ui.e2e.js",
+          "line": 52,
+          "column": 1
+        },
+        {
+          "title": "reactivating an archived quote calls reactivateQuote with the quote id",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "dec9fbce65e9092596e1-24118e13756864fd1c1c",
+          "file": "lifecycle-ui.e2e.js",
+          "line": 72,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "master-calendar.e2e.js",
+      "file": "master-calendar.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Master Calendar — admin rendering",
+          "file": "master-calendar.e2e.js",
+          "line": 16,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders the calendar with a seeded site visit",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "58dc23ec1dbcc1513dad-c2152ec8c6a243874ad1",
+              "file": "master-calendar.e2e.js",
+              "line": 17,
+              "column": 3
+            },
+            {
+              "title": "admin sees the full set of event-type filter chips",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "58dc23ec1dbcc1513dad-48b978f99029b346651c",
+              "file": "master-calendar.e2e.js",
+              "line": 28,
+              "column": 3
+            },
+            {
+              "title": "admin sees the rep filter dropdown",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "58dc23ec1dbcc1513dad-c5d94348c74a268e1995",
+              "file": "master-calendar.e2e.js",
+              "line": 42,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Master Calendar — consultant restrictions",
+          "file": "master-calendar.e2e.js",
+          "line": 52,
+          "column": 6,
+          "specs": [
+            {
+              "title": "consultant only sees the four relevant event-type filters",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "58dc23ec1dbcc1513dad-da3ee228e975a227a871",
+              "file": "master-calendar.e2e.js",
+              "line": 53,
+              "column": 3
+            },
+            {
+              "title": "consultant does not see the rep filter dropdown",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "58dc23ec1dbcc1513dad-b8f544bca7d0bbc09d74",
+              "file": "master-calendar.e2e.js",
+              "line": 69,
+              "column": 3
+            },
+            {
+              "title": "consultant sees the calendar heading",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "58dc23ec1dbcc1513dad-96da24b4cfe1b71e2080",
+              "file": "master-calendar.e2e.js",
+              "line": 77,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Master Calendar — view modes",
+          "file": "master-calendar.e2e.js",
+          "line": 86,
+          "column": 6,
+          "specs": [
+            {
+              "title": "switches between month, week, day, and list views",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "58dc23ec1dbcc1513dad-05c3e40fc6801fab1df4",
+              "file": "master-calendar.e2e.js",
+              "line": 87,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "material-orders.e2e.js",
+      "file": "material-orders.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Material Orders list",
+          "file": "material-orders.e2e.js",
+          "line": 149,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders a sold job card with customer, quote number, and total",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d4c147ad47ff057019cb-3e4d667a60faffeee568",
+              "file": "material-orders.e2e.js",
+              "line": 159,
+              "column": 3
+            },
+            {
+              "title": "search narrows the list by customer name (client-side)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d4c147ad47ff057019cb-782f94c4558e5b2d8367",
+              "file": "material-orders.e2e.js",
+              "line": 170,
+              "column": 3
+            },
+            {
+              "title": "shows the empty state when there are no sold jobs with materials",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d4c147ad47ff057019cb-b5966afd38e5652006ae",
+              "file": "material-orders.e2e.js",
+              "line": 185,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Material Order Edit — save & validation",
+          "file": "material-orders.e2e.js",
+          "line": 198,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Save Changes persists the PO via a MaterialOrder PUT",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d4c147ad47ff057019cb-3cb6f6217842c432baa0",
+              "file": "material-orders.e2e.js",
+              "line": 199,
+              "column": 3
+            },
+            {
+              "title": "Save is blocked when the customer name is cleared (validation banner, no PUT)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d4c147ad47ff057019cb-e348db5f2c370a2d8df1",
+              "file": "material-orders.e2e.js",
+              "line": 212,
+              "column": 3
+            },
+            {
+              "title": "changing an Online material ETA opens the reason dialog and writes the line item",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d4c147ad47ff057019cb-c7c2a1c18e74aa67675a",
+              "file": "material-orders.e2e.js",
+              "line": 226,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Merge POs dialog",
+          "file": "material-orders.e2e.js",
+          "line": 255,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Merge is disabled until 2 same-customer POs are selected; combined total updates",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d4c147ad47ff057019cb-eb999e97b4a8895eeaf5",
+              "file": "material-orders.e2e.js",
+              "line": 266,
+              "column": 3
+            },
+            {
+              "title": "selecting a PO locks to its customer (mismatched disabled); merge invokes mergePurchaseOrders",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d4c147ad47ff057019cb-cad53237dd8bad2935c0",
+              "file": "material-orders.e2e.js",
+              "line": 285,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "permissions-deep.e2e.js",
+      "file": "permissions-deep.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Leads — delete & bulk-select action gating",
+          "file": "permissions-deep.e2e.js",
+          "line": 106,
+          "column": 6,
+          "specs": [
+            {
+              "title": "admin sees the per-row delete button and the bulk-select column",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "f6abb48f77cac909f30e-881b328ee4e79ce7e4fc",
+              "file": "permissions-deep.e2e.js",
+              "line": 107,
+              "column": 3
+            },
+            {
+              "title": "rep sees no delete button and no bulk-select column",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "f6abb48f77cac909f30e-fcc8d73b4f368cc4db38",
+              "file": "permissions-deep.e2e.js",
+              "line": 125,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Approvals — role-gated line-item actions & tabs",
+          "file": "permissions-deep.e2e.js",
+          "line": 146,
+          "column": 6,
+          "specs": [
+            {
+              "title": "admin sees the select-all header and per-line delete on Custom Line Items",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "f6abb48f77cac909f30e-fd535d5c966fe33639dc",
+              "file": "permissions-deep.e2e.js",
+              "line": 147,
+              "column": 3
+            },
+            {
+              "title": "rep sees Approve/Reject on a Pending line but no delete or bulk-select",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "f6abb48f77cac909f30e-5fbd658cb4bb64ec05cc",
+              "file": "permissions-deep.e2e.js",
+              "line": 163,
+              "column": 3
+            },
+            {
+              "title": "sales_manager has no Scope Reviews tab; admin does",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "f6abb48f77cac909f30e-74bdd5d5e0ab1268d74d",
+              "file": "permissions-deep.e2e.js",
+              "line": 181,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "public-flows.e2e.js",
+      "file": "public-flows.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Public quote view",
+          "file": "public-flows.e2e.js",
+          "line": 61,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders the QUOTATION card with customer, scope, total, and quote number",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4714dd40c450e1e854f7-df0031f375954e53719b",
+              "file": "public-flows.e2e.js",
+              "line": 62,
+              "column": 3
+            },
+            {
+              "title": "records a view-start via recordQuoteView on open",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4714dd40c450e1e854f7-d6afe6792ab730c6e5e6",
+              "file": "public-flows.e2e.js",
+              "line": 80,
+              "column": 3
+            },
+            {
+              "title": "a not-found quote shows the Quote Not Found card, not the quotation",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4714dd40c450e1e854f7-548104170afdf01b325d",
+              "file": "public-flows.e2e.js",
+              "line": 94,
+              "column": 3
+            },
+            {
+              "title": "hides optional services and parentless dependent services from the scope",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4714dd40c450e1e854f7-a88e628a081136aa1df8",
+              "file": "public-flows.e2e.js",
+              "line": 105,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Contract signing",
+          "file": "public-flows.e2e.js",
+          "line": 135,
+          "column": 6,
+          "specs": [
+            {
+              "title": "a typed name + read confirmation submits the signature and shows Contract Signed",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4714dd40c450e1e854f7-bb9d7f385f6cfe0689a9",
+              "file": "public-flows.e2e.js",
+              "line": 136,
+              "column": 3
+            },
+            {
+              "title": "an already-signed quote shows the Contract Signed confirmation without a submit",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4714dd40c450e1e854f7-5f0128fb03ebda8c4717",
+              "file": "public-flows.e2e.js",
+              "line": 157,
+              "column": 3
+            },
+            {
+              "title": "a failed signature submission surfaces an error and does not show the confirmation",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4714dd40c450e1e854f7-528a81246ec8685a7683",
+              "file": "public-flows.e2e.js",
+              "line": 169,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Customer portal",
+          "file": "public-flows.e2e.js",
+          "line": 191,
+          "column": 6,
+          "specs": [
+            {
+              "title": "lists the logged-in customer quotes by email",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4714dd40c450e1e854f7-29545675a913074cfedd",
+              "file": "public-flows.e2e.js",
+              "line": 192,
+              "column": 3
+            },
+            {
+              "title": "shows a login prompt when there is no session",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4714dd40c450e1e854f7-2dc4dfb8b4dfbeaa9d1c",
+              "file": "public-flows.e2e.js",
+              "line": 206,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "quote-builder-persistence.e2e.js",
+      "file": "quote-builder-persistence.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "edits to customer email and phone are saved and re-hydrated on reopen",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "721670a7a795c198dbde-2297534970093d0ef752",
+          "file": "quote-builder-persistence.e2e.js",
+          "line": 45,
+          "column": 1
+        },
+        {
+          "title": "quote details card shows the quote number and customer name from the record",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "721670a7a795c198dbde-d5dc8b28e66285f396cd",
+          "file": "quote-builder-persistence.e2e.js",
+          "line": 77,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "quote-builder-save-gate.e2e.js",
+      "file": "quote-builder-save-gate.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Quote Builder — save gate",
+          "file": "quote-builder-save-gate.e2e.js",
+          "line": 75,
+          "column": 6,
+          "specs": [
+            {
+              "title": "blocks the save when there are no service line items (no PUT, validation banner)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "334af8beae28f344ba8a-87bac5b3f5475fc34eb1",
+              "file": "quote-builder-save-gate.e2e.js",
+              "line": 76,
+              "column": 3
+            },
+            {
+              "title": "blocks the save when the site visit date is missing (no PUT)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "334af8beae28f344ba8a-14d5e8f48c3c9d8dbd0f",
+              "file": "quote-builder-save-gate.e2e.js",
+              "line": 96,
+              "column": 3
+            },
+            {
+              "title": "a valid quote issues exactly one Quote PUT with computed totals",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "334af8beae28f344ba8a-1b50b2dac28fa4b03559",
+              "file": "quote-builder-save-gate.e2e.js",
+              "line": 113,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Quote Builder — totals panel",
+          "file": "quote-builder-save-gate.e2e.js",
+          "line": 137,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Services Total reflects the seeded service line item",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "334af8beae28f344ba8a-d63c7e5bb5e279f3e549",
+              "file": "quote-builder-save-gate.e2e.js",
+              "line": 138,
+              "column": 3
+            },
+            {
+              "title": "Subtotal and Total render formatted currency from the line items",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "334af8beae28f344ba8a-cb66fb7965f37e715b02",
+              "file": "quote-builder-save-gate.e2e.js",
+              "line": 153,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Quote Builder — line-item add",
+          "file": "quote-builder-save-gate.e2e.js",
+          "line": 174,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Add Service Line increases the visible line-item count",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "334af8beae28f344ba8a-a387098cacb6829715fb",
+              "file": "quote-builder-save-gate.e2e.js",
+              "line": 175,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "quote-builder-workflows.e2e.js",
+      "file": "quote-builder-workflows.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Quote Builder — section rendering",
+          "file": "quote-builder-workflows.e2e.js",
+          "line": 46,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders the services section with a seeded service line item",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "05869a8fe30cafbbb530-6bf8a9ddd213ec692a37",
+              "file": "quote-builder-workflows.e2e.js",
+              "line": 47,
+              "column": 3
+            },
+            {
+              "title": "renders the materials section card",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "05869a8fe30cafbbb530-332eebafcf2c768d08ad",
+              "file": "quote-builder-workflows.e2e.js",
+              "line": 59,
+              "column": 3
+            },
+            {
+              "title": "customer email and phone are populated from the quote record",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "05869a8fe30cafbbb530-d1fa6db5e1fc1d2c18c2",
+              "file": "quote-builder-workflows.e2e.js",
+              "line": 70,
+              "column": 3
+            },
+            {
+              "title": "the quote details card shows the quote number",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "05869a8fe30cafbbb530-6c5dcf9d5f4a3d2087b1",
+              "file": "quote-builder-workflows.e2e.js",
+              "line": 79,
+              "column": 3
+            },
+            {
+              "title": "the save button is present in the builder",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "05869a8fe30cafbbb530-7e2e98dec6b1725cf98d",
+              "file": "quote-builder-workflows.e2e.js",
+              "line": 88,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Quote Builder — quote isolation",
+          "file": "quote-builder-workflows.e2e.js",
+          "line": 97,
+          "column": 6,
+          "specs": [
+            {
+              "title": "opening a second quote shows that quote customer email, not the first",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "05869a8fe30cafbbb530-c4583c510713bedfd9d6",
+              "file": "quote-builder-workflows.e2e.js",
+              "line": 98,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "quote-lifecycle.e2e.js",
+      "file": "quote-lifecycle.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Quote Builder — status transitions",
+          "file": "quote-lifecycle.e2e.js",
+          "line": 88,
+          "column": 6,
+          "specs": [
+            {
+              "title": "New → Sent is persisted via a Quote PUT on Save",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "3f605bef001f117aab02-910089044714963b3977",
+              "file": "quote-lifecycle.e2e.js",
+              "line": 89,
+              "column": 3
+            },
+            {
+              "title": "the status change survives a reload (persistence)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "3f605bef001f117aab02-d8d378821684fa824de2",
+              "file": "quote-lifecycle.e2e.js",
+              "line": 107,
+              "column": 3
+            },
+            {
+              "title": "Sold is disabled for a non-admin when the contract is not signed",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "3f605bef001f117aab02-63276f1a50b98446d014",
+              "file": "quote-lifecycle.e2e.js",
+              "line": 127,
+              "column": 3
+            },
+            {
+              "title": "an admin can select Sold without a signed contract (role override)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "3f605bef001f117aab02-7dcebc0e78ecce44e6f6",
+              "file": "quote-lifecycle.e2e.js",
+              "line": 146,
+              "column": 3
+            },
+            {
+              "title": "Sent is disabled while a custom line item is pending approval",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "3f605bef001f117aab02-66499661626a627b4730",
+              "file": "quote-lifecycle.e2e.js",
+              "line": 163,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Quote Builder — save failures",
+          "file": "quote-lifecycle.e2e.js",
+          "line": 190,
+          "column": 6,
+          "specs": [
+            {
+              "title": "a failed Quote PUT surfaces an error toast and leaves the record unchanged",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "3f605bef001f117aab02-60afe032f1023089d8fb",
+              "file": "quote-lifecycle.e2e.js",
+              "line": 191,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Approvals — quote approval flow",
+          "file": "quote-lifecycle.e2e.js",
+          "line": 223,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Reject persists approval_status=rejected and notifies the requester",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "3f605bef001f117aab02-0f3f6f2b27e49c5aabe9",
+              "file": "quote-lifecycle.e2e.js",
+              "line": 224,
+              "column": 3
+            },
+            {
+              "title": "Approve routes the admin to the quote preview with the approve flag",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "3f605bef001f117aab02-1fa9e57a4e937aa944ed",
+              "file": "quote-lifecycle.e2e.js",
+              "line": 249,
+              "column": 3
+            },
+            {
+              "title": "a sales manager only sees pending quotes in their managed regions",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "3f605bef001f117aab02-fad35c07bcf9335c33cf",
+              "file": "quote-lifecycle.e2e.js",
+              "line": 266,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
       "title": "quote-load.e2e.js",
       "file": "quote-load.e2e.js",
       "column": 0,
@@ -163,7 +2602,7 @@
           "specs": [
             {
               "title": "opens a saved quote with Quote Details and Customer Information populated",
-              "ok": false,
+              "ok": true,
               "tags": [],
               "tests": [
                 {
@@ -172,41 +2611,8 @@
                   "expectedStatus": "passed",
                   "projectId": "",
                   "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "failed",
-                      "duration": 4,
-                      "error": {
-                        "message": "Error: browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell\n╔════════════════════════════════════════════════════════════╗\n║ Looks like Playwright was just installed or updated.       ║\n║ Please run the following command to download new browsers: ║\n║                                                            ║\n║     npx playwright install                                 ║\n║                                                            ║\n║ <3 Playwright Team                                         ║\n╚════════════════════════════════════════════════════════════╝",
-                        "stack": "Error: browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell\n╔════════════════════════════════════════════════════════════╗\n║ Looks like Playwright was just installed or updated.       ║\n║ Please run the following command to download new browsers: ║\n║                                                            ║\n║     npx playwright install                                 ║\n║                                                            ║\n║ <3 Playwright Team                                         ║\n╚════════════════════════════════════════════════════════════╝"
-                      },
-                      "errors": [
-                        {
-                          "message": "Error: browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell\n╔════════════════════════════════════════════════════════════╗\n║ Looks like Playwright was just installed or updated.       ║\n║ Please run the following command to download new browsers: ║\n║                                                            ║\n║     npx playwright install                                 ║\n║                                                            ║\n║ <3 Playwright Team                                         ║\n╚════════════════════════════════════════════════════════════╝"
-                        }
-                      ],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-11-04T14:50:35.811Z",
-                      "annotations": [],
-                      "attachments": [
-                        {
-                          "name": "error-context",
-                          "contentType": "text/markdown",
-                          "path": "/app/test-results/quote-load.e2e.js-Quote-Bu-d665e-tomer-Information-populated/error-context.md"
-                        },
-                        {
-                          "name": "trace",
-                          "contentType": "application/zip",
-                          "path": "/app/test-results/quote-load.e2e.js-Quote-Bu-d665e-tomer-Information-populated/trace.zip"
-                        }
-                      ]
-                    }
-                  ],
-                  "status": "unexpected"
+                  "results": [],
+                  "status": "skipped"
                 }
               ],
               "id": "4c68367ff56a16893e82-372ebc86995988ca02ec",
@@ -216,7 +2622,7 @@
             },
             {
               "title": "revisiting the same quote keeps both sections loaded (no refresh needed)",
-              "ok": false,
+              "ok": true,
               "tags": [],
               "tests": [
                 {
@@ -225,41 +2631,8 @@
                   "expectedStatus": "passed",
                   "projectId": "",
                   "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 1,
-                      "parallelIndex": 0,
-                      "status": "failed",
-                      "duration": 3,
-                      "error": {
-                        "message": "Error: browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell\n╔════════════════════════════════════════════════════════════╗\n║ Looks like Playwright was just installed or updated.       ║\n║ Please run the following command to download new browsers: ║\n║                                                            ║\n║     npx playwright install                                 ║\n║                                                            ║\n║ <3 Playwright Team                                         ║\n╚════════════════════════════════════════════════════════════╝",
-                        "stack": "Error: browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell\n╔════════════════════════════════════════════════════════════╗\n║ Looks like Playwright was just installed or updated.       ║\n║ Please run the following command to download new browsers: ║\n║                                                            ║\n║     npx playwright install                                 ║\n║                                                            ║\n║ <3 Playwright Team                                         ║\n╚════════════════════════════════════════════════════════════╝"
-                      },
-                      "errors": [
-                        {
-                          "message": "Error: browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell\n╔════════════════════════════════════════════════════════════╗\n║ Looks like Playwright was just installed or updated.       ║\n║ Please run the following command to download new browsers: ║\n║                                                            ║\n║     npx playwright install                                 ║\n║                                                            ║\n║ <3 Playwright Team                                         ║\n╚════════════════════════════════════════════════════════════╝"
-                        }
-                      ],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-11-04T14:50:36.563Z",
-                      "annotations": [],
-                      "attachments": [
-                        {
-                          "name": "error-context",
-                          "contentType": "text/markdown",
-                          "path": "/app/test-results/quote-load.e2e.js-Quote-Bu-53bd5-s-loaded-no-refresh-needed-/error-context.md"
-                        },
-                        {
-                          "name": "trace",
-                          "contentType": "application/zip",
-                          "path": "/app/test-results/quote-load.e2e.js-Quote-Bu-53bd5-s-loaded-no-refresh-needed-/trace.zip"
-                        }
-                      ]
-                    }
-                  ],
-                  "status": "unexpected"
+                  "results": [],
+                  "status": "skipped"
                 }
               ],
               "id": "4c68367ff56a16893e82-f24cd7c48e002f354cac",
@@ -269,7 +2642,7 @@
             },
             {
               "title": "an empty result cached under the shared quote key recovers without a refresh",
-              "ok": false,
+              "ok": true,
               "tags": [],
               "tests": [
                 {
@@ -278,41 +2651,8 @@
                   "expectedStatus": "passed",
                   "projectId": "",
                   "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 2,
-                      "parallelIndex": 0,
-                      "status": "failed",
-                      "duration": 3,
-                      "error": {
-                        "message": "Error: browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell\n╔════════════════════════════════════════════════════════════╗\n║ Looks like Playwright was just installed or updated.       ║\n║ Please run the following command to download new browsers: ║\n║                                                            ║\n║     npx playwright install                                 ║\n║                                                            ║\n║ <3 Playwright Team                                         ║\n╚════════════════════════════════════════════════════════════╝",
-                        "stack": "Error: browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell\n╔════════════════════════════════════════════════════════════╗\n║ Looks like Playwright was just installed or updated.       ║\n║ Please run the following command to download new browsers: ║\n║                                                            ║\n║     npx playwright install                                 ║\n║                                                            ║\n║ <3 Playwright Team                                         ║\n╚════════════════════════════════════════════════════════════╝"
-                      },
-                      "errors": [
-                        {
-                          "message": "Error: browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell\n╔════════════════════════════════════════════════════════════╗\n║ Looks like Playwright was just installed or updated.       ║\n║ Please run the following command to download new browsers: ║\n║                                                            ║\n║     npx playwright install                                 ║\n║                                                            ║\n║ <3 Playwright Team                                         ║\n╚════════════════════════════════════════════════════════════╝"
-                        }
-                      ],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-11-04T14:50:37.283Z",
-                      "annotations": [],
-                      "attachments": [
-                        {
-                          "name": "error-context",
-                          "contentType": "text/markdown",
-                          "path": "/app/test-results/quote-load.e2e.js-Quote-Bu-e975d--recovers-without-a-refresh/error-context.md"
-                        },
-                        {
-                          "name": "trace",
-                          "contentType": "application/zip",
-                          "path": "/app/test-results/quote-load.e2e.js-Quote-Bu-e975d--recovers-without-a-refresh/trace.zip"
-                        }
-                      ]
-                    }
-                  ],
-                  "status": "unexpected"
+                  "results": [],
+                  "status": "skipped"
                 }
               ],
               "id": "4c68367ff56a16893e82-7c2fe6a23a1e456fefb6",
@@ -322,7 +2662,7 @@
             },
             {
               "title": "a quote that cannot be read shows an explicit state, never a blank form",
-              "ok": false,
+              "ok": true,
               "tags": [],
               "tests": [
                 {
@@ -331,41 +2671,8 @@
                   "expectedStatus": "passed",
                   "projectId": "",
                   "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 3,
-                      "parallelIndex": 0,
-                      "status": "failed",
-                      "duration": 3,
-                      "error": {
-                        "message": "Error: browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell\n╔════════════════════════════════════════════════════════════╗\n║ Looks like Playwright was just installed or updated.       ║\n║ Please run the following command to download new browsers: ║\n║                                                            ║\n║     npx playwright install                                 ║\n║                                                            ║\n║ <3 Playwright Team                                         ║\n╚════════════════════════════════════════════════════════════╝",
-                        "stack": "Error: browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell\n╔════════════════════════════════════════════════════════════╗\n║ Looks like Playwright was just installed or updated.       ║\n║ Please run the following command to download new browsers: ║\n║                                                            ║\n║     npx playwright install                                 ║\n║                                                            ║\n║ <3 Playwright Team                                         ║\n╚════════════════════════════════════════════════════════════╝"
-                      },
-                      "errors": [
-                        {
-                          "message": "Error: browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell\n╔════════════════════════════════════════════════════════════╗\n║ Looks like Playwright was just installed or updated.       ║\n║ Please run the following command to download new browsers: ║\n║                                                            ║\n║     npx playwright install                                 ║\n║                                                            ║\n║ <3 Playwright Team                                         ║\n╚════════════════════════════════════════════════════════════╝"
-                        }
-                      ],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-11-04T14:50:38.009Z",
-                      "annotations": [],
-                      "attachments": [
-                        {
-                          "name": "error-context",
-                          "contentType": "text/markdown",
-                          "path": "/app/test-results/quote-load.e2e.js-Quote-Bu-c0068-it-state-never-a-blank-form/error-context.md"
-                        },
-                        {
-                          "name": "trace",
-                          "contentType": "application/zip",
-                          "path": "/app/test-results/quote-load.e2e.js-Quote-Bu-c0068-it-state-never-a-blank-form/trace.zip"
-                        }
-                      ]
-                    }
-                  ],
-                  "status": "unexpected"
+                  "results": [],
+                  "status": "skipped"
                 }
               ],
               "id": "4c68367ff56a16893e82-e3fd5f8c57a44e7fd35f",
@@ -376,15 +2683,614 @@
           ]
         }
       ]
+    },
+    {
+      "title": "quotes-dashboard.e2e.js",
+      "file": "quotes-dashboard.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Quotes Dashboard — list rendering",
+          "file": "quotes-dashboard.e2e.js",
+          "line": 16,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders seeded quotes in the list",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e7ec348f626e682ad547-439b88bca5a855633e58",
+              "file": "quotes-dashboard.e2e.js",
+              "line": 17,
+              "column": 3
+            },
+            {
+              "title": "shows an empty state when no quotes exist",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e7ec348f626e682ad547-26d58aa4af59be5173c2",
+              "file": "quotes-dashboard.e2e.js",
+              "line": 31,
+              "column": 3
+            },
+            {
+              "title": "reads the Quote entity via the SDK",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e7ec348f626e682ad547-a4588d7b4aadfdc1316c",
+              "file": "quotes-dashboard.e2e.js",
+              "line": 40,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Quotes Dashboard — search",
+          "file": "quotes-dashboard.e2e.js",
+          "line": 50,
+          "column": 6,
+          "specs": [
+            {
+              "title": "typing in search issues a server-side $regex filter on Quote",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e7ec348f626e682ad547-f12911cd76dcb3fd3469",
+              "file": "quotes-dashboard.e2e.js",
+              "line": 51,
+              "column": 3
+            },
+            {
+              "title": "search narrows visible results to the matching quote",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e7ec348f626e682ad547-39770001ad7370bd596b",
+              "file": "quotes-dashboard.e2e.js",
+              "line": 68,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "role-access.e2e.js",
+      "file": "role-access.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Layout sidebar — role-gated routes",
+          "file": "role-access.e2e.js",
+          "line": 17,
+          "column": 6,
+          "specs": [
+            {
+              "title": "admin sees the Admin group (Users, Database Backup); a contractor does not",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "ab8056a0de06dec16dce-1262ba5c50295068b66b",
+              "file": "role-access.e2e.js",
+              "line": 18,
+              "column": 3
+            },
+            {
+              "title": "contractor sees My Work only — no Users, no Sales, no Database Backup",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "ab8056a0de06dec16dce-9a0c36dfd85658147fee",
+              "file": "role-access.e2e.js",
+              "line": 34,
+              "column": 3
+            },
+            {
+              "title": "sales rep sees Sales but not the admin Users route or contractor My Work",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "ab8056a0de06dec16dce-fb0b9c1575408fc24570",
+              "file": "role-access.e2e.js",
+              "line": 43,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "SalesDashboard tab gate — role-gated workspaces",
+          "file": "role-access.e2e.js",
+          "line": 53,
+          "column": 6,
+          "specs": [
+            {
+              "title": "admin gets Win / Loss and Lead Performance, never My Commission",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "ab8056a0de06dec16dce-fd74014d90498305010a",
+              "file": "role-access.e2e.js",
+              "line": 54,
+              "column": 3
+            },
+            {
+              "title": "sales rep gets My Commission, never Win / Loss or Lead Performance",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "ab8056a0de06dec16dce-89032e7ac55fe85cfec7",
+              "file": "role-access.e2e.js",
+              "line": 66,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "sales-dashboard.e2e.js",
+      "file": "sales-dashboard.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Sales Dashboard — scope toggle",
+          "file": "sales-dashboard.e2e.js",
+          "line": 16,
+          "column": 6,
+          "specs": [
+            {
+              "title": "defaults to the Quotes record view",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4081792e73ba17bf0b68-25b4b6627d4159dde923",
+              "file": "sales-dashboard.e2e.js",
+              "line": 17,
+              "column": 3
+            },
+            {
+              "title": "switching to the Lead scope swaps in the leads search box",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4081792e73ba17bf0b68-0f0547dca4c2e100d2a1",
+              "file": "sales-dashboard.e2e.js",
+              "line": 30,
+              "column": 3
+            },
+            {
+              "title": "switching to the Quote scope shows quotes instead of leads",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4081792e73ba17bf0b68-42cd89e613eac6fffe5b",
+              "file": "sales-dashboard.e2e.js",
+              "line": 40,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Sales Dashboard — search propagation",
+          "file": "sales-dashboard.e2e.js",
+          "line": 52,
+          "column": 6,
+          "specs": [
+            {
+              "title": "search filters the active Leads list",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4081792e73ba17bf0b68-2e8fa6c97794999ea9e6",
+              "file": "sales-dashboard.e2e.js",
+              "line": 53,
+              "column": 3
+            },
+            {
+              "title": "search narrows the lead list to matches only",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4081792e73ba17bf0b68-6db062461ac0b01ab3cb",
+              "file": "sales-dashboard.e2e.js",
+              "line": 69,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Sales Dashboard — daily briefing",
+          "file": "sales-dashboard.e2e.js",
+          "line": 90,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders the daily briefing card for an admin",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4081792e73ba17bf0b68-2ca38562c9819a948293",
+              "file": "sales-dashboard.e2e.js",
+              "line": 91,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "subcontractor-portal.e2e.js",
+      "file": "subcontractor-portal.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "the contractor portal surfaces the assigned sold job and the Accept action",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "bfa5071310aab7542d5d-9e3d6fd0e6d0d25ebcb9",
+          "file": "subcontractor-portal.e2e.js",
+          "line": 69,
+          "column": 1
+        },
+        {
+          "title": "a contractor with no assignments sees the empty state, not an error",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "bfa5071310aab7542d5d-1b211501046003c90b79",
+          "file": "subcontractor-portal.e2e.js",
+          "line": 87,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "traffic-resilience.e2e.js",
+      "file": "traffic-resilience.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "opens, closes and reopens without customer-list or hidden history reads",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "81f882d6da9856197818-8a68b5d1843735aa1377",
+          "file": "traffic-resilience.e2e.js",
+          "line": 78,
+          "column": 1
+        },
+        {
+          "title": "quick quote switch never shows the previous customer while loading",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "81f882d6da9856197818-ad5ef61996547c278374",
+          "file": "traffic-resilience.e2e.js",
+          "line": 93,
+          "column": 1
+        },
+        {
+          "title": "initial SDK 429 recovers automatically with no manual click",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "81f882d6da9856197818-a05779e5ef5bc21bcea9",
+          "file": "traffic-resilience.e2e.js",
+          "line": 102,
+          "column": 1
+        },
+        {
+          "title": "edits save once after detail reads complete",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "81f882d6da9856197818-b97f16a7b200fcce098a",
+          "file": "traffic-resilience.e2e.js",
+          "line": 110,
+          "column": 1
+        },
+        {
+          "title": "communication is fetched only when opened",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "81f882d6da9856197818-22ecc4a21c8be5a2a52f",
+          "file": "traffic-resilience.e2e.js",
+          "line": 121,
+          "column": 1
+        },
+        {
+          "title": "a background quote 429 keeps the edited customer visible",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "81f882d6da9856197818-638571ae75972408a4e9",
+          "file": "traffic-resilience.e2e.js",
+          "line": 129,
+          "column": 1
+        },
+        {
+          "title": "a failed autosave is not automatically executed a second time",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "81f882d6da9856197818-312ec7b2636896f8229d",
+          "file": "traffic-resilience.e2e.js",
+          "line": 141,
+          "column": 1
+        }
+      ]
     }
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-11-04T14:50:34.963Z",
-    "duration": 3148.321,
+    "startTime": "2026-11-04T14:59:28.407Z",
+    "duration": 183.23300000000006,
     "expected": 0,
-    "skipped": 0,
-    "unexpected": 4,
+    "skipped": 129,
+    "unexpected": 0,
     "flaky": 0
   }
 }

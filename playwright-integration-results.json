@@ -107,7 +107,7 @@
         {
           "title": "Quote Builder load reliability — live backend",
           "file": "quote-load.live.spec.js",
-          "line": 114,
+          "line": 142,
           "column": 6,
           "specs": [
             {
@@ -136,7 +136,7 @@
               ],
               "id": "4765a3507add39dd4821-bc035f8deee0ad0c052e",
               "file": "quote-load.live.spec.js",
-              "line": 115,
+              "line": 143,
               "column": 3
             },
             {
@@ -165,7 +165,7 @@
               ],
               "id": "4765a3507add39dd4821-e1eac5b7f5ebd4f0a019",
               "file": "quote-load.live.spec.js",
-              "line": 122,
+              "line": 150,
               "column": 3
             },
             {
@@ -194,7 +194,7 @@
               ],
               "id": "4765a3507add39dd4821-befbf80aa29b1bb24c24",
               "file": "quote-load.live.spec.js",
-              "line": 135,
+              "line": 163,
               "column": 3
             },
             {
@@ -223,7 +223,7 @@
               ],
               "id": "4765a3507add39dd4821-3ab03a29247a24a2599c",
               "file": "quote-load.live.spec.js",
-              "line": 158,
+              "line": 186,
               "column": 3
             }
           ]
@@ -233,8 +233,8 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-11-04T14:48:40.603Z",
-    "duration": 97.66700000000003,
+    "startTime": "2026-11-04T15:02:52.401Z",
+    "duration": 46.77100000000007,
     "expected": 0,
     "skipped": 4,
     "unexpected": 0,
