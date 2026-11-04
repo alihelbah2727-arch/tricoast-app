@@ -227,6 +227,9 @@ export default function RoughMaterialsEditModal({ quote, open, onClose, childQuo
   }, 0);
 
   const isLoading = loadingLists || loadingItems;
+  // The panel is fully usable without a list — only the list area falls back to
+  // the generator until rough materials exist for this job.
+  const listNeedsGeneration = !latestList || (latestList.manual_approval && fetchedItems.length === 0);
   const fullAddress = formatQuoteFullAddress(quote);
 
   return (
@@ -304,25 +307,17 @@ export default function RoughMaterialsEditModal({ quote, open, onClose, childQuo
             <div className="flex justify-center py-12 w-full">
               <div className="w-7 h-7 border-2 border-muted border-t-primary rounded-full animate-spin" />
             </div>
-          ) : !latestList || (latestList.manual_approval && fetchedItems.length === 0) ? (
-            <div className="w-full overflow-y-auto">
-              <InlineRoughMaterialGenerator
-                quote={quote}
-                onGenerated={() => {
-                  queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quote?.quote_number] });
-                  syncAdvisor(null);
-                }}
-              />
-            </div>
           ) : (
             <div ref={rowRef} className="flex gap-3 w-full min-h-0">
               <div className="flex-1 min-w-0 flex flex-col overflow-y-auto pr-1">
                 <div className="flex items-center justify-between mb-3">
                   <p className="text-xs text-muted-foreground">
-                    {items.length} items · Generated {new Date(latestList.created_date).toLocaleDateString()}
+                    {listNeedsGeneration
+                      ? 'No rough materials list yet'
+                      : `${items.length} items · Generated ${new Date(latestList.created_date).toLocaleDateString()}`}
                   </p>
                   <div className="flex items-center gap-1.5">
-                    {items.length > 1 && (
+                    {!listNeedsGeneration && items.length > 1 && (
                       <Button
                         variant="outline"
                         size="sm"
@@ -344,17 +339,29 @@ export default function RoughMaterialsEditModal({ quote, open, onClose, childQuo
                     >
                       <FileText className="w-3.5 h-3.5" /> {scopeViewerOpen ? 'Hide Scope' : 'Scope & Attachments'}
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="gap-1.5 text-xs text-amber-700 hover:bg-amber-50"
-                      onClick={() => { onClose(); navigate(`/rough-materials-advisor?list=${latestList.id}`); }}
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" /> Open in Advisor
-                    </Button>
+                    {latestList && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="gap-1.5 text-xs text-amber-700 hover:bg-amber-50"
+                        onClick={() => { onClose(); navigate(`/rough-materials-advisor?list=${latestList.id}`); }}
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" /> Open in Advisor
+                      </Button>
+                    )}
                   </div>
                 </div>
 
+                {listNeedsGeneration ? (
+                  <InlineRoughMaterialGenerator
+                    quote={quote}
+                    onGenerated={() => {
+                      queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quote?.quote_number] });
+                      syncAdvisor(null);
+                    }}
+                  />
+                ) : (
+                <>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
@@ -482,6 +489,8 @@ export default function RoughMaterialsEditModal({ quote, open, onClose, childQuo
                 >
                   <Plus className="w-3.5 h-3.5" /> Add Item
                 </Button>
+                </>
+                )}
               </div>
 
               {scopeViewerOpen && (
