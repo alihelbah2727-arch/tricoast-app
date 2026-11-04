@@ -17,11 +17,36 @@ in 1 file, `playwright.integration.config.js`). It is operator-run only, is not
 collected by CI, and is described in `tests/integration/README.md`.
 
 > **Verification status:** a successful GitHub Actions browser run has **not**
-> been observed from the builder environment — no browsers can be installed there
-> and there is no GitHub CLI access. Locally the 129 mocked tests are collected and
-> start, then fail with `Executable doesn't exist`; that is an environment
-> problem, not executed test bodies and not passing tests. Until a real CI run is
-> green, report the suite as **unverified**.
+> been observed — no browsers can be installed in the builder sandbox. Locally the
+> 129 mocked tests are collected and start, then fail with
+> `Executable doesn't exist`; that is an environment problem, not executed test
+> bodies and not passing tests. Until a real CI run is green, report the suite as
+> **unverified**.
+
+### Why no regression run exists yet (verified 2026-11-04 against GitHub)
+
+Checked through the app's GitHub connection against `tritech647/Tricoast-Os`
+(private, default branch `main`):
+
+- `.github/workflows/` in the repo contains **only `deploy-ec2.yml`**. There is no
+  `regression.yml` in the repository at all.
+- GitHub Actions has **4 runs in total**, every one of them
+  "Deploy TriCoast OS to AWS EC2" (3 success, 1 failure on 2026-10-19). The
+  `regression` workflow is not registered, so it has **never run** — its correct
+  status is **NOT RUN**, not passing and not failing.
+- Cause: the app's GitHub connection carries the `repo` scope only, and GitHub
+  refuses OAuth-app writes under `.github/workflows/` without the `workflow`
+  scope. Verified on a throwaway branch: a `PUT` to a normal path returned
+  **201**, whereas a `PUT` to `.github/workflows/regression.yml` was refused
+  (404); the throwaway branch was then deleted, so the repository is unchanged.
+
+**The single action that unblocks CI:** commit this file to the repo as
+`.github/workflows/regression.yml` — its content is exactly this mirror,
+`docs/ci/regression.workflow.yml`, which already has every correction listed
+below. Adding it to `main` triggers the workflow via `push`, and that push is the
+run whose result decides whether the suite can be called green. Renaming the job
+inside it also renames the status check, so update branch protection if it
+references the old label.
 
 ## Pending manual edits in `.github/workflows/regression.yml`
 
