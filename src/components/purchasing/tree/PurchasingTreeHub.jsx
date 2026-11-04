@@ -22,7 +22,6 @@ import PurchasingTreeFilters from './PurchasingTreeFilters';
 import PurchasingTree from './PurchasingTree';
 import PurchasingJobWorkspace from './PurchasingJobWorkspace';
 import PurchasingHubManual from './PurchasingHubManual';
-import HubHeroHeader from '@/components/shared/HubHeroHeader';
 import { computeP1VerifiedMap } from '@/lib/p1Verified';
 import { computeArchivedSet } from '@/lib/jobArchived';
 
@@ -518,25 +517,17 @@ export default function PurchasingTreeHub() {
 
   return (
     <div className="space-y-3">
-      <HubHeroHeader
-        image="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/4cd1ac048_generated_c8d23642.png"
-        alt="Organized construction supply warehouse with staged materials"
-        title="Purchasing Hub"
-        subtitle="Materials · POs · Delivery"
-        counts={[
-          { value: jobsFinal.length, label: 'in the tree' },
-          { value: archivedJobs.length, label: 'archived' },
-        ]}
-        actions={
-          <button
-            onClick={() => setManualOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-sm font-semibold text-[#22262a] hover:bg-[#22262a]/5 transition-colors"
-            title="What does everything on this hub mean?"
-          >
-            <BookOpen className="w-4 h-4" /> Hub Manual
-          </button>
-        }
-      />
+      <div className="flex items-center gap-3">
+        <div className="p-2.5 rounded-xl bg-teal-500/10"><Package className="w-5 h-5 text-teal-600" /></div>
+        <p className="text-sm text-muted-foreground">Materials · POs · Delivery</p>
+        <button
+          onClick={() => setManualOpen(true)}
+          className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border border-border bg-card text-muted-foreground hover:border-teal-400 hover:text-foreground transition-colors"
+          title="What does everything on this hub mean?"
+        >
+          <BookOpen className="w-4 h-4" /> Hub Manual
+        </button>
+      </div>
       <PurchasingSummary metrics={metrics} onMetric={handleMetric} />
 
       {/* Active / Archived view toggle */}
