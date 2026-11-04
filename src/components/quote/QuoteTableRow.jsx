@@ -92,7 +92,7 @@ export default function QuoteRow({
         <td className="px-1 py-3 text-left" onClick={e => e.stopPropagation()}>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-7 w-7"><MoreHorizontal className="w-3.5 h-3.5" /></Button>
+              <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Quote actions"><MoreHorizontal className="w-3.5 h-3.5" /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
               <DropdownMenuItem onClick={openQuote}><FileText className="w-4 h-4 mr-2" /> Open</DropdownMenuItem>

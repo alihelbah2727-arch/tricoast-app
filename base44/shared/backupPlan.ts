@@ -78,6 +78,7 @@ export const BACKUP_ENTITY_NAMES = [
   'QuoteAttachment',
   'QuoteComment',
   'QuoteComparisonLog',
+  'QuoteReactivationRequest',
   'QuoteReport',
   'QuoteSendSnapshot',
   'QuoteTemplate',

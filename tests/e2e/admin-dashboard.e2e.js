@@ -26,7 +26,17 @@ import { mockApp } from './lib/mockApp.mjs';
  *    jobs; the Pending Approvals tile opens its own drilldown.
  */
 
-const TODAY = '2026-10-15'; // inside the default MTD window (2026-10-01..10-31)
+// Today, as a local YYYY-MM-DD. The dashboard's default range is MTD
+// (startOfMonth → now), so fixtures must sit inside the CURRENT month. A
+// hardcoded date looks green until the month rolls over, then silently falls
+// outside the window and every sold-quote figure reads 0.
+function localToday() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+const TODAY = localToday(); // always inside the default MTD window
 
 const adminUser = {
   id: 'cccccccccccccccccccccccc',

@@ -152,7 +152,7 @@
         {
           "title": "Admin dashboard analytics",
           "file": "admin-dashboard.e2e.js",
-          "line": 84,
+          "line": 94,
           "column": 6,
           "specs": [
             {
@@ -172,7 +172,7 @@
               ],
               "id": "7b26799aa08edcbca09e-7bbc9c917cf5b411243a",
               "file": "admin-dashboard.e2e.js",
-              "line": 85,
+              "line": 95,
               "column": 3
             },
             {
@@ -192,7 +192,7 @@
               ],
               "id": "7b26799aa08edcbca09e-76a3782b5d23798effbd",
               "file": "admin-dashboard.e2e.js",
-              "line": 102,
+              "line": 112,
               "column": 3
             },
             {
@@ -212,7 +212,7 @@
               ],
               "id": "7b26799aa08edcbca09e-299c06fe0448a804144a",
               "file": "admin-dashboard.e2e.js",
-              "line": 116,
+              "line": 126,
               "column": 3
             },
             {
@@ -232,7 +232,7 @@
               ],
               "id": "7b26799aa08edcbca09e-efc90bab2db6ebb3b82b",
               "file": "admin-dashboard.e2e.js",
-              "line": 127,
+              "line": 137,
               "column": 3
             },
             {
@@ -252,7 +252,7 @@
               ],
               "id": "7b26799aa08edcbca09e-6464a2f5b05bdf7cef30",
               "file": "admin-dashboard.e2e.js",
-              "line": 145,
+              "line": 155,
               "column": 3
             },
             {
@@ -272,7 +272,7 @@
               ],
               "id": "7b26799aa08edcbca09e-118ca5089b861b740008",
               "file": "admin-dashboard.e2e.js",
-              "line": 157,
+              "line": 167,
               "column": 3
             }
           ]
@@ -280,7 +280,7 @@
         {
           "title": "Role isolation on the dashboard",
           "file": "admin-dashboard.e2e.js",
-          "line": 170,
+          "line": 180,
           "column": 6,
           "specs": [
             {
@@ -300,7 +300,7 @@
               ],
               "id": "7b26799aa08edcbca09e-853a1039af6c1257d7d8",
               "file": "admin-dashboard.e2e.js",
-              "line": 171,
+              "line": 181,
               "column": 3
             },
             {
@@ -320,7 +320,7 @@
               ],
               "id": "7b26799aa08edcbca09e-2ff34c2186d751b389c4",
               "file": "admin-dashboard.e2e.js",
-              "line": 183,
+              "line": 193,
               "column": 3
             }
           ]
@@ -1374,7 +1374,7 @@
               ],
               "id": "58dc23ec1dbcc1513dad-48b978f99029b346651c",
               "file": "master-calendar.e2e.js",
-              "line": 28,
+              "line": 33,
               "column": 3
             },
             {
@@ -1394,7 +1394,7 @@
               ],
               "id": "58dc23ec1dbcc1513dad-c5d94348c74a268e1995",
               "file": "master-calendar.e2e.js",
-              "line": 42,
+              "line": 47,
               "column": 3
             }
           ]
@@ -1402,7 +1402,7 @@
         {
           "title": "Master Calendar — consultant restrictions",
           "file": "master-calendar.e2e.js",
-          "line": 52,
+          "line": 57,
           "column": 6,
           "specs": [
             {
@@ -1422,7 +1422,7 @@
               ],
               "id": "58dc23ec1dbcc1513dad-da3ee228e975a227a871",
               "file": "master-calendar.e2e.js",
-              "line": 53,
+              "line": 58,
               "column": 3
             },
             {
@@ -1442,7 +1442,7 @@
               ],
               "id": "58dc23ec1dbcc1513dad-b8f544bca7d0bbc09d74",
               "file": "master-calendar.e2e.js",
-              "line": 69,
+              "line": 74,
               "column": 3
             },
             {
@@ -1462,7 +1462,7 @@
               ],
               "id": "58dc23ec1dbcc1513dad-96da24b4cfe1b71e2080",
               "file": "master-calendar.e2e.js",
-              "line": 77,
+              "line": 82,
               "column": 3
             }
           ]
@@ -1470,7 +1470,7 @@
         {
           "title": "Master Calendar — view modes",
           "file": "master-calendar.e2e.js",
-          "line": 86,
+          "line": 91,
           "column": 6,
           "specs": [
             {
@@ -1490,7 +1490,7 @@
               ],
               "id": "58dc23ec1dbcc1513dad-05c3e40fc6801fab1df4",
               "file": "master-calendar.e2e.js",
-              "line": 87,
+              "line": 92,
               "column": 3
             }
           ]
@@ -2597,7 +2597,7 @@
         {
           "title": "Quote Builder load reliability",
           "file": "quote-load.e2e.js",
-          "line": 172,
+          "line": 179,
           "column": 6,
           "specs": [
             {
@@ -2617,7 +2617,7 @@
               ],
               "id": "4c68367ff56a16893e82-372ebc86995988ca02ec",
               "file": "quote-load.e2e.js",
-              "line": 173,
+              "line": 180,
               "column": 3
             },
             {
@@ -2637,7 +2637,7 @@
               ],
               "id": "4c68367ff56a16893e82-f24cd7c48e002f354cac",
               "file": "quote-load.e2e.js",
-              "line": 210,
+              "line": 217,
               "column": 3
             },
             {
@@ -2657,7 +2657,7 @@
               ],
               "id": "4c68367ff56a16893e82-7c2fe6a23a1e456fefb6",
               "file": "quote-load.e2e.js",
-              "line": 231,
+              "line": 238,
               "column": 3
             },
             {
@@ -2677,7 +2677,7 @@
               ],
               "id": "4c68367ff56a16893e82-e3fd5f8c57a44e7fd35f",
               "file": "quote-load.e2e.js",
-              "line": 280,
+              "line": 287,
               "column": 3
             }
           ]
@@ -3286,8 +3286,8 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-11-04T14:59:28.407Z",
-    "duration": 183.23300000000006,
+    "startTime": "2026-11-04T16:17:57.947Z",
+    "duration": 1022.8760000000001,
     "expected": 0,
     "skipped": 129,
     "unexpected": 0,

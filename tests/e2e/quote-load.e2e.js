@@ -94,9 +94,16 @@ function quoteRow(page) {
   return page.locator('tbody tr').filter({ hasText: QUOTE_NUMBER }).first();
 }
 
-/** The row's overflow ("…") trigger — the row's only icon-menu button. */
+/**
+ * The row's overflow ("…") trigger.
+ *
+ * Selected by accessible name, not by icon class: lucide-react 0.475 exports
+ * MoreHorizontal as an alias of the "ellipsis" icon, whose rendered class is
+ * `lucide-ellipsis`, so `svg.lucide-more-horizontal` matches nothing and every
+ * click here waited out the test timeout.
+ */
 function rowActionsTrigger(row) {
-  return row.locator('button:has(svg.lucide-more-horizontal)').first();
+  return row.getByRole('button', { name: 'Quote actions' });
 }
 
 /** Runs one row action from the Quotes list (in-app navigation, no reload). */

@@ -30,6 +30,11 @@ export default defineConfig({
       '**/cypress/**',
       '**/.{idea,git,cache,output,temp}/**',
       'tests/e2e/**',
+      // The live-backend integration suite is Playwright too (it calls
+      // test.describe.configure at module load), so the unit runner must skip it
+      // as well: collected here it failed with "Playwright Test did not expect
+      // test.describe.configure() to be called here" and reported 0 assertions.
+      'tests/integration/**',
     ],
   },
   plugins: [

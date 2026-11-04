@@ -15,7 +15,12 @@ test.beforeEach(() => resetIds());
 
 test.describe('Master Calendar — admin rendering', () => {
   test('renders the calendar with a seeded site visit', async ({ page }) => {
-    const leads = [makeLead({ customer_name: 'Cal Customer', site_visit_date: '2026-10-15' })];
+    // The calendar opens on the CURRENT month, so the event must be seeded in it.
+    // A hardcoded date drops out of view the moment the month rolls over.
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const leads = [makeLead({ customer_name: 'Cal Customer', site_visit_date: today })];
     const f = await mockApp(page, { user: makeUser({ role: 'admin' }), leads });
     await f.open('/master-calendar');
 
