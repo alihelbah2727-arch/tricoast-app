@@ -8,6 +8,7 @@ import MaterialsPOTracker from '@/components/scheduling/tree/MaterialsPOTracker'
 import SchedulingExportButton from '@/components/scheduling/tree/SchedulingExportButton';
 import { getAddOnType } from '@/lib/quoteUtils';
 import { quotesByIdMap, buildChildQuotesByParent } from '@/lib/purchasingAddOnLink';
+import { buildAfsQuotesByParent, isAfsQuote } from '@/lib/jobAfsRollup';
 import { computeP1VerifiedMap } from '@/lib/p1Verified';
 import { computeArchivedSet } from '@/lib/jobArchived';
 import { getPurchasingStage, getJobTerritory } from '@/lib/purchasingChecklist';
@@ -320,6 +321,9 @@ export default function SchedulingTreeHub() {
   // Add-on folding
   const quotesById = useMemo(() => quotesByIdMap(activeP1Scoped), [activeP1Scoped]);
   const childQuotesByParent = useMemo(() => buildChildQuotesByParent(activeP1Scoped), [activeP1Scoped]);
+  // AFS change orders are never jobs of their own in this hub — they always
+  // live inside their parent job (see jobsWithChildren below).
+  const afsQuotesByParent = useMemo(() => buildAfsQuotesByParent(activeP1Scoped), [activeP1Scoped]);
 
   // Per-job summaries
   const jobs = useMemo(() => activeP1Scoped.map(q => {
@@ -445,10 +449,16 @@ export default function SchedulingTreeHub() {
     jobs.forEach(j => { if (j.schedulerLabel) m[j.quote.id] = j.schedulerLabel; });
     return m;
   }, [jobs]);
-  const jobsWithChildren = useMemo(() => jobs.map(j => ({
+  // Every top-level entry is a real job. An AFS change order is not a job in
+  // this hub — it rides inside its parent job's row and workspace instead.
+  const jobsWithChildren = useMemo(() => jobs.filter(j => j.addOnType !== 'afs').map(j => ({
     ...j,
-    childJobs: showSeparateAddOns ? [] : (childQuotesByParent[j.quote.id] || []).map(cq => jobsById[cq.id]).filter(Boolean),
-  })), [jobs, childQuotesByParent, jobsById, showSeparateAddOns]);
+    childJobs: showSeparateAddOns
+      ? []
+      : (childQuotesByParent[j.quote.id] || []).filter(cq => !isAfsQuote(cq)).map(cq => jobsById[cq.id]).filter(Boolean),
+    // AFS changes ride inside the parent job row and workspace, never as rows.
+    afsJobs: (afsQuotesByParent[j.quote.id] || []).map(cq => jobsById[cq.id]).filter(Boolean),
+  })), [jobs, childQuotesByParent, afsQuotesByParent, jobsById, showSeparateAddOns]);
 
   // Daily Briefing reflects the full active sold pipeline — independent of the
   // hub's filters (P1 scope toggle, search, territory/stage/week/PM/consultant/
@@ -589,7 +599,7 @@ export default function SchedulingTreeHub() {
         (j.quote.customer_address || '').toLowerCase().includes(s) ||
         (j.quote.renovation_type || '').toLowerCase().includes(s);
       if (!showSeparateAddOns) {
-        result = result.filter(j => matchJob(j) || (j.childJobs || []).some(matchJob))
+        result = result.filter(j => matchJob(j) || (j.childJobs || []).some(matchJob) || (j.afsJobs || []).some(matchJob))
           .map(j => ({ ...j, childJobs: (j.childJobs || []).filter(matchJob) }));
       } else {
         result = result.filter(matchJob);
@@ -691,7 +701,13 @@ export default function SchedulingTreeHub() {
     };
   }, [jobsWithChildren, showSeparateAddOns, activeMetric]);
 
-  const selectedJob = useMemo(() => jobsWithChildren.find(j => j.quote.id === selectedJobId) || null, [jobsWithChildren, selectedJobId]);
+  const selectedJob = useMemo(() => {
+    const direct = jobsWithChildren.find(j => j.quote.id === selectedJobId);
+    if (direct) return direct;
+    // A remembered AFS selection opens its parent job — AFS changes have no
+    // workspace of their own in the scheduling tree.
+    return jobsWithChildren.find(j => (j.afsJobs || []).some(a => a.quote.id === selectedJobId)) || null;
+  }, [jobsWithChildren, selectedJobId]);
 
   // Visible job ids in the current tree (for select-all) + selected job objects.
   const visibleJobIds = useMemo(() => {
@@ -882,14 +898,14 @@ export default function SchedulingTreeHub() {
                 className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${p1Scope === 'p1_verified' ? 'bg-teal-500 text-white' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}`}
                 title="Scheduling focus — jobs whose Payment 1 is verified"
               >
-                P1 Verified ({p1VerifiedSold.filter(q => !getAddOnType(q) || showSeparateAddOns).length})
+                P1 Verified ({p1VerifiedSold.filter(q => !getAddOnType(q) || (showSeparateAddOns && !isAfsQuote(q))).length})
               </button>
               <button
                 onClick={() => setP1Scope('pending_p1')}
                 className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${p1Scope === 'pending_p1' ? 'bg-amber-500 text-white' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}`}
                 title="Sold jobs whose Payment 1 hasn't been verified yet"
               >
-                Pending P1 ({pendingP1Sold.filter(q => !getAddOnType(q) || showSeparateAddOns).length})
+                Pending P1 ({pendingP1Sold.filter(q => !getAddOnType(q) || (showSeparateAddOns && !isAfsQuote(q))).length})
               </button>
             </div>
           )}
@@ -911,7 +927,7 @@ export default function SchedulingTreeHub() {
           <button
             onClick={() => setShowSeparateAddOns(v => !v)}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${showSeparateAddOns ? 'bg-primary/10 text-primary border-primary/30' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
-            title="When off, add-on / AFS quotes fold under their parent job"
+            title="When off, add-on quotes fold under their parent job. AFS changes always live inside the main job."
           >
             {showSeparateAddOns ? '✓ ' : ''}Show add-ons separately
           </button>

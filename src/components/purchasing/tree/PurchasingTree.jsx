@@ -147,11 +147,15 @@ export function JobRow({ job, depth, selected, onSelect, focused, rowKey }) {
             </span>
           )}
           {job.addOnType && <AddOnTypeBadge quote={job.quote} />}
-          {!job.addOnType && job.childJobs?.length > 0 && (
-            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold shrink-0">
-              +{job.childJobs.length} add-on{job.childJobs.length !== 1 ? 's' : ''}
-            </span>
-          )}
+          {!job.addOnType && (job.childJobs?.length || 0) + (job.afsJobs?.length || 0) > 0 && (() => {
+            // AFS changes are folded into the main job, so they count here too.
+            const n = (job.childJobs?.length || 0) + (job.afsJobs?.length || 0);
+            return (
+              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold shrink-0">
+                +{n} add-on{n !== 1 ? 's' : ''}
+              </span>
+            );
+          })()}
         </div>
         <div className="text-[11px] text-muted-foreground truncate flex items-center gap-1">
           <span className="font-mono">{job.quote.quote_number || '—'}</span>

@@ -8,8 +8,12 @@ import ScopePanel from '@/components/quote/ScopePanel';
 import ScopeAuditTrail from '@/components/scheduling/ScopeAuditTrail';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import { formatCurrency, computeTradeCosts, computeCondoCharge } from '@/lib/quoteUtils';
+import useJobAfsRollup from '@/lib/useJobAfsRollup';
 
 function CostBreakdown({ quote, services = [], scopeLineItems = [], quoteReports = [], onAfterDisposalSave }) {
+  // AFS change orders on this job roll into its contract total here, so
+  // scheduling sees the job's full financial picture in one place.
+  const afs = useJobAfsRollup(quote);
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
   const [disposalFee, setDisposalFee] = useState(quoteReports[0]?.disposal_fee ?? 350);
@@ -72,6 +76,8 @@ function CostBreakdown({ quote, services = [], scopeLineItems = [], quoteReports
     { label: 'Subtotal', value: quote.subtotal, bold: true, border: true },
     { label: `${taxLabel} (${quote.tax_rate || 0}%)`, value: quote.tax_amount },
     { label: 'Total', value: quote.total, bold: true, large: true, border: true },
+    afs.count > 0 && { label: `AFS Changes (${afs.count})`, value: afs.afsTotal },
+    afs.count > 0 && { label: 'Total incl. AFS', value: afs.contractTotal, bold: true, border: true },
   ].filter(Boolean);
 
   return (

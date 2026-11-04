@@ -3,6 +3,7 @@ import { Card } from '@/components/ui/card';
 import { CalendarClock, CheckCircle2, AlertTriangle, Clock, Users, CalendarDays, RefreshCw } from 'lucide-react';
 import { format } from 'date-fns';
 import BriefingItemsSheet from '@/components/dashboard/BriefingItemsSheet';
+import { isAfsQuote } from '@/lib/jobAfsRollup';
 import {
   matchesStartWeek, hasSchedulingConflict, hasUnassignedTrades, getJobStartDate,
 } from '@/lib/schedulingCascade';
@@ -13,7 +14,9 @@ function DailyBriefingOverview({ quotes, quoteReports, materialLineItems, materi
   today.setHours(0, 0, 0, 0);
 
   const { stats, itemLists } = useMemo(() => {
-    const soldQuotes = quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
+    // AFS change orders belong to their parent job — they are not separate jobs
+    // in the scheduling pipeline.
+    const soldQuotes = quotes.filter(q => (q.status === 'Sold' || q.status === 'Sold Paid in Full') && !isAfsQuote(q));
     
     const needsAction = soldQuotes.filter(q => !q.scheduling_notified);
     const actioned = soldQuotes.filter(q => q.scheduling_notified);

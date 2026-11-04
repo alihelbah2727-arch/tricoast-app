@@ -15,6 +15,7 @@ import { Combobox } from '@/components/ui/combobox';
 import { Pin, PinOff, Archive } from 'lucide-react';
 import { getConflictReasons, getAssignedContractors } from '@/lib/schedulingCascade';
 import ArchiveJobDialog from '@/components/scheduling/tree/ArchiveJobDialog';
+import AfsChangesCard from '@/components/scheduling/AfsChangesCard';
 
 const PIN_KEY = 'scheduling-compare-pinned';
 
@@ -133,6 +134,13 @@ function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verif
           <p className="text-xs text-muted-foreground mt-1">{job.schedStatus}{job.daysRemaining !== null ? ` · ${job.daysRemaining < 0 ? `${Math.abs(job.daysRemaining)}d late` : `${job.daysRemaining}d`}` : ''}</p>
         </Card>
       </div>
+
+      {/* AFS changes live on the job — shown here, and rolled into its financials. */}
+      <AfsChangesCard
+        parentQuote={q}
+        changes={(job.afsJobs || []).map(a => a.quote)}
+        onOpenScope={(afsQuote) => onOpenScope({ quote: afsQuote })}
+      />
 
       {conflicts.length > 0 && (
         <Card className="p-3 border-red-200 bg-red-50/30">

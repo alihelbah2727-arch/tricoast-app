@@ -19,6 +19,8 @@ import { HoverCard, HoverCardTrigger, HoverCardContent } from '@/components/ui/h
 import { toast } from 'sonner';
 import { getCriticalGates, schedulingErrorMessage } from '@/lib/schedulingGates';
 import { useAllUsers } from '@/lib/useAllUsers';
+import useJobAfsRollup from '@/lib/useJobAfsRollup';
+import AfsChangesCard from '@/components/scheduling/AfsChangesCard';
 
 const ACTION_CONFIG = {
   quote_created:        { label: 'Quote Created',        color: 'bg-blue-100 text-blue-700' },
@@ -118,6 +120,9 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
 
   // Critical scheduling gates: Payment 1 verified + Contract signed.
   const schedulingGate = getCriticalGates({ quote, p1Verified: !!report?.payment_1_verified });
+
+  // AFS change orders made on this job, with their financial roll-up.
+  const afs = useJobAfsRollup(quote);
 
   const { data: actionPins = [] } = useQuery({
     queryKey: ['drawer-pins', quoteId],
@@ -498,6 +503,19 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
                     <span className="text-sm font-bold">Total</span>
                     <span className="text-sm font-bold text-primary">{formatCurrency(quote.total)}</span>
                   </div>
+                  {/* AFS change orders roll into this job's contract value. */}
+                  {afs.count > 0 && (
+                    <>
+                      <InfoRow
+                        label={`AFS Changes (${afs.count})`}
+                        value={<span className={afs.afsTotal < 0 ? 'text-red-600' : ''}>{formatCurrency(afs.afsTotal)}</span>}
+                      />
+                      <div className="flex justify-between gap-3 pt-2 mt-1 border-t">
+                        <span className="text-sm font-bold">Total incl. AFS</span>
+                        <span className="text-sm font-bold text-primary">{formatCurrency(afs.contractTotal)}</span>
+                      </div>
+                    </>
+                  )}
                 </>
               );
             })()}
@@ -548,6 +566,9 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
             )}
           </Section>
           )}
+
+          {/* AFS changes stay part of this job, with their own records intact */}
+          <AfsChangesCard parentQuote={quote} changes={afs.afsQuotes} />
 
           {/* Contract Details */}
           <Section title="Contract" icon={PenLine} defaultOpen={false}>
