@@ -1,7 +1,7 @@
 import React from 'react';
 import { format } from 'date-fns';
 
-const HERO_IMG = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/3eec0d704_generated_b43f1efe.jpg';
+const HERO_IMG = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/829afe2b0_generated_image.png';
 const FONT_STACK = '"Avenir Next","Nunito","Segoe UI",system-ui,sans-serif';
 
 /**
