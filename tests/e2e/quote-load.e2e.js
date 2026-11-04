@@ -250,10 +250,14 @@ test.describe('Quote Builder load reliability', () => {
     //    makes it deterministic: after a healthy Builder load the shared entry is
     //    already fresh, so Material Order never even issues the read.
     let poisoning = true;
-    let poisonedReads = 0;
+    const poisonedQueries = [];
     await page.route(/\/entities\/Quote\?/, async (route) => {
       if (poisoning && route.request().method() === 'GET') {
-        poisonedReads += 1;
+        // Fulfilling here means the mock backend never sees the request, so the
+        // query it carried is recorded here instead.
+        let q = {};
+        try { q = JSON.parse(new URL(route.request().url()).searchParams.get('q') || '{}'); } catch { q = {}; }
+        poisonedQueries.push(q);
         return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
       }
       return route.fallback();
@@ -261,13 +265,12 @@ test.describe('Quote Builder load reliability', () => {
 
     await clickRowAction(page, 'Material Order');
     await expect(page).toHaveURL(/\/material-order\//);
-    await expect.poll(() => poisonedReads, { message: 'Material Order never cached the empty quote read' }).toBeGreaterThan(0);
+    await expect.poll(() => poisonedQueries.length, { message: 'Material Order never cached the empty quote read' }).toBeGreaterThan(0);
     // The empty answer went to Material Order's own single-quote lookup for THIS
-    // quote (a filtered read, suffix '' with q.id) — that is the shared entry the
-    // Builder will be handed.
+    // quote — the filtered read its ['quote', id] entry is built from.
     expect(
-      f.reads.some((r) => r.entity === 'Quote' && r.suffix === '' && r.q?.id === QUOTE_ID),
-      'the poisoned read must be the shared quote lookup for this quote'
+      poisonedQueries.some((q) => q.id === QUOTE_ID),
+      `poisoned quote reads: ${JSON.stringify(poisonedQueries)}`
     ).toBe(true);
     poisoning = false;
 
