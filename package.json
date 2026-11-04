@@ -12,7 +12,8 @@
     "preview": "vite preview",
     "test:unit": "vitest run tests/quoteLoad.test.js",
     "test:e2e": "playwright test",
-    "test:traffic": "npm run build && playwright test --config playwright.traffic.config.js"
+    "test:traffic": "npm run build && playwright test --config playwright.traffic.config.js",
+    "test:integration": "playwright test --config playwright.integration.config.js"
   },
   "dependencies": {
     "@base44/sdk": "^0.8.59",

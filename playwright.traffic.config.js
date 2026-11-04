@@ -1,9 +1,12 @@
 import { defineConfig } from '@playwright/test';
 
-// Fully mocked regression suite. testMatch is an explicit allow-list so the
-// authenticated quote-load.e2e.js (which needs a real signed-in session and a
-// staging backend) is never pulled into the mocked gate. Add new *.e2e.js
-// mocked specs here when they are written.
+// Fully mocked regression suite. testMatch is an explicit allow-list so a spec
+// that needs a real signed-in session and a live backend is never pulled into
+// the mocked gate. Add new *.e2e.js mocked specs here when they are written.
+//
+// The live-backend suite (tests/integration/*.live.spec.js) is deliberately NOT
+// listed and lives outside this testDir; it runs only via
+// playwright.integration.config.js. See tests/integration/README.md.
 export default defineConfig({
   testDir: './tests/e2e',
   testMatch: [
@@ -27,6 +30,7 @@ export default defineConfig({
     'failure-handling.e2e.js',
     'public-flows.e2e.js',
     'admin-dashboard.e2e.js',
+    'quote-load.e2e.js',
   ],
   // Specs are fully hermetic (every /api/ call is answered in-memory and any
   // non-localhost request is aborted), so they can run in parallel across
