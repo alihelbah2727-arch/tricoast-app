@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import {
   ExternalLink, HardHat, CalendarDays, Package, PackagePlus, User, Hammer, FileText,
-  CheckCircle2, XCircle, Loader2, Pencil, Send, Zap, AlertTriangle, Star,
+  CheckCircle2, XCircle, Loader2, Pencil, Send, Zap, AlertTriangle, Star, RefreshCw,
 } from 'lucide-react';
 import StatusPill from '@/components/StatusPill';
 import RoughMaterialsEditModal from '@/components/scheduling/RoughMaterialsEditModal';
@@ -17,6 +17,7 @@ import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
 import JobDiscussionPanel from '@/components/shared/JobDiscussionPanel';
 import PMChildAddOnsPanel from './PMChildAddOnsPanel';
 import PMAfsChangesPanel from './PMAfsChangesPanel';
+import PMScopeChangePanel from './PMScopeChangePanel';
 import ManualRoughApprovalButton from './ManualRoughApprovalButton';
 import { isAfsQuote } from '@/lib/jobAfsRollup';
 import { format, differenceInDays } from 'date-fns';
@@ -182,6 +183,7 @@ export default function PMJobWorkspace({ job, roughLists, childQuotes = [], addO
             {p2Pending && <span className="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full font-medium">💰 P2 Pending</span>}
             {missingContract && <span className="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full font-medium">📋 No Contract</span>}
             {roughNotApproved && <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-medium">🔨 Rough Not Approved</span>}
+            {quote.scope_change_for_scheduling && <span className="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-medium inline-flex items-center gap-1"><RefreshCw className="w-3 h-3" /> Scope Changed</span>}
           </div>
           <p className="text-xs text-muted-foreground">{quote.quote_number} · {quote.renovation_type} · {quote.customer_address}</p>
         </div>
@@ -264,6 +266,9 @@ export default function PMJobWorkspace({ job, roughLists, childQuotes = [], addO
           </div>
         </div>
       )}
+
+      {/* What changed after sold — recorded after-sold notes on the job itself */}
+      <PMScopeChangePanel quote={quote} />
 
       {/* AFS change orders rolled into this job */}
       {afsQuotes.length > 0 && <PMAfsChangesPanel afsQuotes={afsQuotes} />}
