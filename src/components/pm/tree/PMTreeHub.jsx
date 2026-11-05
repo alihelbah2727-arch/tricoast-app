@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useAuth } from '@/lib/AuthContext';
-import { Loader2, ChevronsDownUp, ChevronsUpDown, X, HardHat, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { Loader2, ChevronsDownUp, ChevronsUpDown, X, HardHat, AlertTriangle, ShieldCheck, Hammer } from 'lucide-react';
 import {
   getPMStage, getProgressPct, countBadge,
   getStartWeek, getJobTerritory, daysUntilStart, getEarliestTradeStart,
@@ -9,6 +9,7 @@ import {
 import PMSummary from './PMSummary';
 import PMTreeFilters from './PMTreeFilters';
 import PMJobWorkspace from './PMJobWorkspace';
+import PMRoughMaterialsPanel from './PMRoughMaterialsPanel';
 // Reuse the generic tree renderer (it only needs job objects with the right shape).
 import PurchasingTree from '@/components/purchasing/tree/PurchasingTree';
 import EscalationsPanel from '@/components/escalations/EscalationsPanel';
@@ -78,6 +79,8 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
     if (!user) return [];
     return soldQuotes.filter(q => isAdmin || q.project_manager_email?.toLowerCase() === user.email?.toLowerCase());
   }, [soldQuotes, user, isAdmin]);
+
+  const myJobIds = useMemo(() => new Set(myJobs.map(q => q.id)), [myJobs]);
 
   const myActiveJobs = useMemo(
     () => myJobs.filter(q => reportMap[q.id]?.payment_2_verified),
@@ -411,6 +414,12 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
             All Projects ({showSeparateAddOns ? soldQuotes.length : soldQuotes.filter(q => !getAddOnType(q)).length})
           </button>
           <button
+            onClick={() => { setScope('rough'); setActiveQuickView(null); setActiveMetric(null); }}
+            className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all inline-flex items-center gap-1.5 ${scope === 'rough' ? 'bg-amber-600 text-white border-amber-600' : 'bg-card border-border text-muted-foreground hover:border-amber-400'}`}
+          >
+            <Hammer className="w-4 h-4" /> Rough Materials Due
+          </button>
+          <button
             onClick={() => { setScope('archived'); setActiveQuickView(null); setActiveMetric(null); }}
             className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all ${scope === 'archived' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-card border-border text-muted-foreground hover:border-emerald-400'}`}
           >
@@ -429,7 +438,7 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
             <ShieldCheck className="w-4 h-4" /> Warranties
           </button>
         </div>
-        {scope !== 'archived' && scope !== 'escalations' && scope !== 'warranties' && (
+        {scope !== 'archived' && scope !== 'escalations' && scope !== 'warranties' && scope !== 'rough' && (
           <button
             onClick={() => setShowSeparateAddOns(v => !v)}
             className={`px-3 py-2 rounded-lg text-xs font-medium border transition-all ${showSeparateAddOns ? 'bg-primary/10 text-primary border-primary/30' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
@@ -444,6 +453,13 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
         <EscalationsPanel embedded />
       ) : scope === 'warranties' ? (
         <Warranties embedded />
+      ) : scope === 'rough' ? (
+        <PMRoughMaterialsPanel
+          quotes={soldQuotes}
+          roughLists={roughMaterialLists}
+          myJobIds={myJobIds}
+          isAdmin={isAdmin}
+        />
       ) : scope === 'archived' ? (
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-3">
         <div className="border border-border rounded-lg bg-card overflow-hidden self-start">
