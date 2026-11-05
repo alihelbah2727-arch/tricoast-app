@@ -4,7 +4,7 @@ import { useQuery, useInfiniteQuery, useMutation, useQueryClient, keepPreviousDa
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, FileText, GitMerge, EyeOff, Eye, PenLine, Activity, Hammer, Wand2, MoreVertical, LayoutTemplate, ChevronDown, ChevronRight, ChevronsDownUp, Layers, Loader2, MinusCircle, Trash2, CheckCircle2, Archive } from 'lucide-react';
+import { Plus, Search, FileText, GitMerge, EyeOff, Eye, PenLine, Activity, Hammer, Wand2, MoreVertical, LayoutTemplate, ChevronDown, ChevronRight, ChevronsDownUp, Layers, Loader2, MinusCircle, Trash2, Archive } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
@@ -77,7 +77,6 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
   const [showNewQuotePrompt, setShowNewQuotePrompt] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [showInactive, setShowInactive] = useState(false);
-  const [showArchived, setShowArchived] = useState(false);
   const [showDeleted, setShowDeleted] = useState(false);
   const [showLifecycleArchived, setShowLifecycleArchived] = useState(false);
   const [showLifecycleTrash, setShowLifecycleTrash] = useState(false);
@@ -627,7 +626,7 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
       const quoteDate = q.quote_date || (q.created_date ? q.created_date.slice(0, 10) : null);
       const matchDateFrom = !dateFrom || (quoteDate && quoteDate >= dateFrom);
       const matchDateTo = !dateTo || (quoteDate && quoteDate <= dateTo);
-      const matchArchived = showArchived ? archivedSet.has(q.id) : !archivedSet.has(q.id);
+      const matchArchived = !archivedSet.has(q.id);
       // The selected rep must always be honoured on the rows on screen, so a
       // switch from one rep to another can never leave the previous rep's quotes
       // in view while the filtered page loads.
@@ -639,7 +638,7 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
     });
     // Preserve the database's order across cursor pages.
     return matches;
-  }, [quotes, search, contractTypeFilter, privateLeadFilter, dateFrom, dateTo, showArchived, archivedSet, repFilter]);
+  }, [quotes, search, contractTypeFilter, privateLeadFilter, dateFrom, dateTo, archivedSet, repFilter]);
 
   const groupedByCustomer = useMemo(() => {
     if (!groupByCustomer) return null;
@@ -782,10 +781,6 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
               {showInactive ? t('quotes.activeQuotes') : t('quotes.inactiveQuotes')}
             </Button>
           )}
-          <Button variant="outline" onClick={() => setShowArchived(v => !v)} className={`gap-2 ${showArchived ? 'border-emerald-400 text-emerald-700 bg-emerald-50' : ''}`}>
-            <CheckCircle2 className="w-4 h-4" />
-            {showArchived ? t('quotes.activeQuotes') : t('quotes.archived')}
-          </Button>
           {(isAdmin || isSalesManager || isConsultant || isSalesRep) && (
             <Button variant="outline" onClick={() => { setShowLifecycleArchived(v => !v); setShowLifecycleTrash(false); setShowDeleted(false); }} className={`gap-2 ${showLifecycleArchived ? 'border-amber-500 text-amber-700 bg-amber-50' : ''}`}>
               <Archive className="w-4 h-4" />
