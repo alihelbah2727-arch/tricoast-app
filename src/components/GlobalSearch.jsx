@@ -3,7 +3,6 @@ import { Search, X, User, FileText, UserCheck, HardHat } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
-import QuoteArchiveBadge from '@/components/quote/QuoteArchiveBadge';
 
 // Lazy-load the scope panel — it's a heavy scheduling component only used
 // when a scheduling-role user searches and clicks a scope result. Keeping it
@@ -51,43 +50,26 @@ export default function GlobalSearch() {
       const opts = { sort: '-created_date', limit: 10 };
 
       const customerQuery = { $or: [{ name: rx }, { email: rx }, { phone: rx }, { address: rx }] };
-      const quoteSearchOr = [{ quote_number: rx }, { customer_name: rx }, { customer_email: rx }, { customer_address: rx }, { customer_phone: rx }];
-      const quoteQuery = { $or: quoteSearchOr };
+      const quoteQuery = { $or: [{ quote_number: rx }, { customer_name: rx }, { customer_email: rx }, { customer_address: rx }, { customer_phone: rx }] };
       const leadQuery = { $or: [{ customer_name: rx }, { email: rx }, { phone: rx }, { address: rx }, { lead_number: rx }, { booking_id: rx }] };
-
-      // Archived, auto-archived and trashed quotes stay findable, so the search
-      // also reads that slice — otherwise a full page of active matches could push
-      // an archived match out of the results entirely.
-      const archivedQuoteQuery = {
-        $and: [
-          { $or: quoteSearchOr },
-          { $or: [{ is_deleted: true }, { lifecycle_state: { $in: ['archived', 'trashed'] } }, { manually_archived: true }] },
-        ],
-      };
 
       if (!canSeeAll) {
         customerQuery.assigned_to_email = user?.email;
         quoteQuery.sales_rep_email = user?.email;
         leadQuery.assigned_to_email = user?.email;
-        archivedQuoteQuery.sales_rep_email = user?.email;
       }
 
-      const [customerPage, quotePage, leadPage, archivedQuotePage] = await Promise.all([
+      const [customerPage, quotePage, leadPage] = await Promise.all([
         base44.entities.Customer.filter(customerQuery, opts),
         base44.entities.Quote.filter(quoteQuery, opts),
         base44.entities.Lead.filter(leadQuery, opts),
-        base44.entities.Quote.filter(archivedQuoteQuery, { sort: '-created_date', limit: 5 }),
       ]);
 
       if (requestId !== requestIdRef.current) return;
       setExpanded({ leads: false, customers: false, quotes: false, scopes: false });
-      const activeQuotes = quotePage.items || [];
-      const archivedQuotes = (archivedQuotePage.items || []).filter(
-        (q) => !activeQuotes.some((a) => a.id === q.id)
-      );
       setResults({
         customers: customerPage.items || [],
-        quotes: [...activeQuotes, ...archivedQuotes],
+        quotes: quotePage.items || [],
         leads: leadPage.items || [],
       });
     } catch (error) {
@@ -243,9 +225,8 @@ export default function GlobalSearch() {
                         <div className="text-sm font-medium text-slate-900">
                           #{quote.quote_number} — {quote.customer_name}
                         </div>
-                        <div className="text-xs text-slate-500 flex items-center gap-1.5 flex-wrap">
-                          <span>{quote.renovation_type} · Open Scope Drawer</span>
-                          <QuoteArchiveBadge quote={quote} />
+                        <div className="text-xs text-slate-500">
+                          {quote.renovation_type} · Open Scope Drawer
                         </div>
                       </div>
                     </button>
@@ -275,9 +256,8 @@ export default function GlobalSearch() {
                         <div className="text-sm font-medium text-slate-900">
                           #{quote.quote_number} — {quote.customer_name}
                         </div>
-                        <div className="text-xs text-slate-500 flex items-center gap-1.5 flex-wrap">
-                          <span>{quote.status} • ${quote.total?.toLocaleString() || '0'}</span>
-                          <QuoteArchiveBadge quote={quote} />
+                        <div className="text-xs text-slate-500">
+                          {quote.status} • ${quote.total?.toLocaleString() || '0'}
                         </div>
                       </div>
                     </button>

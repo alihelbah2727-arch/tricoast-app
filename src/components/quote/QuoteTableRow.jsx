@@ -9,7 +9,6 @@ import { formatCurrency, getAddOnType, ADD_ON_TYPE_BADGES } from '@/lib/quoteUti
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import InlineDiscussionCell from '@/components/quote/InlineDiscussionCell';
-import QuoteArchiveBadge from '@/components/quote/QuoteArchiveBadge';
 
 const QUOTE_STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
 
@@ -128,8 +127,6 @@ export default function QuoteRow({
           <div className="text-xs font-mono font-medium text-primary truncate">{q.quote_number}</div>
         </div>
         {q.quote_label && <div className="text-xs font-medium text-primary bg-primary/10 px-1 py-0.5 rounded-full inline-block mt-0.5 truncate max-w-full">{q.quote_label}</div>}
-        {/* Archived / trashed matches stay findable in search — labelled with when they left the active list */}
-        <QuoteArchiveBadge quote={q} report={reportMap?.[q.id]} className="mt-1" />
         {q.lead_id && !/^[a-f0-9]{24}$/.test(q.lead_id) && <div className="text-xs text-muted-foreground font-mono">Lead: {q.lead_id}</div>}
         {(() => {
           const info = (() => {

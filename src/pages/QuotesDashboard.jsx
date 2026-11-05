@@ -212,18 +212,13 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
     else if (siteVisitFilter === 'Not Booked') filterQuery.site_visit_date = { $in: [null, undefined] };
     // Cancelled jobs are inactive — surface them only when explicitly filtering for Cancelled
     filterQuery.is_active = (statusFilter === 'Cancelled' || showInactive) ? false : true;
-    // A search reaches EVERYTHING: soft-deleted (Deleted Archive), auto-archived
-    // (60 days unsold) and auto-trashed (6 months unsold) quotes stay findable and
-    // are badged with their archive state and date in the results. Without a search
-    // term they stay out of the active list — they live in their own views.
-    if (!searchDebounced) {
-      // Soft-deleted (archived) quotes live in the Deleted Archive tab — never in active lists.
-      filterQuery.is_deleted = { $ne: true };
-      // Auto-archived and auto-trashed quotes live in their own views — excluded
-      // server-side ($nin). Existing records without lifecycle_state are treated as
-      // active by $nin, so nothing already in the system disappears.
-      filterQuery.lifecycle_state = { $nin: ['archived', 'trashed'] };
-    }
+    // Soft-deleted (archived) quotes live in the Deleted Archive tab — never in active lists.
+    filterQuery.is_deleted = { $ne: true };
+    // Auto-archived (60 days unsold) and auto-trashed (6 months unsold) quotes live in
+    // their own views — excluded server-side ($nin) before fetching, not filtered out
+    // after a full-list read. Existing records without lifecycle_state are treated as
+    // active by $nin, so nothing already in the system disappears.
+    filterQuery.lifecycle_state = { $nin: ['archived', 'trashed'] };
     // Search server-side with $regex so only matching records are ever fetched.
     if (searchDebounced) {
       const escaped = searchDebounced.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -628,9 +623,7 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
       const quoteDate = q.quote_date || (q.created_date ? q.created_date.slice(0, 10) : null);
       const matchDateFrom = !dateFrom || (quoteDate && quoteDate >= dateFrom);
       const matchDateTo = !dateTo || (quoteDate && quoteDate <= dateTo);
-      // Completed (P3 / paid in full) jobs are held back from the active list, but a
-      // search must still surface them — badged with their archive state.
-      const matchArchived = showArchived || !!search || !archivedSet.has(q.id);
+      const matchArchived = showArchived ? archivedSet.has(q.id) : !archivedSet.has(q.id);
       // The selected rep must always be honoured on the rows on screen, so a
       // switch from one rep to another can never leave the previous rep's quotes
       // in view while the filtered page loads.
