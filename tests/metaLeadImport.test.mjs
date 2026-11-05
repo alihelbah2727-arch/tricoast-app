@@ -19,7 +19,9 @@ test('unauthorized and missing configuration never access data', async () => {
 });
 test('valid lead is assigned, numbered and duplicate retry does not create or notify again', async () => {
  const f = fixture(); const a = await f.send(valid); assert.equal(a.status, 201);
- assert.equal(f.leads[0].lead_number, '1001'); assert.equal(f.leads[0].source, 'Facebook');
+ assert.equal(f.leads[0].lead_number, '1001'); assert.equal(f.leads[0].source, 'Meta');
+ assert.equal(f.leads[0].renovation_type, 'Tub to Shower Conversion');
+ assert.equal(f.leads[0].lead_type, 'Tub to Shower Conversion');
  assert.equal(f.leads[0].assigned_to_email, 'rep@example.com');
  assert.equal(f.leads[0].booking_id, 'META:' + valid.meta_lead_id);
  const b = await f.send(valid); assert.equal((await b.json()).duplicate, true);
@@ -27,9 +29,18 @@ test('valid lead is assigned, numbered and duplicate retry does not create or no
 });
 test('invalid contact, type, date or numeric ID is rejected before database reads', async () => {
  const f = fixture();
- for (const change of [{ email: 'invalid' }, { email: '', phone: '' }, { renovation_type: 'Unknown' }, { submitted_at: 'bad' }, { meta_lead_id: 123 }])
+ for (const change of [{ email: 'invalid' }, { email: '', phone: '' }, { submitted_at: 'bad' }, { meta_lead_id: 123 }])
  assert.equal((await f.send({ ...valid, ...change })).status, 400);
  assert.equal(f.reads(), 0);
+});
+test('every Meta lead is recognized as tub to shower conversion whatever the form sent', async () => {
+ const f = fixture();
+ let n = 0;
+ for (const renovation_type of ['Unknown', '', 'Full Kitchen Renovation']) {
+  const res = await f.send({ ...valid, meta_lead_id: '90000000000000000' + n++, renovation_type });
+  assert.equal(res.status, 201);
+ }
+ assert.ok(f.leads.every(l => l.lead_type === 'Tub to Shower Conversion' && l.renovation_type === 'Tub to Shower Conversion'));
 });
 test('notification failure preserves accepted lead and retry remains duplicate', async () => {
  const f = fixture(); f.deps.client = () => ({ asServiceRole: { entities: {

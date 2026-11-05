@@ -12,6 +12,7 @@ import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 import LeadOriginBadge from '@/components/leads/LeadOriginBadge';
 import MetaLeadBadge from '@/components/leads/MetaLeadBadge';
 import { filterIntakeLeads } from '@/lib/leadIntakeScope';
+import { metaLeadType } from '@/lib/metaLead';
 
 const STATUS_TONE = {
   New: 'bg-blue-50 text-blue-700',
@@ -208,7 +209,7 @@ export default function LeadIntakeTab() {
                     </div>
                     {l.email && <div className="text-xs text-muted-foreground">{l.email}</div>}
                   </td>
-                  <td className="px-4 py-3 text-foreground">{l.lead_type || l.renovation_type || l.project_type || '—'}</td>
+                  <td className="px-4 py-3 text-foreground">{metaLeadType(l) || l.lead_type || l.renovation_type || l.project_type || '—'}</td>
                   <td className="px-4 py-3 text-foreground whitespace-nowrap">
                     {l.store_number ? `${l.store_number}${l.store_name ? ' · ' + l.store_name : ''}` : '—'}
                   </td>

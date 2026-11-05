@@ -25,6 +25,7 @@ import { formatCurrency } from '@/lib/quoteUtils';
 import { useAllUsers } from '@/lib/useAllUsers';
 import LeadProjectSummary from '@/components/leads/LeadProjectSummary';
 import MetaLeadAnswers from '@/components/leads/MetaLeadAnswers';
+import { metaLeadType } from '@/lib/metaLead';
 import LeadActivityLog from '@/components/leads/LeadActivityLog';
 import NoOpportunityReasonDialog from '@/components/leads/NoOpportunityReasonDialog';
 import SiteVisitTimeWindowDialog, { formatSiteVisitWindow } from '@/components/quote/SiteVisitTimeWindowDialog';
@@ -116,8 +117,8 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
       district: lead.district || '',
       store_number: lead.store_number || '',
       store_name: lead.store_name || '',
-      lead_type: lead.lead_type || '',
-      renovation_type: lead.renovation_type || '',
+      lead_type: lead.lead_type || metaLeadType(lead),
+      renovation_type: lead.renovation_type || metaLeadType(lead),
       project_type: lead.project_type || '',
       source: lead.source || '',
       lead_number: lead.lead_number || '',
@@ -617,8 +618,8 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-2 mt-1.5">
-                {lead.renovation_type && (
-                  <span className="text-xs text-muted-foreground">{lead.renovation_type}</span>
+                {(metaLeadType(lead) || lead.renovation_type) && (
+                  <span className="text-xs text-muted-foreground">{metaLeadType(lead) || lead.renovation_type}</span>
                 )}
                 {lead.source && (
                   <span className="text-xs text-muted-foreground">· {lead.source}</span>

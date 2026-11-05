@@ -21,9 +21,9 @@ export async function importMetaLead(req, { key, client, assign }) {
   if (!/^[0-9]+$/.test(metaId) || !name || (!email && !phone))
     return reply({ error: 'Require meta_lead_id (digits as a string), full_name, and email or phone' }, 400);
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply({ error: 'Invalid email' }, 400);
-  const allowed = ['3PC Bathroom','4 Piece Bathroom','Powder Room','Basement Bath New Build','Full Kitchen Renovation','Home Renos','Miscellaneous Fees','Tub to Shower Conversion','Tile Install'];
-  const renovation = str('renovation_type', 100);
-  if (renovation && !allowed.includes(renovation)) return reply({ error: 'Map renovation_type to an OS catalog value', allowed }, 400);
+  // Meta lead forms only ever capture tub-to-shower conversions, so every Meta
+  // lead is recognized as that one lead type regardless of what the form sent.
+  const renovation = 'Tub to Shower Conversion';
   const submitted = str('submitted_at', 80);
   if (submitted && !Number.isFinite(Date.parse(submitted))) return reply({ error: 'Invalid submitted_at' }, 400);
   try {
@@ -53,7 +53,7 @@ export async function importMetaLead(req, { key, client, assign }) {
     const lead = await entities.Lead.create({
       booking_id: bookingId, lead_number: String(leadNumber), customer_name: name,
       email, phone, address, city, postal_code: postal,
-      region, ...(renovation ? { renovation_type: renovation } : {}),
+      region, lead_type: renovation, renovation_type: renovation,
       ...(assignment.store_number ? { store_number: assignment.store_number, store_name: assignment.store_name || '' } : {}),
       status: 'New', source: 'Meta', notes,
       date_lead_captured: (submitted ? new Date(submitted) : new Date()).toISOString().slice(0, 10),

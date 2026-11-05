@@ -93,6 +93,20 @@ function parseLegacyAnswers(blob) {
   return answers;
 }
 
+// Meta lead forms only ever capture tub-to-shower conversions, so every Meta
+// lead is recognized as that single lead type.
+export const META_LEAD_TYPE = 'Tub to Shower Conversion';
+
+export function isMetaLead(lead) {
+  if (!lead) return false;
+  return /^META:/i.test(String(lead.booking_id || '')) || /facebook|instagram|meta/i.test(String(lead.source || ''));
+}
+
+/** Lead type a Meta lead is recognized as ('Tub to Shower Conversion'); '' for other leads. */
+export function metaLeadType(lead) {
+  return isMetaLead(lead) ? META_LEAD_TYPE : '';
+}
+
 /**
  * Parses a Meta-sourced lead into display-ready form answers.
  * Returns null for leads that did not come from Meta.
@@ -100,9 +114,7 @@ function parseLegacyAnswers(blob) {
 export function parseMetaLead(lead) {
   if (!lead) return null;
   const booking = String(lead.booking_id || '');
-  const source = String(lead.source || '');
-  const isMeta = /^META:/i.test(booking) || /facebook|instagram|meta/i.test(source);
-  if (!isMeta) return null;
+  if (!isMetaLead(lead)) return null;
 
   const lines = String(lead.notes || '').split(/\r?\n/);
   const metadata = {};
