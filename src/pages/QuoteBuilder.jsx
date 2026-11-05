@@ -470,9 +470,9 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
   }, [serviceItems, materialItems, quote.management_fee_enabled, quote.materials_markup_pct, quote.tax_rate, quote.condo_charge_enabled, scopeLineItems, quote.contingency_enabled, quote.contingency_amount, quote.permit_enabled, quote.permit_amount, quote.renovation_type]);
 
   // A locked contract keeps its agreed value everywhere it is displayed or saved.
-  // A merged quote's total IS the sum of its source quotes' totals — the merge
-  // de-duplicates shared line items, so recalculating from the parent's own lines
-  // shrinks the total below what the customer was actually quoted.
+  // A merged quote's total follows its OWN line items (see pickMergedTotals) — the
+  // sum of the source quotes is only used when the merged quote has no lines left
+  // to add up, plus any permit/contingency money the copied lines cannot express.
   const totals = useMemo(() => {
     let base = calculatedTotals;
     const valid = (sourceQuotes || []).filter(Boolean);

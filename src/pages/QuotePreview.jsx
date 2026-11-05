@@ -592,8 +592,9 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
     );
     const isMerged = (quote.merged_from_quote_ids || []).length > 0;
     if (!isMerged) return calculated;
-    // A merged quote carries the sum of its source quotes' totals unless its own
-    // line items now add up to more (the scope was extended after the merge).
+    // A merged quote is worth what its own line items add up to (plus the source
+    // jobs' permit/contingency money); the source sum is only a fallback when the
+    // merged quote has no lines at all. See lib/mergedQuoteTotals.js.
     const valid = (sourceQuotes || []).filter(Boolean);
     const sum = (field) => valid.reduce((s, sq) => s + (sq[field] || 0), 0);
     const combined = valid.length > 0

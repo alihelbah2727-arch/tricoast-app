@@ -42,6 +42,8 @@ function generateQuoteNumber() {
   return `Q${year}${month}${day}-${rand}`;
 }
 
+const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -95,134 +97,10 @@ Deno.serve(async (req) => {
     console.log('Services per quote:', allServices.map((s, i) => `${quoteIds[i]}: ${s.length} items`).join(', '));
     console.log('Materials per quote:', allMaterials.map((m, i) => `${quoteIds[i]}: ${m.length} items`).join(', '));
 
-    const combinedServices = allServices.flat();
-
-    // ── De-duplicate service line items across the source quotes ────────────────────
-    // Merging quotes that share a common line (permit, disposal, shared electrical,
-    // etc.) would otherwise copy that line once per source quote and double it in the
-    // merged quote. The build loop below de-duplicates the rows it copies, and the
-    // merged total below is computed from this same de-duplicated set so a shared line
-    // is counted once, not once per source quote. Rows that differ in price, quantity,
-    // or type stay separate so real scope differences survive.
-    const svcKey = (s) =>
-      [s.line_item_name || s.service || '', s.service_type || s.category || '',
-       s.unit_price ?? 0, s.quantity ?? 0, s.is_optional ? 'opt' : 'req'].join('|');
-    const dedupedServices = (() => {
-      const seen = new Set();
-      const out = [];
-      for (const r of combinedServices) {
-        const k = svcKey(r);
-        if (seen.has(k)) continue;
-        seen.add(k);
-        out.push(r);
-      }
-      return out;
-    })();
-
-    // Calculate totals from actual line items (de-duplicated so a line shared
-    // across source quotes is counted once, not once per source quote)
-    const service_total = dedupedServices
-      .filter(s => !s.is_optional)
-      .reduce((s, item) => s + (item.total_price || 0), 0);
-
-    // Material total: apply 55% markup per source quote's renovation type.
-    // Tile Install renovation type excludes the 55% markup (materials billed at raw cost).
-    const material_total = allMaterials.reduce((sum, mats, qi) => {
-      const renoType = quotes[qi]?.renovation_type || '';
-      const multiplier = renoType === 'Tile Install' ? 1 : 1.55;
-      return sum + mats.reduce((s, m) => {
-        const qty = m.quantity || 1;
-        const up = m.unit_price || 0;
-        if (up < 0) return s + up * qty; // credit — no markup
-        const unitVal = up > 0 ? up : (m.material_allowance || 0);
-        if (unitVal < 0) return s + unitVal * qty; // credit (negative allowance) — no markup
-        return s + unitVal * qty * multiplier;
-      }, 0);
-    }, 0);
-
-    const management_fee = quotes.some(q => q.management_fee_enabled)
-      ? quotes.reduce((s, q) => s + (q.management_fee || 0), 0)
-      : 0;
-    const condo_charge = quotes.some(q => q.condo_charge_enabled)
-      ? quotes.reduce((s, q) => s + (q.condo_charge || 0), 0)
-      : 0;
-
-    const tax_rate = primary.tax_rate || 13;
-    const subtotal = service_total + material_total + condo_charge + management_fee;
-    const tax_amount = subtotal * (tax_rate / 100);
-    const total = subtotal + tax_amount;
-
-    // The merged quote's total is the SUM of its source quotes' totals — not the
-    // recalculation from the de-duplicated line items above. De-duplicating a
-    // line shared across sources drops it from the recalculation, shrinking the
-    // merged total below what the customer was actually quoted (the sum of the
-    // individual jobs). The combined value is what the customer signed up for, so
-    // the merged contract must preserve it; de-duplication is a display concern only.
-    const combinedTotal = quotes.reduce((s, q) => s + (q.total || 0), 0);
-    const combinedSubtotal = quotes.reduce((s, q) => s + (q.subtotal || 0), 0);
-    const combinedTax = quotes.reduce((s, q) => s + (q.tax_amount || 0), 0);
-    const combinedService = quotes.reduce((s, q) => s + (q.service_total || 0), 0);
-    const combinedMaterial = quotes.reduce((s, q) => s + (q.material_total || 0), 0);
-
-    const notes = quotes
-      .filter(q => q.notes)
-      .map(q => `[${q.quote_number}]: ${q.notes}`)
-      .join('\n\n');
-
-    // Create the merged quote
-    const mergedQuote = await base44.entities.Quote.create({
-      quote_number: generateQuoteNumber(),
-      lead_id: effectiveLeadId,
-      site_visit_date: siteVisitDate,
-      customer_id: primary.customer_id,
-      customer_name: primary.customer_name,
-      customer_email: primary.customer_email,
-      customer_phone: primary.customer_phone,
-      customer_address: primary.customer_address,
-      store_number: primary.store_number,
-      store_name: primary.store_name,
-      district: primary.district,
-      region: primary.region,
-      renovation_type: primary.renovation_type,
-      sales_rep_name: primary.sales_rep_name,
-      sales_rep_email: primary.sales_rep_email,
-      sales_rep_phone: primary.sales_rep_phone,
-      quote_date: new Date().toISOString().split('T')[0],
-      status: 'New',
-      notes,
-      management_fee_enabled: quotes.some(q => q.management_fee_enabled),
-      condo_charge_enabled: quotes.some(q => q.condo_charge_enabled),
-      materials_markup_pct: primary.materials_markup_pct || 0,
-      tax_rate,
-      service_total: combinedService,
-      material_total: combinedMaterial,
-      management_fee,
-      condo_charge,
-      materials_markup: 0,
-      subtotal: combinedSubtotal,
-      tax_amount: combinedTax,
-      total: combinedTotal,
-      commission_amount: 0,
-      merged_from_quote_ids: quoteIds,
-    });
-
-    console.log('Created merged quote:', mergedQuote.id, mergedQuote.quote_number);
-
-    // Create a QuoteReport for the merged quote so the site visit date + time window are preserved
-    // in the Quote Builder (the report row is what the builder reads site_visit_date from).
-    await base44.entities.QuoteReport.create({
-      quote_id: mergedQuote.id,
-      lead_id: effectiveLeadId,
-      site_visit_date: siteVisitDate,
-      site_visit_time_window: siteVisitWindow || null,
-      site_visit_start_time: siteVisitStart || null,
-      site_visit_end_time: siteVisitEnd || null,
-    });
-
-    // Build service line items to copy — EVERY source row is copied, tagged with the
-    // quote it came from. Collapsing look-alike rows across sources made the merged
-    // quote show less work than it was paid for, while its total stayed the sum of
-    // the sources; the merged contract must list the full scope of every job.
+    // ── Build service line items to copy ───────────────────────────────────────────
+    // EVERY source row is copied, tagged with the quote it came from. Collapsing
+    // look-alike rows across sources made the merged quote show less work than it
+    // was paid for; the merged contract must list the full scope of every job.
     const serviceItemsToCreate = [];
     for (let qi = 0; qi < quoteIds.length; qi++) {
       const sourceRenovationType = quotes[qi].renovation_type || '';
@@ -255,19 +133,119 @@ Deno.serve(async (req) => {
           }
         }
 
-        serviceItemsToCreate.push({ ...sData, quote_id: mergedQuote.id, source_renovation_type: sourceRenovationType, source_quote_id: quoteIds[qi] });
+        serviceItemsToCreate.push({ ...sData, source_renovation_type: sourceRenovationType, source_quote_id: quoteIds[qi] });
       }
     }
 
-    // Build material line items to copy — every source row, same reasoning as above
+    // ── Build material line items to copy ──────────────────────────────────────────
+    // Every source row, same reasoning as above. AFS Archive snapshots are
+    // record-keeping owned by the AFS configurator (the Quote Builder hides them),
+    // so they are never copied into a merged quote.
     const materialItemsToCreate = [];
     for (let qi = 0; qi < quoteIds.length; qi++) {
       const sourceRenovationType = quotes[qi].renovation_type || '';
       for (const m of allMaterials[qi]) {
         const { id, created_date, updated_date, created_by, ...mData } = m;
-        materialItemsToCreate.push({ ...mData, quote_id: mergedQuote.id, source_renovation_type: sourceRenovationType, source_quote_id: quoteIds[qi] });
+        if (mData.source === 'AFS Archive') continue;
+        materialItemsToCreate.push({ ...mData, source_renovation_type: sourceRenovationType, source_quote_id: quoteIds[qi] });
       }
     }
+
+    // ── Totals from the rows actually copied ───────────────────────────────────────
+    // The merged quote's value is what it now contains: the sum of every copied
+    // line, plus the money the source jobs carried outside their line items
+    // (permit / contingency), which the lines cannot reproduce. Storing the sum of
+    // the source quotes' old figures instead left merged quotes whose subtotal did
+    // not add up to the lines printed on them.
+    const service_total = serviceItemsToCreate
+      .filter(s => !s.is_optional)
+      .reduce((sum, s) => sum + num(s.total_price), 0);
+
+    const material_total = materialItemsToCreate
+      .filter(m => !m.is_optional)
+      .reduce((sum, m) => {
+        const qty = num(m.quantity) || 1;
+        const up = num(m.unit_price);
+        // Tile Install renovation type excludes the 55% markup (billed at raw cost).
+        const multiplier = m.source_renovation_type === 'Tile Install' ? 1 : 1.55;
+        if (up < 0) return sum + up * qty; // credit — no markup
+        const unitVal = up > 0 ? up : num(m.material_allowance);
+        if (unitVal < 0) return sum + unitVal * qty; // credit (negative allowance) — no markup
+        return sum + unitVal * qty * multiplier;
+      }, 0);
+
+    const management_fee = quotes.some(q => q.management_fee_enabled)
+      ? quotes.reduce((s, q) => s + num(q.management_fee), 0)
+      : 0;
+    const condo_charge = quotes.some(q => q.condo_charge_enabled)
+      ? quotes.reduce((s, q) => s + num(q.condo_charge), 0)
+      : 0;
+    const contingency_amount = quotes.reduce((s, q) => s + (q.contingency_enabled ? num(q.contingency_amount) : 0), 0);
+    const permit_amount = quotes.reduce((s, q) => s + (q.permit_enabled ? num(q.permit_amount) : 0), 0);
+
+    const tax_rate = primary.tax_rate || 13;
+    const subtotal = service_total + material_total + condo_charge + contingency_amount + permit_amount;
+    const tax_amount = subtotal * (tax_rate / 100);
+    const total = subtotal + tax_amount;
+
+    const notes = quotes
+      .filter(q => q.notes)
+      .map(q => `[${q.quote_number}]: ${q.notes}`)
+      .join('\n\n');
+
+    // Create the merged quote
+    const mergedQuote = await base44.entities.Quote.create({
+      quote_number: generateQuoteNumber(),
+      lead_id: effectiveLeadId,
+      site_visit_date: siteVisitDate,
+      customer_id: primary.customer_id,
+      customer_name: primary.customer_name,
+      customer_email: primary.customer_email,
+      customer_phone: primary.customer_phone,
+      customer_address: primary.customer_address,
+      store_number: primary.store_number,
+      store_name: primary.store_name,
+      district: primary.district,
+      region: primary.region,
+      renovation_type: primary.renovation_type,
+      sales_rep_name: primary.sales_rep_name,
+      sales_rep_email: primary.sales_rep_email,
+      sales_rep_phone: primary.sales_rep_phone,
+      quote_date: new Date().toISOString().split('T')[0],
+      status: 'New',
+      notes,
+      management_fee_enabled: quotes.some(q => q.management_fee_enabled),
+      condo_charge_enabled: quotes.some(q => q.condo_charge_enabled),
+      materials_markup_pct: primary.materials_markup_pct || 0,
+      tax_rate,
+      service_total,
+      material_total,
+      management_fee,
+      condo_charge,
+      contingency_enabled: contingency_amount > 0,
+      contingency_amount,
+      permit_enabled: permit_amount > 0,
+      permit_amount,
+      materials_markup: 0,
+      subtotal,
+      tax_amount,
+      total,
+      commission_amount: 0,
+      merged_from_quote_ids: quoteIds,
+    });
+
+    console.log('Created merged quote:', mergedQuote.id, mergedQuote.quote_number, { service_total, material_total, subtotal, total });
+
+    // Create a QuoteReport for the merged quote so the site visit date + time window are preserved
+    // in the Quote Builder (the report row is what the builder reads site_visit_date from).
+    await base44.entities.QuoteReport.create({
+      quote_id: mergedQuote.id,
+      lead_id: effectiveLeadId,
+      site_visit_date: siteVisitDate,
+      site_visit_time_window: siteVisitWindow || null,
+      site_visit_start_time: siteVisitStart || null,
+      site_visit_end_time: siteVisitEnd || null,
+    });
 
     console.log(`Copying ${serviceItemsToCreate.length} service items and ${materialItemsToCreate.length} material items`);
 
@@ -275,22 +253,32 @@ Deno.serve(async (req) => {
     // bulkCreate: a bulk write returns before its rows are readable by quote_id,
     // so the Quote Builder opened right after the merge loaded an incomplete
     // quote — the merged job showed fewer services/materials than it had.
-    await createRows(base44, 'ServiceLineItem', serviceItemsToCreate);
-    await createRows(base44, 'MaterialLineItem', materialItemsToCreate);
+    await createRows(base44, 'ServiceLineItem', serviceItemsToCreate.map(r => ({ ...r, quote_id: mergedQuote.id })));
+    await createRows(base44, 'MaterialLineItem', materialItemsToCreate.map(r => ({ ...r, quote_id: mergedQuote.id })));
 
     // Confirm the merged quote really holds every copied line before returning.
+    // A short count here means part of the scope never landed — the merge reports
+    // it instead of handing back a quote that is quietly missing line items.
     const waitReadable = async (entityName, expected) => {
+      let count = 0;
       for (let attempt = 0; attempt < 6; attempt++) {
         const rows = await listLines(base44, entityName, mergedQuote.id);
-        if (rows.length >= expected) return rows.length;
+        count = rows.length;
+        if (count >= expected) return count;
         await new Promise((r) => setTimeout(r, 400));
       }
-      const rows = await listLines(base44, entityName, mergedQuote.id);
-      console.error(`merge: ${entityName} has ${rows.length} of ${expected} copied rows`);
-      return rows.length;
+      return count;
     };
-    await waitReadable('ServiceLineItem', serviceItemsToCreate.length);
-    await waitReadable('MaterialLineItem', materialItemsToCreate.length);
+    const svcCopied = await waitReadable('ServiceLineItem', serviceItemsToCreate.length);
+    const matCopied = await waitReadable('MaterialLineItem', materialItemsToCreate.length);
+    if (svcCopied < serviceItemsToCreate.length || matCopied < materialItemsToCreate.length) {
+      console.error(`merge incomplete: ${svcCopied}/${serviceItemsToCreate.length} services, ${matCopied}/${materialItemsToCreate.length} materials`);
+      return Response.json({
+        error: `The merge copied ${svcCopied} of ${serviceItemsToCreate.length} service lines and ${matCopied} of ${materialItemsToCreate.length} materials. The merged quote ${mergedQuote.quote_number} is incomplete — please open it and re-run the merge.`,
+        mergedQuoteId: mergedQuote.id,
+        mergedQuoteNumber: mergedQuote.quote_number,
+      }, { status: 500 });
+    }
 
     const chunkSize = 100;
 
