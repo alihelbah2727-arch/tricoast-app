@@ -13,6 +13,7 @@ import DailyWorkLog from '@/components/contractors/DailyWorkLog';
 import JobIssueReporter from '@/components/contractors/JobIssueReporter';
 import JobRoughMaterials from '@/components/contractors/JobRoughMaterials';
 import JobOverviewPanel from '@/components/contractors/JobOverviewPanel';
+import ScopeChangePanel from '@/components/shared/ScopeChangePanel';
 
 const SCOPE_COLORS = {
   Labour: { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200', dot: 'bg-amber-500' },
@@ -72,6 +73,11 @@ export default function ContractorJobDetail({
 
       {/* Job Overview */}
       <JobOverviewPanel quote={quote} allMaterials={allMaterials} />
+
+      {/* What changed after sold — so the trade sees the revised scope */}
+      <div className="px-5 pt-3">
+        <ScopeChangePanel quote={quote} showLink={false} />
+      </div>
 
       {/* Scope Items */}
       <div className="px-5 pt-4 divide-y">

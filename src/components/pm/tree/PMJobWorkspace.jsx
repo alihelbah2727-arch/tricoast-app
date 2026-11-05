@@ -17,7 +17,7 @@ import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
 import JobDiscussionPanel from '@/components/shared/JobDiscussionPanel';
 import PMChildAddOnsPanel from './PMChildAddOnsPanel';
 import PMAfsChangesPanel from './PMAfsChangesPanel';
-import PMScopeChangePanel from './PMScopeChangePanel';
+import ScopeChangePanel from '@/components/shared/ScopeChangePanel';
 import ManualRoughApprovalButton from './ManualRoughApprovalButton';
 import { isAfsQuote } from '@/lib/jobAfsRollup';
 import { format, differenceInDays } from 'date-fns';
@@ -268,7 +268,7 @@ export default function PMJobWorkspace({ job, roughLists, childQuotes = [], addO
       )}
 
       {/* What changed after sold — recorded after-sold notes on the job itself */}
-      <PMScopeChangePanel quote={quote} />
+      <ScopeChangePanel quote={quote} />
 
       {/* AFS change orders rolled into this job */}
       {afsQuotes.length > 0 && <PMAfsChangesPanel afsQuotes={afsQuotes} />}

@@ -12,11 +12,12 @@ const fmtDateTime = (raw) => {
 };
 
 /**
- * "What changed" for a job flagged with a post-sale scope change: the recorded
- * after-sold notes plus the reason/author/timestamp of the flag. Read-only —
- * the notes are edited on the quote itself.
+ * "What changed" for a job with a post-sale scope change: the recorded
+ * after-sold notes plus the reason/author/timestamp of the flag.
+ * Read-only — the notes are edited on the quote itself.
+ * Shared by the Project Manager, Scheduling and Subcontractor job views.
  */
-export default function PMScopeChangePanel({ quote }) {
+export default function ScopeChangePanel({ quote, showLink = true, className = '' }) {
   if (!quote) return null;
 
   const flagged = !!quote.scope_change_for_scheduling;
@@ -29,14 +30,16 @@ export default function PMScopeChangePanel({ quote }) {
   const snapshotIsNotesEcho = !!snapshot && !!afterSold && afterSold.startsWith(snapshot.replace(/…$/, ''));
 
   return (
-    <div className="rounded-lg border-2 border-amber-300 bg-gradient-to-br from-amber-50 to-orange-50 p-3 space-y-2">
+    <div className={`rounded-lg border-2 border-amber-300 bg-gradient-to-br from-amber-50 to-orange-50 p-3 space-y-2 ${className}`}>
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-semibold uppercase tracking-wide text-amber-800 flex items-center gap-1">
           <RefreshCw className="w-3.5 h-3.5" /> Scope Changed
         </p>
-        <Link to={`/quote/${quote.id}`} className="text-[11px] font-medium text-amber-800 hover:text-amber-900 inline-flex items-center gap-1">
-          Open scope <ExternalLink className="w-3 h-3" />
-        </Link>
+        {showLink && quote.id && (
+          <Link to={`/quote/${quote.id}`} className="text-[11px] font-medium text-amber-800 hover:text-amber-900 inline-flex items-center gap-1">
+            Open scope <ExternalLink className="w-3 h-3" />
+          </Link>
+        )}
       </div>
 
       {snapshot && !snapshotIsNotesEcho && (

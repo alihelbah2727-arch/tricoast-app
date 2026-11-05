@@ -16,6 +16,7 @@ import { Pin, PinOff, Archive } from 'lucide-react';
 import { getConflictReasons, getAssignedContractors } from '@/lib/schedulingCascade';
 import ArchiveJobDialog from '@/components/scheduling/tree/ArchiveJobDialog';
 import AfsChangesCard from '@/components/scheduling/AfsChangesCard';
+import ScopeChangePanel from '@/components/shared/ScopeChangePanel';
 
 const PIN_KEY = 'scheduling-compare-pinned';
 
@@ -134,6 +135,9 @@ function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verif
           <p className="text-xs text-muted-foreground mt-1">{job.schedStatus}{job.daysRemaining !== null ? ` · ${job.daysRemaining < 0 ? `${Math.abs(job.daysRemaining)}d late` : `${job.daysRemaining}d`}` : ''}</p>
         </Card>
       </div>
+
+      {/* What changed after sold — the after-sold notes behind the scope-change flag. */}
+      <ScopeChangePanel quote={q} />
 
       {/* AFS changes live on the job — shown here, and rolled into its financials. */}
       <AfsChangesCard
