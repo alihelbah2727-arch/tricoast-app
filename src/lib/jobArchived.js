@@ -12,18 +12,23 @@
 // Returns a Set<quoteId>. Every dashboard consumes this single map so the rule
 // never drifts between surfaces.
 
-export function computeArchivedSet(quotes = [], quoteReports = []) {
+export function computeArchivedSet(quotes = [], quoteReports = [], options = {}) {
+  const { includeSold = true } = options;
   const archived = new Set();
 
   // 1. Quotes whose status is already "Sold Paid in Full".
-  quotes.forEach(q => {
-    if (q.status === 'Sold Paid in Full') archived.add(q.id);
-  });
+  //    includeSold=false (the Quotes table) never treats a sale as an archive,
+  //    so sold jobs always stay in the quotes list.
+  if (includeSold) {
+    quotes.forEach(q => {
+      if (q.status === 'Sold Paid in Full') archived.add(q.id);
+    });
 
-  // 2. Quotes whose QuoteReport has Payment 3 verified.
-  quoteReports.forEach(r => {
-    if (r.quote_id && r.payment_3_verified) archived.add(r.quote_id);
-  });
+    // 2. Quotes whose QuoteReport has Payment 3 verified.
+    quoteReports.forEach(r => {
+      if (r.quote_id && r.payment_3_verified) archived.add(r.quote_id);
+    });
+  }
 
   // 3. Quotes manually archived from the Scheduling Hub.
   quotes.forEach(q => {

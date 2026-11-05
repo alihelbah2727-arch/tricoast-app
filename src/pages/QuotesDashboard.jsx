@@ -303,10 +303,14 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
     refetchOnWindowFocus: false,
   });
 
-  // Archived jobs (P3 verified / Sold Paid in Full; add-ons inherit parent).
-  // Sales reps don't load QuoteReports, so for them only the status-based path
-  // applies — consistent with the rest of the dashboard's role-scoped data.
-  const archivedSet = useMemo(() => computeArchivedSet(quotes, reports), [quotes, reports]);
+  // Archived jobs on the quotes table: only quotes archived by hand from the
+  // Scheduling Hub (add-ons inherit their parent). A sold job is never
+  // auto-archived here — being Sold / paid in full does not remove it from the
+  // quotes list, it only changes the status shown.
+  const archivedSet = useMemo(
+    () => computeArchivedSet(quotes, reports, { includeSold: false }),
+    [quotes, reports],
+  );
 
   // Lead number map removed — not worth loading 500 leads just for booking IDs in the table.
   // The quote's lead_id is shown as-is when needed.
