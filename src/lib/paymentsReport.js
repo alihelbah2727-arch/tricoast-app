@@ -159,6 +159,7 @@ export function buildPaymentFilterSummary(filters = {}) {
   const {
     status = 'all',
     rep = 'all',
+    renovationType = 'all',
     aging = null,
     consultantPaid = 'all',
     confirmedStart = 'all',
@@ -175,6 +176,7 @@ export function buildPaymentFilterSummary(filters = {}) {
     ['Search', search || 'None'],
     ['Payment status', STATUS_FILTER_LABELS[status] || status],
     ['Sales rep', rep === 'all' ? 'All reps' : rep],
+    ['Renovation type', renovationType === 'all' ? 'All renovation types' : renovationType],
     ['Aging', aging ? AGING_LABELS[aging] || aging : 'All aging buckets'],
     ['Consultant payout', consultantPaid === 'all' ? 'All consultant payouts' : consultantPaid === 'paid' ? 'Consultant paid' : 'Consultant unpaid'],
     ['Start status', confirmedStart === 'all' ? 'All start statuses' : confirmedStart === 'confirmed' ? 'Confirmed start' : 'Not confirmed'],

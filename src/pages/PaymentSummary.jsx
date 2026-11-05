@@ -42,6 +42,7 @@ export default function PaymentSummary() {
   const [filterAging, setFilterAging] = useState(null);
   const [filterConsultantPaid, setFilterConsultantPaid] = useState('all');
   const [filterConfirmedStart, setFilterConfirmedStart] = useState('all');
+  const [filterRenovationType, setFilterRenovationType] = useState('all');
   const [filterDateFrom, setFilterDateFrom] = useState('');
   const [filterDateTo, setFilterDateTo] = useState('');
   const [declinedDialog, setDeclinedDialog] = useState(null); // { row, paymentLabel, notesField, reprocessField }
@@ -425,6 +426,11 @@ export default function PaymentSummary() {
 
   const allReps = useMemo(() => [...new Set(activeRows.map(r => r.salesRepName).filter(n => n !== '—'))].sort(), [activeRows]);
 
+  const allRenovationTypes = useMemo(
+    () => [...new Set(activeRows.map(r => r.renovationType).filter(t => t && t !== '—'))].sort(),
+    [activeRows]
+  );
+
   const filtered = useMemo(() => {
     return activeRows.filter(r => {
       if (filterStatus === 'p1_verified' && !r.p1Verified) return false;
@@ -435,6 +441,7 @@ export default function PaymentSummary() {
       else if (filterStatus === 'processed' && r.p1Status !== 'Processed' && r.p2Status !== 'Processed' && r.p3Status !== 'Processed') return false;
       else if (!['all','p1_verified','p2_verified','p2_unverified','p3_verified','declined','processed'].includes(filterStatus) && r.paymentStatus !== filterStatus) return false;
       if (filterRep !== 'all' && r.salesRepName !== filterRep) return false;
+      if (filterRenovationType !== 'all' && r.renovationType !== filterRenovationType) return false;
       if (filterAging && r.agingBucket !== filterAging) return false;
       if (filterConsultantPaid === 'unpaid' && r.consultantPaid) return false;
       if (filterConsultantPaid === 'paid' && !r.consultantPaid) return false;
@@ -453,7 +460,7 @@ export default function PaymentSummary() {
       if (!b.quoteDateSold) return -1;
       return new Date(b.quoteDateSold) - new Date(a.quoteDateSold);
     });
-  }, [activeRows, filterStatus, filterRep, filterAging, filterConsultantPaid, filterConfirmedStart, filterDateFrom, filterDateTo, search]);
+  }, [activeRows, filterStatus, filterRep, filterRenovationType, filterAging, filterConsultantPaid, filterConfirmedStart, filterDateFrom, filterDateTo, search]);
 
   const [archivedSearch, setArchivedSearch] = useState('');
   const archivedFiltered = useMemo(() => {
@@ -659,6 +666,7 @@ export default function PaymentSummary() {
             filters={{
               status: filterStatus,
               rep: filterRep,
+              renovationType: filterRenovationType,
               aging: filterAging,
               consultantPaid: filterConsultantPaid,
               confirmedStart: filterConfirmedStart,
@@ -689,6 +697,13 @@ export default function PaymentSummary() {
             <SelectContent>
               <SelectItem value="all">All Reps</SelectItem>
               {allReps.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={filterRenovationType} onValueChange={setFilterRenovationType}>
+            <SelectTrigger className="w-full sm:w-48 h-9 text-sm"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Renovation Types</SelectItem>
+              {allRenovationTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={filterConsultantPaid} onValueChange={setFilterConsultantPaid}>
