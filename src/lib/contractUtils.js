@@ -250,13 +250,23 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
   .header-title { font-size: 20px; font-weight: bold; text-align: center; line-height: 1.3; }
   .info-table td { border: 1px solid #999; padding: 4px 8px; font-size: 11px; }
   .info-table td.label { font-size: 9px; color: #555; display: block; margin-bottom: 1px; }
+  .line-items { width: 100%; max-width: 100%; }
   .line-items th { background: #888; color: #fff; font-weight: bold; border: 1px solid #999; padding: 4px 6px; text-align: left; font-size: 11px; }
+  /* Long unbreakable values (SKU strings, pasted URLs, long product names) used
+     to stretch the change tables past the printable width, which made the
+     browser shrink the whole contract when saving it as a PDF. Break them so
+     the tables always stay inside the page. */
+  .line-items th, .line-items td, .info-table td, .payment-section div { word-break: break-word; overflow-wrap: anywhere; }
   .totals-cell { border: 1px solid #999; padding: 3px 8px; font-size: 11px; }
   .sig-line { border-bottom: 1px solid #000; min-width: 200px; display: inline-block; height: 14px; }
   .payment-section { margin-top: 14px; border: 1px solid #000; padding: 10px 12px; font-size: 11px; }
   .payment-section .row { display: flex; gap: 8px; margin-bottom: 4px; }
   .checkbox { display: inline-block; width: 12px; height: 12px; border: 1px solid #333; margin-right: 4px; vertical-align: middle; }
-  @media print { @page { margin: 0.5in; size: letter; } }
+  @media print {
+    @page { margin: 0.45in; size: letter portrait; }
+    html, body { width: 100%; }
+    .page { width: 100%; max-width: 100%; padding: 0; }
+  }
 </style>
 </head>
 <body>
