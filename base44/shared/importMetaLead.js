@@ -47,7 +47,7 @@ export async function importMetaLead(req, { key, client, assign }) {
       booking_id: bookingId, lead_number: String(leadNumber), customer_name: name,
       email, phone, address: str('address'), city: str('city', 100), postal_code: str('postal_code', 30),
       region, ...(renovation ? { renovation_type: renovation } : {}),
-      status: 'New', source: 'Facebook', notes,
+      status: 'New', source: 'Meta', notes,
       date_lead_captured: (submitted ? new Date(submitted) : new Date()).toISOString().slice(0, 10),
       assigned_to_email: assignment.rep_email || '', assigned_to_name: assignment.rep_name || '',
       ...(assignment.rep_email ? { assigned_at: new Date().toISOString() } : {}),

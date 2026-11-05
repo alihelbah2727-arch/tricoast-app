@@ -11,7 +11,9 @@
  * their cohort from here, so the three tabs can never disagree.
  */
 
-export const INTAKE_SOURCES = ['Home Depot', 'Outlook Email', 'Repeat Customer'];
+// 'Facebook' is the legacy value for Meta lead-form imports; new imports are
+// written as 'Meta'. Both belong to the intake cohort.
+export const INTAKE_SOURCES = ['Home Depot', 'Outlook Email', 'Repeat Customer', 'Meta', 'Facebook'];
 
 // Leads created by the app's own automation carry created_by 'service+<id>'.
 const AUTOMATION_CREATOR_PREFIX = 'service+';
