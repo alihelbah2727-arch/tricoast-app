@@ -35,6 +35,7 @@ export default function Approvals() {
   const [approveDialog, setApproveDialog] = useState(null);
   const [approvePrice, setApprovePrice] = useState(0);
   const [approveDescription, setApproveDescription] = useState('');
+  const [approveName, setApproveName] = useState('');
   const [approveScopes, setApproveScopes] = useState([]);
   const [scopeLabourPrices, setScopeLabourPrices] = useState({});
   const [scopeDescription, setScopeDescription] = useState({});
@@ -361,6 +362,7 @@ export default function Approvals() {
   const handleApprove = (line) => {
     setApprovePrice(line.unit_price);
     setApproveDescription(line.description || '');
+    setApproveName(line.line_item_name || '');
     setApproveScopes(line.assigned_scopes || []);
     setScopeLabourPrices(line.scope_labour_prices || {});
     const rawDesc = line.scope_description;
@@ -381,6 +383,7 @@ export default function Approvals() {
         id: approveDialog.id,
         data: {
           approval_status: 'Approved',
+          line_item_name: approveName.trim() || approveDialog.line_item_name,
           approved_unit_price: approvePrice,
           unit_price: approvePrice,
           total_price: (approveDialog.quantity || 1) * approvePrice,
@@ -400,7 +403,7 @@ export default function Approvals() {
           requester_email: requesterEmail,
           decision: 'approved',
           item_type: 'Custom Line Item',
-          item_label: approveDialog.line_item_name || '',
+          item_label: approveName.trim() || approveDialog.line_item_name || '',
           customer_name: qInfo?.customer_name,
           reviewed_by: user?.full_name || user?.email,
           link_url: `${window.location.origin}/approvals`,
@@ -946,7 +949,12 @@ export default function Approvals() {
           <div className="space-y-4">
             <div>
               <Label>Line Item Name</Label>
-              <p className="text-sm font-medium">{approveDialog?.line_item_name}</p>
+              <Input
+                value={approveName}
+                onChange={e => setApproveName(e.target.value)}
+                placeholder="Enter line item name"
+              />
+              <p className="text-xs text-muted-foreground mt-1">Edits here are saved to the quote line when you approve.</p>
             </div>
             {!approveDialog?.is_custom && (
               <div>
