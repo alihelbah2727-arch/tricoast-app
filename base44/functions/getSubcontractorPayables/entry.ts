@@ -92,11 +92,18 @@ export default async function (req) {
     // AFS add-ons, credit-backs and add-on contracts roll into the main job they
     // were raised against, so every figure below is measured on the OVERALL job
     // (main contract + its add-ons, net of credit-backs) instead of per document.
+    // Nested add-ons (an add-on raised against an add-on) walk up to the true main job.
+    const rootJobId = (quote) => {
+      let current = quote;
+      const seen = new Set([quote.id]);
+      while (current?.parent_quote_id && quoteById.has(current.parent_quote_id) && !seen.has(current.parent_quote_id)) {
+        seen.add(current.parent_quote_id);
+        current = quoteById.get(current.parent_quote_id);
+      }
+      return current?.id || quote.id;
+    };
     const jobIdByQuote = new Map();
-    quotes.forEach((q) => {
-      const parentId = q.parent_quote_id && quoteById.has(q.parent_quote_id) ? q.parent_quote_id : null;
-      jobIdByQuote.set(q.id, parentId || q.id);
-    });
+    quotes.forEach((q) => jobIdByQuote.set(q.id, rootJobId(q)));
 
     const jobQuotes = new Map();
     quotes.forEach((q) => {
@@ -113,9 +120,14 @@ export default async function (req) {
     // Per overall job, per trade subcontractor cost — the same pricing the
     // Scheduling scope editor writes, so the amount due matches the scope document.
     const tradeTotalsByJob = {};
+    // Trade cost contributed by add-on documents only, so the row can show how
+    // much of the overall amount due came from merged AFS / add-on contracts.
+    const addOnTradeTotalsByJob = {};
     [...serviceLines, ...scopeLines].forEach((line) => {
       const jobId = line?.quote_id ? jobIdByQuote.get(line.quote_id) : null;
-      if (jobId) addLineCost(tradeTotalsByJob, jobId, line);
+      if (!jobId) return;
+      addLineCost(tradeTotalsByJob, jobId, line);
+      if (line.quote_id !== jobId) addLineCost(addOnTradeTotalsByJob, jobId, line);
     });
     Object.values(tradeTotalsByJob).forEach((totals) => {
       MINIMUM_TRADES.forEach((trade) => {
@@ -158,6 +170,17 @@ export default async function (req) {
 
       const trades = new Set([...Object.keys(jobAssignments), ...Object.keys(lineAssignments)]);
       const tradeTotals = tradeTotalsByJob[jobId] || emptyTradeTotals();
+      const addOnTradeTotals = addOnTradeTotalsByJob[jobId] || emptyTradeTotals();
+      // Documents merged into this job (AFS change orders, add-on and credit-back
+      // contracts) — carried along so the row can show what rolled in.
+      const addOnQuotes = jobGroup
+        .filter((q) => q.id !== jobId)
+        .map((q) => ({
+          quoteNumber: q.quote_number,
+          renovationType: q.renovation_type,
+          status: q.status,
+          total: effectiveTotal(q),
+        }));
 
       // Overall job value: main contract + add-ons, with credit-backs netted out.
       let mainTotal = 0;
@@ -186,12 +209,17 @@ export default async function (req) {
         if (!sub) return;
 
         if (!grouped.has(sub.id)) grouped.set(sub.id, { sub, jobs: [] });
+        const amount = Number(tradeTotals[trade]) || 0;
+        // Split of the overall amount due: what the add-ons contributed vs the main job.
+        const addOnAmount = Math.min(amount, Number(addOnTradeTotals[trade]) || 0);
         grouped.get(sub.id).jobs.push({
           quoteId: jobQuote.id,
           quoteNumber: jobQuote.quote_number,
           customerName: jobQuote.customer_name,
           trade,
-          amount: Number(tradeTotals[trade]) || 0,
+          amount,
+          mainAmount: Math.max(0, amount - addOnAmount),
+          addOnAmount,
           status: isPaid ? 'Paid' : 'Pending',
           quoteDate: jobQuote.quote_date,
           // Consolidated overall-job figures shown alongside the trade amount.
@@ -201,6 +229,7 @@ export default async function (req) {
           creditTotal,
           addOnCount: jobGroup.length - 1,
           addOnLabels,
+          addOnQuotes,
         });
       });
     });

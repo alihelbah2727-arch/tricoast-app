@@ -50,7 +50,7 @@ export default function SubcontractorPayablesRow({ payable, isOpen, onToggle }) 
                   <th className="pb-2 font-medium">Trade</th>
                   <th className="pb-2 font-medium">Date</th>
                   <th className="pb-2 font-medium text-right" title="Overall job value: main contract plus any AFS / add-on contracts, net of credit-backs">Job Total</th>
-                  <th className="pb-2 font-medium text-right">Trade Due</th>
+                  <th className="pb-2 font-medium text-right" title="Balance due for this trade on the whole job — the main contract plus every merged AFS / add-on contract">Overall Due</th>
                   <th className="pb-2 font-medium">Status</th>
                   <th className="pb-2"></th>
                 </tr>
@@ -72,7 +72,15 @@ export default function SubcontractorPayablesRow({ payable, isOpen, onToggle }) 
                         </span>
                       )}
                     </td>
-                    <td className="py-2 text-right font-semibold">{formatCurrency(job.amount)}</td>
+                    <td className="py-2 text-right font-semibold">
+                      {formatCurrency(job.amount)}
+                      {job.addOnCount > 0 && (
+                        <span className="block text-[10px] font-normal text-purple-600" title="AFS / add-on contracts merged into this job">
+                          incl. {(job.addOnQuotes || []).map(q => q.quoteNumber).filter(Boolean).join(', ') || job.addOnLabels?.join(' + ')}
+                          {job.addOnAmount > 0 ? ` (${formatCurrency(job.addOnAmount)})` : ''}
+                        </span>
+                      )}
+                    </td>
                     <td className="py-2">
                       <Badge variant="outline" className={`text-[10px] ${STATUS_COLORS[job.status]}`}>{job.status}</Badge>
                     </td>
