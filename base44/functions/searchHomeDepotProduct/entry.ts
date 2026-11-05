@@ -12,12 +12,13 @@ function parsePrice(text) {
   return isNaN(n) ? null : n;
 }
 
-/** Read an in-stock / out-of-stock signal from a product card's text. */
+/** Read an in-stock / out-of-stock signal from any text about the product. */
 function parseAvailability(text) {
   const t = String(text || '').toLowerCase();
   if (!t) return 'unknown';
-  if (/(out of stock|sold out|not available|unavailable|no longer available|not sold)/.test(t)) return 'out_of_stock';
-  if (/(in stock|add to cart|pick ?up today|ship to home|available to ship|arrives today)/.test(t)) return 'in_stock';
+  const c = t.replace(/[\s_-]+/g, '');
+  if (/outofstock|soldout|notavailable|unavailable|nolongeravailable|notsold|discontinued|backordered/.test(c)) return 'out_of_stock';
+  if (/instock|addtocart|pickuptoday|shiptohome|lowstock|only\d+left|\d+available|specialorder|availableforpickup|availablefordelivery|arrivestoday/.test(c)) return 'in_stock';
   return 'unknown';
 }
 
@@ -91,10 +92,10 @@ async function webSearch(base44, query: string) {
               sku: { type: 'string' },
               unit_price: { type: 'number' },
               description: { type: 'string' },
-              stock_status: { type: 'string' },
+              stock_status: { type: 'string', enum: ['In stock', 'Out of stock', 'Unknown'] },
               product_url: { type: 'string' },
             },
-            required: ['name'],
+            required: ['name', 'stock_status'],
           },
         },
       },
@@ -122,6 +123,50 @@ async function webSearch(base44, query: string) {
     });
 }
 
+/** Ask the product pages themselves when a returned product's stock state came
+ *  back empty. Runs only when at least one result is unknown. */
+async function fillUnknownStock(base44, results: any[]) {
+  const unknown = results.filter((r) => r.availability === 'unknown' && r.product_url);
+  if (!unknown.length) return results;
+  try {
+    const prompt =
+      `Check the current stock status on each of these Home Depot Canada product pages and report it per URL as exactly ` +
+      `one of "In stock", "Out of stock" or "Unknown". Judge only from the live product page: "In stock" when it can be ` +
+      `added to cart, picked up or shipped; "Out of stock" when the page says out of stock, sold out or not available.\n` +
+      unknown.map((r, i) => `${i + 1}. ${r.name} — ${r.product_url}`).join('\n');
+    const res = await base44.integrations.Core.InvokeLLM({
+      prompt,
+      add_context_from_internet: true,
+      response_json_schema: {
+        type: 'object',
+        properties: {
+          products: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: { url: { type: 'string' }, stock_status: { type: 'string' } },
+              required: ['url', 'stock_status'],
+            },
+          },
+        },
+        required: ['products'],
+      },
+    });
+    const data = res?.data ?? res;
+    const answers = Array.isArray(data?.products) ? data.products : [];
+    const byUrl = new Map();
+    answers.forEach((a) => { if (a?.url) byUrl.set(String(a.url).trim(), parseAvailability(a.stock_status)); });
+    return results.map((r) => {
+      if (r.availability !== 'unknown') return r;
+      const found = byUrl.get(String(r.product_url).trim());
+      return found && found !== 'unknown' ? { ...r, availability: found } : r;
+    });
+  } catch (e) {
+    console.log(`Stock refinement failed: ${e.message}`);
+    return results;
+  }
+}
+
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -138,6 +183,8 @@ export default async function (req) {
       results = await webSearch(base44, query);
       source = 'web';
     }
+
+    results = await fillUnknownStock(base44, results);
 
     return Response.json({ success: true, source, query, results, product: results[0] || null });
   } catch (error) {

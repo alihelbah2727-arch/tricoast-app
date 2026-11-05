@@ -4,12 +4,13 @@ import React from 'react';
 const STYLES = {
   in_stock: { label: 'In stock', className: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
   out_of_stock: { label: 'Out of stock', className: 'bg-red-100 text-red-700 border-red-200' },
-  unknown: { label: 'Stock unknown', className: 'bg-muted text-muted-foreground border-border' },
 };
 
-/** Compact in-stock / out-of-stock pill shown on each Home Depot search result. */
+/** Compact in-stock / out-of-stock pill shown on each Home Depot search result.
+ *  Renders nothing when the listing does not state its stock. */
 export default function HdStockBadge({ availability }) {
-  const style = STYLES[availability] || STYLES.unknown;
+  const style = STYLES[availability];
+  if (!style) return null;
   return (
     <span className={`inline-flex items-center text-[10px] font-semibold px-1.5 py-0.5 rounded border ${style.className}`}>
       {style.label}
