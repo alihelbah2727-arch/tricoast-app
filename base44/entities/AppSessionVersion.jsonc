@@ -1,0 +1,75 @@
+{
+  "name": "AppSessionVersion",
+  "type": "object",
+  "description": "One row per user recording the app build their open session actually loaded, so admins can see who has not refreshed onto the latest published version. The row is written when a signed-in user opens or reloads the app: app_version holds the build token of the bundle that session is running, first_seen_at is when that build was first seen for the user, and last_seen_at is refreshed every time the app is opened again. The published build is read live from the published site, so a row whose app_version differs from it means that user is still on an older build. Only admins can read other users' rows.",
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "description": "Email of the user whose session this is"
+    },
+    "user_name": {
+      "type": "string",
+      "description": "Display name snapshot of the user"
+    },
+    "user_role": {
+      "type": "string",
+      "description": "Role snapshot of the user when the session was recorded"
+    },
+    "app_version": {
+      "type": "string",
+      "description": "Build token of the app bundle the session loaded (e.g. index-x5D9ynCR). Compared against the currently published build to decide whether the user is up to date."
+    },
+    "app_host": {
+      "type": "string",
+      "description": "Host the session was running on (window.location.host). Sessions from the editor preview are ignored when computing adoption."
+    },
+    "first_seen_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "First time this build was recorded for the user"
+    },
+    "last_seen_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Most recent time the user opened the app on this build"
+    }
+  },
+  "required": [
+    "user_email",
+    "app_version"
+  ],
+  "rls": {
+    "create": {
+      "data.user_email": "{{user.email}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -6,6 +6,7 @@ import { FileText, Shield, Save, Clock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useToast } from '@/components/ui/use-toast';
+import UpdateAdoptionPanel from '@/components/settings/UpdateAdoptionPanel';
 
 const ROLES = [
   { key: 'admin', label: 'Admin' },
@@ -60,6 +61,7 @@ export default function SecuritySettings() {
   };
 
   return (
+    <>
     <Card className="p-6">
       <div className="flex items-center gap-3 mb-6">
         <div className="p-2 rounded-lg bg-primary/10">
@@ -127,5 +129,9 @@ export default function SecuritySettings() {
         </div>
       </div>
     </Card>
+    <div className="mt-4">
+      <UpdateAdoptionPanel />
+    </div>
+    </>
   );
 }

@@ -21,6 +21,7 @@ import MobileTabBar from '@/components/MobileTabBar';
 import { useReadOnlyMode } from '@/lib/useReadOnlyMode';
 import { useTheme } from '@/lib/useTheme';
 import { useLanguage } from '@/lib/LanguageContext';
+import useAppSessionReporter from '@/hooks/useAppSessionReporter';
 
 // Module-level NavLink — stable component type so React doesn't remount
 // every nav link on each Layout render. The guarded-navigate callback is
@@ -98,6 +99,7 @@ export default function Layout() {
   const { theme, toggle: toggleTheme } = useTheme();
   const { t } = useLanguage();
   const { user } = useAuth();
+  useAppSessionReporter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null);
   const dropdownRefs = useRef({});
