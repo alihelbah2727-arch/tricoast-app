@@ -10,8 +10,10 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { safeFormatDate, TRADE_COLORS } from '@/lib/subcontractorPayables';
+import { buildSubcontractorStatementHtml } from '@/lib/buildSubcontractorStatementHtml';
+import { exportDomToPdf } from '@/lib/exportDomToPdf';
 import { toast } from 'sonner';
-import { Mail, Loader2, Send } from 'lucide-react';
+import { Mail, Loader2, Send, Download } from 'lucide-react';
 
 const jobKey = (job) => `${job.quoteId}-${job.trade}`;
 const num = (v) => Number(v) || 0;
@@ -31,6 +33,7 @@ export default function SendSubcontractorPaymentEmailDialog({ open, onOpenChange
   );
   const [body, setBody] = useState('');
   const [sending, setSending] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState('');
 
   const jobs = useMemo(() => payable?.jobs || [], [payable]);
@@ -122,6 +125,37 @@ export default function SendSubcontractorPaymentEmailDialog({ open, onOpenChange
     }
   };
 
+  const handleDownloadPdf = async () => {
+    if (selectedJobs.length === 0) { setError('Select at least one job to include.'); return; }
+    setDownloading(true);
+    setError('');
+    const today = new Date();
+    const generatedAt = today.toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' });
+    const holder = document.createElement('div');
+    holder.style.cssText = 'position:fixed;left:-10000px;top:0;background:#ffffff;';
+    holder.innerHTML = buildSubcontractorStatementHtml({
+      payable,
+      jobs: selectedJobs,
+      totals,
+      preparedBy: user?.full_name || user?.email,
+      note: body.trim(),
+      generatedAt,
+    });
+    document.body.appendChild(holder);
+    try {
+      const safeName = (payable.name || 'Subcontractor').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '');
+      const stamp = today.toISOString().slice(0, 10);
+      await exportDomToPdf(holder.firstElementChild, `Payment-Statement-${safeName}-${stamp}.pdf`);
+      toast.success('Statement PDF downloaded');
+    } catch (e) {
+      setError('Could not create the PDF.');
+      toast.error('Could not create the PDF.');
+    } finally {
+      holder.remove();
+      setDownloading(false);
+    }
+  };
+
   if (!payable) return null;
 
   return (
@@ -193,8 +227,18 @@ export default function SendSubcontractorPaymentEmailDialog({ open, onOpenChange
         </div>
 
         <DialogFooter>
-          <Button variant="outline" size="sm" onClick={() => onOpenChange(false)} disabled={sending}>Cancel</Button>
-          <Button size="sm" onClick={handleSend} disabled={sending || selectedJobs.length === 0} className="gap-1.5">
+          <Button variant="outline" size="sm" onClick={() => onOpenChange(false)} disabled={sending || downloading}>Cancel</Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={handleDownloadPdf}
+            disabled={sending || downloading || selectedJobs.length === 0}
+            className="gap-1.5"
+          >
+            {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+            {downloading ? 'Preparing…' : 'Download PDF'}
+          </Button>
+          <Button size="sm" onClick={handleSend} disabled={sending || downloading || selectedJobs.length === 0} className="gap-1.5">
             {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
             {sending ? 'Sending…' : 'Send Email'}
           </Button>
