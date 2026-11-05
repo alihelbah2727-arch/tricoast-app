@@ -45,7 +45,7 @@ export default function PMCharts({ quotes, quoteReports }) {
     jobs.forEach(q => {
       const tradeDates = Object.values(q.trade_start_dates || {}).map(v => (v && typeof v === 'object' ? v.date : v)).filter(Boolean).map(d => new Date(typeof d === 'string' && !d.includes('T') ? d + 'T12:00:00' : d));
       const earliest = tradeDates.filter(d => !isNaN(d.getTime())).sort((a, b) => a - b)[0];
-      const isComplete = q.status === 'Sold Paid in Full' || reportFor(q)?.payment_3_verified;
+      const isComplete = q.status === 'Sold Paid in Full';
       if (isComplete) complete++;
       else if (earliest && earliest <= now) active++;
       else notStarted++;

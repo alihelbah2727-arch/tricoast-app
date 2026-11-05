@@ -1,7 +1,8 @@
 // Shared helper: compute which quotes are "archived" (job complete).
 //
-// A job is archived when its Payment 3 has been verified OR its Quote status
-// is "Sold Paid in Full" — mirroring the isCompleted logic originally inlined
+// A job is archived when its Quote status is "Sold Paid in Full" or it was
+// manually archived from the Scheduling Hub. Payment 3 verification alone never
+// archives a job. — mirroring the isCompleted logic originally inlined
 // in SchedulingDashboard. Add-on (child) quotes inherit the archived state of
 // their parent so add-ons don't linger in active lists after the parent job
 // is paid in full.
@@ -19,14 +20,11 @@ export function computeArchivedSet(quotes = [], quoteReports = [], options = {})
   // 1. Quotes whose status is already "Sold Paid in Full".
   //    includeSold=false (the Quotes table) never treats a sale as an archive,
   //    so sold jobs always stay in the quotes list.
+  //    Payment 3 verification no longer archives a job — only the job's status
+  //    (or a manual archive) does.
   if (includeSold) {
     quotes.forEach(q => {
       if (q.status === 'Sold Paid in Full') archived.add(q.id);
-    });
-
-    // 2. Quotes whose QuoteReport has Payment 3 verified.
-    quoteReports.forEach(r => {
-      if (r.quote_id && r.payment_3_verified) archived.add(r.quote_id);
     });
   }
 

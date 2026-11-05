@@ -344,7 +344,7 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
       const eow = new Date(sow); eow.setDate(eow.getDate() + 6);
       return dd >= sow && dd <= eow;
     }).length;
-    const complete = myJobs.filter(j => j.status === 'Sold Paid in Full' || reportMap[j.id]?.payment_3_verified).length;
+    const complete = myJobs.filter(j => j.status === 'Sold Paid in Full').length;
     return {
       ongoing: myActiveJobs.length,
       roughNotApproved, vocNotSent, etaConflicts, startingThisWeek, complete,

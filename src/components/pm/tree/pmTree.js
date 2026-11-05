@@ -30,7 +30,7 @@ export function getPMStage(q, report, materials) {
   const hasContract = !!(q.customer_signature || q.signed_contract_url || q.customer_signature_date);
   const hasSchedule = q.trade_start_dates && Object.keys(q.trade_start_dates).length > 0;
   const earliest = getEarliestTradeStart(q);
-  const isComplete = q.status === 'Sold Paid in Full' || !!report?.payment_3_verified;
+  const isComplete = q.status === 'Sold Paid in Full';
   if (isComplete) return 'Complete';
   if (earliest && earliest <= new Date()) return 'Active';
   if (hasSchedule) return 'Upcoming';
@@ -45,7 +45,7 @@ export function getProgressPct(q, materials, report) {
     : onlineMats.every(m => m.online_order_status === 'Delivered' || m.received_on_site);
   const hasSchedule = q.trade_start_dates && Object.keys(q.trade_start_dates).length > 0;
   const p2Paid = !!report?.payment_2_verified;
-  const complete = q.status === 'Sold Paid in Full' || !!report?.payment_3_verified;
+  const complete = q.status === 'Sold Paid in Full';
   const stages = [hasContract, materialsReady, hasSchedule, p2Paid, complete];
   return Math.round(stages.filter(Boolean).length / stages.length * 100);
 }

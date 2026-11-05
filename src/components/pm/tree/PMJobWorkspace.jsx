@@ -49,7 +49,7 @@ function getProgress(quote, materials, report) {
     : onlineMats.every(m => m.online_order_status === 'Delivered' || m.received_on_site);
   const hasSchedule = quote.trade_start_dates && Object.keys(quote.trade_start_dates).length > 0;
   const p2Paid = !!report?.payment_2_verified;
-  const complete = quote.status === 'Sold Paid in Full' || !!report?.payment_3_verified;
+  const complete = quote.status === 'Sold Paid in Full';
   return { contract: hasContract, materials: materialsReady, scheduled: hasSchedule, p2: p2Paid, complete };
 }
 
