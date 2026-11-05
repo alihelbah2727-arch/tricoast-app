@@ -24,6 +24,7 @@ import { useNavigate } from 'react-router-dom';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { useAllUsers } from '@/lib/useAllUsers';
 import LeadProjectSummary from '@/components/leads/LeadProjectSummary';
+import MetaLeadAnswers from '@/components/leads/MetaLeadAnswers';
 import LeadActivityLog from '@/components/leads/LeadActivityLog';
 import NoOpportunityReasonDialog from '@/components/leads/NoOpportunityReasonDialog';
 import SiteVisitTimeWindowDialog, { formatSiteVisitWindow } from '@/components/quote/SiteVisitTimeWindowDialog';
@@ -921,6 +922,8 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                   ))}
                 </div>
               )}
+
+              <MetaLeadAnswers lead={lead} />
 
               <AICallHistorySummary lead={lead} allLeads={allLeads} />
 
