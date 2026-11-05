@@ -33,7 +33,14 @@ export async function importMetaLead(req, { key, client, assign }) {
     const existing = await entities.Lead.filter({ booking_id: bookingId }, '-created_date', 1);
     if (existing.length) return reply({ success: true, duplicate: true, lead_id: existing[0].id });
     const region = str('region', 100);
-    const assignment = await assign(base44, { renovation_type: renovation, region });
+    const address = str('address');
+    const city = str('city', 100);
+    const postal = str('postal_code', 30);
+    // Meta leads carry no store number — the assigned rep is the one covering the
+    // Home Depot store nearest the lead's geocoded city/postal code.
+    const assignment = await assign(base44, {
+      renovation_type: renovation, region, address, city, postal_code: postal,
+    });
     const result = await base44.asServiceRole.functions.invoke('generateLeadNumber', {});
     const leadNumber = result?.data?.lead_number || result?.lead_number || '';
     const metadata = {};
@@ -45,8 +52,9 @@ export async function importMetaLead(req, { key, client, assign }) {
       data.form_answers ? 'Form answers: ' + JSON.stringify(data.form_answers).slice(0, 8000) : ''].filter(Boolean).join('\n');
     const lead = await entities.Lead.create({
       booking_id: bookingId, lead_number: String(leadNumber), customer_name: name,
-      email, phone, address: str('address'), city: str('city', 100), postal_code: str('postal_code', 30),
+      email, phone, address, city, postal_code: postal,
       region, ...(renovation ? { renovation_type: renovation } : {}),
+      ...(assignment.store_number ? { store_number: assignment.store_number, store_name: assignment.store_name || '' } : {}),
       status: 'New', source: 'Meta', notes,
       date_lead_captured: (submitted ? new Date(submitted) : new Date()).toISOString().slice(0, 10),
       assigned_to_email: assignment.rep_email || '', assigned_to_name: assignment.rep_name || '',
