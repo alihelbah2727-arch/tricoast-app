@@ -230,9 +230,14 @@ export function evaluateRun({
   };
 }
 
-/** The message that opens a run — the same request the advisor was always given. */
-export function kickoffPrompt(quoteNumber = "", renovationType = ""): string {
-  return `Generate rough materials for quote ${quoteNumber}, renovation type: ${renovationType || "N/A"}`;
+/**
+ * The message that opens a run — the same request the advisor was always given,
+ * followed by the job's AFS change orders when it has any, so the list covers the
+ * job as it now stands rather than the original scope alone.
+ */
+export function kickoffPrompt(quoteNumber = "", renovationType = "", afsScope = ""): string {
+  const base = `Generate rough materials for quote ${quoteNumber}, renovation type: ${renovationType || "N/A"}`;
+  return afsScope ? `${base}\n\n${afsScope}` : base;
 }
 
 /** The message that resumes a run whose turn ended early, without repeating rows. */

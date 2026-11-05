@@ -75,10 +75,15 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
   }, [archivedQuotes, selectedArchivedId, reportMap, itemsByQuote]);
 
   // PM assignment scope
+  // Only main jobs are tree rows. An AFS change order is part of its parent's job —
+  // its scope, materials and payments all roll up there — so it never appears as a
+  // row of its own or as a fold-out child in the tree.
+  const mainJobs = useMemo(() => soldQuotes.filter(q => !isAfsQuote(q)), [soldQuotes]);
+
   const myJobs = useMemo(() => {
     if (!user) return [];
-    return soldQuotes.filter(q => isAdmin || q.project_manager_email?.toLowerCase() === user.email?.toLowerCase());
-  }, [soldQuotes, user, isAdmin]);
+    return mainJobs.filter(q => isAdmin || q.project_manager_email?.toLowerCase() === user.email?.toLowerCase());
+  }, [mainJobs, user, isAdmin]);
 
   const myJobIds = useMemo(() => new Set(myJobs.map(q => q.id)), [myJobs]);
 
@@ -110,7 +115,7 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
 
   // Per-job summaries
   const jobs = useMemo(() => {
-    return soldQuotes.map(q => {
+    return mainJobs.map(q => {
       const report = reportMap[q.id];
       const materials = itemsByQuote[q.id] || [];
       const stage = getPMStage(q, report, materials);
@@ -156,7 +161,7 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
         scopeChanged: !!q.scope_change_for_scheduling || afsChangeParentIds.has(q.id),
       };
     });
-  }, [soldQuotes, reportMap, itemsByQuote, roughMaterialLists, myJobs, myActiveJobs, quotesById, afsChangeParentIds]);
+  }, [mainJobs, reportMap, itemsByQuote, roughMaterialLists, myJobs, myActiveJobs, quotesById, afsChangeParentIds]);
 
   const jobsById = useMemo(() => { const m = {}; jobs.forEach(j => { m[j.quote.id] = j; }); return m; }, [jobs]);
   const jobsWithChildren = useMemo(() => jobs.map(j => ({
@@ -411,7 +416,7 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
             onClick={() => { setScope('all_sold'); setActiveQuickView(null); setActiveMetric(null); }}
             className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all ${scope === 'all_sold' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
           >
-            All Projects ({showSeparateAddOns ? soldQuotes.length : soldQuotes.filter(q => !getAddOnType(q)).length})
+            All Projects ({showSeparateAddOns ? jobs.length : jobs.filter(j => !j.addOnType).length})
           </button>
           <button
             onClick={() => { setScope('rough'); setActiveQuickView(null); setActiveMetric(null); }}
@@ -455,7 +460,7 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
         <Warranties embedded />
       ) : scope === 'rough' ? (
         <PMRoughMaterialsPanel
-          quotes={soldQuotes}
+          quotes={mainJobs}
           roughLists={roughMaterialLists}
           myJobIds={myJobIds}
           isAdmin={isAdmin}

@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
 import { kickoffPrompt } from '../../shared/roughMaterialRun.ts';
 import { retryWithBackoff } from '../../shared/retryWithBackoff.ts';
+import { buildAfsScopeBlock } from '../../shared/roughMaterialsAfs.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -67,6 +68,14 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Quote has no quote_number, cannot trigger rough materials generation' }, { status: 400 });
     }
 
+    // A main job's list covers the job as it now stands: the sold scope plus every
+    // active AFS change order raised on it. Change orders never get a list of their
+    // own — their scope is folded into the parent's, so the crew buys one list.
+    const afsScope = await buildAfsScopeBlock(base44, quote);
+    if (afsScope.count > 0) {
+      console.log(`Including ${afsScope.count} AFS change order(s) in the rough materials for ${quoteNumber}`);
+    }
+
     // Who asked for this run (best-effort — automated runs have no signed-in user).
     let caller: any = null;
     let requestedByEmail = '';
@@ -99,7 +108,7 @@ Deno.serve(async (req) => {
       let conversationId = providedConversationId;
 
       if (conversationId) {
-        kickoff = kickoffPrompt(quoteNumber, renovationType);
+        kickoff = kickoffPrompt(quoteNumber, renovationType, afsScope.text);
       } else {
         const conversation = await base44.asServiceRole.agents.createConversation({
           agent_name: 'rough_materials_advisor',
@@ -109,7 +118,7 @@ Deno.serve(async (req) => {
         // Kick off the autonomous workflow
         await retryWithBackoff(() => base44.asServiceRole.agents.addMessage(conversation, {
           role: 'user',
-          content: kickoffPrompt(quoteNumber, renovationType),
+          content: kickoffPrompt(quoteNumber, renovationType, afsScope.text),
         }), { maxRetries: 2 });
       }
 
