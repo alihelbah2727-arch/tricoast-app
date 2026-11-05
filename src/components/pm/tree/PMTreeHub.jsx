@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useAuth } from '@/lib/AuthContext';
-import { Loader2, ChevronsDownUp, ChevronsUpDown, X, HardHat, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { Loader2, X, HardHat, AlertTriangle, ShieldCheck } from 'lucide-react';
 import {
   PM_STAGES, getPMStage, getProgressPct, countBadge, parseNodeKey,
   getStartWeek, getJobTerritory, daysUntilStart, getEarliestTradeStart,
@@ -310,16 +310,6 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
     });
   }, [filteredJobs]);
 
-  const allNodeKeys = useMemo(() => {
-    const keys = [];
-    tree.forEach(s => {
-      keys.push(`s:${s.name}`);
-      s.territories.forEach(t => keys.push(`s:${s.name}|t:${t.name}`));
-    });
-    return keys;
-  }, [tree]);
-  const expandAll = useCallback(() => setExpanded(new Set(allNodeKeys)), [allNodeKeys]);
-  const collapseAll = useCallback(() => setExpanded(new Set()), []);
 
   // Summary metrics (computed from myJobs — mirrors the old PM StatCards).
   const metrics = useMemo(() => {
@@ -501,10 +491,6 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
           <div className="flex items-center justify-between px-3 py-2 border-b bg-muted/30">
             <div className="flex items-center gap-2">
               <span className="text-sm font-semibold">PM Job Tree</span>
-              <div className="flex items-center gap-1">
-                <button onClick={expandAll} title="Expand all" className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"><ChevronsUpDown className="w-3.5 h-3.5" /></button>
-                <button onClick={collapseAll} title="Collapse all" className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"><ChevronsDownUp className="w-3.5 h-3.5" /></button>
-              </div>
             </div>
             <div className="flex items-center gap-2">
               {drilldown && (
