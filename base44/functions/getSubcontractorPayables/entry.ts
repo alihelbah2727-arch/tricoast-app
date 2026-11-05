@@ -38,18 +38,32 @@ async function readLinesForQuotes(entityApi, quoteIds) {
 
 const emptyTradeTotals = () => TRADE_SCOPES.reduce((acc, trade) => { acc[trade] = 0; return acc; }, {});
 
-function addLineCost(tradeTotalsByJob, jobId, line) {
+function addLineCost(tradeTotalsByJob, jobId, line, feeTotalsByJob) {
   const prices = line.scope_labour_prices || {};
   const quantity = Number(line.quantity) || 1;
   const hasFee = line.include_management_fee === true;
   if (!tradeTotalsByJob[jobId]) tradeTotalsByJob[jobId] = emptyTradeTotals();
   const totals = tradeTotalsByJob[jobId];
+  if (feeTotalsByJob && !feeTotalsByJob[jobId]) feeTotalsByJob[jobId] = emptyTradeTotals();
+  const fees = feeTotalsByJob ? feeTotalsByJob[jobId] : null;
   TRADE_SCOPES.forEach((trade) => {
     const unit = Number(prices[trade]) || 0;
     if (unit <= 0) return;
     const base = unit * quantity;
-    totals[trade] += base + (hasFee ? base * 0.25 : 0);
+    const fee = hasFee ? base * 0.25 : 0;
+    totals[trade] += base + fee;
+    if (fees) fees[trade] += fee;
   });
+}
+
+// Tax applied to a trade scope document, matching the scope PDF: GST in Alberta,
+// PST+GST in BC, otherwise the quote's own rate (13% HST by default).
+function taxInfoForQuote(quote) {
+  const region = quote?.region;
+  if (['Alberta', 'Calgary', 'Edmonton'].includes(region)) return { rate: 5, label: 'GST' };
+  if (region === 'British Columbia') return { rate: 12, label: 'PST+GST' };
+  const rate = Number(quote?.tax_rate);
+  return { rate: rate > 0 ? rate : 13, label: 'HST' };
 }
 
 // A quote's own customer-facing value (manual override wins, as everywhere else).
@@ -142,13 +156,16 @@ export default async function (req) {
     // Per overall job, per trade subcontractor cost — the same pricing the
     // Scheduling scope editor writes, so the amount due matches the scope document.
     const tradeTotalsByJob = {};
+    // Management fee portion of each trade's cost, so the breakdown can tell
+    // Finance whether that fee has been covered by the payouts released so far.
+    const tradeFeesByJob = {};
     // Trade cost contributed by add-on documents only, so the row can show how
     // much of the overall amount due came from merged AFS / add-on contracts.
     const addOnTradeTotalsByJob = {};
     [...serviceLines, ...scopeLines].forEach((line) => {
       const jobId = line?.quote_id ? jobIdByQuote.get(line.quote_id) : null;
       if (!jobId) return;
-      addLineCost(tradeTotalsByJob, jobId, line);
+      addLineCost(tradeTotalsByJob, jobId, line, tradeFeesByJob);
       if (line.quote_id !== jobId) addLineCost(addOnTradeTotalsByJob, jobId, line);
     });
     Object.values(tradeTotalsByJob).forEach((totals) => {
@@ -233,6 +250,8 @@ export default async function (req) {
       // Per-trade cost breakdown for the whole job: every priced trade with its
       // contract cost, what has been paid against it, extras charged and what is
       // still owing — the same figures the scope pricing produces.
+      const { rate: taxRate, label: taxLabel } = taxInfoForQuote(jobQuote);
+      const tradeFees = tradeFeesByJob[jobId] || emptyTradeTotals();
       const breakdownTrades = new Set([...Object.keys(tradeTotals), ...trades]);
       const tradeBreakdown = [...breakdownTrades]
         .map((trade) => {
@@ -242,9 +261,20 @@ export default async function (req) {
           const rec = (assignedSub && payoutsByKey.get(`${assignedSub.id}|${jobQuote.id}|${trade}`))
             || { payout: 0, extras: 0, count: 0 };
           const paidForTrade = isPaid ? amount : Math.min(rec.payout + rec.extras, amount);
+          const mgmtFee = Number(tradeFees[trade]) || 0;
+          const taxAmount = amount * (taxRate / 100);
           return {
             trade,
             subcontractorName: assignedName,
+            preTax: amount,
+            taxRate,
+            taxLabel,
+            taxAmount,
+            withTax: amount + taxAmount,
+            mgmtFee,
+            // The fee sits on top of the trade's base cost, so it counts as paid
+            // once the released payouts have covered the base (or the job is paid).
+            mgmtFeePaid: mgmtFee > 0 && (isPaid || paidForTrade + 0.01 >= amount - mgmtFee),
             amount,
             paid: paidForTrade,
             extras: Number(rec.extras) || 0,
