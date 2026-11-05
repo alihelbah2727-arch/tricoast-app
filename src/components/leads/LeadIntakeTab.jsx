@@ -6,13 +6,12 @@ import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Inbox, Search, UserCircle2, ExternalLink, Mail, MailCheck, RefreshCw, Bot, Hand } from 'lucide-react';
 import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 import LeadOriginBadge from '@/components/leads/LeadOriginBadge';
 import MetaLeadBadge from '@/components/leads/MetaLeadBadge';
 import { filterIntakeLeads } from '@/lib/leadIntakeScope';
-import { metaLeadType } from '@/lib/metaLead';
+import { metaLeadType, isMetaLead } from '@/lib/metaLead';
 
 const STATUS_TONE = {
   New: 'bg-blue-50 text-blue-700',
@@ -27,6 +26,7 @@ const STATUS_TONE = {
 export default function LeadIntakeTab() {
   const [search, setSearch] = useState('');
   const [originFilter, setOriginFilter] = useState('all');
+  const [sourceFilter, setSourceFilter] = useState('all');
   const [selectedLeadId, setSelectedLeadId] = useState(null);
   const { user: currentUser } = useAuth();
   const [fetching, setFetching] = useState(false);
@@ -83,13 +83,25 @@ export default function LeadIntakeTab() {
   const parsedLeads = useMemo(() => filterIntakeLeads(leads), [leads]);
 
   const isAutomated = (l) => String(l.created_by || '').startsWith('service+');
-  const byOrigin = useMemo(() => {
-    if (originFilter === 'all') return parsedLeads;
-    if (originFilter === 'automated') return parsedLeads.filter(isAutomated);
-    if (originFilter === 'manual') return parsedLeads.filter((l) => !isAutomated(l));
-    if (originFilter === 'unassigned') return parsedLeads.filter((l) => !l.assigned_to_email);
+
+  // Intake channel split: Meta lead-form imports vs. the Outlook inbox parser
+  // (Home Depot / Outlook Email / Repeat Customer emails).
+  const metaCount = useMemo(() => parsedLeads.filter(isMetaLead).length, [parsedLeads]);
+  const outlookCount = parsedLeads.length - metaCount;
+
+  const sourceLeads = useMemo(() => {
+    if (sourceFilter === 'meta') return parsedLeads.filter(isMetaLead);
+    if (sourceFilter === 'outlook') return parsedLeads.filter((l) => !isMetaLead(l));
     return parsedLeads;
-  }, [parsedLeads, originFilter]);
+  }, [parsedLeads, sourceFilter]);
+
+  const byOrigin = useMemo(() => {
+    if (originFilter === 'all') return sourceLeads;
+    if (originFilter === 'automated') return sourceLeads.filter(isAutomated);
+    if (originFilter === 'manual') return sourceLeads.filter((l) => !isAutomated(l));
+    if (originFilter === 'unassigned') return sourceLeads.filter((l) => !l.assigned_to_email);
+    return sourceLeads;
+  }, [sourceLeads, originFilter]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -163,6 +175,33 @@ export default function LeadIntakeTab() {
         </div>
       </div>
 
+      <div className="flex items-center gap-2">
+        <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Source</span>
+        <div className="flex items-center rounded-md border border-input bg-card p-0.5">
+          {[
+            { key: 'all', label: 'All', count: parsedLeads.length },
+            { key: 'meta', label: 'Meta', count: metaCount },
+            { key: 'outlook', label: 'Outlook', count: outlookCount },
+          ].map((opt) => {
+            const active = sourceFilter === opt.key;
+            return (
+              <button
+                key={opt.key}
+                type="button"
+                onClick={() => setSourceFilter(opt.key)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-medium transition-colors ${
+                  active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
+                }`}
+                title={`Show ${opt.label === 'All' ? 'leads from every source' : `${opt.label} leads only`}`}
+              >
+                {opt.label}
+                <span className={`text-[11px] ${active ? 'opacity-80' : 'opacity-60'}`}>{opt.count}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -183,7 +222,13 @@ export default function LeadIntakeTab() {
               )}
               {!isLoading && filtered.length === 0 && (
                 <tr><td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
-                  {originFilter === 'unassigned' ? 'No unassigned leads found.' : 'No email-parsed leads found.'}
+                  {originFilter === 'unassigned'
+                    ? 'No unassigned leads found.'
+                    : sourceFilter === 'meta'
+                      ? 'No Meta leads found.'
+                      : sourceFilter === 'outlook'
+                        ? 'No Outlook leads found.'
+                        : 'No email-parsed leads found.'}
                 </td></tr>
               )}
               {filtered.map((l) => (
