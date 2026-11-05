@@ -6,7 +6,8 @@ import { computeArchivedSet } from '@/lib/jobArchived';
 
 const norm = (v) => String(v ?? '').trim().toLowerCase();
 
-// Active = sold, not archived (P3 verified / paid in full), not deactivated.
+// Active = sold, not manually archived, not deactivated. A sold job is never
+// auto-archived, so being paid in full keeps it in the active set.
 export function getActiveSoldQuotes(soldQuotes = [], quoteReports = []) {
   const archived = computeArchivedSet(soldQuotes, quoteReports);
   return soldQuotes.filter(q => q.is_active !== false && !q.is_deleted && !archived.has(q.id));

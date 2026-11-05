@@ -108,7 +108,7 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
   // consultant payout never leaves this working list.
   const archivedSet = useMemo(() => {
     const quotesForArchive = soldQuotes.map(q => ({ ...q, manually_archived: false }));
-    const set = computeArchivedSet(quotesForArchive, []);
+    const set = computeArchivedSet(quotesForArchive, [], { paidInFull: true });
     // Jobs archived from this panel move immediately, without waiting for the
     // (heavy) quote list to reload.
     justArchivedIds.forEach(id => set.add(id));
