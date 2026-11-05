@@ -57,29 +57,30 @@ const safeJson = (text) => {
 };
 
 // Legacy imports stored the answers as one run-together string such as
-// "yeshomewithin_3–6_months". Split the recognizable answers out of it.
+// "yeshomewithin_3–6_months". Split the recognizable answers out of it, peeling
+// each answer off the front so the next one is no longer glued to it.
 function parseLegacyAnswers(blob) {
   const answers = [];
-  let rest = String(blob || '').replace(/[\r\n]+/g, ' ').trim();
+  let rest = String(blob || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
   if (!rest) return answers;
 
   const timeline = rest.match(/(as_soon_as_possible|asap|within_\d+\s*[–-]\s*\d+_months|within_\d+_months|within_a_year)/i);
-  // Legacy blobs run the answers together ("yeshome…"), so match a leading
-  // yes/no before falling back to a whole-word match.
-  const homeowner = rest.match(/^(yes|no)(?=$|[^a-z])/i) || rest.match(/\b(yes|no)\b/i);
-  const property = rest.match(/\b(home|house|condo|townhouse|town_home|townhome|apartment|commercial|basement)\b/i);
-
-  if (homeowner) {
-    answers.push({ label: 'Homeowner', value: humanizeValue(homeowner[0]) });
-    rest = rest.replace(homeowner[0], ' ');
-  }
-  if (property) {
-    answers.push({ label: 'Property type', value: humanizeValue(property[0]) });
-    rest = rest.replace(property[0], ' ');
-  }
   if (timeline) {
     answers.push({ label: 'Start timeline', value: humanizeValue(timeline[0]) });
     rest = rest.replace(timeline[0], ' ');
+  }
+
+  const homeowner = rest.match(/^\s*(yes|no)/i);
+  if (homeowner) {
+    answers.push({ label: 'Homeowner', value: humanizeValue(homeowner[1]) });
+    rest = rest.replace(homeowner[0], ' ');
+  }
+
+  const property = rest.match(/\b(home|house|condo|townhouse|town_home|townhome|apartment|commercial|basement)\b/i)
+    || rest.match(/^\s*(home|house|condo|townhouse|townhome|apartment|commercial|basement)/i);
+  if (property) {
+    answers.push({ label: 'Property type', value: humanizeValue(property[0]) });
+    rest = rest.replace(property[0], ' ');
   }
 
   const leftover = rest.replace(/\s+/g, ' ').trim();
