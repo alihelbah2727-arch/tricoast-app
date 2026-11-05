@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Loader2, BookOpen } from 'lucide-react';
 import PMBriefing from '@/components/dashboard/PMBriefing';
 import PMTreeHub from '@/components/pm/tree/PMTreeHub';
+import PMHubHeader from '@/components/pm/tree/PMHubHeader';
 import PMHubManual from '@/components/pm/tree/PMHubManual';
 import AfsAlertPanel from '@/components/notifications/AfsAlertPanel';
 import { computeP1VerifiedMap } from '@/lib/p1Verified';
@@ -52,21 +53,18 @@ export default function ProjectManagerDashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Project Manager Dashboard</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Your assigned sold jobs organized by territory, start week, and readiness.
-          </p>
-        </div>
-        <button
-          onClick={() => setManualOpen(true)}
-          className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border border-border bg-card text-muted-foreground hover:border-teal-400 hover:text-foreground transition-colors"
-          title="What does everything on this hub mean?"
-        >
-          <BookOpen className="w-4 h-4" /> Hub Manual
-        </button>
-      </div>
+      <PMHubHeader
+        jobCount={p1Quotes.length}
+        actions={
+          <button
+            onClick={() => setManualOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border border-border bg-card text-muted-foreground hover:border-teal-400 hover:text-foreground transition-colors"
+            title="What does everything on this hub mean?"
+          >
+            <BookOpen className="w-4 h-4" /> Hub Manual
+          </button>
+        }
+      />
       <PMHubManual open={manualOpen} onOpenChange={setManualOpen} />
 
       <AfsAlertPanel />
