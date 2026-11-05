@@ -417,7 +417,7 @@ export default function MaterialOrderEdit() {
   // Send PO to vendor — reuses the same sendPOEmail backend flow + branded PO
   // HTML builder as the Material Orders / Standalone POs tabs so the vendor
   // receives an identical document and email regardless of where it's sent.
-  const sendPOEmail = async (toEmail, ccEmails, message, selectedStore, selectedVendor, customerAddress) => {
+  const sendPOEmail = async (toEmail, ccEmails, message, selectedStore, selectedVendor, customerAddress, brand) => {
     setSendDialogOpen(false);
     setSendingPO(true);
     try {
@@ -426,14 +426,15 @@ export default function MaterialOrderEdit() {
       const messageBlock = message ? `<p style="background:#f8f9fa;border-left:3px solid #F26522;padding:10px 14px;margin:16px 0;font-style:italic;color:#444">${message}</p>` : '';
       const storeBlock = selectedStore ? `<p><strong>Store:</strong> #${selectedStore.store_number} — ${selectedStore.store_name}${selectedStore.district ? ` (${selectedStore.district})` : ''}</p>` : '';
       const vendorBlock = effectiveVendor ? `<p><strong>Vendor:</strong> ${effectiveVendor.name}${effectiveVendor.contact_person ? ` — ${effectiveVendor.contact_person}` : ''}${effectiveVendor.phone ? ` &middot; ${effectiveVendor.phone}` : ''}${effectiveVendor.email ? ` &middot; ${effectiveVendor.email}` : ''}</p>` : '';
-      const body = `<p>Please find the attached Purchase Order <strong>${po.order_number}</strong> for <strong>${po.customer_name}</strong>.</p>${vendorBlock}${storeBlock}${messageBlock}<p>Best regards,<br/>Tri Coast Renovations<br/>+1 (888) 510-7366</p>`;
+      const brandLabel = (brand || po.brand) === 'Cerastone' ? 'Cera Stone' : 'Tri Coast Renovations';
+      const body = `<p>Please find the attached Purchase Order <strong>${po.order_number}</strong> for <strong>${po.customer_name}</strong>.</p>${vendorBlock}${storeBlock}${messageBlock}<p>Best regards,<br/>${brandLabel}<br/>+1 (888) 510-7366</p>`;
       const effectiveStoreNumber = selectedStore?.store_number || po.target_store_number;
       const poHtml = buildPOHtml(
         { quote_number: po.order_number, customer_name: po.customer_name, customer_address: customerAddress != null ? customerAddress : po.customer_address, order_date: po.order_date, store_number: effectiveStoreNumber },
         materials,
         selectedStore,
         effectiveVendor,
-        po.brand || 'TriCoast'
+        brand || po.brand || 'TriCoast'
       );
       const recipients = [toEmail, ...ccEmails].filter(Boolean);
       // Persist the selected/resolved vendor on the PO so its name shows on the
@@ -449,12 +450,13 @@ export default function MaterialOrderEdit() {
       // as sent when the email genuinely leaves, so an undo leaves them untouched.
       const res = await base44.functions.invoke('sendPOEmail', {
         to: recipients,
-        subject: `Purchase Order ${po.order_number} — ${po.customer_name}${storeLabel} from Tri Coast Renovations`,
+        subject: `Purchase Order ${po.order_number} — ${po.customer_name}${storeLabel} from ${brandLabel}`,
         body,
         po_html: poHtml,
         po_filename: `${po.order_number}.pdf`,
         quote_number: po.order_number,
         customer_name: po.customer_name,
+        brand: brand || po.brand || 'TriCoast',
         post_send: {
           material_ids: materials.map(m => m.id).filter(Boolean),
           order_ids: id ? [id] : [],
@@ -1086,7 +1088,9 @@ export default function MaterialOrderEdit() {
           itemCount: materials.length,
         }}
         defaultCustomerAddress={po.customer_address || ''}
-        onBuildPreview={(selectedStore, selectedVendor, customerAddress) => {
+        showBrandPicker
+        initialBrand={po.brand || 'TriCoast'}
+        onBuildPreview={(selectedStore, selectedVendor, customerAddress, brand) => {
           if (materials.length === 0) return '<p style="font-family:Arial;padding:24px;color:#888">No materials on this PO.</p>';
           const effectiveStoreNumber = selectedStore?.store_number || po.target_store_number;
           return buildPOHtml(
@@ -1094,7 +1098,7 @@ export default function MaterialOrderEdit() {
             materials,
             selectedStore,
             resolvePOVendor(po, materials, selectedVendor, vendorMap),
-            po.brand || 'TriCoast'
+            brand || po.brand || 'TriCoast'
           );
         }}
       />

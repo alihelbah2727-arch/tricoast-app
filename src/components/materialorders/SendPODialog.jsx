@@ -10,6 +10,7 @@ import SignatureManagerDialog from '@/components/settings/SignatureManagerDialog
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { toast } from 'sonner';
+import { PO_BRANDS } from '@/lib/poBrands';
 
 // Recently-used "To" recipients. Persisted on the user's profile (server-side)
 // so they survive cookie / site-data clears; localStorage is only read once as
@@ -23,7 +24,7 @@ function readLegacyRecentEmails() {
 // vendors: optional array of {id, name, trade, email} for vendor picker
 // stores: optional array of {store_number, store_name, district} for store picker
 // poDetails: optional {quoteNumber, customerName, total, itemCount} for summary block
-export default function SendPODialog({ open, onClose, onSend, sending, defaultEmail = '', poNumber = '', vendors = [], stores = [], poDetails = null, topContent = null, onBuildPreview = null, onOpenInOutlook = null, openingOutlook = false, defaultCustomerAddress }) {
+export default function SendPODialog({ open, onClose, onSend, sending, defaultEmail = '', poNumber = '', vendors = [], stores = [], poDetails = null, topContent = null, onBuildPreview = null, onOpenInOutlook = null, openingOutlook = false, defaultCustomerAddress, showBrandPicker = false, initialBrand = 'TriCoast' }) {
   const { user } = useAuth();
   const [recentEmails, setRecentEmails] = useState(() => {
     const server = Array.isArray(user?.po_recent_to_emails) ? user.po_recent_to_emails : [];
@@ -38,6 +39,7 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
   const [message, setMessage] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [previewHtml, setPreviewHtml] = useState(null);
+  const [brand, setBrand] = useState(initialBrand);
   const [customerAddress, setCustomerAddress] = useState('');
   const showCustomerAddress = defaultCustomerAddress !== undefined;
   const toInputRef = useRef(null);
@@ -80,6 +82,7 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
       setMessage('');
       setShowSuggestions(false);
       setPreviewHtml(null);
+      setBrand(initialBrand || 'TriCoast');
       setCustomerAddress(defaultCustomerAddress || '');
       // Pre-populate the CC field with the auto-CC emails (purchasing role +
       // sending user). The backend (sendPOEmail) independently re-computes
@@ -93,7 +96,7 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
         })
         .catch(() => {/* silent — auto-CCs simply won't be visible */});
     }
-  }, [open, defaultEmail, defaultCustomerAddress]);
+  }, [open, defaultEmail, defaultCustomerAddress, initialBrand]);
 
   const handleVendorSelect = (vendorId) => {
     setSelectedVendorId(vendorId);
@@ -137,7 +140,7 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
     const [primary, ...extraTos] = finalToEmails;
     const selectedStore = stores.find(s => s.store_number === selectedStoreNumber) || null;
     const selectedVendor = vendors.find(v => v.id === selectedVendorId) || null;
-    onSend(primary, [...extraTos, ...validCcs], message.trim(), selectedStore, selectedVendor, showCustomerAddress ? customerAddress : undefined);
+    onSend(primary, [...extraTos, ...validCcs], message.trim(), selectedStore, selectedVendor, showCustomerAddress ? customerAddress : undefined, brand);
   };
 
   const handleOpenInOutlook = (e) => {
@@ -150,7 +153,7 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
     const [primary, ...extraTos] = finalToEmails;
     const selectedStore = stores.find(s => s.store_number === selectedStoreNumber) || null;
     const selectedVendor = vendors.find(v => v.id === selectedVendorId) || null;
-    onOpenInOutlook(primary, [...extraTos, ...validCcs], message.trim(), selectedStore, selectedVendor, showCustomerAddress ? customerAddress : undefined);
+    onOpenInOutlook(primary, [...extraTos, ...validCcs], message.trim(), selectedStore, selectedVendor, showCustomerAddress ? customerAddress : undefined, brand);
   };
 
   const allToEmails = [...toEmails, ...(toInput.trim() ? [toInput.trim()] : [])];
@@ -161,7 +164,7 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
     if (!onBuildPreview) return;
     const selectedStore = stores.find(s => s.store_number === selectedStoreNumber) || null;
     const selectedVendor = vendors.find(v => v.id === selectedVendorId) || null;
-    const html = onBuildPreview(selectedStore, selectedVendor, showCustomerAddress ? customerAddress : undefined);
+    const html = onBuildPreview(selectedStore, selectedVendor, showCustomerAddress ? customerAddress : undefined, brand);
     const blob = new Blob([html], { type: 'text/html' });
     const url = URL.createObjectURL(blob);
     window.open(url, '_blank');
@@ -175,7 +178,7 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
     try {
       const selectedStore = stores.find(s => s.store_number === selectedStoreNumber) || null;
       const selectedVendor = vendors.find(v => v.id === selectedVendorId) || null;
-      const html = onBuildPreview(selectedStore, selectedVendor, showCustomerAddress ? customerAddress : undefined);
+      const html = onBuildPreview(selectedStore, selectedVendor, showCustomerAddress ? customerAddress : undefined, brand);
       const res = await base44.functions.invoke('generatePOPdf', {
         po_html: html,
         po_filename: `PO-${poNumber || 'preview'}.pdf`,
@@ -272,6 +275,26 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
               {selectedStoreNumber && (
                 <p className="text-xs text-muted-foreground mt-1">Store will be included in the email subject line.</p>
               )}
+            </div>
+          )}
+
+          {showBrandPicker && (
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Send PO Under Brand</Label>
+              <div className="flex items-center gap-2">
+                {Object.values(PO_BRANDS).map(br => (
+                  <button
+                    key={br.id}
+                    type="button"
+                    onClick={() => setBrand(br.id)}
+                    className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border transition-all ${brand === br.id ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/40'}`}
+                  >
+                    <img src={br.logoUrl} alt={br.label} className="h-6 w-auto" />
+                    <span className="text-xs font-medium">{br.label}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">Applies the selected brand to the PO PDF and preview for this send. The saved PO record is not changed.</p>
             </div>
           )}
 

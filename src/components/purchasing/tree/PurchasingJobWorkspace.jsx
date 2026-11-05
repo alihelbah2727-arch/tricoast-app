@@ -149,7 +149,7 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
     setCreatedMaterials(mats);
   };
 
-  const sendPOEmail = async (toEmail, ccEmails, message, selectedStore, selectedVendor, customerAddress) => {
+  const sendPOEmail = async (toEmail, ccEmails, message, selectedStore, selectedVendor, customerAddress, brand) => {
     const po = sendPORef.current;
     if (!po) return;
     setSendOpen(false);
@@ -160,13 +160,14 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
       const storeLabel = selectedStore ? ` — Store #${selectedStore.store_number} ${selectedStore.store_name}` : '';
       const messageBlock = message ? `<p style="background:#f8f9fa;border-left:3px solid #F26522;padding:10px 14px;margin:16px 0;font-style:italic;color:#444">${message}</p>` : '';
       const vendorBlock = effectiveVendor ? `<p><strong>Vendor:</strong> ${effectiveVendor.name}${effectiveVendor.phone ? ` &middot; ${effectiveVendor.phone}` : ''}${effectiveVendor.email ? ` &middot; ${effectiveVendor.email}` : ''}</p>` : '';
-      const body = `<p>Please find the attached Purchase Order <strong>${po.order_number}</strong> for <strong>${po.customer_name}</strong>.</p>${vendorBlock}${messageBlock}<p>Best regards,<br/>Tri Coast Renovations<br/>+1 (888) 510-7366</p>`;
+      const brandLabel = (brand || po.brand) === 'Cerastone' ? 'Cera Stone' : 'Tri Coast Renovations';
+      const body = `<p>Please find the attached Purchase Order <strong>${po.order_number}</strong> for <strong>${po.customer_name}</strong>.</p>${vendorBlock}${messageBlock}<p>Best regards,<br/>${brandLabel}<br/>+1 (888) 510-7366</p>`;
       const poHtml = buildPOHtml(
         { ...po, customer_address: customerAddress != null ? customerAddress : po.customer_address },
         poMaterials,
         selectedStore,
         effectiveVendor,
-        po.brand || 'TriCoast'
+        brand || po.brand || 'TriCoast'
       );
       const recipients = [toEmail, ...ccEmails].filter(Boolean);
       if (effectiveVendor) {
@@ -179,7 +180,7 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
       // as sent when the email genuinely leaves, so an undo leaves them untouched.
       const res = await base44.functions.invoke('sendPOEmail', {
         to: recipients,
-        subject: `Purchase Order ${po.order_number} — ${po.customer_name}${storeLabel} from Tri Coast Renovations`,
+        subject: `Purchase Order ${po.order_number} — ${po.customer_name}${storeLabel} from ${brandLabel}`,
         body,
         po_html: poHtml,
         po_filename: `${po.order_number}.pdf`,
@@ -362,7 +363,9 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
         vendors={vendors.filter(v => v.email)}
         stores={storeCatalog}
         defaultCustomerAddress={sendPORef.current?.customer_address || ''}
-        onBuildPreview={(selectedStore, selectedVendor, customerAddress) => {
+        showBrandPicker
+        initialBrand={sendPORef.current?.brand || 'TriCoast'}
+        onBuildPreview={(selectedStore, selectedVendor, customerAddress, brand) => {
           const po = sendPORef.current;
           if (!po) return '<p style="font-family:Arial;padding:24px;color:#888">No PO selected.</p>';
           const poMats = createdMaterials;
@@ -372,7 +375,7 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
             poMats,
             selectedStore,
             resolvePOVendor(po, poMats, selectedVendor, vendorMap),
-            po.brand || 'TriCoast'
+            brand || po.brand || 'TriCoast'
           );
         }}
       />

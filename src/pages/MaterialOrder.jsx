@@ -462,7 +462,7 @@ export default function MaterialOrder() {
   });
 
   // --- Send PO (uses the same SendPODialog as standalone PO sends) ---
-  const handleSendPO = async (primary, ccEmails, message, selectedStore, selectedVendor, customerAddress) => {
+  const handleSendPO = async (primary, ccEmails, message, selectedStore, selectedVendor, customerAddress, brand) => {
     if (!primary || !primary.trim()) {
       toast.error('Please enter recipient email');
       return;
@@ -494,7 +494,7 @@ export default function MaterialOrder() {
 
       const vendorInfo = selectedVendor ? { name: selectedVendor.name, address: selectedVendor.address, contact_person: selectedVendor.contact_person, phone: selectedVendor.phone } : null;
       const quoteForPo = customerAddress != null ? { ...quote, customer_address: customerAddress } : quote;
-      const poHtml = generateFinishedPOHtml(quoteForPo, itemsToSend, poStoreInfo, deliveryType, lead?.lead_number, creatorUser?.full_name, vendorInfo);
+      const poHtml = generateFinishedPOHtml(quoteForPo, itemsToSend, poStoreInfo, deliveryType, lead?.lead_number, creatorUser?.full_name, vendorInfo, brand || 'TriCoast');
 
       const messageBlock = message ? `<p style="background:#f8f9fa;border-left:3px solid #F26522;padding:10px 14px;margin:16px 0;font-style:italic;color:#444">${message}</p>` : '';
       const storeLine = poStoreInfo ? `<strong>PO Store:</strong> #${poStoreInfo.store_number} — ${poStoreInfo.store_name}<br/>` : '';
@@ -506,7 +506,7 @@ export default function MaterialOrder() {
         ${storeLine}
         <strong>Total Amount:</strong> $${totalAmount.toFixed(2)}<br/>
         <strong>Items:</strong> ${itemsToSend.length}</p>
-        <p>Best regards,<br/>Tri Coast Renovations</p>
+        <p>Best regards,<br/>${brand === 'Cerastone' ? 'Cera Stone' : 'Tri Coast Renovations'}</p>
       `;
 
       const ccList = (ccEmails || []).filter(e => e && e.trim());
@@ -527,6 +527,7 @@ export default function MaterialOrder() {
         quote_id: id,
         quote_number: quote.quote_number,
         customer_name: quote.customer_name,
+        brand: brand || 'TriCoast',
         post_send: {
           material_ids: itemsToSend.map(m => (m._afs ? m._archiveId : m.id)).filter(Boolean),
           recipient: primary.trim(),
@@ -1137,13 +1138,14 @@ export default function MaterialOrder() {
           itemCount: sendPoItems.length,
         }}
         topContent={<PreviouslySentPOs quoteId={id} />}
-        onBuildPreview={(selectedStore, selectedVendor, customerAddress) => {
+        showBrandPicker
+        onBuildPreview={(selectedStore, selectedVendor, customerAddress, brand) => {
           const items = buildItemsToSend();
           if (items.length === 0) return '<p style="font-family:Arial;padding:24px;color:#888">No materials to include in this PO.</p>';
           const poStoreInfo = selectedStore || (targetStoreNumber ? storeCatalog.find(s => s.store_number === targetStoreNumber) : null);
           const vendorInfo = selectedVendor ? { name: selectedVendor.name, address: selectedVendor.address, contact_person: selectedVendor.contact_person, phone: selectedVendor.phone } : null;
           const quoteForPo = customerAddress != null ? { ...quote, customer_address: customerAddress } : quote;
-          return generateFinishedPOHtml(quoteForPo, items, poStoreInfo, deliveryType, lead?.lead_number, creatorUser?.full_name, vendorInfo);
+          return generateFinishedPOHtml(quoteForPo, items, poStoreInfo, deliveryType, lead?.lead_number, creatorUser?.full_name, vendorInfo, brand || 'TriCoast');
         }}
       />
 
