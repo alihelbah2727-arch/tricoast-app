@@ -274,7 +274,7 @@ export function JobRow({ job, depth, selected, onSelect, focused, rowKey }) {
   );
 }
 
-export default function PurchasingTree({ stages, expanded, toggleNode, selectedJobId, onSelectJob, onBadgeDrilldown, drilldownKey, rowActions }) {
+export default function PurchasingTree({ stages, expanded, toggleNode, selectedJobId, onSelectJob, onBadgeDrilldown, drilldownKey, rowActions, hideStages = false }) {
   const [focusedKey, setFocusedKey] = useState(null);
   const containerRef = useRef(null);
 
@@ -283,15 +283,16 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
     const list = [];
     stages.forEach(stage => {
       const sk = `s:${stage.name}`;
-      list.push({ key: sk, type: 'stage', node: stage, parent: null });
-      if (expanded.has(sk)) {
-        (stage.directJobs || []).forEach(job => {
+      // Flat mode (PM hub): no stage level — territories are the top-level rows.
+      if (!hideStages) list.push({ key: sk, type: 'stage', node: stage, parent: null });
+      if (hideStages || expanded.has(sk)) {
+        if (!hideStages) (stage.directJobs || []).forEach(job => {
           list.push({ key: job.quote.id, type: 'job', node: job, parent: sk });
           (job.childJobs || []).forEach(cj => list.push({ key: cj.quote.id, type: 'job', node: cj, parent: job.quote.id }));
         });
         (stage.territories || []).forEach(terr => {
-          const tk = `${sk}|t:${terr.name}`;
-          list.push({ key: tk, type: 'territory', node: terr, parent: sk });
+          const tk = hideStages ? `t:${terr.name}` : `${sk}|t:${terr.name}`;
+          list.push({ key: tk, type: 'territory', node: terr, parent: hideStages ? null : sk });
           if (expanded.has(tk)) {
             terr.jobs.forEach(job => {
               list.push({ key: job.quote.id, type: 'job', node: job, parent: tk });
@@ -299,7 +300,7 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
             });
           }
         });
-        (stage.weeks || []).forEach(week => {
+        if (!hideStages) (stage.weeks || []).forEach(week => {
           const wk = `${sk}|w:${week.value}`;
           list.push({ key: wk, type: 'week', node: week, parent: sk });
           if (expanded.has(wk)) {
@@ -318,7 +319,7 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
       }
     });
     return list;
-  }, [stages, expanded]);
+  }, [stages, expanded, hideStages]);
 
   // Keep focused key valid; default to first node.
   useEffect(() => {
@@ -382,6 +383,7 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
         const stageProgress = stage.counts.total ? Math.round(stage.counts.complete / stage.counts.total * 100) : 0;
         return (
           <div key={stage.name}>
+            {!hideStages && (
             <NodeRow
               depth={0}
               icon={<Circle className="w-3.5 h-3.5 text-muted-foreground" />}
@@ -398,7 +400,8 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
               drilldownKey={drilldownKey}
               infoText={getPurchasingStageInfo(stage.name)}
             />
-            {expanded.has(stageKey) && (stage.directJobs || []).map(job => (
+            )}
+            {!hideStages && expanded.has(stageKey) && (stage.directJobs || []).map(job => (
               <div key={job.quote.id}>
                 <JobRow
                   job={job}
@@ -421,12 +424,12 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
                 ))}
               </div>
             ))}
-            {expanded.has(stageKey) && (stage.territories || []).map(terr => {
-              const terrKey = `${stageKey}|t:${terr.name}`;
+            {(hideStages || expanded.has(stageKey)) && (stage.territories || []).map(terr => {
+              const terrKey = hideStages ? `t:${terr.name}` : `${stageKey}|t:${terr.name}`;
               return (
                 <div key={terr.name}>
                   <NodeRow
-                    depth={1}
+                    depth={hideStages ? 0 : 1}
                     icon={<MapPin className="w-3.5 h-3.5 text-muted-foreground" />}
                     label={terr.name === 'unassigned' ? 'Unassigned Territory' : terr.name}
                     counts={terr.counts}
@@ -442,7 +445,7 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
                     <div key={job.quote.id}>
                       <JobRow
                         job={job}
-                        depth={2}
+                        depth={hideStages ? 1 : 2}
                         selected={selectedJobId === job.quote.id}
                         onSelect={onSelectJob}
                         focused={focusedKey === job.quote.id}
@@ -452,7 +455,7 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
                         <JobRow
                           key={cj.quote.id}
                           job={cj}
-                          depth={3}
+                          depth={hideStages ? 2 : 3}
                           selected={selectedJobId === cj.quote.id}
                           onSelect={onSelectJob}
                           focused={focusedKey === cj.quote.id}
@@ -464,7 +467,7 @@ export default function PurchasingTree({ stages, expanded, toggleNode, selectedJ
                 </div>
               );
             })}
-            {expanded.has(stageKey) && (stage.weeks || []).map(week => {
+            {!hideStages && expanded.has(stageKey) && (stage.weeks || []).map(week => {
               const weekKey = `${stageKey}|w:${week.value}`;
               return (
                 <div key={week.value}>

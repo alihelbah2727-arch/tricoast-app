@@ -42,7 +42,7 @@ const SECTIONS = [
   {
     title: 'Filters & Search',
     icon: '🔍',
-    body: 'Narrow the tree by stage, start week, territory, consultant, project manager, or readiness level. Quick views (My Tasks, Urgent, Two Weeks, Rough Not Approved, VOC Not Sent, ETA Conflict, Overdue, Complete) are one-click filter presets.',
+    body: 'Narrow the tree by start week, territory, consultant, project manager, or readiness level. Quick views (My Tasks, Urgent, Two Weeks, Rough Not Approved, VOC Not Sent, ETA Conflict, Overdue, Complete) are one-click filter presets.',
     points: [
       'Search matches quote number, customer name, address, or renovation type.',
     ],
@@ -50,11 +50,11 @@ const SECTIONS = [
   {
     title: 'The Job Tree',
     icon: '🌳',
-    body: 'A hierarchy of Stage → Start Week → Territory → Job. Stages run Not Started → Upcoming → Active → Complete. Expand/collapse with the arrows or the Expand/Collapse all buttons in the tree header.',
+    body: 'A two-level hierarchy: Territory → Job. Pick a territory, then click the job — there is no stage level to open first. Expand/collapse with the arrows or the Expand/Collapse all buttons in the tree header.',
     points: [
       'Coloured progress bars show how complete each group is.',
       'Click a job to load it in the workspace on the right.',
-      'Badge counts on a stage/week/territory are clickable to drill into that category.',
+      'Badge counts on a territory are clickable to drill into that category.',
     ],
   },
   {

@@ -2,7 +2,7 @@ import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { useAuth } from '@/lib/AuthContext';
 import { Loader2, ChevronsDownUp, ChevronsUpDown, X, HardHat, AlertTriangle, ShieldCheck } from 'lucide-react';
 import {
-  PM_STAGES, getPMStage, getProgressPct, countBadge, parseNodeKey,
+  getPMStage, getProgressPct, countBadge,
   getStartWeek, getJobTerritory, daysUntilStart, getEarliestTradeStart,
   NEXT_6_WEEKS,
 } from './pmTree';
@@ -190,10 +190,7 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
     const jobs = filteredJobsRef.current || [];
     setExpanded(prev => {
       const n = new Set(prev);
-      jobs.forEach(j => {
-        n.add(`s:${j.stage}`);
-        n.add(`s:${j.stage}|t:${j.territory}`);
-      });
+      jobs.forEach(j => { n.add(`t:${j.territory}`); });
       return n;
     });
     // eslint-disable-next-line
@@ -217,7 +214,6 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
     if (!showSeparateAddOns) result = result.filter(j => !j.addOnType);
 
     const f = filters;
-    if (f.stage) result = result.filter(j => j.stage === f.stage);
     if (f.startWeek) {
       if (f.startWeek === 'next_6_weeks') result = result.filter(j => NEXT_6_WEEKS.includes(j.startWeek));
       else result = result.filter(j => j.startWeek === f.startWeek);
@@ -276,8 +272,8 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
 
     // Badge drilldown
     if (drilldown) {
-      const { stage, week, terr } = parseNodeKey(drilldown.nodeKey);
-      result = result.filter(j => j.stage === stage && (!week || j.startWeek === week) && (!terr || j.territory === terr));
+      const terr = String(drilldown.nodeKey || '').replace(/^t:/, '');
+      if (terr) result = result.filter(j => j.territory === terr);
       const cat = drilldown.category;
       if (cat === 'requiringAction') result = result.filter(j => !j.readyForStart);
       else if (cat === 'overdueTasks') result = result.filter(j => j.daysRemaining !== null && j.daysRemaining < 0 && !j.readyForStart);
@@ -290,34 +286,27 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
   }, [jobsWithChildren, scope, filters, search, activeQuickView, activeMetric, drilldown, roughMaterialLists, showSeparateAddOns]);
   filteredJobsRef.current = filteredJobs;
 
-  // Group into tree (Stage → Week → Territory), preserving PM_STAGES order.
+  // Group into tree (Territory → Jobs). There is no stage level: a job is reached
+  // by picking its territory, then the job.
   const tree = useMemo(() => {
-    const byStage = {};
-    filteredJobs.forEach(j => { (byStage[j.stage] = byStage[j.stage] || []).push(j); });
-    return PM_STAGES.filter(s => byStage[s] && byStage[s].length).map(stage => {
-      const stageJobs = byStage[stage];
-      const byTerr = {};
-      stageJobs.forEach(j => { (byTerr[j.territory] = byTerr[j.territory] || []).push(j); });
-      const territories = Object.keys(byTerr).sort((a, b) => (a === 'unassigned') - (b === 'unassigned')).map(name => {
-        const tJobs = byTerr[name].sort((a, b) => {
-          const da = a.daysRemaining ?? 9999; const db = b.daysRemaining ?? 9999;
-          if (da !== db) return da - db;
-          return b.outstandingTaskCount - a.outstandingTaskCount;
-        });
-        return { name, jobs: tJobs, counts: countBadge(tJobs) };
+    const byTerr = {};
+    filteredJobs.forEach(j => { (byTerr[j.territory] = byTerr[j.territory] || []).push(j); });
+    const territories = Object.keys(byTerr).sort((a, b) => (a === 'unassigned') - (b === 'unassigned')).map(name => {
+      const tJobs = byTerr[name].sort((a, b) => {
+        const da = a.daysRemaining ?? 9999; const db = b.daysRemaining ?? 9999;
+        if (da !== db) return da - db;
+        return b.outstandingTaskCount - a.outstandingTaskCount;
       });
-      return { name: stage, weeks: [], territories, counts: countBadge(stageJobs) };
+      return { name, jobs: tJobs, counts: countBadge(tJobs) };
     });
+    if (territories.length === 0) return [];
+    return [{ name: 'All Jobs', territories, counts: countBadge(filteredJobs) }];
   }, [filteredJobs]);
 
-  const allNodeKeys = useMemo(() => {
-    const keys = [];
-    tree.forEach(s => {
-      keys.push(`s:${s.name}`);
-      s.territories.forEach(t => keys.push(`s:${s.name}|t:${t.name}`));
-    });
-    return keys;
-  }, [tree]);
+  const allNodeKeys = useMemo(
+    () => tree.flatMap(g => g.territories.map(t => `t:${t.name}`)),
+    [tree]
+  );
   const expandAll = useCallback(() => setExpanded(new Set(allNodeKeys)), [allNodeKeys]);
   const collapseAll = useCallback(() => setExpanded(new Set()), []);
 
@@ -359,8 +348,7 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
     if (!selectedJob) return;
     setExpanded(prev => {
       const n = new Set(prev);
-      n.add(`s:${selectedJob.stage}`);
-      n.add(`s:${selectedJob.stage}|t:${selectedJob.territory}`);
+      n.add(`t:${selectedJob.territory}`);
       return n;
     });
   }, [selectedJob]);
@@ -372,7 +360,7 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
     setActiveMetric(m);
     setActiveQuickView(null);
     if (m) {
-      setFilters(f => ({ ...f, startWeek: '', stage: '', readiness: m === 'complete' ? 'complete' : '', exceptionsOnly: m === 'eta_conflicts' }));
+      setFilters(f => ({ ...f, startWeek: '', readiness: m === 'complete' ? 'complete' : '', exceptionsOnly: m === 'eta_conflicts' }));
       if (m === 'ongoing') setScope('my_jobs');
       else if (m === 'complete') setScope('my_jobs_all');
     }
@@ -524,6 +512,7 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
               onSelectJob={(job) => setSelectedJobId(job.quote.id)}
               onBadgeDrilldown={(nodeKey, category) => setDrilldown({ nodeKey, category })}
               drilldownKey={drilldown?.nodeKey || null}
+              hideStages
             />
           </div>
         </div>

@@ -55,7 +55,7 @@ export default function ProjectManagerDashboard() {
         <div>
           <h1 className="text-2xl font-bold">Project Manager Dashboard</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Your assigned sold jobs organized by project stage, start week, and territory.
+            Your assigned sold jobs organized by territory, start week, and readiness.
           </p>
         </div>
         <button
