@@ -4,14 +4,7 @@ import { Input } from '@/components/ui/input';
 
 // Quick views scoped to PM concerns.
 const QUICK_VIEWS = [
-  { id: 'my_tasks', label: 'My Tasks' },
-  { id: 'urgent', label: 'Urgent This Week' },
-  { id: 'two_weeks', label: 'Starting Within 2 Weeks' },
   { id: 'rough_not_approved', label: 'Rough Materials Not Approved' },
-  { id: 'voc_not_sent', label: 'VOC Not Sent' },
-  { id: 'eta_conflict', label: 'ETA Conflicts' },
-  { id: 'overdue', label: 'Overdue' },
-  { id: 'complete', label: 'Complete' },
 ];
 
 export default function PMTreeFilters({

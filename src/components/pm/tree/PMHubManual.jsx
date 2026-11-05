@@ -42,7 +42,7 @@ const SECTIONS = [
   {
     title: 'Filters & Search',
     icon: '🔍',
-    body: 'Narrow the tree by start week, territory, consultant, project manager, or readiness level. Quick views (My Tasks, Urgent, Two Weeks, Rough Not Approved, VOC Not Sent, ETA Conflict, Overdue, Complete) are one-click filter presets.',
+    body: 'Narrow the tree by start week, territory, consultant, project manager, or readiness level. The Rough Materials Not Approved quick view is a one-click preset.',
     points: [
       'Search matches quote number, customer name, address, or renovation type.',
     ],
