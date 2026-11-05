@@ -6,6 +6,7 @@ import { ChevronDown, ChevronRight, ExternalLink } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { STATUS_COLORS, TRADE_COLORS, safeFormatDate } from '@/lib/subcontractorPayables';
 import FinanceJobAfsDetails from '@/components/finance/FinanceJobAfsDetails';
+import FinanceTradeBreakdown from '@/components/finance/FinanceTradeBreakdown';
 import FinancePayoutPanel from '@/components/finance/FinancePayoutPanel';
 
 /**
@@ -75,6 +76,7 @@ export default function PayableJobRow({ job, subcontractor }) {
       {expanded && (
         <tr className="border-b last:border-0">
           <td colSpan={8} className="p-0">
+            <FinanceTradeBreakdown job={job} />
             <FinanceJobAfsDetails quoteId={job.quoteId} addOnQuotes={job.addOnQuotes || []} />
             <FinancePayoutPanel subcontractor={subcontractor} job={job} />
           </td>

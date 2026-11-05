@@ -230,6 +230,30 @@ export default async function (req) {
       const jobTotal = mainTotal + addOnTotal - creditTotal;
       const isPaid = jobGroup.every((q) => q.status === 'Sold Paid in Full');
 
+      // Per-trade cost breakdown for the whole job: every priced trade with its
+      // contract cost, what has been paid against it, extras charged and what is
+      // still owing — the same figures the scope pricing produces.
+      const breakdownTrades = new Set([...Object.keys(tradeTotals), ...trades]);
+      const tradeBreakdown = [...breakdownTrades]
+        .map((trade) => {
+          const amount = Number(tradeTotals[trade]) || 0;
+          const assignedName = normalizeName(jobAssignments[trade] || lineAssignments[trade]);
+          const assignedSub = assignedName ? subByName.get(nameKey(assignedName)) : null;
+          const rec = (assignedSub && payoutsByKey.get(`${assignedSub.id}|${jobQuote.id}|${trade}`))
+            || { payout: 0, extras: 0, count: 0 };
+          const paidForTrade = isPaid ? amount : Math.min(rec.payout + rec.extras, amount);
+          return {
+            trade,
+            subcontractorName: assignedName,
+            amount,
+            paid: paidForTrade,
+            extras: Number(rec.extras) || 0,
+            balance: Math.max(0, amount - paidForTrade),
+          };
+        })
+        .filter((row) => row.amount > 0 || row.paid > 0)
+        .sort((a, b) => b.amount - a.amount);
+
       trades.forEach((trade) => {
         const rawName = jobAssignments[trade] || lineAssignments[trade];
         const name = normalizeName(rawName);
@@ -271,6 +295,7 @@ export default async function (req) {
           addOnCount: jobGroup.length - 1,
           addOnLabels,
           addOnQuotes,
+          tradeBreakdown,
         });
       });
     });
