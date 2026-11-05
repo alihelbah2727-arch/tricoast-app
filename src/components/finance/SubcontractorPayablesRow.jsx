@@ -33,6 +33,11 @@ export default function SubcontractorPayablesRow({ payable, isOpen, onToggle }) 
           <p className="text-[11px] text-muted-foreground">
             Paid <span className="font-medium text-emerald-600">{formatCurrency(payable.totalPaid)}</span>
           </p>
+          {payable.totalExtras > 0 && (
+            <p className="text-[10px] text-muted-foreground">
+              Extras <span className="font-medium text-purple-600">{formatCurrency(payable.totalExtras)}</span>
+            </p>
+          )}
         </div>
       </button>
 
@@ -47,14 +52,18 @@ export default function SubcontractorPayablesRow({ payable, isOpen, onToggle }) 
                   <th className="pb-2 font-medium">Trade</th>
                   <th className="pb-2 font-medium">Date</th>
                   <th className="pb-2 font-medium text-right" title="Overall job value: main contract plus any AFS / add-on contracts, net of credit-backs">Job Total</th>
-                  <th className="pb-2 font-medium text-right" title="Balance due for this trade on the whole job — the main contract plus every merged AFS / add-on contract">Overall Due</th>
+                  <th className="pb-2 font-medium text-right" title="Balance still due for this trade on the whole job — the main contract plus every merged AFS / add-on contract, less recorded payouts and extras">Balance Due</th>
                   <th className="pb-2 font-medium">Status</th>
                   <th className="pb-2"></th>
                 </tr>
               </thead>
               <tbody>
                 {payable.jobs.map((job) => (
-                  <PayableJobRow key={`${job.quoteId}-${job.trade}`} job={job} />
+                  <PayableJobRow
+                    key={`${job.quoteId}-${job.trade}`}
+                    job={job}
+                    subcontractor={{ id: payable.subcontractorId, name: payable.name, email: payable.email }}
+                  />
                 ))}
               </tbody>
             </table>

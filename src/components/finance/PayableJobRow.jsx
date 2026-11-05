@@ -6,14 +6,19 @@ import { ChevronDown, ChevronRight, ExternalLink } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { STATUS_COLORS, TRADE_COLORS, safeFormatDate } from '@/lib/subcontractorPayables';
 import FinanceJobAfsDetails from '@/components/finance/FinanceJobAfsDetails';
+import FinancePayoutPanel from '@/components/finance/FinancePayoutPanel';
 
 /**
  * One trade row of a main job inside a subcontractor's payables. Expanding the
- * row reveals the AFS / add-on amounts and scope changes rolled into that job.
+ * row reveals the AFS / add-on amounts and scope changes rolled into that job,
+ * plus the payouts and extras Finance has recorded on this trade.
  */
-export default function PayableJobRow({ job }) {
+export default function PayableJobRow({ job, subcontractor }) {
   const navigate = useNavigate();
   const [expanded, setExpanded] = useState(false);
+  const balance = job.balance !== undefined ? job.balance : job.amount;
+  const paid = Number(job.paid) || 0;
+  const extras = Number(job.recordedExtras) || 0;
 
   return (
     <>
@@ -23,7 +28,7 @@ export default function PayableJobRow({ job }) {
             type="button"
             onClick={() => setExpanded((v) => !v)}
             className="inline-flex items-center gap-1 hover:underline"
-            title={expanded ? 'Hide AFS amounts and scope changes' : 'Show AFS amounts and scope changes'}
+            title={expanded ? 'Hide AFS amounts, scope changes and payouts' : 'Show AFS amounts, scope changes and payouts'}
           >
             {expanded
               ? <ChevronDown className="w-3 h-3 text-muted-foreground" />
@@ -45,11 +50,16 @@ export default function PayableJobRow({ job }) {
           )}
         </td>
         <td className="py-2 text-right font-semibold">
-          {formatCurrency(job.amount)}
+          {formatCurrency(balance)}
           {job.addOnCount > 0 && (
             <span className="block text-[10px] font-normal text-purple-600" title="AFS / add-on contracts merged into this job">
               incl. {(job.addOnQuotes || []).map(q => q.quoteNumber).filter(Boolean).join(', ') || job.addOnLabels?.join(' + ')}
               {job.addOnAmount > 0 ? ` (${formatCurrency(job.addOnAmount)})` : ''}
+            </span>
+          )}
+          {(paid > 0 || extras > 0) && (
+            <span className="block text-[10px] font-normal text-emerald-600">
+              Paid {formatCurrency(paid)}{extras > 0 ? ` · extras ${formatCurrency(extras)}` : ''}
             </span>
           )}
         </td>
@@ -66,6 +76,7 @@ export default function PayableJobRow({ job }) {
         <tr className="border-b last:border-0">
           <td colSpan={8} className="p-0">
             <FinanceJobAfsDetails quoteId={job.quoteId} addOnQuotes={job.addOnQuotes || []} />
+            <FinancePayoutPanel subcontractor={subcontractor} job={job} />
           </td>
         </tr>
       )}

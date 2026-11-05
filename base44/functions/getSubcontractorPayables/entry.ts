@@ -112,10 +112,24 @@ export default async function (req) {
       jobQuotes.get(jobId).push(q);
     });
 
-    const [serviceLines, scopeLines] = await Promise.all([
+    const [serviceLines, scopeLines, payouts] = await Promise.all([
       readLinesForQuotes(db.ServiceLineItem, quoteIds),
       readLinesForQuotes(db.ScopeLineItem, quoteIds),
+      readLinesForQuotes(db.SubcontractorPayout, quoteIds),
     ]);
+
+    // Payouts Finance has released, indexed by subcontractor + job + trade. Each
+    // entry carries the amount paid and any extras charged with that payment.
+    const payoutsByKey = new Map();
+    payouts.forEach((p) => {
+      if (!p?.quote_id || !p?.subcontractor_id) return;
+      const key = `${p.subcontractor_id}|${p.quote_id}|${p.trade || ''}`;
+      const acc = payoutsByKey.get(key) || { payout: 0, extras: 0, count: 0 };
+      acc.payout += Number(p.payout_amount) || 0;
+      acc.extras += Number(p.extras_amount) || 0;
+      acc.count += 1;
+      payoutsByKey.set(key, acc);
+    });
 
     // Per overall job, per trade subcontractor cost — the same pricing the
     // Scheduling scope editor writes, so the amount due matches the scope document.
@@ -213,6 +227,13 @@ export default async function (req) {
         const amount = Number(tradeTotals[trade]) || 0;
         // Split of the overall amount due: what the add-ons contributed vs the main job.
         const addOnAmount = Math.min(amount, Number(addOnTradeTotals[trade]) || 0);
+        // Recorded payouts reduce what is still owed; a job whose quote is already
+        // fully paid counts as settled in full, with any recorded payout shown on top.
+        const recorded = payoutsByKey.get(`${sub.id}|${jobQuote.id}|${trade}`) || { payout: 0, extras: 0, count: 0 };
+        const recordedNet = recorded.payout + recorded.extras;
+        const paidAmount = isPaid ? amount : Math.min(recordedNet, amount);
+        const balance = Math.max(0, amount - paidAmount);
+        const settled = balance <= 0.01;
         grouped.get(sub.id).jobs.push({
           quoteId: jobQuote.id,
           quoteNumber: jobQuote.quote_number,
@@ -221,7 +242,12 @@ export default async function (req) {
           amount,
           mainAmount: Math.max(0, amount - addOnAmount),
           addOnAmount,
-          status: isPaid ? 'Paid' : 'Pending',
+          paid: paidAmount,
+          balance,
+          recordedPayout: recorded.payout,
+          recordedExtras: recorded.extras,
+          payoutCount: recorded.count,
+          status: settled ? 'Paid' : 'Pending',
           quoteDate: jobQuote.quote_date,
           // Consolidated overall-job figures shown alongside the trade amount.
           jobTotal,
@@ -239,13 +265,15 @@ export default async function (req) {
     grouped.forEach(({ sub, jobs }) => {
       let totalOwed = 0;
       let totalPaid = 0;
+      let totalExtras = 0;
       jobs.forEach((job) => {
-        if (job.status === 'Paid') totalPaid += job.amount;
-        else totalOwed += job.amount;
+        totalPaid += job.paid;
+        totalOwed += job.balance;
+        totalExtras += job.recordedExtras;
       });
       let status = 'Paid';
-      if (totalOwed > 0 && totalPaid > 0) status = 'Pending';
-      else if (totalOwed > 0 && totalPaid === 0) status = 'Overdue';
+      if (totalOwed > 0.01 && totalPaid > 0) status = 'Pending';
+      else if (totalOwed > 0.01 && totalPaid === 0) status = 'Overdue';
       rows.push({
         subcontractorId: sub.id,
         name: sub.name,
@@ -254,6 +282,7 @@ export default async function (req) {
         phone: sub.phone,
         totalOwed,
         totalPaid,
+        totalExtras,
         status,
         jobCount: new Set(jobs.map((job) => job.quoteId)).size,
         jobs: jobs.sort((a, b) => b.amount - a.amount),
@@ -264,7 +293,12 @@ export default async function (req) {
 
     return Response.json({
       rows,
-      readCounts: { quotes: quotes.length, serviceLines: serviceLines.length, scopeLines: scopeLines.length },
+      readCounts: {
+        quotes: quotes.length,
+        serviceLines: serviceLines.length,
+        scopeLines: scopeLines.length,
+        payouts: payouts.length,
+      },
     });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
