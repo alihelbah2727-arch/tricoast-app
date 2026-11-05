@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import CommissionPaidChip from '@/components/finance/CommissionPaidChip';
 import CommissionMarkPaidButton from '@/components/finance/CommissionMarkPaidButton';
 import { computeMilestones, computePaidStatus } from '@/lib/commissionPaidStatus';
+import { buildCommissionRollup, isAddOnQuote, resolveOwnCommission } from '@/lib/commissionRollup';
 import { computeArchivedSet } from '@/lib/jobArchived';
 import { ChevronDown, ChevronRight, Search, CheckCircle2, Clock, AlertCircle, AlertTriangle, Lock, X, ExternalLink, Upload, Link2, Archive, BadgeCheck } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -33,28 +34,6 @@ function safeFormatDate(raw) {
   } catch {
     return String(raw);
   }
-}
-
-// Resolve the commission amount for a sold quote. The stored `commission_amount`
-// is the source of truth, but some sold quotes never had it populated — it is
-// only computed when a payment milestone is verified or finance sets the
-// percent, so a job sold before either happened reads $0. When the stored value
-// is missing, fall back to the same whole-quote rule the backend
-// (populateCommissionOnVerification) uses: commission_percent (default 9%) on
-// the pre-tax subtotal, with the Tub-to-Shower flat $250 floor under $9,000.
-// Add-ons / credit-back quotes inherit commission from their parent job, so $0
-// is correct for them and they are excluded from the fallback.
-function resolveCommissionAmount(q) {
-  const stored = Number(q?.commission_amount) || 0;
-  if (stored > 0) return stored;
-  if (!q) return 0;
-  if (q.parent_quote_id || q.renovation_type === 'AFS Add-on') return 0;
-  const subtotal = Number(q.subtotal) || Number(q.total) || 0;
-  if (subtotal <= 0) return 0;
-  const isT2S = (q.renovation_type || '') === 'Tub to Shower Conversion';
-  if (isT2S && subtotal < 9000) return 250;
-  const percent = Number(q.commission_percent) || 9;
-  return Math.round((subtotal * (percent / 100)) * 100) / 100;
 }
 
 function MilestoneStatus({ verified, date, amount }) {
@@ -261,6 +240,10 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
     if (cleaned !== (quote.commissionPercent || 0)) handleUpdateCommissionPercent(quote, cleaned);
   };
 
+  // AFS change orders and other add-on contracts report their commission on the
+  // parent job, so each job carries exactly one commission figure.
+  const rollup = useMemo(() => buildCommissionRollup(soldQuotes), [soldQuotes]);
+
   const deductionByQuote = useMemo(() => {
     const m = {};
     deductions.forEach(d => { if (d.quote_id) m[d.quote_id] = (m[d.quote_id] || 0) + (d.amount || 0); });
@@ -312,7 +295,12 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
       if (!map[key]) map[key] = { rep, quotes: [], totalCommission: 0, verifiedCommission: 0, pendingCommission: 0, deductions: 0, netCommission: 0 };
 
       const report = reportMap[q.id] || {};
-      const commissionTotal = resolveCommissionAmount(q);
+      const addOnCommission = rollup.addOnAmountFor(q.id);
+      const onAddOn = isAddOnQuote(q);
+      // An add-on row carries no commission of its own: it is consolidated into
+      // the parent job above. The parent's figure is its own entitlement plus
+      // every add-on raised against it.
+      const commissionTotal = onAddOn ? 0 : resolveOwnCommission(q) + addOnCommission;
       const ded = deductionByQuote[q.id] || 0;
 
       // Split commission across milestones proportionally based on payment amounts
@@ -359,6 +347,9 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
         quoteDate: q.quote_date,
         total: q.total || 0,
         commissionTotal,
+        onAddOn,
+        addOnCommission,
+        addOnCount: rollup.addOnCountFor(q.id),
         milestones,
         verifiedCommission,
         totalCommissionPaid,
@@ -381,7 +372,7 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
     });
 
     return Object.values(map).sort((a, b) => b.totalCommission - a.totalCommission);
-  }, [preFiltered, reportMap, overrideByQuote]);
+  }, [preFiltered, reportMap, overrideByQuote, rollup]);
 
   const filtered = useMemo(() => {
     return repData
@@ -625,6 +616,14 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                               <td className="px-4 py-3 font-mono font-medium text-primary">
                                 <div className="flex items-center gap-1">
                                   {q.quoteNumber}
+                                  {q.onAddOn && (
+                                    <span
+                                      title="Commission is reported on the parent job"
+                                      className="inline-flex items-center px-1 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[9px] font-semibold border border-slate-200 whitespace-nowrap"
+                                    >
+                                      In parent
+                                    </span>
+                                  )}
                                   {docHeld && (
                                     <span
                                       title="Documentation flagged — commission payout held"
@@ -639,9 +638,20 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                               <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{q.renovationType || '—'}</td>
                               <td className="px-4 py-3 text-muted-foreground hidden lg:table-cell">{q.quoteDate || '—'}</td>
                               <td className="px-4 py-3 text-right">{formatCurrency(q.subtotal)}</td>
-                              <td className="px-4 py-3 text-right font-semibold text-primary">{formatCurrency(q.commissionTotal)}</td>
+                              <td className="px-4 py-3 text-right font-semibold text-primary">
+                                {q.onAddOn ? '—' : (
+                                  <div className="flex flex-col items-end">
+                                    <span>{formatCurrency(q.commissionTotal)}</span>
+                                    {q.addOnCount > 0 && (
+                                      <span className="text-[10px] font-normal text-muted-foreground">
+                                        incl. {formatCurrency(q.addOnCommission)} from add-ons
+                                      </span>
+                                    )}
+                                  </div>
+                                )}
+                              </td>
                               <td className="px-4 py-3 text-right font-semibold text-red-600">{q.deductions > 0 ? formatCurrency(q.deductions) : '—'}</td>
-                              <td className="px-4 py-3 text-right font-semibold">{formatCurrency(q.netCommission)}</td>
+                              <td className="px-4 py-3 text-right font-semibold">{q.onAddOn ? '—' : formatCurrency(q.netCommission)}</td>
                               {q.milestones.map(m => (
                                 <td key={m.key} className="px-3 py-3 text-center">
                                   <div className="flex flex-col items-center gap-1">

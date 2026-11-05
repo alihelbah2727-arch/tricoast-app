@@ -10,6 +10,7 @@ import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { useToast } from '@/components/ui/use-toast';
 import { exportBillableReportPdf } from '@/lib/exportBillableReportPdf';
+import { buildCommissionRollup } from '@/lib/commissionRollup';
 
 const CURRENT_YEAR = new Date().getFullYear();
 const CURRENT_MONTH = new Date().getMonth();
@@ -102,27 +103,31 @@ export default function CommissionTracker() {
 
   const customRate = user?.commission_rate || null;
 
-  const stats = useMemo(() => {
-    const sold = quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
+  // AFS change orders and other add-on contracts report their commission on the
+  // job they were raised against, so each job shows one consolidated figure.
+  const rollup = useMemo(() => buildCommissionRollup(quotes), [quotes]);
 
-    const allTimeCommission = sold.reduce((sum, q) => {
-      // Stored commission_amount (backend-recomputed with the scoped T2S floor)
-      // is authoritative; fall back to the projected whole-quote figure only
-      // for quotes with no stored amount yet.
+  const stats = useMemo(() => {
+    const soldAll = quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
+    const sold = soldAll.filter(q => !rollup.isRolledChild(q.id));
+
+    // Stored commission_amount (backend-recomputed with the scoped T2S floor) is
+    // authoritative; fall back to the projected whole-quote figure only for
+    // quotes with no stored amount yet. Add-on commission is added on top for
+    // the parent job.
+    const commissionOf = (q) => {
       const stored = q.commission_amount || 0;
-      const amount = stored > 0 ? stored : getCommission(q.total, slabs, customRate, q.subtotal, q.afsDifference || 0, q.renovation_type).amount;
-      return sum + amount;
-    }, 0);
+      const own = stored > 0 ? stored : getCommission(q.total, slabs, customRate, q.subtotal, q.afsDifference || 0, q.renovation_type).amount;
+      return own + rollup.addOnAmountFor(q.id);
+    };
+
+    const allTimeCommission = sold.reduce((sum, q) => sum + commissionOf(q), 0);
 
     const yearSold = sold.filter(q => {
       if (!q.quote_date) return false;
       return new Date(q.quote_date).getFullYear() === CURRENT_YEAR;
     });
-    const yearCommission = yearSold.reduce((sum, q) => {
-      const stored = q.commission_amount || 0;
-      const amount = stored > 0 ? stored : getCommission(q.total, slabs, customRate, q.subtotal, q.afsDifference || 0, q.renovation_type).amount;
-      return sum + amount;
-    }, 0);
+    const yearCommission = yearSold.reduce((sum, q) => sum + commissionOf(q), 0);
     const yearRevenue = yearSold.reduce((sum, q) => sum + (q.subtotal || q.total || 0), 0);
 
     const monthSold = sold.filter(q => {
@@ -130,20 +135,22 @@ export default function CommissionTracker() {
       const d = new Date(q.quote_date);
       return d.getFullYear() === CURRENT_YEAR && d.getMonth() === CURRENT_MONTH;
     });
-    const monthCommission = monthSold.reduce((sum, q) => {
-      const stored = q.commission_amount || 0;
-      const amount = stored > 0 ? stored : getCommission(q.total, slabs, customRate, q.subtotal, q.afsDifference || 0, q.renovation_type).amount;
-      return sum + amount;
-    }, 0);
+    const monthCommission = monthSold.reduce((sum, q) => sum + commissionOf(q), 0);
 
     const jobs = [...sold]
       .sort((a, b) => new Date(b.quote_date) - new Date(a.quote_date))
       .map(q => {
         const stored = q.commission_amount || 0;
         const projected = getCommission(q.total, slabs, customRate, q.subtotal, q.afsDifference || 0, q.renovation_type);
-        const amount = stored > 0 ? stored : projected.amount;
         const slab = stored > 0 ? (q.commission_slab || projected.slab) : projected.slab;
-        return { ...q, commissionAmount: amount, commissionSlab: slab, report: reportByQuote[q.id] };
+        return {
+          ...q,
+          commissionAmount: commissionOf(q),
+          commissionSlab: slab,
+          addOnAmount: rollup.addOnAmountFor(q.id),
+          addOnCount: rollup.addOnCountFor(q.id),
+          report: reportByQuote[q.id],
+        };
       });
 
     // 40/40/20 breakdown across all sold jobs. Uses the *projected* split
@@ -153,8 +160,7 @@ export default function CommissionTracker() {
     let p1Total = 0, p2Total = 0, p3Total = 0;
     sold.forEach(q => {
       const report = reportByQuote[q.id];
-      const stored = q.commission_amount || 0;
-      const full = stored > 0 ? stored : getCommission(q.total, slabs, customRate, q.subtotal, q.afsDifference || 0, q.renovation_type).amount;
+      const full = commissionOf(q);
       PAYMENTS.forEach(p => {
         const verified = report?.[`payment_${p.num}_verified`];
         const paid = report?.[`commission_paid_${p.num}`] || 0;
@@ -168,7 +174,7 @@ export default function CommissionTracker() {
     // Commission the consultant is still owed: verified payment milestones that
     // have not yet been billed/paid out. This is the live "owed to you" figure.
     let owedTotal = 0;
-    sold.forEach(q => {
+    soldAll.forEach(q => {
       const report = reportByQuote[q.id];
       if (!report) return;
       PAYMENTS.forEach(p => {
@@ -178,8 +184,12 @@ export default function CommissionTracker() {
       });
     });
 
-    return { allTimeCommission, yearCommission, yearRevenue, monthCommission, yearSoldCount: yearSold.length, monthSoldCount: monthSold.length, jobs, p1Total, p2Total, p3Total, owedTotal };
-  }, [quotes, slabs, customRate, reportByQuote]);
+    // Payout billing still runs on every sold document: a verified payment on an
+    // AFS contract is billed from that contract's own report.
+    const billableJobs = soldAll.map(q => ({ ...q, report: reportByQuote[q.id] }));
+
+    return { allTimeCommission, yearCommission, yearRevenue, monthCommission, yearSoldCount: yearSold.length, monthSoldCount: monthSold.length, jobs, billableJobs, p1Total, p2Total, p3Total, owedTotal };
+  }, [quotes, slabs, customRate, reportByQuote, rollup]);
 
   // Build a single billable item from a job + report + payment number.
   const buildItem = (q, report, num) => ({
@@ -201,7 +211,7 @@ export default function CommissionTracker() {
   // All billable items across every job: verified, not yet billed.
   const billableItems = useMemo(() => {
     const items = [];
-    stats.jobs.forEach(q => {
+    (stats.billableJobs || []).forEach(q => {
       const report = q.report;
       if (!report) return;
       PAYMENTS.forEach(p => {
@@ -212,7 +222,7 @@ export default function CommissionTracker() {
     });
     return items;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stats.jobs]);
+  }, [stats.billableJobs]);
 
   const selectedItems = useMemo(() => billableItems.filter(i => selected.has(i.key)), [billableItems, selected]);
   const selectedTotal = useMemo(() => selectedItems.reduce((s, i) => s + i.commission, 0), [selectedItems]);

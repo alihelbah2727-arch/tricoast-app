@@ -10,6 +10,7 @@ import MonthlyCommissionsChart from './MonthlyCommissionsChart';
 import ConsultantInvoicesPanel from '@/components/finance/ConsultantInvoicesPanel';
 import { exportToExcel } from '@/lib/exportExcel';
 import ExcelExportButton from './ExcelExportButton';
+import { buildCommissionRollup, isAddOnQuote } from '@/lib/commissionRollup';
 
 const COLORS = [
   '#f97316', '#3b82f6', '#10b981', '#8b5cf6', '#f59e0b',
@@ -56,6 +57,14 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {}, deduction
     return q.sales_rep_name || 'Unknown';
   };
 
+  // AFS change orders and other add-on contracts report their commission on the
+  // parent job, so the summary counts it once — on the job it belongs to.
+  const rollup = useMemo(() => buildCommissionRollup(soldQuotes), [soldQuotes]);
+  const rolledCommission = (q) => {
+    if (isAddOnQuote(q)) return 0;
+    return (q.commission_amount || 0) + rollup.addOnAmountFor(q.id);
+  };
+
   // Sum deductions per quote so net commission = commission_amount - deductions.
   const deductionByQuote = useMemo(() => {
     const m = {};
@@ -64,7 +73,7 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {}, deduction
   }, [deductions]);
 
   const filteredCommissions = useMemo(() => {
-    const filtered = soldQuotes.filter(q => q.commission_amount > 0);
+    const filtered = soldQuotes.filter(q => rolledCommission(q) > 0);
     if (selectedRep) {
       return filtered.filter(q => repDisplayName(q) === selectedRep);
     }
@@ -90,7 +99,7 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {}, deduction
       if (!pd || pd.slice(0, 4) !== selectedYear) return;
       const month = pd.slice(0, 7); // 'YYYY-MM'
       const rep = repDisplayName(q);
-      const commission = q.commission_amount || 0;
+      const commission = rolledCommission(q);
       repSet.add(rep);
       if (!monthMap[month]) monthMap[month] = {};
       monthMap[month][rep] = (monthMap[month][rep] || 0) + commission;
@@ -115,7 +124,7 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {}, deduction
       const key = q.sales_rep_email || q.sales_rep_name || 'Unknown';
       const ded = deductionByQuote[q.id] || 0;
       if (!map[key]) map[key] = { rep: repDisplayName(q), total: 0, count: 0, deductions: 0, net: 0 };
-      map[key].total += q.commission_amount || 0;
+      map[key].total += rolledCommission(q);
       map[key].deductions += ded;
       map[key].count += 1;
     });
@@ -136,7 +145,7 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {}, deduction
       const pd = periodDate(q);
       if (!pd || pd.slice(0, 4) !== selectedYear) return;
       dealsCount += 1;
-      const commission = q.commission_amount || 0;
+      const commission = rolledCommission(q);
       if (commission <= 0) return;
       const ded = deductionByQuote[q.id] || 0;
       totalCommission += commission;
@@ -178,7 +187,7 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {}, deduction
     return soldQuotes
       .filter(q => {
         const pd = periodDate(q);
-        return pd && pd.slice(0, 4) === selectedYear && q.commission_amount > 0;
+        return pd && pd.slice(0, 4) === selectedYear && rolledCommission(q) > 0;
       })
       .sort((a, b) => (periodDate(b) || '').localeCompare(periodDate(a) || ''));
   }, [soldQuotes, selectedYear]);
@@ -190,7 +199,7 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {}, deduction
 
   const quoteVerifiedCommission = (q) => {
     const r = reportMap[q.id] || {};
-    const commission = q.commission_amount || 0;
+    const commission = rolledCommission(q);
     const payments = [r.payment_1_amount || 0, r.payment_2_amount || 0, r.payment_3_amount || 0];
     const paymentTotal = payments.reduce((s, p) => s + p, 0);
     let verified = 0;
@@ -236,7 +245,7 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {}, deduction
       const ded = deductionByQuote[q.id] || 0;
       return [
         q.quote_number, q.customer_name, periodDate(q) || '', q.renovation_type || '',
-        q.total, q.commission_amount, ded, (q.commission_amount || 0) - ded,
+        q.total, rolledCommission(q), ded, rolledCommission(q) - ded,
       ];
     });
     exportToExcel('commissions-detail', [{ name: 'Commissions', headers, rows }]);
@@ -364,9 +373,9 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {}, deduction
                       <td className="py-2 px-3 text-muted-foreground">{periodDate(q) || '—'}</td>
                       <td className="py-2 px-3 text-muted-foreground">{q.renovation_type || '—'}</td>
                       <td className="py-2 px-3 text-right font-semibold">{formatCurrency(q.total)}</td>
-                      <td className="py-2 px-3 text-right font-semibold text-primary">{formatCurrency(q.commission_amount)}</td>
+                      <td className="py-2 px-3 text-right font-semibold text-primary">{formatCurrency(rolledCommission(q))}</td>
                       <td className="py-2 px-3 text-right font-semibold text-red-600">{formatCurrency(deductionByQuote[q.id] || 0)}</td>
-                      <td className="py-2 px-3 text-right font-semibold">{formatCurrency((q.commission_amount || 0) - (deductionByQuote[q.id] || 0))}</td>
+                      <td className="py-2 px-3 text-right font-semibold">{formatCurrency(rolledCommission(q) - (deductionByQuote[q.id] || 0))}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -375,7 +384,7 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {}, deduction
           </div>
           <div className="mt-4 pt-4 border-t flex justify-between items-center gap-3">
             <p className="text-sm text-muted-foreground">{filteredCommissions.length} commission{filteredCommissions.length !== 1 ? 's' : ''}</p>
-            <p className="text-sm font-semibold">Net Commission: {formatCurrency(filteredCommissions.reduce((sum, q) => sum + (q.commission_amount || 0) - (deductionByQuote[q.id] || 0), 0))}</p>
+            <p className="text-sm font-semibold">Net Commission: {formatCurrency(filteredCommissions.reduce((sum, q) => sum + rolledCommission(q) - (deductionByQuote[q.id] || 0), 0))}</p>
             <div className="flex items-center gap-2">
               <ExcelExportButton onClick={exportFilteredCommissions} count={filteredCommissions.length} className="h-8 text-xs" />
               <Button onClick={() => { setSelectedRep(null); setSelectedMonth(null); }}>Close</Button>
@@ -425,9 +434,9 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {}, deduction
                         <td className="py-2 px-3 text-muted-foreground">{periodDate(q) || '—'}</td>
                         <td className="py-2 px-3 text-muted-foreground hidden md:table-cell">{q.renovation_type || '—'}</td>
                         <td className="py-2 px-3 text-right font-semibold">{formatCurrency(q.total)}</td>
-                        <td className="py-2 px-3 text-right font-semibold text-primary">{formatCurrency(q.commission_amount)}</td>
+                        <td className="py-2 px-3 text-right font-semibold text-primary">{formatCurrency(rolledCommission(q))}</td>
                         <td className="py-2 px-3 text-right font-semibold text-red-600">{formatCurrency(ded)}</td>
-                        <td className="py-2 px-3 text-right font-semibold">{formatCurrency((q.commission_amount || 0) - ded)}</td>
+                        <td className="py-2 px-3 text-right font-semibold">{formatCurrency(rolledCommission(q) - ded)}</td>
                         <td className="py-2 px-3 text-right font-semibold text-blue-600">{formatCurrency(paid)}</td>
                         <td className="py-2 px-3 text-right font-semibold text-amber-600">{formatCurrency(balance)}</td>
                       </tr>
@@ -439,7 +448,7 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {}, deduction
           </div>
           <div className="mt-4 pt-4 border-t flex justify-between items-center gap-3">
             <p className="text-sm text-muted-foreground">{kpiFiltered.length} commission{kpiFiltered.length !== 1 ? 's' : ''}</p>
-            <p className="text-sm font-semibold">Net: {formatCurrency(kpiFiltered.reduce((sum, q) => sum + (q.commission_amount || 0) - (deductionByQuote[q.id] || 0), 0))}</p>
+            <p className="text-sm font-semibold">Net: {formatCurrency(kpiFiltered.reduce((sum, q) => sum + rolledCommission(q) - (deductionByQuote[q.id] || 0), 0))}</p>
             <Button onClick={() => setKpiDialog(null)}>Close</Button>
           </div>
         </DialogContent>
