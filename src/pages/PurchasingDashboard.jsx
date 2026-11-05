@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/AuthContext';
 import { usePurchasingMaterialOrders } from '@/lib/purchasingData';
 import MergePOsDialog from '@/components/materialorders/MergePOsDialog';
+import PurchasingHubHeader from '@/components/purchasing/tree/PurchasingHubHeader';
 import { Suspense } from 'react';
 import { lazyRetry as lazy } from '@/lib/lazyRetry';
 // Lazy-load tab content so the Purchasing Hub only downloads the active
@@ -78,22 +79,20 @@ export default function PurchasingDashboard() {
   return (
     <div className="space-y-2 -mt-1">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold leading-tight">Purchasing Hub</h1>
-          <p className="text-xs text-muted-foreground">All purchasing tools in one place</p>
-        </div>
-        {(isAdmin || isPOOrderer) && (
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" className="gap-1.5 h-8" onClick={() => setShowMergeDialog(true)}>
-              <GitMerge className="w-3.5 h-3.5" /> Merge POs
-            </Button>
-            <Button size="sm" className="gap-1.5 h-8" onClick={() => navigate('/material-order-create')}>
-              <Plus className="w-3.5 h-3.5" /> Create PO
-            </Button>
-          </div>
-        )}
-      </div>
+      <PurchasingHubHeader
+        actions={
+          (isAdmin || isPOOrderer) ? (
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" className="gap-1.5 h-8" onClick={() => setShowMergeDialog(true)}>
+                <GitMerge className="w-3.5 h-3.5" /> Merge POs
+              </Button>
+              <Button size="sm" className="gap-1.5 h-8" onClick={() => navigate('/material-order-create')}>
+                <Plus className="w-3.5 h-3.5" /> Create PO
+              </Button>
+            </div>
+          ) : null
+        }
+      />
 
       {/* Daily Briefing */}
       <Suspense fallback={<div className="flex justify-center py-8"><div className="w-6 h-6 border-[3px] border-muted border-t-primary rounded-full animate-spin" /></div>}>
