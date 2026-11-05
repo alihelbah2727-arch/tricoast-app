@@ -5,6 +5,7 @@ import { Loader2, BookOpen } from 'lucide-react';
 import PMBriefing from '@/components/dashboard/PMBriefing';
 import PMTreeHub from '@/components/pm/tree/PMTreeHub';
 import PMHubManual from '@/components/pm/tree/PMHubManual';
+import AfsAlertPanel from '@/components/notifications/AfsAlertPanel';
 import { computeP1VerifiedMap } from '@/lib/p1Verified';
 
 export default function ProjectManagerDashboard() {
@@ -67,6 +68,8 @@ export default function ProjectManagerDashboard() {
         </button>
       </div>
       <PMHubManual open={manualOpen} onOpenChange={setManualOpen} />
+
+      <AfsAlertPanel />
 
       {loading ? (
         <div className="flex items-center justify-center py-20">

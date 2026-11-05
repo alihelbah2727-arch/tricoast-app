@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { notifyAfsChange } from '../../shared/afsAlerts.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -123,6 +124,24 @@ Deno.serve(async (req) => {
       });
     } catch (logErr) {
       console.error('Failed to log cancellation activity:', logErr);
+    }
+
+    // A cancelled AFS change order must reach project management, scheduling and
+    // the assigned subcontractors, not only finance.
+    if (quote.renovation_type === 'AFS Add-on' && quote.parent_quote_id) {
+      try {
+        const parents = await base44.asServiceRole.entities.Quote.filter({ id: quote.parent_quote_id });
+        if (parents && parents[0]) {
+          await notifyAfsChange(base44, {
+            action: 'cancelled',
+            addonQuote: quote,
+            parentQuote: parents[0],
+            actorEmail: user.email,
+          });
+        }
+      } catch (afsErr) {
+        console.error('notifyAfsChange (cancelled add-on) failed:', afsErr);
+      }
     }
 
     return Response.json({

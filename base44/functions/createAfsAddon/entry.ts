@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { sendAddonPoAlert } from '../../shared/poOrdererAlert.ts';
 import { retryWithBackoff } from '../../shared/retryWithBackoff.ts';
+import { notifyAfsChange } from '../../shared/afsAlerts.ts';
 
 // Roles that may create/update an AFS add-on. Mirrors the Quote entity's
 // update RLS for the sales/finance/contract-management roles that genuinely
@@ -274,6 +275,17 @@ export default async function(req) {
         });
         action = 'cleared';
         returnedTotal = 0;
+        // The change order no longer exists — tell the field teams it was pulled.
+        try {
+          await notifyAfsChange(base44, {
+            action: 'cancelled',
+            addonQuote: existing,
+            parentQuote: parent,
+            actorEmail: user.email,
+          });
+        } catch (e) {
+          console.error('notifyAfsChange (cancelled) failed:', e?.message || e);
+        }
         return Response.json({ success: true, action, addonId, total: returnedTotal });
       }
       action = 'updated';
@@ -618,6 +630,23 @@ export default async function(req) {
       } catch (e) {
         console.error('sendAddonPoAlert (AFS) failed:', e?.message || e);
       }
+    }
+
+    // Persistent AFS alert for project management, scheduling and the assigned
+    // subcontractors — reaches their dashboard alert card and notification bell.
+    try {
+      await notifyAfsChange(base44, {
+        action: action === 'created' ? 'created' : 'updated',
+        addonQuote: {
+          id: addonId,
+          quote_number: existing?.quote_number || createdQuote?.quote_number || '',
+          total,
+        },
+        parentQuote: parent,
+        actorEmail: user.email,
+      });
+    } catch (e) {
+      console.error('notifyAfsChange failed:', e?.message || e);
     }
 
     return Response.json({ success: true, action, addonId, total: returnedTotal });

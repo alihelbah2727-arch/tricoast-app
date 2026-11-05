@@ -22,6 +22,7 @@ const typeStyles = {
   custom_item_updated: 'bg-indigo-50 text-indigo-700',
   qa_bug: 'bg-red-50 text-red-700',
   qa_retest: 'bg-violet-50 text-violet-700',
+  afs_change: 'bg-purple-50 text-purple-700',
 };
 
 const typeLabel = {
@@ -36,6 +37,7 @@ const typeLabel = {
   custom_item_updated: 'Edited',
   qa_bug: 'QA Bug',
   qa_retest: 'Retest',
+  afs_change: 'AFS',
 };
 
 // Subtle two-note chime via Web Audio API (no asset files needed)
