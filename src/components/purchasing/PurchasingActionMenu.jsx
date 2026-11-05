@@ -210,7 +210,7 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
   };
 
   // --- Send PO email (uses the same SendPODialog as standalone POs) ---
-  const handleSendPO = async (primary, ccEmails, message, selectedStore, selectedVendor, customerAddress) => {
+  const handleSendPO = async (primary, ccEmails, message, selectedStore, selectedVendor, customerAddress, brand) => {
     if (!primary || !primary.trim()) { toast.error('Please enter a recipient email'); return; }
     if (allMaterials.length === 0) { toast.error('No materials found for this quote'); return; }
     setSendingPO(true);
@@ -218,7 +218,8 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
       const totalAmount = allMaterials.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0);
       const vendorInfo = selectedVendor ? { name: selectedVendor.name, address: selectedVendor.address, contact_person: selectedVendor.contact_person, phone: selectedVendor.phone } : null;
       const quoteForPo = customerAddress != null ? { ...quote, customer_address: customerAddress } : quote;
-      const poHtml = generateFinishedPOHtml(quoteForPo, allMaterials, selectedStore, 'Delivery', null, user?.full_name, vendorInfo);
+      const brandLabel = (brand || materialOrder?.brand) === 'Cerastone' ? 'Cera Stone' : 'Tri Coast Renovations';
+      const poHtml = generateFinishedPOHtml(quoteForPo, allMaterials, selectedStore, 'Delivery', null, user?.full_name, vendorInfo, brand || materialOrder?.brand || 'TriCoast');
       const messageBlock = message ? `<p><strong>Message:</strong><br/>${message}</p>` : '';
       const storeBlock = selectedStore ? `<p><strong>Store:</strong> #${selectedStore.store_number} — ${selectedStore.store_name}${selectedStore.district ? ` (${selectedStore.district})` : ''}</p>` : '';
       const body = `
@@ -229,12 +230,12 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
         <strong>Items:</strong> ${allMaterials.length}</p>
         ${storeBlock}
         ${messageBlock}
-        <p>Best regards,<br/>Tri Coast Renovations</p>
+        <p>Best regards,<br/>${brandLabel}</p>
       `;
       const recipients = [primary.trim(), ...ccEmails.filter(e => e && e.trim())];
       await base44.functions.invoke('sendPOEmail', {
         to: recipients,
-        subject: `Purchase Order ${quote.quote_number} — ${quote.customer_name}`,
+        subject: `Purchase Order ${quote.quote_number} — ${quote.customer_name} from ${brandLabel}`,
         body,
         po_html: poHtml,
         po_filename: `PO-${quote.quote_number}.pdf`,
@@ -243,6 +244,7 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
         quote_id: quote.id,
         quote_number: quote.quote_number,
         customer_name: quote.customer_name,
+        brand: brand || materialOrder?.brand || 'TriCoast',
         // The order is stamped as sent by the backend once the email genuinely
         // leaves, so an undone PO never leaves it looking sent.
         post_send: {
@@ -260,14 +262,15 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
   // --- Open in Outlook: create a draft in the shared Outlook mailbox with the
   // DocRaptor-rendered PO PDF attached, then pop Outlook web so the user can
   // review/send from there.
-  const handleOpenInOutlook = async (primary, ccEmails, message, selectedStore, selectedVendor, customerAddress) => {
+  const handleOpenInOutlook = async (primary, ccEmails, message, selectedStore, selectedVendor, customerAddress, brand) => {
     if (!primary || !primary.trim()) { toast.error('Please enter a recipient email'); return; }
     if (allMaterials.length === 0) { toast.error('No materials found for this quote'); return; }
     setOpeningOutlook(true);
     try {
       const vendorInfo = selectedVendor ? { name: selectedVendor.name, address: selectedVendor.address, contact_person: selectedVendor.contact_person, phone: selectedVendor.phone } : null;
       const quoteForPo = customerAddress != null ? { ...quote, customer_address: customerAddress } : quote;
-      const poHtml = generateFinishedPOHtml(quoteForPo, allMaterials, selectedStore, 'Delivery', null, user?.full_name, vendorInfo);
+      const brandLabel = (brand || materialOrder?.brand) === 'Cerastone' ? 'Cera Stone' : 'Tri Coast Renovations';
+      const poHtml = generateFinishedPOHtml(quoteForPo, allMaterials, selectedStore, 'Delivery', null, user?.full_name, vendorInfo, brand || materialOrder?.brand || 'TriCoast');
       const messageBlock = message ? `<p><strong>Message:</strong><br/>${message}</p>` : '';
       const storeBlock = selectedStore ? `<p><strong>Store:</strong> #${selectedStore.store_number} — ${selectedStore.store_name}${selectedStore.district ? ` (${selectedStore.district})` : ''}</p>` : '';
       const totalAmount = allMaterials.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0);
@@ -279,13 +282,13 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
         <strong>Items:</strong> ${allMaterials.length}</p>
         ${storeBlock}
         ${messageBlock}
-        <p>Best regards,<br/>Tri Coast Renovations</p>
+        <p>Best regards,<br/>${brandLabel}</p>
       `;
       const ccList = (ccEmails || []).filter(e => e && e.trim());
       const res = await base44.functions.invoke('createOutlookDraftWithPO', {
         to: [primary.trim(), ...ccList],
         cc: ccList,
-        subject: `Purchase Order ${quote.quote_number} — ${quote.customer_name}`,
+        subject: `Purchase Order ${quote.quote_number} — ${quote.customer_name} from ${brandLabel}`,
         body,
         po_html: poHtml,
         po_filename: `PO-${quote.quote_number}.pdf`,
@@ -534,11 +537,13 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
           total: poTotalAmount,
           itemCount: allMaterials.length,
         }}
-        onBuildPreview={(selectedStore, selectedVendor, customerAddress) => {
+        showBrandPicker
+        initialBrand={materialOrder?.brand || 'TriCoast'}
+        onBuildPreview={(selectedStore, selectedVendor, customerAddress, brand) => {
           if (allMaterials.length === 0) return '<p style="font-family:Arial;padding:24px;color:#888">No materials on this quote.</p>';
           const vendorInfo = selectedVendor ? { name: selectedVendor.name, address: selectedVendor.address, contact_person: selectedVendor.contact_person, phone: selectedVendor.phone } : null;
           const quoteForPo = customerAddress != null ? { ...quote, customer_address: customerAddress } : quote;
-          return generateFinishedPOHtml(quoteForPo, allMaterials, selectedStore, 'Delivery', null, user?.full_name, vendorInfo);
+          return generateFinishedPOHtml(quoteForPo, allMaterials, selectedStore, 'Delivery', null, user?.full_name, vendorInfo, brand || materialOrder?.brand || 'TriCoast');
         }}
       />
     </>

@@ -9,11 +9,30 @@ import { queueDeferredSend } from '../../shared/queuedSender.ts';
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 const DOCRAPTOR_API_KEY = Deno.env.get('DOCRAPTOR_API_KEY');
 
+// Brand identity for the email wrapper, mirroring src/lib/poBrands.js. The PO
+// attachment itself is branded client-side; this keeps the covering email
+// header in the same brand the purchasing user picked for the send.
+const EMAIL_BRANDS: Record<string, { name: string; accent: string; logo: string; tagline: string }> = {
+  TriCoast: {
+    name: 'Tri Coast Renovations',
+    accent: '#F26522',
+    logo: 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png',
+    tagline: "The Home Depot's Trusted National Renovator",
+  },
+  Cerastone: {
+    name: 'Cera Stone',
+    accent: '#8A6D3B',
+    logo: 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/a90bb64ed_image.png',
+    tagline: '',
+  },
+};
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
     const request = await req.json();
     const { to, subject, body, po_html, po_filename, reply_to, from_name, quote_id, quote_number, customer_name } = request;
+    const brand = EMAIL_BRANDS[request.brand] || EMAIL_BRANDS.TriCoast;
 
     // Undo Send: the PO waits out the window and is sent by the queue's replay of
     // this same request, so an undo stops the email and the "PO sent" stamps together.
@@ -42,7 +61,7 @@ Deno.serve(async (req) => {
         subject,
         bodyText: body || '',
         replyTo: reply_to || buildReplyTo('po', quote_id || '', user.email) || user.email,
-        fromName: from_name || user.full_name || 'Tri Coast Renovations',
+        fromName: from_name || user.full_name || brand.name,
         quoteId: quote_id || '',
         quoteNumber: quote_number || '',
         customerName: customer_name || '',
@@ -61,18 +80,18 @@ Deno.serve(async (req) => {
 <html>
 <head><meta charset="UTF-8"/></head>
 <body style="font-family:Arial,sans-serif;font-size:14px;color:#333;max-width:680px;margin:0 auto;padding:24px;">
-  <div style="margin-bottom:20px;padding-bottom:16px;border-bottom:3px solid #F26522;">
-    <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="Tri Coast Renovations" style="max-width:160px;height:auto;display:block;"/>
-    <div style="font-size:11px;color:#F26522;font-weight:700;margin-top:4px;">The Home Depot's Trusted National Renovator</div>
+  <div style="margin-bottom:20px;padding-bottom:16px;border-bottom:3px solid ${brand.accent};">
+    <img src="${brand.logo}" alt="${brand.name}" style="max-width:160px;height:auto;display:block;"/>
+    ${brand.tagline ? `<div style="font-size:11px;color:${brand.accent};font-weight:700;margin-top:4px;">${brand.tagline}</div>` : ''}
   </div>
   <div>${body}</div>
   ${signatureHtml || `<hr style="border:none;border-top:1px solid #eee;margin:32px 0;"/>
-  <p style="font-size:12px;color:#999;">Tri Coast Renovations &bull; 1-888-510-RENO (7366)</p>`}
+  <p style="font-size:12px;color:#999;">${brand.name} &bull; 1-888-510-RENO (7366)</p>`}
 </body>
 </html>`;
 
     const payload: Record<string, unknown> = {
-      from: `${from_name || user.full_name || 'Tri Coast Renovations'} <noreply@tricoast-os.com>`,
+      from: `${from_name || user.full_name || brand.name} <noreply@tricoast-os.com>`,
       to: recipients,
       cc: buildSenderCc(user.email, recipients, purchasingCc),
       reply_to: buildReplyTo('po', quote_id || '', user.email) || reply_to || user.email,
