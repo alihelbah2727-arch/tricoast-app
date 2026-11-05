@@ -2,15 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { importMetaLead } from '../base44/shared/importMetaLead.js';
 function fixture() {
- const leads = []; const notifications = [];
+ const leads = []; const notifications = []; const emails = [];
  const service = { entities: {
- Lead: { filter: async q => leads.filter(l => l.booking_id === q.booking_id), create: async data => { const l = { ...data, id: 'lead-1' }; leads.push(l); return l; } },
+ Lead: { filter: async q => leads.filter(l => l.booking_id === q.booking_id), create: async data => { const l = { ...data, id: 'lead-1' }; leads.push(l); return l; }, update: async (id, data) => Object.assign(leads.find(l => l.id === id), data) },
  Notification: { create: async n => notifications.push(n) }
- }, functions: { invoke: async () => ({ data: { lead_number: '1001' } }) } };
+ }, functions: { invoke: async () => ({ data: { lead_number: '1001' } }) },
+ integrations: { Core: { SendEmail: async m => { emails.push(m); return { success: true }; } } } };
  let reads = 0;
  const deps = { key: 'test-key', client: () => { reads++; return { asServiceRole: service }; }, assign: async () => ({ rep_email: 'rep@example.com', rep_name: 'Rep' }) };
  const send = (data, key = 'test-key') => importMetaLead(new Request('https://example.test', { method: 'POST', headers: { 'x-integration-key': key }, body: JSON.stringify(data) }), deps);
- return { leads, notifications, send, deps, reads: () => reads };
+ return { leads, notifications, emails, send, deps, reads: () => reads };
 }
 const valid = { meta_lead_id: '1234567890123456789', full_name: 'Test Lead', email: 'test@example.com', renovation_type: 'Tub to Shower Conversion' };
 test('unauthorized and missing configuration never access data', async () => {
@@ -41,6 +42,28 @@ test('every Meta lead is recognized as tub to shower conversion whatever the for
   assert.equal(res.status, 201);
  }
  assert.ok(f.leads.every(l => l.lead_type === 'Tub to Shower Conversion' && l.renovation_type === 'Tub to Shower Conversion'));
+});
+test('assigned Meta lead emails the rep and records the send time', async () => {
+ const f = fixture(); const res = await f.send(valid); assert.equal(res.status, 201);
+ assert.equal(f.emails.length, 1);
+ assert.equal(f.emails[0].to, 'rep@example.com');
+ assert.match(f.emails[0].subject, /Meta Lead/i);
+ assert.match(f.emails[0].body, /Meta/);
+ assert.match(f.emails[0].body, /Test Lead/);
+ assert.ok(f.leads[0].assignment_email_sent_at);
+ assert.equal((await res.json()).email_status, 'sent');
+});
+test('failed assignment email never marks the lead as emailed or loses it', async () => {
+ const f = fixture();
+ f.deps.client = () => ({ asServiceRole: { entities: {
+ Lead: { filter: async () => f.leads, create: async data => { const l = { ...data, id: 'y' }; f.leads.push(l); return l; }, update: async () => {} },
+ Notification: { create: async () => {} }
+ }, functions: { invoke: async () => ({ data: { lead_number: '1003' } }) },
+ integrations: { Core: { SendEmail: async () => { throw Error('smtp down'); } } } } });
+ const res = await f.send(valid); assert.equal(res.status, 201);
+ const body = await res.json();
+ assert.equal(body.email_status, 'failed'); assert.equal(f.leads.length, 1);
+ assert.equal(f.leads[0].assignment_email_sent_at, undefined);
 });
 test('notification failure preserves accepted lead and retry remains duplicate', async () => {
  const f = fixture(); f.deps.client = () => ({ asServiceRole: { entities: {

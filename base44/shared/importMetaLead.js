@@ -1,3 +1,33 @@
+const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => (
+  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+));
+
+// Concise assignment email whose first callout states the lead came from Meta,
+// so the rep knows which channel the customer used before they call.
+function metaAssignmentEmailHtml(lead) {
+  const rows = [
+    ['Customer', lead.customer_name],
+    ['Lead number', lead.lead_number],
+    ['Email', lead.email],
+    ['Phone', lead.phone],
+    ['Address', [lead.address, lead.city, lead.postal_code].filter(Boolean).join(', ')],
+    ['Region', lead.region],
+    ['Store', lead.store_number ? `#${lead.store_number}${lead.store_name ? ' ' + lead.store_name : ''}` : ''],
+    ['Project', lead.renovation_type],
+  ].filter(([, value]) => value);
+  return `<p>Hi ${esc(lead.assigned_to_name || lead.assigned_to_email)},</p>
+<p style="border-left:4px solid #4f46e5;background:#eef2ff;color:#312e81;padding:12px 16px;margin:0 0 16px;">
+  <strong>Facebook / Instagram lead (Meta)</strong><br />
+  This customer submitted a Meta lead form, not a Home Depot email. Please follow up as soon as possible.
+</p>
+<table style="border-collapse:collapse;width:100%;max-width:600px;">
+${rows.map(([label, value]) => `  <tr><td style="padding:6px 12px;background:#f3f4f6;font-weight:bold;width:150px;">${esc(label)}</td><td style="padding:6px 12px;border-bottom:1px solid #e5e7eb;">${esc(value)}</td></tr>`).join('\n')}
+</table>
+<p style="margin-top:16px;">Please contact this customer to book their site visit.</p>
+<p><a href="https://tricoast-os.com/leads" style="display:inline-block;padding:10px 20px;background-color:#f35f20;color:#000000;text-decoration:none;border-radius:10px;font-weight:bold;">Open the lead in Tri Coast OS</a></p>
+<p>— ${esc(lead.company || 'Tri Coast Renovations')}</p>`;
+}
+
 export async function importMetaLead(req, { key, client, assign }) {
   const reply = (body, status = 200) => Response.json(body, { status });
   if (req.method !== 'POST') return reply({ error: 'Method not allowed' }, 405);
@@ -61,14 +91,29 @@ export async function importMetaLead(req, { key, client, assign }) {
       ...(assignment.rep_email ? { assigned_at: new Date().toISOString() } : {}),
     });
     let notification = 'unassigned';
+    let email_status = 'not_sent';
     if (assignment.rep_email) {
       try {
         await entities.Notification.create({ user_email: assignment.rep_email, type: 'comment',
           message: 'New Facebook lead assigned: ' + name, mentioned_by_name: 'Facebook lead import' });
         notification = 'sent';
       } catch { notification = 'failed'; console.error('meta-import notification failed', lead.id); }
+      // Emails the assigned rep and, only once the send succeeds, records the
+      // send time Lead Intake reads to show 'Sent' instead of 'Pending'.
+      // A failed send never undoes the imported lead.
+      try {
+        const sent = await base44.asServiceRole.integrations.Core.SendEmail({
+          to: assignment.rep_email,
+          subject: `New Meta Lead Assigned: ${name}`,
+          body: metaAssignmentEmailHtml(lead),
+        });
+        if (sent && sent.success === false) throw new Error(sent.reason || 'send refused');
+        email_status = 'sent';
+        try { await entities.Lead.update(lead.id, { assignment_email_sent_at: new Date().toISOString() }); }
+        catch (err) { console.error('meta-import could not mark email sent', lead.id, err?.message); }
+      } catch (err) { email_status = 'failed'; console.error('meta-import assignment email failed', lead.id, err?.message); }
     }
     console.info('meta-import created', lead.id);
-    return reply({ success: true, duplicate: false, lead_id: lead.id, assigned: !!assignment.rep_email, notification }, 201);
+    return reply({ success: true, duplicate: false, lead_id: lead.id, assigned: !!assignment.rep_email, notification, email_status }, 201);
   } catch { console.error('meta-import processing failed'); return reply({ error: 'Import failed; retry with the same meta_lead_id' }, 500); }
 }
