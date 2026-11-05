@@ -285,9 +285,9 @@ export default async function (req) {
         totalOwed += job.balance;
         totalExtras += job.recordedExtras;
       });
-      let status = 'Paid';
-      if (totalOwed > 0.01 && totalPaid > 0) status = 'Pending';
-      else if (totalOwed > 0.01 && totalPaid === 0) status = 'Overdue';
+      // A remaining balance is simply "Pending"; there is no due-date rule here,
+      // so no payables are labelled Overdue.
+      const status = totalOwed > 0.01 ? 'Pending' : 'Paid';
       rows.push({
         subcontractorId: sub.id,
         name: sub.name,

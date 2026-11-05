@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
-  HardHat, Search, Loader2, DollarSign, Clock, AlertCircle, CheckCircle2,
+  HardHat, Search, Loader2, DollarSign, Clock, CheckCircle2,
 } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import SubcontractorPayablesRow from '@/components/finance/SubcontractorPayablesRow';
@@ -29,9 +29,11 @@ export default function SubcontractorPaymentsView() {
   const payables = useMemo(() => payablesResponse?.rows || [], [payablesResponse]);
 
   const filtered = useMemo(() => payables.filter((p) => {
-    const matchSearch = !search ||
-      p.name?.toLowerCase().includes(search.toLowerCase()) ||
-      p.email?.toLowerCase().includes(search.toLowerCase());
+    const term = search.trim().toLowerCase();
+    const matchSearch = !term ||
+      p.name?.toLowerCase().includes(term) ||
+      p.email?.toLowerCase().includes(term) ||
+      p.jobs?.some((job) => job.customerName?.toLowerCase().includes(term));
     const matchTrade = tradeFilter === 'all' || p.trade === tradeFilter;
     const matchStatus = statusFilter === 'all' || p.status === statusFilter;
     return matchSearch && matchTrade && matchStatus;
@@ -41,7 +43,6 @@ export default function SubcontractorPaymentsView() {
     totalOwed: filtered.reduce((s, p) => s + p.totalOwed, 0),
     totalPaid: filtered.reduce((s, p) => s + p.totalPaid, 0),
     pending: filtered.filter(p => p.status === 'Pending').length,
-    overdue: filtered.filter(p => p.status === 'Overdue').length,
   }), [filtered]);
 
   const trades = useMemo(() => [...new Set(payables.map(p => p.trade).filter(Boolean))], [payables]);
@@ -58,7 +59,7 @@ export default function SubcontractorPaymentsView() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
         <div className="rounded-lg border bg-amber-50/40 p-3">
           <div className="flex items-center gap-2 text-amber-700">
             <Clock className="w-3.5 h-3.5" />
@@ -80,19 +81,12 @@ export default function SubcontractorPaymentsView() {
           </div>
           <p className="text-lg font-bold text-blue-600 mt-1">{summary.pending}</p>
         </div>
-        <div className="rounded-lg border bg-rose-50/40 p-3">
-          <div className="flex items-center gap-2 text-rose-700">
-            <AlertCircle className="w-3.5 h-3.5" />
-            <span className="text-xs font-medium">Overdue</span>
-          </div>
-          <p className="text-lg font-bold text-rose-600 mt-1">{summary.overdue}</p>
-        </div>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-2">
         <div className="relative flex-1">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder="Search subcontractors..." value={search} onChange={e => setSearch(e.target.value)} className="pl-8 h-9 text-sm" />
+          <Input placeholder="Search subcontractor or customer..." value={search} onChange={e => setSearch(e.target.value)} className="pl-8 h-9 text-sm" />
         </div>
         <Select value={tradeFilter} onValueChange={setTradeFilter}>
           <SelectTrigger className="h-9 text-sm w-full sm:w-40"><SelectValue placeholder="All Trades" /></SelectTrigger>
@@ -107,7 +101,6 @@ export default function SubcontractorPaymentsView() {
             <SelectItem value="all">All Status</SelectItem>
             <SelectItem value="Paid">Paid</SelectItem>
             <SelectItem value="Pending">Pending</SelectItem>
-            <SelectItem value="Overdue">Overdue</SelectItem>
           </SelectContent>
         </Select>
       </div>
