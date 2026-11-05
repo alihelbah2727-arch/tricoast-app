@@ -15,6 +15,7 @@ import EscalationsPanel from '@/components/escalations/EscalationsPanel';
 import Warranties from '@/pages/Warranties';
 import { computeArchivedSet } from '@/lib/jobArchived';
 import { getAddOnType } from '@/lib/quoteUtils';
+import { isAfsQuote } from '@/lib/jobAfsRollup';
 import { quotesByIdMap, buildChildQuotesByParent } from '@/lib/purchasingAddOnLink';
 
 const SEL_KEY = 'pm-tree-selected';
@@ -98,6 +99,12 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
   });
   useEffect(() => { try { sessionStorage.setItem('pm-tree-separate-addons', showSeparateAddOns ? '1' : '0'); } catch {} }, [showSeparateAddOns]);
 
+  // Jobs carrying an AFS change order — each one is a post-sale scope change.
+  const afsChangeParentIds = useMemo(
+    () => new Set(soldQuotes.filter(q => isAfsQuote(q)).map(q => q.parent_quote_id).filter(Boolean)),
+    [soldQuotes]
+  );
+
   // Per-job summaries
   const jobs = useMemo(() => {
     return soldQuotes.map(q => {
@@ -141,9 +148,12 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
         isMyActive: myActiveJobs.some(mq => mq.id === q.id),
         addOnType: getAddOnType(q),
         parentQuoteNumber: q.parent_quote_id ? (quotesById[q.parent_quote_id]?.quote_number || '') : '',
+        // Scope changed after sold: after-sold notes were updated or an AFS
+        // change order was raised on this job.
+        scopeChanged: !!q.scope_change_for_scheduling || afsChangeParentIds.has(q.id),
       };
     });
-  }, [soldQuotes, reportMap, itemsByQuote, roughMaterialLists, myJobs, myActiveJobs, quotesById]);
+  }, [soldQuotes, reportMap, itemsByQuote, roughMaterialLists, myJobs, myActiveJobs, quotesById, afsChangeParentIds]);
 
   const jobsById = useMemo(() => { const m = {}; jobs.forEach(j => { m[j.quote.id] = j; }); return m; }, [jobs]);
   const jobsWithChildren = useMemo(() => jobs.map(j => ({

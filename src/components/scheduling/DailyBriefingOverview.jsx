@@ -226,7 +226,7 @@ function DailyBriefingOverview({ quotes, quoteReports, materialLineItems, materi
               <span className="text-xs font-semibold text-amber-800">Scope Changed</span>
             </div>
             <p className={`text-xl font-bold ${stats.scopeChanges > 0 ? 'text-amber-700' : 'text-emerald-600'}`}>{stats.scopeChanges}</p>
-            <p className="text-[10px] text-amber-700/80 mt-0.5">After Sold Notes or new Drawing/Photo</p>
+            <p className="text-[10px] text-amber-700/80 mt-0.5">After Sold Notes, new photo or AFS change</p>
           </div>
         </div>
       </Card>

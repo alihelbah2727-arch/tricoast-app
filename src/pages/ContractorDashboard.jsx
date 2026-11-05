@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import {
   Wrench, MapPin, Calendar, User, CheckCircle2, Clock, AlertCircle,
   Package, Camera, Loader2, ExternalLink, Trash2, BarChart3, FileText,
-  X, ChevronDown, ChevronUp, MessageSquare, Search, ThumbsUp
+  X, ChevronDown, ChevronUp, MessageSquare, Search, ThumbsUp, ShieldAlert
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
@@ -49,7 +49,7 @@ const STATUS_CONFIG = {
 
 
 
-function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs, contractorLookupName, contractorEmail, resolvedSubcontractor, uploadingQuoteId, handlePhotoUpload, handleDeletePhoto, setPreviewScope, handleToggleRequired, onSelect }) {
+function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs, contractorLookupName, contractorEmail, resolvedSubcontractor, uploadingQuoteId, handlePhotoUpload, handleDeletePhoto, setPreviewScope, handleToggleRequired, onSelect, afsChangeQuoteIds }) {
   const [accepting, setAccepting] = useState(false);
   const queryClient = useQueryClient();
 
@@ -106,6 +106,14 @@ function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs
               <span className="text-sm font-semibold text-foreground truncate">{quote.customer_name}</span>
               {quote.renovation_type && (
                 <span className="text-xs text-muted-foreground truncate hidden sm:inline">{quote.renovation_type}</span>
+              )}
+              {(quote.scope_change_for_scheduling || afsChangeQuoteIds?.has(quote.id)) && (
+                <span
+                  className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-700 border border-rose-200 shrink-0"
+                  title="Scope changed after the job was sold — after-sold notes were updated or an AFS change order was raised. Check the current scope before starting."
+                >
+                  <ShieldAlert className="w-3 h-3" /> Scope Changed
+                </span>
               )}
             </div>
             <div className="flex items-center gap-3 mt-0.5 flex-wrap">
@@ -277,6 +285,19 @@ export default function ContractorDashboard() {
 
   const quoteIds = quotes.map(q => q.id);
 
+  // AFS change orders raised on this subcontractor's jobs — each one is a
+  // post-sale scope change that has to be flagged on the job card.
+  const { data: contractorAfsQuotes = [] } = useQuery({
+    queryKey: ['contractorAfsQuotes', quoteIds.join(',')],
+    queryFn: () => base44.entities.Quote.filter({ parent_quote_id: { $in: quoteIds } }),
+    enabled: quoteIds.length > 0,
+    staleTime: 60000,
+  });
+  const afsChangeQuoteIds = useMemo(
+    () => new Set(contractorAfsQuotes.map(a => a.parent_quote_id).filter(Boolean)),
+    [contractorAfsQuotes]
+  );
+
   const { data: assignedItems = [], isLoading: loadingItems } = useQuery({
     queryKey: ['contractorServiceLines', quoteIds.join(',')],
     queryFn: () => Promise.all(quoteIds.map(qid => base44.entities.ServiceLineItem.filter({ quote_id: qid }))).then(r => r.flat()),
@@ -353,7 +374,7 @@ export default function ContractorDashboard() {
 
   const isLoading = loadingItems || loadingQuotes || loadingMaterials || loadingContractorItems || loadingContractorTasks;
 
-  const sharedCardProps = { assignedItems, allMaterials, allAttachments, scopeLogs, contractorLookupName, contractorEmail, resolvedSubcontractor, uploadingQuoteId, handlePhotoUpload, handleDeletePhoto, setPreviewScope, handleToggleRequired, onSelect: setSelectedQuoteId };
+  const sharedCardProps = { assignedItems, allMaterials, allAttachments, scopeLogs, contractorLookupName, contractorEmail, resolvedSubcontractor, uploadingQuoteId, handlePhotoUpload, handleDeletePhoto, setPreviewScope, handleToggleRequired, onSelect: setSelectedQuoteId, afsChangeQuoteIds };
 
   const selectedQuote = quotes.find(q => q.id === selectedQuoteId) || null;
 

@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef, createContext, useContext } from 'react';
-import { ChevronRight, ChevronDown, Circle, AlertTriangle, Clock, FileClock, MapPin, CornerDownRight, CalendarDays, Truck, Package, ExternalLink, CheckCircle2, Loader2 } from 'lucide-react';
+import { ChevronRight, ChevronDown, Circle, AlertTriangle, Clock, FileClock, MapPin, CornerDownRight, CalendarDays, Truck, Package, ExternalLink, CheckCircle2, Loader2, ShieldAlert } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { readinessColor, getPurchasingStageInfo } from '@/lib/purchasingChecklist';
@@ -147,6 +147,14 @@ export function JobRow({ job, depth, selected, onSelect, focused, rowKey }) {
             </span>
           )}
           {job.addOnType && <AddOnTypeBadge quote={job.quote} />}
+          {job.scopeChanged && (
+            <span
+              className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200 font-semibold shrink-0"
+              title="Scope changed after the job was sold (after-sold notes updated or an AFS change order was raised)"
+            >
+              <ShieldAlert className="w-3 h-3" /> Scope Changed
+            </span>
+          )}
           {!job.addOnType && (job.childJobs?.length || 0) + (job.afsJobs?.length || 0) > 0 && (() => {
             // AFS changes are folded into the main job, so they count here too.
             const n = (job.childJobs?.length || 0) + (job.afsJobs?.length || 0);
