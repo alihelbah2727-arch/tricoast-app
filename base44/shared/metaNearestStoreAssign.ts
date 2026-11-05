@@ -75,6 +75,31 @@ export function pickNearestStore(
   return best;
 }
 
+/**
+ * Store for a lead that could not be geocoded: the store in the lead's exact
+ * postal FSA (a store and a home sharing an FSA are neighbours), else the one
+ * store whose address names the lead's city. Anything ambiguous returns null —
+ * a wrong store is worse than a blank one. Without this, a Meta lead whose
+ * address can't be geocoded is routed later by a generic fallback that assigns a
+ * rep but no store, leaving the Store column empty.
+ */
+export function matchStoreWithoutCoordinates(
+  ctx: NearestStoreInput,
+  stores: any[],
+): any | null {
+  const fsa = String(ctx.postal_code || '').toUpperCase().replace(/\s+/g, '').match(/^[A-Z]\d[A-Z]/);
+  if (fsa) {
+    const exact = stores.find((s: any) => storeFsa(s.address) === fsa[0]);
+    if (exact) return exact;
+  }
+  const city = String(ctx.city || '').trim().toLowerCase();
+  if (city.length >= 4) {
+    const byCity = stores.filter((s: any) => storeAddress(s).toLowerCase().includes(city));
+    if (byCity.length === 1) return byCity[0];
+  }
+  return null;
+}
+
 /** Resolve coordinates for each distinct store address, reading GeocodeCache first. */
 async function resolveStoreCoords(
   base44: any,
@@ -138,7 +163,6 @@ export async function assignMetaLeadByNearestStore(
   if (!leadText) return UNASSIGNED;
 
   const leadCoords = await geocodeAddress(base44, leadText);
-  if (!leadCoords) return UNASSIGNED;
 
   let stores: any[] = [];
   try {
@@ -149,22 +173,31 @@ export async function assignMetaLeadByNearestStore(
   stores = (stores || []).filter((s: any) => s.status !== "Inactive" && storeAddress(s));
   if (!stores.length) return UNASSIGNED;
 
-  // Narrow to the lead's postal district (keeping stores whose address carries no
-  // postal code, since one of those could still be the closest). A lead with no
-  // usable postal code, or one whose district has no stores, falls back to every
-  // store in the system.
-  const district = postalDistrict(ctx.postal_code);
-  let candidates = stores;
-  if (district) {
-    const sameDistrict = stores.filter((s: any) => storeFsa(s.address).charAt(0) === district);
-    if (sameDistrict.length) {
-      candidates = [...sameDistrict, ...stores.filter((s: any) => !storeFsa(s.address))];
+  // Nearest store by distance. When the address can't be geocoded (Nominatim
+  // outage or rate limit), fall back to the store's postal FSA / city so the lead
+  // still records the store it came from.
+  let nearest: { store: any; distance_km?: number } | null = null;
+  if (leadCoords) {
+    // Narrow to the lead's postal district (keeping stores whose address carries no
+    // postal code, since one of those could still be the closest). A lead with no
+    // usable postal code, or one whose district has no stores, falls back to every
+    // store in the system.
+    const district = postalDistrict(ctx.postal_code);
+    let candidates = stores;
+    if (district) {
+      const sameDistrict = stores.filter((s: any) => storeFsa(s.address).charAt(0) === district);
+      if (sameDistrict.length) {
+        candidates = [...sameDistrict, ...stores.filter((s: any) => !storeFsa(s.address))];
+      }
     }
-  }
-  candidates = candidates.slice(0, CANDIDATE_CAP);
+    candidates = candidates.slice(0, CANDIDATE_CAP);
 
-  const geoStores = await resolveStoreCoords(base44, candidates);
-  const nearest = pickNearestStore(leadCoords, geoStores);
+    const geoStores = await resolveStoreCoords(base44, candidates);
+    nearest = pickNearestStore(leadCoords, geoStores);
+  } else {
+    const fallback = matchStoreWithoutCoordinates(ctx, stores);
+    if (fallback) nearest = { store: fallback };
+  }
   if (!nearest) return UNASSIGNED;
 
   // The nearest store must actually have a rep — otherwise the lead stays open.
@@ -188,6 +221,8 @@ export async function assignMetaLeadByNearestStore(
     matched_rule: "store",
     store_number: String(nearest.store.store_number || ""),
     store_name: String(nearest.store.store_name || ""),
-    store_distance_km: Math.round(nearest.distance_km * 10) / 10,
+    ...(typeof nearest.distance_km === "number"
+      ? { store_distance_km: Math.round(nearest.distance_km * 10) / 10 }
+      : {}),
   };
 }

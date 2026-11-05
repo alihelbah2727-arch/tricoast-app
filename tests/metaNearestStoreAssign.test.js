@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { pickNearestStore, postalDistrict, storeFsa } from '../base44/shared/metaNearestStoreAssign.ts';
+import { matchStoreWithoutCoordinates, pickNearestStore, postalDistrict, storeFsa } from '../base44/shared/metaNearestStoreAssign.ts';
 
 describe('postalDistrict', () => {
   it('reads the district letter of a Canadian postal code', () => {
@@ -34,5 +34,26 @@ describe('pickNearestStore', () => {
 
   it('returns null when no store has coordinates', () => {
     expect(pickNearestStore(lead, [])).toBeNull();
+  });
+});
+
+describe('matchStoreWithoutCoordinates', () => {
+  const stores = [
+    { store_number: '7001', store_name: 'MISSISSAUGA', address: '1000 Aimco Blvd, Mississauga, ON, L4W 1V2' },
+    { store_number: '7106', store_name: 'RICHMOND HILL', address: '50 Red Maple Road Richmond Hill, ON L4B 4K1' },
+    { store_number: '7158', store_name: 'SOUTH KEYS', address: '2056 Bank St., Ottawa, ON, K1V 7Z8' },
+  ];
+
+  it('matches a store by exact postal FSA', () => {
+    expect(matchStoreWithoutCoordinates({ postal_code: 'L4W 2A1' }, stores).store_number).toBe('7001');
+  });
+
+  it('matches the single store whose address names the lead city when the FSA is unknown', () => {
+    expect(matchStoreWithoutCoordinates({ postal_code: 'M5V2T6', city: 'Richmond Hill' }, stores).store_number).toBe('7106');
+  });
+
+  it('returns null when the city matches several stores or none', () => {
+    expect(matchStoreWithoutCoordinates({ postal_code: 'M5V2T6', city: 'Toronto' }, stores)).toBeNull();
+    expect(matchStoreWithoutCoordinates({ postal_code: '', city: 'Sudbury' }, stores)).toBeNull();
   });
 });

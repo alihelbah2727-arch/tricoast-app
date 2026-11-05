@@ -19,6 +19,11 @@ export function addressVariants(raw: string): string[] {
 
   add(original);
 
+  // Canadian postal codes arrive unspaced and lowercased ("l4s1j3") from lead
+  // forms; the geocoder only resolves them as "L4S 1J3".
+  add(original.replace(/\b([A-Za-z]\d[A-Za-z])[ -]?(\d[A-Za-z]\d)\b/g, (_m, a, b) =>
+    `${a.toUpperCase()} ${b.toUpperCase()}`));
+
   // Strip a leading unit designator: "UNIT 32 2688 150 ST" -> "2688 150 ST", "#12 ", "Suite 5 "
   let noUnit = original.replace(/^\s*(?:unit|suite|apt|apartment|ste|#)\s*[\w-]+[\s,]+/i, "");
   add(noUnit);
