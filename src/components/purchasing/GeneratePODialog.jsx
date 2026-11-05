@@ -11,6 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Plus, Trash2, Loader2, FileText, Package, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/lib/quoteUtils';
+import HdMaterialNameField from '@/components/materials/HdMaterialNameField';
+import { withHdProduct } from '@/lib/applyHdProductToRow';
 
 const generatePONumber = () => `PO-${Date.now().toString().slice(-6)}`;
 
@@ -225,7 +227,12 @@ export default function GeneratePODialog({ open, onClose, vendor }) {
                   <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
                     <div className="sm:col-span-2">
                       <label className="text-xs text-muted-foreground mb-0.5 block">Material *</label>
-                      <Input value={m.material} onChange={e => updateMaterial(idx, 'material', e.target.value)} placeholder="Material name" className="h-8 text-sm" />
+                      <HdMaterialNameField
+                        value={m.material}
+                        onChange={v => updateMaterial(idx, 'material', v)}
+                        onPick={p => setMaterials(prev => prev.map((row, i) => (i === idx ? withHdProduct(row, p) : row)))}
+                        className="h-8 text-sm"
+                      />
                     </div>
                     <div>
                       <label className="text-xs text-muted-foreground mb-0.5 block">SKU</label>

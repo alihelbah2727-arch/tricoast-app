@@ -18,6 +18,8 @@ import { formatCurrency } from '@/lib/quoteUtils';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
 import ETAChangeDialog from '@/components/materialorders/ETAChangeDialog';
 import POApprovalBanner from '@/components/materialorders/POApprovalBanner';
+import HdMaterialNameField from '@/components/materials/HdMaterialNameField';
+import { withHdProduct } from '@/lib/applyHdProductToRow';
 import MaterialsNotReceivedDialog from '@/components/materialorders/MaterialsNotReceivedDialog';
 import POAuditLogPanel from '@/components/materialorders/POAuditLog';
 import HDOrderAttachments from '@/components/materialorders/HDOrderAttachments';
@@ -828,7 +830,12 @@ export default function MaterialOrderEdit() {
                     </div>
                     <div>
                       <label className="text-xs text-muted-foreground mb-1 block">Material</label>
-                      <Input value={m.material} onChange={e => updateMaterial(idx, 'material', e.target.value)} placeholder="Material name" className="h-9 text-sm" />
+                      <HdMaterialNameField
+                        value={m.material}
+                        onChange={v => updateMaterial(idx, 'material', v)}
+                        onPick={p => setMaterials(prev => prev.map((row, i) => (i === idx ? withHdProduct(row, p) : row)))}
+                        className="h-9 text-sm"
+                      />
                     </div>
                     <div>
                       <label className="text-xs text-muted-foreground mb-1 block">SKU</label>

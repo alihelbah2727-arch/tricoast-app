@@ -11,10 +11,12 @@ import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { PO_BRANDS } from '@/lib/poBrands';
+import HdMaterialNameField from '@/components/materials/HdMaterialNameField';
+import { withHdProduct } from '@/lib/applyHdProductToRow';
 
 const generatePONumber = () => `PO-${Date.now().toString().slice(-6)}`;
 
-function MaterialRow({ m, idx, updateMaterial, removeMaterial }) {
+function MaterialRow({ m, idx, updateMaterial, removeMaterial, onPickHd }) {
   return (
     <div className={`rounded-xl p-3 border ${m.material_type === 'Rough' ? 'bg-blue-50/40 border-blue-200' : 'bg-muted/30 border-border/50'}`}>
       <div className="grid grid-cols-2 lg:grid-cols-7 gap-2">
@@ -30,7 +32,12 @@ function MaterialRow({ m, idx, updateMaterial, removeMaterial }) {
         </div>
         <div>
           <label className="text-[10px] text-muted-foreground mb-0.5 block">Material</label>
-          <Input value={m.material} onChange={e => updateMaterial(idx, 'material', e.target.value)} placeholder="Material name" className="h-8 text-xs" />
+          <HdMaterialNameField
+            value={m.material}
+            onChange={v => updateMaterial(idx, 'material', v)}
+            onPick={p => onPickHd(idx, p)}
+            className="h-8 text-xs"
+          />
         </div>
         <div>
           <label className="text-[10px] text-muted-foreground mb-0.5 block">SKU</label>
@@ -168,6 +175,10 @@ export default function CreateStandalonePODialog({ open, onClose, job, vendors =
   };
 
   const removeMaterial = (idx) => setMaterials(prev => prev.filter((_, i) => i !== idx));
+
+  const pickHdProduct = (idx, product) => {
+    setMaterials(prev => prev.map((row, i) => (i === idx ? withHdProduct(row, product) : row)));
+  };
 
   const totalAmount = materials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
 
@@ -312,7 +323,7 @@ export default function CreateStandalonePODialog({ open, onClose, job, vendors =
             </div>
             <div className="space-y-2">
               {materials.map((m, idx) => (
-                <MaterialRow key={m._key} m={m} idx={idx} updateMaterial={updateMaterial} removeMaterial={removeMaterial} />
+                <MaterialRow key={m._key} m={m} idx={idx} updateMaterial={updateMaterial} removeMaterial={removeMaterial} onPickHd={pickHdProduct} />
               ))}
             </div>
             <div className="flex gap-2 mt-2">

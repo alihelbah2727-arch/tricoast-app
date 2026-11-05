@@ -374,6 +374,10 @@ export default function MaterialOrderCreate() {
     setMaterials(materials.filter((_, i) => i !== idx));
   };
 
+  const pickHdProduct = (idx, product) => {
+    setMaterials(prev => prev.map((row, i) => (i === idx ? withHdProduct(row, product) : row)));
+  };
+
   const totalAmount = materials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
   const finishedMats = materials.filter(m => m.material_type !== 'Rough');
   const roughMats = materials.filter(m => m.material_type === 'Rough');
@@ -581,7 +585,7 @@ export default function MaterialOrderCreate() {
           </div>
         </div>
         <div className="space-y-3">
-          {materials.map((m, idx) => <MaterialRow key={m._key} m={m} idx={idx} updateMaterial={updateMaterial} removeMaterial={removeMaterial} />)}
+          {materials.map((m, idx) => <MaterialRow key={m._key} m={m} idx={idx} updateMaterial={updateMaterial} removeMaterial={removeMaterial} onPickHd={pickHdProduct} />)}
         </div>
         <div className="flex gap-2 mt-4">
           <Button variant="outline" size="sm" onClick={() => addMaterial('Finished')} className="gap-2">
