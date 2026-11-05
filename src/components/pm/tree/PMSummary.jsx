@@ -1,5 +1,5 @@
 import React from 'react';
-import { HardHat, Hammer, Star, Zap, CalendarClock, CheckCircle2 } from 'lucide-react';
+import { HardHat, Hammer, Star, Zap, CalendarClock, CheckCircle2, RefreshCw } from 'lucide-react';
 
 // PM-specific operational metrics at the top of the hub.
 // Each metric filters the tree when clicked (via onMetric).
@@ -11,6 +11,7 @@ export default function PMSummary({ metrics, onMetric }) {
     { key: 'eta_conflicts', label: 'ETA Conflicts', value: metrics.etaConflicts, icon: Zap, tone: 'red', filter: 'eta_conflicts' },
     { key: 'starting_this_week', label: 'Starting This Week', value: metrics.startingThisWeek, icon: CalendarClock, tone: 'blue', filter: 'starting_this_week' },
     { key: 'complete', label: 'Complete', value: metrics.complete, icon: CheckCircle2, tone: 'emerald', filter: 'complete' },
+    { key: 'scope_changed', label: 'Scope Changed', value: metrics.scopeChanged, icon: RefreshCw, tone: 'orange', filter: 'scope_changed' },
   ];
   const toneClasses = {
     teal: 'bg-teal-50 text-teal-700 border-teal-200',
@@ -19,9 +20,10 @@ export default function PMSummary({ metrics, onMetric }) {
     red: 'bg-red-50 text-red-700 border-red-200',
     blue: 'bg-blue-50 text-blue-700 border-blue-200',
     emerald: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    orange: 'bg-gradient-to-br from-amber-50 to-orange-50 text-amber-800 border-amber-300',
   };
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2.5">
       {items.map(it => {
         const Icon = it.icon;
         const active = metrics.activeMetric === it.filter;

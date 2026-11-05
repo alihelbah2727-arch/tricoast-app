@@ -279,6 +279,7 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
     if (activeMetric === 'eta_conflicts') result = result.filter(j => j.exceptions > 0);
     if (activeMetric === 'starting_this_week') result = result.filter(j => ['overdue', 'this_week'].includes(j.startWeek));
     if (activeMetric === 'complete') result = result.filter(j => j.readyForStart);
+    if (activeMetric === 'scope_changed') result = result.filter(j => j.scopeChanged);
 
     // Badge drilldown
     if (drilldown) {
@@ -347,9 +348,10 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
     return {
       ongoing: myActiveJobs.length,
       roughNotApproved, vocNotSent, etaConflicts, startingThisWeek, complete,
+      scopeChanged: myJobs.filter(j => j.scope_change_for_scheduling || afsChangeParentIds.has(j.id)).length,
       activeMetric,
     };
-  }, [myJobs, myActiveJobs, roughMaterialLists, itemsByQuote, reportMap]);
+  }, [myJobs, myActiveJobs, roughMaterialLists, itemsByQuote, reportMap, afsChangeParentIds]);
 
   const selectedJob = useMemo(() => jobsWithChildren.find(j => j.quote.id === selectedJobId) || null, [jobsWithChildren, selectedJobId]);
 
@@ -372,7 +374,7 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
     if (m) {
       setFilters(f => ({ ...f, startWeek: '', readiness: m === 'complete' ? 'complete' : '', exceptionsOnly: m === 'eta_conflicts' }));
       if (m === 'ongoing') setScope('my_jobs');
-      else if (m === 'complete') setScope('my_jobs_all');
+      else if (m === 'complete' || m === 'scope_changed') setScope('my_jobs_all');
     }
   }, []);
 

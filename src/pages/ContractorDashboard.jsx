@@ -429,6 +429,13 @@ export default function ContractorDashboard() {
               color: 'bg-amber-50 border-amber-200 text-amber-700',
               dot: 'bg-amber-500',
             },
+            {
+              label: 'Scope Changed',
+              value: quotes.filter(q => q.scope_change_for_scheduling || afsChangeQuoteIds.has(q.id)).length,
+              sub: 'After sold notes, new photo or AFS change',
+              color: 'bg-gradient-to-br from-amber-50 to-orange-50 border-amber-300 text-amber-800',
+              dot: 'bg-amber-600',
+            },
           ].map(kpi => (
             <div key={kpi.label} className={`rounded-xl border px-4 py-3 flex flex-col gap-1 ${kpi.color}`}>
               <div className="flex items-center gap-1.5">
