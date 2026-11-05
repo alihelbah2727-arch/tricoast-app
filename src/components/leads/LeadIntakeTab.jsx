@@ -85,7 +85,9 @@ export default function LeadIntakeTab() {
   const byOrigin = useMemo(() => {
     if (originFilter === 'all') return parsedLeads;
     if (originFilter === 'automated') return parsedLeads.filter(isAutomated);
-    return parsedLeads.filter((l) => !isAutomated(l));
+    if (originFilter === 'manual') return parsedLeads.filter((l) => !isAutomated(l));
+    if (originFilter === 'unassigned') return parsedLeads.filter((l) => !l.assigned_to_email);
+    return parsedLeads;
   }, [parsedLeads, originFilter]);
 
   const filtered = useMemo(() => {
@@ -128,6 +130,7 @@ export default function LeadIntakeTab() {
               { key: 'all', label: 'All', icon: null },
               { key: 'automated', label: 'Automated', icon: Bot },
               { key: 'manual', label: 'Manual', icon: Hand },
+              { key: 'unassigned', label: 'Unassigned', icon: UserCircle2 },
             ].map((opt) => {
               const active = originFilter === opt.key;
               const Icon = opt.icon;
@@ -178,7 +181,9 @@ export default function LeadIntakeTab() {
                 <tr><td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">Loading leads…</td></tr>
               )}
               {!isLoading && filtered.length === 0 && (
-                <tr><td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">No email-parsed leads found.</td></tr>
+                <tr><td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
+                  {originFilter === 'unassigned' ? 'No unassigned leads found.' : 'No email-parsed leads found.'}
+                </td></tr>
               )}
               {filtered.map((l) => (
                 <tr
