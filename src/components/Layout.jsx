@@ -15,6 +15,7 @@ import CommentSidebar from '@/components/CommentSidebar';
 import AIAssistantWidget from '@/components/AIAssistantWidget';
 import GlobalUndoSendBar from '@/components/email/GlobalUndoSendBar';
 import ReadOnlySystemBanner from '@/components/ReadOnlySystemBanner';
+import RequiredUpdateBanner from '@/components/RequiredUpdateBanner';
 import AnimatedOutlet from '@/components/AnimatedOutlet';
 import PageErrorBoundary from '@/components/PageErrorBoundary';
 import MobileTabBar from '@/components/MobileTabBar';
@@ -410,6 +411,9 @@ export default function Layout() {
 
         {/* Read-only mode system banner — pinned below the fixed header when active */}
         <ReadOnlySystemBanner state={readOnlyState} />
+
+        {/* Required refresh — shown when a newer build has been published */}
+        <RequiredUpdateBanner />
 
         {/* Mobile dropdown menu */}
         {mobileOpen && (
