@@ -42,7 +42,7 @@ const STATUS_COLORS = {
   'No Opportunity': 'bg-slate-100 text-slate-700',
 };
 
-export default function Leads({ hideSearch = false, externalSearch, externalStatus, forcedView }) {
+export default function Leads({ hideSearch = false, externalSearch, externalStatus, externalStore, forcedView }) {
   // Persist search + filters to sessionStorage so navigating away and coming
   // back (browser back / in-app navigation) restores the same view.
   const FILTER_KEY = 'leadsFilters';
@@ -51,6 +51,8 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
   }, []);
   const [search, setSearch] = useState(storedFilters.search || '');
   const [statusFilter, setStatusFilter] = useState(storedFilters.statusFilter || 'All');
+  // Store filter driven by the Sales dashboard's store dropdown (transient — not persisted).
+  const [storeFilter, setStoreFilter] = useState('all');
   const [leadTypeFilter, setLeadTypeFilter] = useState(storedFilters.leadTypeFilter || 'all');
   const [renoFilter, setRenoFilter] = useState(storedFilters.renoFilter || 'all');
   const [repFilter, setRepFilter] = useState(storedFilters.repFilter || 'all');
@@ -102,6 +104,9 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
   useEffect(() => {
     if (externalStatus !== undefined) setStatusFilter(externalStatus);
   }, [externalStatus]);
+  useEffect(() => {
+    if (externalStore !== undefined) setStoreFilter(externalStore);
+  }, [externalStore]);
 
   // When embedded as a forced view (Sales dashboard analytics/regions/calendar
   // tabs), lock the view so the internal toggle can't switch away from it.
@@ -614,11 +619,12 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
     const matchReno = renoFilter === 'all' || l.renovation_type === renoFilter;
     const matchRep = repFilter === 'all' || l.assigned_to_email === repFilter;
     const matchRegion = regionFilter === 'all' || l.region === regionFilter;
+    const matchStore = storeFilter === 'all' || String(l.store_number || '') === String(storeFilter);
     const matchStale = !staleOnly || staleLeadIds.has(l.id);
     const leadDate = l.date_lead_captured || (l.created_date ? l.created_date.slice(0, 10) : null);
     const matchDateFrom = !dateFrom || (leadDate && leadDate >= dateFrom);
     const matchDateTo = !dateTo || (leadDate && leadDate <= dateTo);
-    return matchStatus && matchLeadType && matchReno && matchRep && matchRegion && matchStale && matchDateFrom && matchDateTo;
+    return matchStatus && matchLeadType && matchReno && matchRep && matchRegion && matchStore && matchStale && matchDateFrom && matchDateTo;
   };
 
   // Funnel filter from ERP & POS tab (?funnel=open|quoted_not_sold|lost)
