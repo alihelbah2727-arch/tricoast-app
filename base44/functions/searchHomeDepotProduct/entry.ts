@@ -12,6 +12,15 @@ function parsePrice(text) {
   return isNaN(n) ? null : n;
 }
 
+/** Read an in-stock / out-of-stock signal from a product card's text. */
+function parseAvailability(text) {
+  const t = String(text || '').toLowerCase();
+  if (!t) return 'unknown';
+  if (/(out of stock|sold out|not available|unavailable|no longer available|not sold)/.test(t)) return 'out_of_stock';
+  if (/(in stock|add to cart|pick ?up today|ship to home|available to ship|arrives today)/.test(t)) return 'in_stock';
+  return 'unknown';
+}
+
 /** The SKU on homedepot.ca is the trailing product id of the product URL. */
 function skuFromUrl(url) {
   const m = String(url || '').match(/\/(\d{6,})(?:[/?#]|$)/);
@@ -44,6 +53,7 @@ async function scrapeSearch(query: string) {
         name,
         sku: skuMatch ? skuMatch[1] : '',
         unit_price: parsePrice(card.text()),
+        availability: parseAvailability(card.text()),
         product_url: href.startsWith('http') ? href : `https://www.homedepot.ca${href}`,
       });
     });
@@ -62,6 +72,8 @@ async function webSearch(base44, query: string) {
     `For each product give the exact product name as shown on homedepot.ca, its SKU / model number, ` +
     `its current selling price in Canadian dollars (number only, no currency symbol, before tax), ` +
     `a one-sentence description, and the full homedepot.ca product URL. ` +
+    `Also report the product's current stock status on homedepot.ca as exactly one of ` +
+    `"In stock", "Out of stock" or "Unknown" — use "Unknown" only when the page does not show it. ` +
     `Only return products from homedepot.ca — never Home Depot US (homedepot.com) or other retailers. ` +
     `If nothing matches, return an empty products list.`;
   const res = await base44.integrations.Core.InvokeLLM({
@@ -79,6 +91,7 @@ async function webSearch(base44, query: string) {
               sku: { type: 'string' },
               unit_price: { type: 'number' },
               description: { type: 'string' },
+              stock_status: { type: 'string' },
               product_url: { type: 'string' },
             },
             required: ['name'],
@@ -103,6 +116,7 @@ async function webSearch(base44, query: string) {
         sku,
         unit_price: typeof p.unit_price === 'number' ? p.unit_price : parsePrice(p.unit_price),
         description: p.description || '',
+        availability: parseAvailability(p.stock_status),
         product_url: url,
       };
     });

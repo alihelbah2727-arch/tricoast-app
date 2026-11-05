@@ -3,6 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Search, Plus, Check, Loader2, X, Store, ExternalLink } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import HdStockBadge from './HdStockBadge';
 
 const num = (v) => parseFloat(v) || 0;
 
@@ -240,6 +241,7 @@ export default function MaterialSearch({ value, materials, onChange, disabled, t
                     <div className="text-xs text-muted-foreground line-clamp-2">{product.description}</div>
                   )}
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <HdStockBadge availability={product.availability} />
                     {product.sku && <span>SKU: {product.sku}</span>}
                     {typeof product.unit_price === 'number' && product.unit_price > 0 && (
                       <span className="font-semibold text-foreground">${product.unit_price.toFixed(2)}</span>
