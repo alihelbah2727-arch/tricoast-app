@@ -1,8 +1,6 @@
 // SalesDashboard — task-first hub: shared command strip, daily briefing + pipeline tabs
 import React, { useState, Suspense, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import {
   FileSignature, Star,
@@ -89,8 +87,6 @@ export default function SalesDashboard() {
   // active tab's list (leads or quotes) without first navigating into the tab.
   const [globalSearch, setGlobalSearch] = useState('');
   const [globalStatus, setGlobalStatus] = useState('All');
-  // Store selector for the lead list — options come from the shared store catalog.
-  const [globalStore, setGlobalStore] = useState('all');
 
   // The global quick-filter strip only applies to the Lead/Quote record views
   // (the scope-toggle views). The secondary tabs have their own filtering UI.
@@ -132,14 +128,7 @@ export default function SalesDashboard() {
   // different status vocabularies). The search term is intentionally preserved
   // across tab switches — a rep often searches for the same customer across
   // both record types.
-  React.useEffect(() => { setGlobalStatus('All'); setGlobalStore('all'); }, [activeTab]);
-
-  // Store options for the lead filter dropdown (shared cache with the Leads page).
-  const { data: storeCatalog = [] } = useQuery({
-    queryKey: ['stores'],
-    queryFn: () => base44.entities.StoreCatalog.list('store_number', 2000),
-    enabled: globalScope === 'lead',
-  });
+  React.useEffect(() => { setGlobalStatus('All'); }, [activeTab]);
 
   const greeting = (() => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; })();
 
@@ -182,9 +171,6 @@ export default function SalesDashboard() {
                 scope={globalScope}
                 status={globalStatus}
                 onStatusChange={setGlobalStatus}
-                store={globalStore}
-                onStoreChange={setGlobalStore}
-                stores={storeCatalog}
               />
             )}
           </Suspense>
@@ -260,16 +246,16 @@ export default function SalesDashboard() {
             )}
 
             <Suspense fallback={<TabLoader />}>
-              {activeTab === 'leads'       && <LeadsCRM hideSearch externalSearch={globalSearch} externalStatus={globalStatus} externalStore={globalStore} />}
+              {activeTab === 'leads'       && <LeadsCRM hideSearch externalSearch={globalSearch} externalStatus={globalStatus} />}
               {activeTab === 'quotes'      && <QuotesDashboard hideSearch openInline externalSearch={globalSearch} externalStatus={globalStatus} />}
               {activeTab === 'contracts'   && <SignedContracts />}
               {activeTab === 'engagement'  && <QuoteEngagementDashboard />}
               {activeTab === 'commission'  && <CommissionTracker />}
               {activeTab === 'winloss'     && <WinLossChart />}
               {activeTab === 'performance' && <LeadPerformance />}
-              {activeTab === 'analytics'   && <LeadsCRM hideSearch forcedView="analytics" externalSearch={globalSearch} externalStatus={globalStatus} externalStore={globalStore} />}
-              {activeTab === 'regions'      && <LeadsCRM hideSearch forcedView="regions" externalSearch={globalSearch} externalStatus={globalStatus} externalStore={globalStore} />}
-              {activeTab === 'calendar'    && <LeadsCRM hideSearch forcedView="calendar" externalSearch={globalSearch} externalStatus={globalStatus} externalStore={globalStore} />}
+              {activeTab === 'analytics'   && <LeadsCRM hideSearch forcedView="analytics" externalSearch={globalSearch} externalStatus={globalStatus} />}
+              {activeTab === 'regions'      && <LeadsCRM hideSearch forcedView="regions" externalSearch={globalSearch} externalStatus={globalStatus} />}
+              {activeTab === 'calendar'    && <LeadsCRM hideSearch forcedView="calendar" externalSearch={globalSearch} externalStatus={globalStatus} />}
             </Suspense>
           </div>
         </div>
