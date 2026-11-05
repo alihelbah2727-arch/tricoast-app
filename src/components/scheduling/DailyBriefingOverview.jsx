@@ -8,7 +8,7 @@ import {
   matchesStartWeek, hasSchedulingConflict, hasUnassignedTrades, getJobStartDate,
 } from '@/lib/schedulingCascade';
 
-function DailyBriefingOverview({ quotes, quoteReports, materialLineItems, materialOrders, onOpenScope }) {
+function DailyBriefingOverview({ quotes, quoteReports, materialLineItems, materialOrders, onOpenScope, onScopeChanged, scopeFilterActive }) {
   const [sheet, setSheet] = useState(null);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -220,13 +220,17 @@ function DailyBriefingOverview({ quotes, quoteReports, materialLineItems, materi
             <p className="text-[10px] text-muted-foreground mt-0.5">No contractor on any trade yet</p>
           </div>
 
-          <div className={`p-3 rounded-lg bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-300 shadow-sm cursor-pointer hover:shadow-md transition-shadow ${flashScope ? 'animate-kpi-flash' : ''}`} onClick={() => openSheet('Scope Changed', 'scopeChanges', 'scopeChanges')}>
+          <div
+            className={`p-3 rounded-lg bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-300 shadow-sm cursor-pointer hover:shadow-md transition-shadow ${flashScope ? 'animate-kpi-flash' : ''} ${scopeFilterActive ? 'ring-2 ring-amber-500 ring-offset-1' : ''}`}
+            onClick={() => onScopeChanged ? onScopeChanged() : openSheet('Scope Changed', 'scopeChanges', 'scopeChanges')}
+            title="Filter the job tree to jobs with a scope change"
+          >
             <div className="flex items-center gap-2 mb-1">
               <RefreshCw className="w-4 h-4 text-amber-600" />
               <span className="text-xs font-semibold text-amber-800">Scope Changed</span>
             </div>
             <p className={`text-xl font-bold ${stats.scopeChanges > 0 ? 'text-amber-700' : 'text-emerald-600'}`}>{stats.scopeChanges}</p>
-            <p className="text-[10px] text-amber-700/80 mt-0.5">After Sold Notes, new photo or AFS change</p>
+            <p className="text-[10px] text-amber-700/80 mt-0.5">{scopeFilterActive ? 'Filtering the job tree — click to clear' : 'After Sold Notes, new photo or AFS change'}</p>
           </div>
         </div>
       </Card>

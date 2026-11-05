@@ -9,6 +9,7 @@ const QUICK_VIEWS = [
   { id: 'conflicts', label: 'Conflicts' },
   { id: 'unassigned_trades', label: 'Unassigned Trades' },
   { id: 'overdue', label: 'Overdue' },
+  { id: 'scope_changed', label: 'Scope Changed' },
 ];
 
 const STAGE_OPTIONS = [

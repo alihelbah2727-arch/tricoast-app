@@ -565,6 +565,11 @@ export default function SchedulingTreeHub() {
   const handleScopeOpenDefault = useCallback((q) => { setScopePanelAutoSchedule(false); setScopePanelAutoPreviewTrade(null); setScopePanelQuote(q); }, []);
   const handleScheduleOpenDefault = useCallback((q) => { setScopePanelAutoSchedule(true); setScopePanelAutoPreviewTrade(null); setScopePanelQuote(q); }, []);
   const handleFilterNeedsAction = useCallback(() => setActiveQuickView('needs_action'), []);
+  // Scope Changed KPI in the briefing filters the job tree instead of opening a panel.
+  const handleFilterScopeChanged = useCallback(() => {
+    setActiveMetric(null);
+    setActiveQuickView(v => (v === 'scope_changed' ? null : 'scope_changed'));
+  }, []);
 
   // Apply filters + search + quick views + metrics + drilldown + district
   const filteredJobs = useMemo(() => {
@@ -611,6 +616,7 @@ export default function SchedulingTreeHub() {
     if (activeQuickView === 'conflicts') result = result.filter(j => j.exceptions > 0);
     if (activeQuickView === 'unassigned_trades') result = result.filter(j => j.unassignedTrades > 0);
     if (activeQuickView === 'overdue') result = result.filter(j => j.daysRemaining !== null && j.daysRemaining < 0);
+    if (activeQuickView === 'scope_changed') result = result.filter(j => j.quote.scope_change_for_scheduling || (j.afsJobs || []).length > 0);
 
     if (activeMetric === 'needs_action') result = result.filter(j => !j.readyForStart);
     if (activeMetric === 'ready_to_schedule') result = result.filter(j => j.schedStatus === 'Ready to Schedule');
@@ -884,6 +890,8 @@ export default function SchedulingTreeHub() {
             materialLineItems={materialLineItems}
             materialOrders={materialOrders}
             onOpenScope={handleBriefingOpenScope}
+            onScopeChanged={handleFilterScopeChanged}
+            scopeFilterActive={activeQuickView === 'scope_changed'}
           />
         </div>
       )}
