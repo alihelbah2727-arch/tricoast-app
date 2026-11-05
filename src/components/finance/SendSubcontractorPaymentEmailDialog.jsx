@@ -1,20 +1,27 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { formatCurrency } from '@/lib/quoteUtils';
-import { safeFormatDate } from '@/lib/subcontractorPayables';
+import { safeFormatDate, TRADE_COLORS } from '@/lib/subcontractorPayables';
 import { toast } from 'sonner';
 import { Mail, Loader2, Send } from 'lucide-react';
+
+const jobKey = (job) => `${job.quoteId}-${job.trade}`;
+const num = (v) => Number(v) || 0;
+const jobBalance = (job) => (job.balance !== undefined ? num(job.balance) : num(job.amount));
 
 /**
  * Composes and sends one payment statement to a subcontractor: what is owed,
  * what has been paid, any extras and the remaining balance per job/trade.
- * Only the selected subcontractor's own jobs are included.
+ * Finance picks which of that subcontractor's jobs go into the statement —
+ * all of them are selected by default.
  */
 export default function SendSubcontractorPaymentEmailDialog({ open, onOpenChange, payable }) {
   const { user } = useAuth();
@@ -27,44 +34,74 @@ export default function SendSubcontractorPaymentEmailDialog({ open, onOpenChange
   const [error, setError] = useState('');
 
   const jobs = useMemo(() => payable?.jobs || [], [payable]);
+  const allKeys = useMemo(() => jobs.map(jobKey), [jobs]);
+  const [selected, setSelected] = useState(() => new Set(jobs.map(jobKey)));
+
+  // Keep the default (everything selected) in step whenever the job list changes.
+  useEffect(() => {
+    setSelected(new Set(allKeys));
+  }, [allKeys.join('|')]);
+
+  const toggleJob = (key) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key); else next.add(key);
+      return next;
+    });
+    setBody(''); // rebuild the statement from the new selection
+  };
+
+  const allSelected = jobs.length > 0 && selected.size === jobs.length;
+  const toggleAll = () => {
+    setSelected(allSelected ? new Set() : new Set(allKeys));
+    setBody('');
+  };
+
+  const selectedJobs = useMemo(
+    () => jobs.filter((job) => selected.has(jobKey(job))),
+    [jobs, selected]
+  );
+
+  const totals = useMemo(() => selectedJobs.reduce((acc, job) => ({
+    contract: acc.contract + num(job.jobTotal),
+    paid: acc.paid + num(job.paid),
+    extras: acc.extras + num(job.recordedExtras),
+    balance: acc.balance + jobBalance(job),
+  }), { contract: 0, paid: 0, extras: 0, balance: 0 }), [selectedJobs]);
 
   const draft = useMemo(() => {
     if (!payable) return '';
-    const rows = jobs.map((job) => {
-      const balance = job.balance !== undefined ? job.balance : job.amount;
-      const paid = Number(job.paid) || 0;
-      const extras = Number(job.recordedExtras) || 0;
-      return [
-        `  ${job.quoteNumber || '—'}  |  ${job.customerName || '—'}  |  ${job.trade || '—'}  |  ${safeFormatDate(job.quoteDate)}`,
-        `     Contract value: ${formatCurrency(job.jobTotal)}   Paid: ${formatCurrency(paid)}${extras ? `   Extras: ${formatCurrency(extras)}` : ''}   Balance due: ${formatCurrency(balance)}`,
-      ].join('\n');
-    }).join('\n\n');
+    const rows = selectedJobs.map((job) => [
+      `  ${job.quoteNumber || '—'}  |  ${job.customerName || '—'}  |  ${job.trade || '—'}  |  ${safeFormatDate(job.quoteDate)}`,
+      `     Contract value: ${formatCurrency(num(job.jobTotal))}   Paid: ${formatCurrency(num(job.paid))}${num(job.recordedExtras) ? `   Extras: ${formatCurrency(num(job.recordedExtras))}` : ''}   Balance due: ${formatCurrency(jobBalance(job))}`,
+    ].join('\n')).join('\n\n');
 
     return [
       `Hi ${payable.name},`,
       '',
       `Here is the current payment status for the work assigned to you${payable.trade ? ` (${payable.trade})` : ''}.`,
       '',
-      `Total value:      ${formatCurrency(payable.totalOwed + payable.totalPaid)}`,
-      `Paid to date:     ${formatCurrency(payable.totalPaid)}`,
-      ...(payable.totalExtras > 0 ? [`Extras charged:   ${formatCurrency(payable.totalExtras)}`] : []),
-      `Balance owing:    ${formatCurrency(payable.totalOwed)}`,
+      `Total value:      ${formatCurrency(totals.contract)}`,
+      `Paid to date:     ${formatCurrency(totals.paid)}`,
+      ...(totals.extras > 0 ? [`Extras charged:   ${formatCurrency(totals.extras)}`] : []),
+      `Balance owing:    ${formatCurrency(totals.balance)}`,
       '',
       'Jobs:',
       '',
-      rows || '  No jobs on file.',
+      rows || '  No jobs selected.',
       '',
       'Please reply to this email if anything above does not match your records.',
       '',
       'Thank you,',
       'Tri Coast Home Services',
     ].join('\n');
-  }, [payable, jobs]);
+  }, [payable, selectedJobs, totals]);
 
   const message = body || draft;
 
   const handleSend = async () => {
     if (!to.trim()) { setError('Enter the subcontractor email address.'); return; }
+    if (selectedJobs.length === 0) { setError('Select at least one job to include.'); return; }
     setSending(true);
     setError('');
     try {
@@ -99,11 +136,44 @@ export default function SendSubcontractorPaymentEmailDialog({ open, onOpenChange
 
         <div className="space-y-3">
           <div className="rounded-lg border bg-muted/30 p-3 space-y-1 text-xs">
-            <div className="flex justify-between"><span className="text-muted-foreground">Owed</span><span className="font-semibold text-amber-600">{formatCurrency(payable.totalOwed)}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Paid</span><span className="font-semibold text-emerald-600">{formatCurrency(payable.totalPaid)}</span></div>
-            {payable.totalExtras > 0 && (
-              <div className="flex justify-between"><span className="text-muted-foreground">Extras</span><span className="font-semibold text-purple-600">{formatCurrency(payable.totalExtras)}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Contract value</span><span className="font-medium">{formatCurrency(totals.contract)}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Paid</span><span className="font-semibold text-emerald-600">{formatCurrency(totals.paid)}</span></div>
+            {totals.extras > 0 && (
+              <div className="flex justify-between"><span className="text-muted-foreground">Extras</span><span className="font-semibold text-purple-600">{formatCurrency(totals.extras)}</span></div>
             )}
+            <div className="flex justify-between border-t pt-1"><span className="text-muted-foreground">Balance owing</span><span className="font-semibold text-amber-600">{formatCurrency(totals.balance)}</span></div>
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <Label className="text-xs">Jobs included ({selectedJobs.length} of {jobs.length})</Label>
+              <button type="button" onClick={toggleAll} className="text-[11px] text-primary hover:underline">
+                {allSelected ? 'Clear all' : 'Select all'}
+              </button>
+            </div>
+            <div className="max-h-40 overflow-y-auto rounded-md border divide-y">
+              {jobs.length === 0 && (
+                <p className="px-3 py-2 text-xs text-muted-foreground">No jobs on file.</p>
+              )}
+              {jobs.map((job) => {
+                const key = jobKey(job);
+                return (
+                  <label key={key} className="flex items-center gap-2 px-3 py-2 cursor-pointer hover:bg-muted/40">
+                    <Checkbox
+                      checked={selected.has(key)}
+                      onCheckedChange={() => toggleJob(key)}
+                    />
+                    <span className="flex-1 min-w-0 text-xs">
+                      <span className="font-mono text-primary">{job.quoteNumber || '—'}</span>
+                      <span className="text-muted-foreground"> · {job.customerName || '—'}</span>
+                      <span className="block text-[10px] text-muted-foreground">{safeFormatDate(job.quoteDate)}</span>
+                    </span>
+                    <Badge className={`text-[10px] ${TRADE_COLORS[job.trade] || 'bg-slate-50 text-slate-700'}`}>{job.trade}</Badge>
+                    <span className="text-xs font-semibold w-20 text-right">{formatCurrency(jobBalance(job))}</span>
+                  </label>
+                );
+              })}
+            </div>
           </div>
 
           <div>
@@ -124,7 +194,7 @@ export default function SendSubcontractorPaymentEmailDialog({ open, onOpenChange
 
         <DialogFooter>
           <Button variant="outline" size="sm" onClick={() => onOpenChange(false)} disabled={sending}>Cancel</Button>
-          <Button size="sm" onClick={handleSend} disabled={sending} className="gap-1.5">
+          <Button size="sm" onClick={handleSend} disabled={sending || selectedJobs.length === 0} className="gap-1.5">
             {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
             {sending ? 'Sending…' : 'Send Email'}
           </Button>
