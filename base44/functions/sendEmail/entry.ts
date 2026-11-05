@@ -8,7 +8,7 @@ import { normalizeEmailList, normalizeEmail } from '../../shared/normalizeEmail.
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const { to, subject, body, attachment_url, attachment_name, from_name, sent_by_email, cc } = await req.json();
+    const { to, subject, body, attachment_url, attachment_name, attachment_base64, from_name, sent_by_email, cc } = await req.json();
 
     // Global Emergency Kill Switch — halt all outbound email when armed.
     if (await isKillSwitchArmed(base44)) {
@@ -43,8 +43,14 @@ Deno.serve(async (req) => {
       html: body.replace(/\n/g, '<br/>') + (signatureHtml || ''),
     };
 
-    // Attach file if provided
-    if (attachment_url && attachment_name) {
+    // Attach file if provided — inline base64 (generated in-app) is preferred so the
+    // document never has to sit in public storage; a URL is still supported.
+    if (attachment_base64 && attachment_name) {
+      emailPayload.attachments = [{
+        filename: attachment_name,
+        content: attachment_base64,
+      }];
+    } else if (attachment_url && attachment_name) {
       const fileRes = await fetch(attachment_url);
       const arrayBuffer = await fileRes.arrayBuffer();
       const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));

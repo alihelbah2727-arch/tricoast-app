@@ -1,8 +1,13 @@
 // Captures a live DOM element (charts, KPI cards, tables) into a multi-page A4 PDF.
 // jsPDF + html2canvas are lazy-loaded on click so the heavy libs stay out of the
 // page's main chunk and can't break dynamic page imports on load.
-export async function exportDomToPdf(element, filename = 'analytics.pdf') {
-  if (!element) return;
+
+/**
+ * Rasterises a DOM element into a multi-page A4 jsPDF document.
+ * Returns the jsPDF instance so callers can save it or read its base64 output.
+ */
+export async function buildPdfFromElement(element) {
+  if (!element) return null;
   const [{ jsPDF }, html2canvasMod] = await Promise.all([
     import('jspdf'),
     import('html2canvas'),
@@ -35,5 +40,11 @@ export async function exportDomToPdf(element, filename = 'analytics.pdf') {
     heightLeft -= pageH;
   }
 
+  return pdf;
+}
+
+export async function exportDomToPdf(element, filename = 'analytics.pdf') {
+  const pdf = await buildPdfFromElement(element);
+  if (!pdf) return;
   pdf.save(filename.endsWith('.pdf') ? filename : `${filename}.pdf`);
 }

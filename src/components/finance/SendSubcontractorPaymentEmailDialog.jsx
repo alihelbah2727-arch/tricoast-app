@@ -11,7 +11,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { safeFormatDate, TRADE_COLORS } from '@/lib/subcontractorPayables';
 import { buildSubcontractorStatementHtml } from '@/lib/buildSubcontractorStatementHtml';
-import { exportDomToPdf } from '@/lib/exportDomToPdf';
+import { buildPdfFromElement } from '@/lib/exportDomToPdf';
 import { toast } from 'sonner';
 import { Mail, Loader2, Send, Download } from 'lucide-react';
 
@@ -108,11 +108,16 @@ export default function SendSubcontractorPaymentEmailDialog({ open, onOpenChange
     setSending(true);
     setError('');
     try {
+      // The statement PDF for the selected jobs goes out as the attachment.
+      const { pdf, filename } = await buildStatementPdf();
+      const attachment_base64 = String(pdf.output('datauristring')).split(',')[1];
       const res = await base44.functions.invoke('sendEmail', {
         to: to.trim(),
         subject: subject.trim() || 'Payment statement',
         body: message,
         sent_by_email: user?.email,
+        attachment_name: filename,
+        attachment_base64,
       });
       if (res.data?.error) throw new Error(res.data.error);
       toast.success(`Payment statement sent to ${to.trim()}`);
@@ -125,12 +130,13 @@ export default function SendSubcontractorPaymentEmailDialog({ open, onOpenChange
     }
   };
 
-  const handleDownloadPdf = async () => {
-    if (selectedJobs.length === 0) { setError('Select at least one job to include.'); return; }
-    setDownloading(true);
-    setError('');
+  // Renders the statement (selected jobs only) offscreen and returns the built PDF.
+  const buildStatementPdf = async () => {
     const today = new Date();
     const generatedAt = today.toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' });
+    const safeName = (payable.name || 'Subcontractor').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '');
+    const filename = `Payment-Statement-${safeName}-${today.toISOString().slice(0, 10)}.pdf`;
+
     const holder = document.createElement('div');
     holder.style.cssText = 'position:fixed;left:-10000px;top:0;background:#ffffff;';
     holder.innerHTML = buildSubcontractorStatementHtml({
@@ -143,15 +149,25 @@ export default function SendSubcontractorPaymentEmailDialog({ open, onOpenChange
     });
     document.body.appendChild(holder);
     try {
-      const safeName = (payable.name || 'Subcontractor').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '');
-      const stamp = today.toISOString().slice(0, 10);
-      await exportDomToPdf(holder.firstElementChild, `Payment-Statement-${safeName}-${stamp}.pdf`);
+      const pdf = await buildPdfFromElement(holder.firstElementChild);
+      return { pdf, filename };
+    } finally {
+      holder.remove();
+    }
+  };
+
+  const handleDownloadPdf = async () => {
+    if (selectedJobs.length === 0) { setError('Select at least one job to include.'); return; }
+    setDownloading(true);
+    setError('');
+    try {
+      const { pdf, filename } = await buildStatementPdf();
+      pdf.save(filename);
       toast.success('Statement PDF downloaded');
     } catch (e) {
       setError('Could not create the PDF.');
       toast.error('Could not create the PDF.');
     } finally {
-      holder.remove();
       setDownloading(false);
     }
   };
@@ -221,6 +237,9 @@ export default function SendSubcontractorPaymentEmailDialog({ open, onOpenChange
           <div>
             <Label className="text-xs">Message</Label>
             <Textarea value={message} onChange={(e) => setBody(e.target.value)} rows={12} className="text-xs font-mono" />
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              The statement PDF for the selected jobs is attached automatically.
+            </p>
           </div>
 
           {error && <p className="text-xs text-destructive">{error}</p>}
