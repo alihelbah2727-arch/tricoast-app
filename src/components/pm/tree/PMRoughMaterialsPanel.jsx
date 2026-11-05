@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { Hammer, ArrowUpRight, AlertTriangle } from 'lucide-react';
 import { format } from 'date-fns';
 import ManualRoughApprovalButton from './ManualRoughApprovalButton';
+import RoughMaterialsEditModal from '@/components/scheduling/RoughMaterialsEditModal';
 import {
   ROUGH_DUE_WINDOWS, DEFAULT_ROUGH_WINDOW, roughMaterialsDueRows,
 } from './pmRoughMaterials';
@@ -25,10 +26,11 @@ const startDateLabel = (value) => {
  * what still needs generating or approval before the job begins.
  */
 export default function PMRoughMaterialsPanel({ quotes = [], roughLists = [], myJobIds = new Set(), isAdmin = false }) {
-  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [windowDays, setWindowDays] = useState(DEFAULT_ROUGH_WINDOW);
   const [scope, setScope] = useState(isAdmin ? 'all' : 'mine');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [activeQuote, setActiveQuote] = useState(null);
 
   const scopedQuotes = useMemo(
     () => (scope === 'mine' ? quotes.filter(q => myJobIds.has(q.id)) : quotes),
@@ -52,10 +54,11 @@ export default function PMRoughMaterialsPanel({ quotes = [], roughLists = [], my
     [rows, statusFilter]
   );
 
-  const openRow = (row) => {
-    const { quote, rough } = row;
-    if (rough.latest?.id) navigate(`/rough-materials-advisor?list=${encodeURIComponent(rough.latest.id)}`);
-    else navigate(`/rough-materials-advisor?quote=${encodeURIComponent(quote.quote_number || '')}`);
+  // Clicking a job opens its rough materials panel; the tab refreshes on close so
+  // a generate/approve done inside the panel is reflected in the list.
+  const closePanel = () => {
+    setActiveQuote(null);
+    queryClient.invalidateQueries({ queryKey: ['pm-dashboard-rough-lists'] });
   };
 
   const chips = [
@@ -129,7 +132,11 @@ export default function PMRoughMaterialsPanel({ quotes = [], roughLists = [], my
               {visible.map(({ quote, startDate, days, rough }) => {
                 const urgent = rough.key !== 'approved' && days <= 7;
                 return (
-                  <tr key={quote.id} className="border-t hover:bg-muted/20">
+                  <tr
+                    key={quote.id}
+                    onClick={() => setActiveQuote(quote)}
+                    className="border-t hover:bg-muted/20 cursor-pointer"
+                  >
                     <td className="px-3 py-2">
                       <span className="font-mono text-xs font-bold text-primary">{quote.quote_number}</span>
                       <span className="block text-[11px] text-muted-foreground">{quote.renovation_type || '—'}</span>
@@ -152,10 +159,13 @@ export default function PMRoughMaterialsPanel({ quotes = [], roughLists = [], my
                       </span>
                     </td>
                     <td className="px-3 py-2">
-                      <div className="flex items-center justify-end gap-2 whitespace-nowrap">
+                      <div
+                        className="flex items-center justify-end gap-2 whitespace-nowrap"
+                        onClick={e => e.stopPropagation()}
+                      >
                         {rough.key !== 'approved' && <ManualRoughApprovalButton quote={quote} compact />}
                         <button
-                          onClick={() => openRow({ quote, rough })}
+                          onClick={() => setActiveQuote(quote)}
                           className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
                         >
                           {rough.latest ? 'View' : 'Generate'} <ArrowUpRight className="w-3 h-3" />
@@ -168,6 +178,14 @@ export default function PMRoughMaterialsPanel({ quotes = [], roughLists = [], my
             </tbody>
           </table>
         </div>
+      )}
+
+      {activeQuote && (
+        <RoughMaterialsEditModal
+          quote={activeQuote}
+          open={!!activeQuote}
+          onClose={closePanel}
+        />
       )}
     </div>
   );
