@@ -32,6 +32,29 @@ export default function ReactivationRequestsTab({ search = '', filter = 'All' })
     },
   });
 
+  // The quote's own build date lives on the quote, so load the referenced quotes
+  // in one call and show it beside each request.
+  const quoteIds = useMemo(
+    () => [...new Set(requests.map((r) => r.quote_id).filter(Boolean))],
+    [requests]
+  );
+
+  const { data: quotesById = {} } = useQuery({
+    queryKey: ['reactivationRequestQuotes', quoteIds],
+    enabled: quoteIds.length > 0,
+    queryFn: async () => {
+      const p = await base44.entities.Quote.filter({ id: { $in: quoteIds } }, { limit: 200 });
+      const items = Array.isArray(p) ? p : p?.items || [];
+      return Object.fromEntries(items.map((q) => [q.id, q]));
+    },
+  });
+
+  const quoteBuilt = (request) => {
+    const quote = quotesById[request.quote_id];
+    const date = quote?.created_date || quote?.quote_date;
+    return date ? format(new Date(date), 'MMM d, yyyy') : null;
+  };
+
   const visible = useMemo(() => {
     const s = search.trim().toLowerCase();
     return requests.filter((r) => {
@@ -117,6 +140,9 @@ export default function ReactivationRequestsTab({ search = '', filter = 'All' })
                   Requested by {request.requested_by_name || request.requested_by_email}
                   {request.created_date ? ` · ${format(new Date(request.created_date), 'MMM d, yyyy h:mm a')}` : ''}
                 </div>
+                {quoteBuilt(request) && (
+                  <div className="font-medium text-foreground/80">Quote built {quoteBuilt(request)}</div>
+                )}
                 {request.sales_rep_name && <div>Sales rep: {request.sales_rep_name}</div>}
                 {request.reason && <div className="italic text-foreground/70">“{request.reason}”</div>}
                 {request.status !== 'Pending' && (
