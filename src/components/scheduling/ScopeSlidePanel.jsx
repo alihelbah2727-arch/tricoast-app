@@ -6,6 +6,7 @@ import { X, HardHat, ExternalLink, DollarSign, ChevronDown, ChevronRight, FileTe
 import { Button } from '@/components/ui/button';
 import ScopePanel from '@/components/quote/ScopePanel';
 import ScopeAuditTrail from '@/components/scheduling/ScopeAuditTrail';
+import ResizeDivider from '@/components/scheduling/ResizeDivider';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import { formatCurrency, computeTradeCosts, computeCondoCharge } from '@/lib/quoteUtils';
 import { applyOriginalTradePricing } from '@/lib/afsTradePricing';
@@ -264,7 +265,24 @@ export default function ScopeSlidePanel({ quote, materialLineItems, onSendGenera
   const { user } = useAuth();
   const [quoteOpen, setQuoteOpen] = useState(false);
   const quoteIframeRef = useRef(null);
+  // Width of the scope-documents pane while the quote is open beside it; the
+  // divider between the panes drags to change it.
+  const [scopeWidth, setScopeWidth] = useState(760);
+  const [wideEnough, setWideEnough] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth >= 1024
+  );
   const isScheduling = true;
+
+  useEffect(() => {
+    const onResize = () => setWideEnough(window.innerWidth >= 1024);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  // Never let either pane collapse below a usable width.
+  const resizeScopePane = (fromRight, totalWidth) => {
+    setScopeWidth(Math.min(Math.max(fromRight, 360), Math.max(360, totalWidth - 360)));
+  };
 
   // Assign the iframe src AFTER it mounts. Setting src in the same render
   // cycle as the iframe's first mount can leave it blank until the pane is
@@ -288,7 +306,10 @@ export default function ScopeSlidePanel({ quote, materialLineItems, onSendGenera
 
       {/* Side-by-side quote preview (left pane) */}
       {quoteOpen && (
-        <div className="fixed left-0 top-0 bottom-0 z-50 w-full max-w-3xl bg-background shadow-2xl flex flex-col border-r border-border overflow-hidden">
+        <div
+          style={wideEnough ? { width: `calc(100% - ${scopeWidth}px)` } : undefined}
+          className={`fixed left-0 top-0 bottom-0 z-50 w-full bg-background shadow-2xl flex flex-col border-r border-border overflow-hidden ${wideEnough ? 'max-w-full' : 'max-w-3xl'}`}
+        >
           <div className="flex items-center justify-between px-5 py-3 border-b bg-muted/30 shrink-0">
             <div className="flex items-center gap-2 min-w-0">
               <FileText className="w-4 h-4 text-primary shrink-0" />
@@ -307,8 +328,21 @@ export default function ScopeSlidePanel({ quote, materialLineItems, onSendGenera
         </div>
       )}
 
+      {/* Drag handle between the quote preview and the scope documents */}
+      {quoteOpen && wideEnough && (
+        <div className="fixed top-0 bottom-0 z-50" style={{ right: scopeWidth }}>
+          <ResizeDivider
+            getBounds={() => ({ right: window.innerWidth, width: window.innerWidth })}
+            onResize={resizeScopePane}
+          />
+        </div>
+      )}
+
       {/* Slide-over panel (right pane) */}
-      <div className="fixed right-0 top-0 bottom-0 z-50 w-full max-w-3xl bg-background shadow-2xl flex flex-col border-l border-border overflow-hidden">
+      <div
+        style={quoteOpen && wideEnough ? { width: scopeWidth } : undefined}
+        className={`fixed right-0 top-0 bottom-0 z-50 w-full bg-background shadow-2xl flex flex-col border-l border-border overflow-hidden ${quoteOpen && wideEnough ? 'max-w-full' : 'max-w-3xl'}`}
+      >
         {/* Panel header */}
         <div className="flex items-center justify-between px-5 py-4 border-b bg-muted/30 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
