@@ -112,11 +112,19 @@ export default async function (req) {
       jobQuotes.get(jobId).push(q);
     });
 
-    const [serviceLines, scopeLines, payouts] = await Promise.all([
+    const [serviceLines, scopeLines, payouts, paymentReports] = await Promise.all([
       readLinesForQuotes(db.ServiceLineItem, quoteIds),
       readLinesForQuotes(db.ScopeLineItem, quoteIds),
       readLinesForQuotes(db.SubcontractorPayout, quoteIds),
+      readLinesForQuotes(db.QuoteReport, quoteIds),
     ]);
+
+    // A job is payable once its second customer payment is verified. The flag
+    // lives on the QuoteReport, so collect every quote whose P2 is confirmed.
+    const p2VerifiedQuoteIds = new Set();
+    paymentReports.forEach((report) => {
+      if (report?.quote_id && report.payment_2_verified === true) p2VerifiedQuoteIds.add(report.quote_id);
+    });
 
     // Payouts Finance has released, indexed by subcontractor + job + trade. Each
     // entry carries the amount paid and any extras charged with that payment.
@@ -170,6 +178,12 @@ export default async function (req) {
     jobQuotes.forEach((jobGroup, jobId) => {
       const jobQuote = quoteById.get(jobId) || jobGroup[0];
       const lineAssignments = lineAssignmentByJob[jobId] || {};
+
+      // Payouts are only released on jobs that are ready to pay out: the second
+      // customer payment is verified, or the job already has a start date.
+      const hasStartDate = jobGroup.some((q) => String(q?.job_start_date || '').trim() !== '');
+      const p2Verified = jobGroup.some((q) => p2VerifiedQuoteIds.has(q.id));
+      if (!hasStartDate && !p2Verified) return;
 
       const jobAssignments = {};
       jobGroup.forEach((q) => {
@@ -298,6 +312,7 @@ export default async function (req) {
         serviceLines: serviceLines.length,
         scopeLines: scopeLines.length,
         payouts: payouts.length,
+        paymentReports: paymentReports.length,
       },
     });
   } catch (error) {
