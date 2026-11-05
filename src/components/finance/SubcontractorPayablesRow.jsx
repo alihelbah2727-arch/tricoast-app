@@ -1,14 +1,11 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { ChevronDown, ChevronRight, ExternalLink } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
-import { STATUS_COLORS, TRADE_COLORS, safeFormatDate } from '@/lib/subcontractorPayables';
+import { STATUS_COLORS, TRADE_COLORS } from '@/lib/subcontractorPayables';
+import PayableJobRow from '@/components/finance/PayableJobRow';
 
 export default function SubcontractorPayablesRow({ payable, isOpen, onToggle }) {
-  const navigate = useNavigate();
-
   return (
     <div className="rounded-lg border overflow-hidden">
       <button
@@ -57,39 +54,7 @@ export default function SubcontractorPayablesRow({ payable, isOpen, onToggle }) 
               </thead>
               <tbody>
                 {payable.jobs.map((job) => (
-                  <tr key={`${job.quoteId}-${job.trade}`} className="border-b last:border-0">
-                    <td className="py-2 font-mono text-primary">{job.quoteNumber || '—'}</td>
-                    <td className="py-2">{job.customerName || '—'}</td>
-                    <td className="py-2">
-                      <Badge className={`text-[10px] ${TRADE_COLORS[job.trade] || 'bg-slate-50 text-slate-700'}`}>{job.trade}</Badge>
-                    </td>
-                    <td className="py-2 text-muted-foreground">{safeFormatDate(job.quoteDate)}</td>
-                    <td className="py-2 text-right text-muted-foreground">
-                      {formatCurrency(job.jobTotal)}
-                      {job.addOnCount > 0 && (
-                        <span className="block text-[10px] text-purple-600">
-                          incl. {job.addOnLabels?.join(' + ')}
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-2 text-right font-semibold">
-                      {formatCurrency(job.amount)}
-                      {job.addOnCount > 0 && (
-                        <span className="block text-[10px] font-normal text-purple-600" title="AFS / add-on contracts merged into this job">
-                          incl. {(job.addOnQuotes || []).map(q => q.quoteNumber).filter(Boolean).join(', ') || job.addOnLabels?.join(' + ')}
-                          {job.addOnAmount > 0 ? ` (${formatCurrency(job.addOnAmount)})` : ''}
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-2">
-                      <Badge variant="outline" className={`text-[10px] ${STATUS_COLORS[job.status]}`}>{job.status}</Badge>
-                    </td>
-                    <td className="py-2">
-                      <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={() => navigate(`/quote/${job.quoteId}`)}>
-                        <ExternalLink className="w-3 h-3" />
-                      </Button>
-                    </td>
-                  </tr>
+                  <PayableJobRow key={`${job.quoteId}-${job.trade}`} job={job} />
                 ))}
               </tbody>
             </table>

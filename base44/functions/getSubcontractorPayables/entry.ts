@@ -176,6 +176,7 @@ export default async function (req) {
       const addOnQuotes = jobGroup
         .filter((q) => q.id !== jobId)
         .map((q) => ({
+          quoteId: q.id,
           quoteNumber: q.quote_number,
           renovationType: q.renovation_type,
           status: q.status,
