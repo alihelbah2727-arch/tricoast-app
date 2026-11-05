@@ -20,12 +20,7 @@ export default function FinanceArchivedJobs({ soldQuotes = [], quoteReports = []
   const [regionFilter, setRegionFilter] = useState('all');
   const [sortMode, setSortMode] = useState('sold_desc');
 
-  // Reporting grouping: completed jobs (paid in full / P3 verified) are listed
-  // here alongside manually archived ones. This never archives the job itself.
-  const archivedSet = useMemo(
-    () => computeArchivedSet(soldQuotes, quoteReports, { paidInFull: true, paymentThree: true }),
-    [soldQuotes, quoteReports]
-  );
+  const archivedSet = useMemo(() => computeArchivedSet(soldQuotes, quoteReports), [soldQuotes, quoteReports]);
   const archived = useMemo(() => soldQuotes.filter(q => archivedSet.has(q.id)), [soldQuotes, archivedSet]);
 
   const repOptions = useMemo(

@@ -1,47 +1,34 @@
-// Shared helper: compute which quotes leave the active job lists.
+// Shared helper: compute which quotes are "archived" (job complete).
 //
-// A sold job is NEVER auto-archived. Leaving the active tree is always an
-// explicit action: a user archives the job from the Scheduling Hub, which sets
-// `manually_archived`. Being "Sold Paid in Full" or having Payment 3 verified
-// only marks the job completed — it stays visible in the active lists and in
-// its hub's workspace.
+// A job is archived when its Payment 3 has been verified OR its Quote status
+// is "Sold Paid in Full" — mirroring the isCompleted logic originally inlined
+// in SchedulingDashboard. Add-on (child) quotes inherit the archived state of
+// their parent so add-ons don't linger in active lists after the parent job
+// is paid in full.
 //
-// Add-on (child) quotes inherit the archived state of their parent so add-ons
-// don't linger in active lists after the parent job is archived.
-//
-// Reporting surfaces that group completed jobs separately (Finance's Archived
-// Jobs list, the commission breakdown) opt into the completed grouping with the
-// options below — that grouping is display-only and never hides a job from the
-// working hubs.
+// Archived jobs are hidden from the active/default lists on every job-listing
+// dashboard and surfaced in a dedicated "Archived" tab instead.
 //
 // Returns a Set<quoteId>. Every dashboard consumes this single map so the rule
 // never drifts between surfaces.
 
-export function computeArchivedSet(
-  quotes = [],
-  quoteReports = [],
-  { paidInFull = false, paymentThree = false } = {}
-) {
+export function computeArchivedSet(quotes = [], quoteReports = []) {
   const archived = new Set();
 
-  // 1. Quotes manually archived from the Scheduling Hub — the only archive path.
+  // 1. Quotes whose status is already "Sold Paid in Full".
+  quotes.forEach(q => {
+    if (q.status === 'Sold Paid in Full') archived.add(q.id);
+  });
+
+  // 2. Quotes whose QuoteReport has Payment 3 verified.
+  quoteReports.forEach(r => {
+    if (r.quote_id && r.payment_3_verified) archived.add(r.quote_id);
+  });
+
+  // 3. Quotes manually archived from the Scheduling Hub.
   quotes.forEach(q => {
     if (q.manually_archived) archived.add(q.id);
   });
-
-  // 2. Opt-in: group jobs whose status is "Sold Paid in Full" (reporting only).
-  if (paidInFull) {
-    quotes.forEach(q => {
-      if (q.status === 'Sold Paid in Full') archived.add(q.id);
-    });
-  }
-
-  // 3. Opt-in: group jobs whose QuoteReport has Payment 3 verified (reporting only).
-  if (paymentThree) {
-    quoteReports.forEach(r => {
-      if (r.quote_id && r.payment_3_verified) archived.add(r.quote_id);
-    });
-  }
 
   // 4. Propagate to add-on children: parent archived ⇒ child archived.
   const addonsByParent = {};
