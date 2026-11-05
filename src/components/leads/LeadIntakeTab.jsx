@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Inbox, Search, UserCircle2, ExternalLink, Mail, MailCheck, RefreshCw, Bot, Hand } from 'lucide-react';
 import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 import LeadOriginBadge from '@/components/leads/LeadOriginBadge';
+import MetaLeadBadge from '@/components/leads/MetaLeadBadge';
 import { filterIntakeLeads } from '@/lib/leadIntakeScope';
 
 const STATUS_TONE = {
@@ -191,6 +192,7 @@ export default function LeadIntakeTab() {
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-xs">{l.lead_number || l.booking_id || '—'}</span>
+                      <MetaLeadBadge lead={l} />
                       <LeadOriginBadge lead={l} />
                     </div>
                   </td>
