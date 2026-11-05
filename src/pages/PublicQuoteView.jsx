@@ -5,6 +5,7 @@ import { format } from 'date-fns';
 import { Loader2 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { buildMergedGroups } from '@/lib/mergedQuoteGroups';
+import AfsPublicChangeTables from '@/components/quote/AfsPublicChangeTables';
 
 const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
 
@@ -158,6 +159,10 @@ export default function PublicQuoteView() {
   const validServices = services.filter(s => s.line_item_name && !s.is_optional && !isDependentHidden(s));
   const validMaterials = materials.filter(m => m.material);
   const isMerged = (quote.merged_from_quote_ids || []).length > 0;
+  // An AFS add-on shows its material and service change lines the same way the
+  // AFS contract does (removed in red, added in green), so it gets the change
+  // tables instead of the generic scope / material-allowance sections.
+  const isAfsQuote = quote.renovation_type === 'AFS Add-on';
   const grouped = {};
   validServices.forEach(s => {
     const key = s.service_type || s.category;
@@ -221,7 +226,11 @@ export default function PublicQuoteView() {
           </div>
 
           {/* Scope of Work */}
-          {validServices.length > 0 && (
+          {isAfsQuote && (
+            <AfsPublicChangeTables services={validServices} pricingVisible={quote.afs_pricing_visible !== false} />
+          )}
+
+          {!isAfsQuote && validServices.length > 0 && (
             <div style={{ marginBottom: '24px' }}>
               {isMerged ? (
                 (() => {
@@ -276,7 +285,7 @@ export default function PublicQuoteView() {
           )}
 
           {/* Material Allowances */}
-          {validMaterials.length > 0 && (
+          {!isAfsQuote && validMaterials.length > 0 && (
             <div style={{ marginBottom: '24px' }}>
               {isMerged ? (
                 (() => {
@@ -356,8 +365,9 @@ export default function PublicQuoteView() {
             </div>
           )}
 
-          {/* Notes */}
-          {quote.notes && (
+          {/* Notes — an AFS add-on already lists every change in the change
+              tables above, so its notes block is left out of the quote link. */}
+          {!isAfsQuote && quote.notes && (
             <div style={{ background: '#fffbf0', border: '1px solid #ffd89b', borderRadius: '8px', padding: '14px', marginTop: '20px' }}>
               <div style={{ fontSize: '12px', fontWeight: '600', marginBottom: '6px', color: '#1B2A4A' }}>Notes</div>
               <div style={{ fontSize: '12px', color: '#555', whiteSpace: 'pre-wrap' }}>{quote.notes}</div>

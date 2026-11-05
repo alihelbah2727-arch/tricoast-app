@@ -1,5 +1,6 @@
 import { formatCurrency, CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { buildMergedGroups } from '@/lib/mergedQuoteGroups';
+import { afsSortChangeRows, afsRowColor, isAfsRemovalRow, stripAfterSigning } from '@/lib/afsChangeRows';
 
 const getTaxLabel = (region) => isBC(region) ? 'GST' : (isAlberta(region) ? 'GST' : 'HST');
 const isAlberta = (region) => region === 'Calgary' || region === 'Edmonton';
@@ -13,9 +14,9 @@ export const isBC = (region) => {
     r === 'victoria' || r === 'kelowna';
 };
 
-// Customer-facing contract wording should not include the phrase "after signing".
-// Applied at render time so both legacy stored line items and new ones display cleanly.
-const stripAfterSigning = (str) => (str || '').replace(/\s*after signing\s*/gi, ' ').replace(/\s{2,}/g, ' ').trim();
+// Customer-facing contract wording should not include the phrase "after signing"
+// (stripAfterSigning, shared with the customer quote link) — applied at render
+// time so both legacy stored line items and new ones display cleanly.
 
 export const buildAddOnContractHTML = (quote, services, materials, signatureData = null) => {
   const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/1ee799ab9_image.png';
@@ -66,22 +67,14 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     </tr>`;
   };
 
-  const isRemovalRow = (s) => /^Removed after signing|^Removed service/.test((s.line_item_name || ''));
-  const isAdditionRow = (s) => /^Added after signing|^Added service/.test((s.line_item_name || ''));
   // AFS change layout for the customer: removed items first (red), then added
   // items (green), then any other price/detail adjustments (neutral). Keeps the
   // existing material/service section split — ordering is applied within each.
-  const afsSort = (rows) => [...rows].sort((a, b) => {
-    const ra = isRemovalRow(a), rb = isRemovalRow(b);
-    if (ra !== rb) return ra ? -1 : 1;
-    const aa = isAdditionRow(a), ab = isAdditionRow(b);
-    if (aa !== ab) return aa ? -1 : 1;
-    return 0;
-  });
-  const afsRowColor = (s) => isRemovalRow(s) ? '#DC2626' : (isAdditionRow(s) ? '#059669' : '#1f2937');
+  // (Row ordering/colour helpers live in @/lib/afsChangeRows so the customer
+  // quote link renders the change lines exactly like this contract.)
   const afsRowHtml = (s, hide) => {
     const lineAmt = Number(s.total_price != null ? s.total_price : (s.unit_price || 0));
-    const hasNew = typeof s.approved_unit_price === 'number' && (s.approved_unit_price !== 0 || isRemovalRow(s));
+    const hasNew = typeof s.approved_unit_price === 'number' && (s.approved_unit_price !== 0 || isAfsRemovalRow(s));
     const newPrice = hasNew ? Number(s.approved_unit_price) : null;
     const color = afsRowColor(s);
     // SKU + material description live in the ServiceLineItem description, which
@@ -120,8 +113,8 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
   };
 
   const isMaterialAdjustment = (s) => s.category === 'AFS Adjustment' || s.service_type === 'AFS Adjustment';
-  const materialItems = isAfs ? afsSort(mainItems.filter(isMaterialAdjustment)) : [];
-  const serviceItems = isAfs ? afsSort(mainItems.filter((s) => !isMaterialAdjustment(s))) : mainItems;
+  const materialItems = isAfs ? afsSortChangeRows(mainItems.filter(isMaterialAdjustment)) : [];
+  const serviceItems = isAfs ? afsSortChangeRows(mainItems.filter((s) => !isMaterialAdjustment(s))) : mainItems;
 
   // Table column count: materials always show 4 columns (qty, description,
   // new price, amount). Services show 4 columns unless service pricing is
