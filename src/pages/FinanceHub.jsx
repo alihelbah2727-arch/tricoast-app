@@ -25,7 +25,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Input } from '@/components/ui/input';
 import FinanceSmartSummary from '@/components/finance/FinanceSmartSummary';
 import FinancePulseMetrics from '@/components/finance/FinancePulseMetrics';
-import POPendingApprovals from '@/components/finance/POPendingApprovals';
 import ContractRow from '@/components/finance/ContractRow';
 import POAuditReport from '@/components/finance/POAuditReport';
 import CreditsAppliedReport, { useCreditsApplied } from '@/components/finance/CreditsAppliedReport';
@@ -455,7 +454,7 @@ function PaymentsTab() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-lg font-semibold">Payments & Approvals</h2>
-          <p className="text-sm text-muted-foreground">Approve POs and settle payments, credits and commissions here</p>
+          <p className="text-sm text-muted-foreground">Settle payments, credits and commissions here</p>
         </div>
         <Button onClick={() => navigate('/reporting?tab=commissions&view=detail')} variant="outline" size="sm">
           Commissions Payable <TrendingUp className="w-3.5 h-3.5 ml-1" />
@@ -464,9 +463,6 @@ function PaymentsTab() {
 
       {/* Commissions & deductions sit first so they are seen before the long payment worklist */}
       <CommissionDeductionsPanel />
-
-      {/* PO sign-off: approve or reject inline, or clear several at once */}
-      <POPendingApprovals allowBulk />
 
       {/* Payment worklist — collected vs outstanding with inline P1/P2/P3 actions */}
       <Suspense fallback={<div className="flex justify-center py-16"><div className="w-7 h-7 border-[3px] border-muted border-t-primary rounded-full animate-spin" /></div>}>
