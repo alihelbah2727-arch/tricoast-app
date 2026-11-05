@@ -21,7 +21,16 @@ function DailyBriefingOverview({ quotes, quoteReports, materialLineItems, materi
     const needsAction = soldQuotes.filter(q => !q.scheduling_notified);
     const actioned = soldQuotes.filter(q => q.scheduling_notified);
     const docFlagged = soldQuotes.filter(q => q.documentation_status === 'flagged');
-    const scopeChanges = soldQuotes.filter(q => q.scope_change_for_scheduling);
+
+    // Scope Changed covers both an after-sold notes update on the job and every
+    // AFS change order raised against a job in this pipeline — scheduling has to
+    // see both kinds of post-sale change in one place.
+    const parentIds = new Set(soldQuotes.map(q => q.id));
+    const afsChanges = quotes.filter(q => isAfsQuote(q) && parentIds.has(q.parent_quote_id));
+    const scopeChanges = [
+      ...soldQuotes.filter(q => q.scope_change_for_scheduling),
+      ...afsChanges,
+    ];
 
     const materialsByQuote = {};
     materialLineItems.forEach(m => {
