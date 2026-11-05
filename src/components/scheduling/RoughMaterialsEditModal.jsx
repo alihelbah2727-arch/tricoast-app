@@ -388,7 +388,7 @@ export default function RoughMaterialsEditModal({ quote, open, onClose, childQuo
                                 value={item.description}
                                 onTextChange={v => updateLocal(item.id, 'description', v)}
                                 onPick={c => setLocalItems(prev => (prev ?? fetchedItems).map(it =>
-                                  it.id === item.id ? { ...it, description: c.name, sku: c.sku } : it
+                                  it.id === item.id ? { ...it, description: c.name, sku: c.sku, ...(c.unit_price > 0 ? { unit_price: c.unit_price } : {}) } : it
                                 ))}
                               />
                             </td>

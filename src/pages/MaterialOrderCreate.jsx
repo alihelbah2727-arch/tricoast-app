@@ -15,8 +15,10 @@ import { formatCurrency } from '@/lib/quoteUtils';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
 import VendorFormDialog from '@/components/vendors/VendorFormDialog';
 import { PO_BRANDS } from '@/lib/poBrands';
+import HdMaterialNameField from '@/components/materials/HdMaterialNameField';
+import { withHdProduct } from '@/lib/applyHdProductToRow';
 
-function MaterialRow({ m, idx, updateMaterial, removeMaterial }) {
+function MaterialRow({ m, idx, updateMaterial, removeMaterial, onPickHd }) {
   return (
     <div className={`rounded-xl p-4 border ${m.material_type === 'Rough' ? 'bg-blue-50/40 border-blue-200' : 'bg-muted/30 border-border/50'}`}>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
@@ -32,7 +34,12 @@ function MaterialRow({ m, idx, updateMaterial, removeMaterial }) {
         </div>
         <div>
           <label className="text-xs text-muted-foreground mb-1 block">Material</label>
-          <Input value={m.material} onChange={e => updateMaterial(idx, 'material', e.target.value)} placeholder="Material name" className="h-9 text-sm" />
+          <HdMaterialNameField
+            value={m.material}
+            onChange={v => updateMaterial(idx, 'material', v)}
+            onPick={p => onPickHd(idx, p)}
+            className="h-9 text-sm"
+          />
         </div>
         <div>
           <label className="text-xs text-muted-foreground mb-1 block">SKU</label>

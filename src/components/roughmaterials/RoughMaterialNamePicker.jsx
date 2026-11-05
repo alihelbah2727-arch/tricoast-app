@@ -6,6 +6,8 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { ChevronDown, Loader2, Plus, PackagePlus } from 'lucide-react';
 import { toast } from 'sonner';
+import useHdProductSearch from '@/lib/useHdProductSearch';
+import HdProductResults from '@/components/materials/HdProductResults';
 
 const PLACEHOLDER = 'New Item';
 
@@ -26,6 +28,9 @@ export default function RoughMaterialNamePicker({ value, onTextChange, onPick, o
   const inputRef = useRef(null);
   const listRef = useRef(null);
   const queryClient = useQueryClient();
+  // The same text also searches live homedepot.ca products, so a rough material
+  // can be picked straight off a Home Depot listing (name, SKU, price, stock).
+  const hd = useHdProductSearch({ enabled: open });
 
   const { data: catalog = [], isLoading } = useQuery({
     queryKey: ['roughMaterialCatalog'],
@@ -133,7 +138,7 @@ export default function RoughMaterialNamePicker({ value, onTextChange, onPick, o
         ref={inputRef}
         value={value || ''}
         placeholder="Select or type a material"
-        onChange={e => { onTextChange(e.target.value); setTyped(true); openList(); setAdding(false); }}
+        onChange={e => { onTextChange(e.target.value); hd.setQuery(e.target.value); setTyped(true); openList(); setAdding(false); }}
         onFocus={e => { setTyped(false); if (value === PLACEHOLDER) e.target.select(); openList(); }}
         onBlur={e => { onBlur?.(e.target.value); }}
         className="h-7 text-xs pr-6"
@@ -143,7 +148,7 @@ export default function RoughMaterialNamePicker({ value, onTextChange, onPick, o
         <div
           ref={listRef}
           style={{ position: 'fixed', top: pos.top, left: pos.left, pointerEvents: 'auto' }}
-          className="z-[100] w-[460px] max-w-[90vw] max-h-64 overflow-y-auto overscroll-contain rounded-md border bg-popover text-popover-foreground shadow-lg"
+          className="z-[100] w-[460px] max-w-[90vw] max-h-80 overflow-y-auto overscroll-contain rounded-md border bg-popover text-popover-foreground shadow-lg"
         >
           {adding ? (
             <div className="p-3 space-y-2">
@@ -206,6 +211,20 @@ export default function RoughMaterialNamePicker({ value, onTextChange, onPick, o
               >
                 <Plus className="w-3.5 h-3.5" /> Add new material…
               </button>
+              {String(value || '').trim().length >= 2 && (
+                <HdProductResults
+                  results={hd.results}
+                  loading={hd.loading}
+                  error={hd.error}
+                  query={value || ''}
+                  maxHeight="max-h-none"
+                  onSearchAgain={(q) => hd.search(q)}
+                  onSelect={p => {
+                    onPick?.({ name: p.name, sku: p.sku || '', unit_price: p.unit_price, availability: p.availability });
+                    setOpen(false);
+                  }}
+                />
+              )}
               {isLoading ? (
                 <div className="flex items-center gap-2 p-3 text-xs text-muted-foreground">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading materials…

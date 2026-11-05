@@ -445,7 +445,7 @@ export default function RoughMaterialDetail({ listId, onBack }) {
                     <RoughMaterialNamePicker
                       value={item.description}
                       onTextChange={() => {}}
-                      onPick={c => { saveField(item.id, 'description', c.name); if (c.sku) saveField(item.id, 'sku', c.sku); }}
+                      onPick={c => { saveField(item.id, 'description', c.name); if (c.sku) saveField(item.id, 'sku', c.sku); if (c.unit_price > 0) saveField(item.id, 'unit_price', c.unit_price); }}
                       onBlur={v => { if (v !== item.description) saveField(item.id, 'description', v); }}
                     />
                   </td>
