@@ -84,7 +84,7 @@ export default function RoughMaterialsAgentChat({ quote, listId, itemCount = 0, 
                   : 'bg-card border text-foreground'
               }`}>
                 {m.message}
-                {m.role === 'pm' && m.scope === 'guidance' && (
+                {m.role === 'pm' && m.guidance_note_id && (
                   <span className="block mt-1 text-[10px] uppercase tracking-wide opacity-80">Saved as ongoing guidance</span>
                 )}
               </div>

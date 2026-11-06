@@ -1,4 +1,9 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.31";
+import {
+  ROUGH_MATERIAL_RULE_REFERENCE,
+  isInstructionNote,
+  rankGuidanceNotes,
+} from "../../shared/roughMaterialRules.ts";
 
 // Project Manager ⇄ Rough Materials Advisor chat.
 // The PM talks to the advisor about one saved rough materials list, with the
@@ -59,7 +64,7 @@ export default async function (req) {
 
     const [itemsRes, notesRes, historyRes] = await Promise.allSettled([
       base44.asServiceRole.entities.RoughMaterialItem.filter({ list_id: listId }, "sort_order", 300),
-      base44.asServiceRole.entities.AgentLearningNote.filter({ agent_name: AGENT, is_active: true }),
+      base44.asServiceRole.entities.AgentLearningNote.filter({ agent_name: AGENT, is_active: true }, "-created_date", 500),
       base44.asServiceRole.entities.RoughMaterialAgentChat.filter({ list_id: listId }, "-created_date", 25),
     ]);
     const items: any[] = itemsRes.status === "fulfilled" ? (itemsRes.value || []) : [];
@@ -99,15 +104,22 @@ export default async function (req) {
       .map((s: any) => `- ${clean(s.line_item_name, 120)}${scopeText(s) ? `: ${scopeText(s)}` : ""}`)
       .join("\n");
 
-    const guidanceBlock = notes.slice(-30).map((n: any) => `- ${clean(n.note, 500)}`).join("\n");
+    // Only real instructions count as guidance (questions typed into the chat are
+    // not rules), and the notes that match this message are ranked to the front so
+    // a matching saved instruction is never dropped by a blind slice.
+    const instructionNotes = notes.filter((n: any) => isInstructionNote(n.note));
+    const guidance = rankGuidanceNotes(instructionNotes, message);
+    const guidanceBlock = guidance.text;
 
     const historyBlock = history.map((m: any) =>
       `${m.role === "agent" ? "ADVISOR" : "PM"}: ${clean(m.message, 900)}`
     ).join("\n");
 
     // Ongoing guidance: persist as an advisor learning note so future runs apply it.
+    // A question is not an instruction, so it is never saved as standing guidance.
+    const guidanceEligible = scope === "guidance" && isInstructionNote(message);
     let guidanceNoteId: string | null = null;
-    if (scope === "guidance") {
+    if (guidanceEligible) {
       const stamp = new Date().toISOString().slice(0, 10);
       const note = await base44.asServiceRole.entities.AgentLearningNote.create({
         agent_name: AGENT,
@@ -118,15 +130,25 @@ export default async function (req) {
       guidanceNoteId = note?.id || null;
     }
 
-    const scopeInstruction = scope === "guidance"
-      ? `The PM marked this message as ONGOING GUIDANCE. It has already been saved to your standing guidance notes, so you will apply it to future rough materials lists as well as this one. Confirm in one short sentence what standing change you have now adopted, then answer.`
-      : `The PM marked this message as applying to THIS LIST ONLY. Nothing is saved to your standing guidance; do not claim anything was saved permanently.`;
+    const scopeInstruction = guidanceEligible
+      ? `The PM marked this message as ONGOING GUIDANCE and it has been saved to your standing guidance notes, so you will apply it to future rough materials lists as well as this one. Confirm in one short sentence what standing change you have now adopted, then answer.`
+      : scope === "guidance"
+        ? `The PM used the ongoing-guidance scope, but this message is a QUESTION, so nothing was saved. Answer the question and state plainly that no new guidance was saved.`
+        : `The PM marked this message as applying to THIS LIST ONLY. Nothing is saved to your standing guidance; do not claim anything was saved permanently.`;
 
     const prompt = `You are the TriCoast Renovations Rough Materials Advisor, answering a Project Manager about one saved rough materials list.
 
-You have the list, the job scope, and your saved guidance notes below. You are a chat assistant here: you CANNOT edit the list, order anything, or call tools. Never say you have changed, added, removed, saved or ordered anything. Instead describe precisely what you would change — the exact item description, quantity, SKU and the reason — so the PM can apply it by hand in the panel.
+You have your own calculation rules, the PM's saved guidance notes, the job scope and the list below. You are a chat assistant here: you CANNOT edit the list, order anything, or call tools. Never say you have changed, added, removed or ordered anything. Instead describe precisely what you would change — the exact item description, quantity, SKU and the reason — so the PM can apply it by hand in the panel. The only thing you may describe as saved is a guidance note, and only when the instructions below say it was saved.
 
 ${scopeInstruction}
+
+RECALLING INSTRUCTIONS (NON-NEGOTIABLE)
+- When the PM asks what they instructed, or what your instructions say about a term in the scope, first read every note in SAVED GUIDANCE NOTES and match it to the question yourself. A note covers the question whenever it states a rule about the same trade, product or scope term, even when the wording differs (e.g. "Shark Bites" matches "SharkBite end stops"; "tub to shower" matches "Tub to Shower Conversion").
+- When a note matches, quote that note word for word and give its job number and date. That quote IS the answer — do not also claim nothing covers it.
+- Never invent, extend or "adopt" an instruction. Only when no note matches, say in one short sentence that no saved guidance covers it, then answer from the RULES section and name the rule you used, so the PM can see it came from the rules and not from their own past instruction.
+- Never present your own general knowledge, or a rule you just made up, as something the PM asked for.
+- Only name products, SKUs and quantities that appear in the RULES, the SAVED GUIDANCE NOTES or the current list. If a needed product is named nowhere there, say it still has to be confirmed against the approved workbook / homedepot.ca instead of inventing a SKU.
+- If the saved guidance does not cover a scope term the PM expected to be covered, say so directly and ask them to add it as ongoing guidance.
 
 STYLE: Concise and specific. Plain text, short bullets when listing changes. No greetings, no filler, no restating the question. If the PM's instruction is ambiguous, state the assumption you used in one line and still give a concrete recommendation.
 
@@ -141,8 +163,11 @@ ${scopeBlock || "(no service line items found)"}
 === CURRENT ROUGH MATERIALS LIST (${items.length} rows, ${money(total)} total) ===
 ${itemLines || "(the list is empty)"}
 
-=== SAVED GUIDANCE NOTES ALREADY IN EFFECT ===
-${guidanceBlock || "(none)"}
+=== YOUR CALCULATION RULES (the instruction set you build rough materials lists from) ===
+${ROUGH_MATERIAL_RULE_REFERENCE}
+
+=== SAVED GUIDANCE NOTES ALREADY IN EFFECT (${guidance.used} shown — these OVERRIDE the rules where they conflict) ===
+${guidanceBlock || "(none saved)"}
 
 === CONVERSATION SO FAR ===
 ${historyBlock || "(this is the first message)"}
@@ -182,7 +207,7 @@ ${message}`;
     return Response.json({
       reply: replyText,
       message_record: agentMessage,
-      guidance_saved: scope === "guidance",
+      guidance_saved: guidanceEligible,
       guidance_note_id: guidanceNoteId,
       context_summary: contextSummary,
     });
