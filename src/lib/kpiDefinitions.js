@@ -24,6 +24,9 @@
  *    must not move it into the current period.
  *  - Revenue for a sold job is `subtotal` with `total` as the fallback.
  *  - Records are counted once, by id.
+ *  - An AFS add-on (a change order that points at a parent job) is NOT a sold
+ *    job of its own: it is folded into its parent, so the main job is counted
+ *    once and its figures carry the change order's amounts.
  */
 
 export const SOLD_STATUSES = ['Sold', 'Sold Paid in Full'];
@@ -67,6 +70,50 @@ export function isSoldJob(quote) {
 /** A sold job that is still in flight (not yet Paid in Full). */
 export function isActiveSoldJob(quote) {
   return isSoldJob(quote) && quote.status !== 'Sold Paid in Full';
+}
+
+/**
+ * An AFS add-on (post-signing change order) that belongs to a parent job.
+ * It is a change on that job, never a job of its own.
+ */
+export function isAfsAddOnQuote(quote) {
+  return !!quote?.parent_quote_id && quote?.renovation_type === 'AFS Add-on';
+}
+
+/**
+ * Fold every sold AFS add-on into its parent job and drop it as its own row:
+ * the parent keeps being counted once, and its subtotal/total gain the change
+ * order's amounts so revenue is neither lost nor double-counted. An add-on
+ * whose parent is not in the list (e.g. the parent was archived) is kept as-is
+ * so its money is never dropped.
+ */
+export function foldAfsAddOnsIntoParents(quotes) {
+  const list = dedupeById(quotes);
+  const byId = new Map(list.map(q => [q.id, q]));
+  const childrenByParent = new Map();
+  const rows = [];
+
+  for (const q of list) {
+    if (isAfsAddOnQuote(q) && byId.has(q.parent_quote_id)) {
+      if (!childrenByParent.has(q.parent_quote_id)) childrenByParent.set(q.parent_quote_id, []);
+      childrenByParent.get(q.parent_quote_id).push(q);
+    } else {
+      rows.push(q);
+    }
+  }
+  if (!childrenByParent.size) return rows;
+
+  return rows.map((q) => {
+    const children = childrenByParent.get(q.id);
+    if (!children) return q;
+    const sum = (field) => children.reduce((s, c) => s + (Number(c[field]) || 0), 0);
+    return {
+      ...q,
+      subtotal: (Number(q.subtotal) || 0) + sum('subtotal'),
+      total: (Number(q.total) || 0) + sum('total'),
+      afs_addon_count: children.length,
+    };
+  });
 }
 
 /** Count each record once, by id. */

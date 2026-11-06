@@ -7,6 +7,7 @@ import {
   scopeQuotes,
   computeSoldKpis,
   dedupeById,
+  foldAfsAddOnsIntoParents,
 } from '@/lib/kpiDefinitions';
 import { collectAllPages } from '@/lib/kpiPaging';
 
@@ -133,6 +134,29 @@ describe('every dashboard reports the same numbers for the same scope', () => {
     const doubled = [...dataset, dataset[0]];
     expect(dedupeById(doubled)).toHaveLength(dataset.length);
     expect(computeSoldKpis(doubled).jobsSold).toBe(dataset.length);
+  });
+});
+
+describe('sold AFS add-ons are not separate sold jobs', () => {
+  const parent = q({ id: 'parent', status: SOLD, sold_date: '2026-10-02', subtotal: 10000, total: 11300 });
+  const afs = q({
+    id: 'afs', status: SOLD, sold_date: '2026-10-20', parent_quote_id: 'parent',
+    renovation_type: 'AFS Add-on', subtotal: 2000, total: 2260,
+  });
+
+  it('counts the main job once and folds the add-on amounts into it', () => {
+    const sold = foldAfsAddOnsIntoParents([parent, afs].filter(isSoldJob));
+    expect(sold.map(x => x.id)).toEqual(['parent']);
+    expect(sold[0].afs_addon_count).toBe(1);
+    expect(sold[0].subtotal).toBe(12000);
+    expect(sold[0].total).toBe(13560);
+    expect(computeSoldKpis(sold).jobsSold).toBe(1);
+    expect(computeSoldKpis(sold).revenue).toBe(12000);
+  });
+
+  it('keeps an add-on whose parent is not in the list, so its money is not lost', () => {
+    const sold = foldAfsAddOnsIntoParents([afs].filter(isSoldJob));
+    expect(sold.map(x => x.id)).toEqual(['afs']);
   });
 });
 

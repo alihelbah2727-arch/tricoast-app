@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { SOLD_STATUSES, dedupeById, isSoldJob } from '@/lib/kpiDefinitions';
+import { SOLD_STATUSES, dedupeById, isSoldJob, foldAfsAddOnsIntoParents } from '@/lib/kpiDefinitions';
 import { fetchAllQuotes } from '@/lib/kpiFetch';
 
 /**
@@ -19,7 +19,9 @@ export const KPI_SOLD_QUOTES_QUERY_KEY = ['kpi', 'sold-quotes'];
 
 export async function loadKpiSoldQuotes() {
   const { items, truncated } = await fetchAllQuotes({ status: { $in: SOLD_STATUSES }, is_active: { $ne: false }, is_deleted: { $ne: true } }, { sort: '-sold_date' });
-  const soldQuotes = dedupeById(items).filter(isSoldJob);
+  // A sold AFS add-on is a change on its parent job, not a job of its own, so
+  // its amounts fold into the parent and it never adds to the job count.
+  const soldQuotes = foldAfsAddOnsIntoParents(dedupeById(items).filter(isSoldJob));
   if (truncated) {
     throw new Error('Sold-job record ceiling reached; refusing to display incomplete totals.');
   }
