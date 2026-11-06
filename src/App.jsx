@@ -37,6 +37,7 @@ const LeadAutomation = lazy(() => import('@/pages/LeadAutomation'));
 const MasterCalendar = lazy(() => import('@/pages/MasterCalendar'));
 const Settings = lazy(() => import('@/pages/Settings'));
 const Reporting = lazy(() => import('@/pages/Reporting'));
+const ReportingHub = lazy(() => import('@/pages/ReportingHub'));
 const ReceiptBreakdown = lazy(() => import('@/pages/ReceiptBreakdown'));
 const Users = lazy(() => import('@/pages/Users'));
 const ReassignmentTool = lazy(() => import('@/pages/ReassignmentTool'));
@@ -145,6 +146,7 @@ const AuthenticatedApp = () => {
         <Route path="/settings" element={<Settings />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/reporting" element={<Reporting />} />
+        <Route path="/reports" element={<ReportingHub />} />
         <Route path="/contractor-report" element={<ContractorReport />} />
         <Route path="/overdue-payments" element={<OverduePayments />} />
         <Route path="/payment-summary" element={<PaymentSummary />} />
