@@ -54,6 +54,7 @@ const NAV_GROUPS = [
   { type: 'link', path: '/messages', label: 'Messages', labelKey: 'nav.messages', icon: MessageSquare },
   { type: 'link', path: '/master-calendar', label: 'Calendar', labelKey: 'nav.calendar', icon: CalendarDays, masterCalendar: true },
   { type: 'link', path: '/sales', label: 'Sales', labelKey: 'nav.sales', icon: UserCheck },
+  { type: 'link', path: '/reporting', label: 'Reporting', labelKey: 'nav.reporting', icon: BarChart2, reportingAccess: true },
   {
     type: 'dropdown', label: 'Operations', labelKey: 'nav.operations', icon: PackageSearch,
     schedulingOrPOOrAdmin: true, hideFromSalesRep: true,
@@ -195,6 +196,9 @@ export default function Layout() {
     // QA is internal-tooling: available to every staff role, never to the
     // external contractor/subcontractor logins.
     if (item.qaAccess) return !isContractor && !isSubcontractor;
+    // Central Reporting is built on admin/finance access — other roles would
+    // open it to empty reports, so it stays with those two.
+    if (item.reportingAccess) return isAdmin || isFinance;
     if (item.masterCalendar) {
       if (isContractor || isSubcontractor) return false;
       if (isConsultant || isSalesManager) return true;

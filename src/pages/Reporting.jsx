@@ -31,6 +31,7 @@ import PurchasingPerformancePanel from '@/components/reporting/PurchasingPerform
 import RegionalRevenueChart from '@/components/finance/RegionalRevenueChart';
 import { exportToExcel } from '@/lib/exportExcel';
 import ExcelExportButton from '@/components/reporting/ExcelExportButton';
+import ReportsOverview from '@/components/reporting/ReportsOverview';
 
 const STATUS_COLORS = {
   'New': '#64748b',
@@ -52,13 +53,13 @@ export default function Reporting() {
     await base44.entities.Quote.update(quoteId, { status: 'Sold Paid in Full' });
   };
 
-  const [activeTab, setActiveTab] = useState('sales');
+  const [activeTab, setActiveTab] = useState('overview');
 
   // Deep-link support: ?tab=commissions (etc.) opens directly on that tab.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const tab = params.get('tab');
-    if (tab && ['sales', 'finance', 'commissions', 'leads', 'disposal', 'scheduling', 'purchasing'].includes(tab)) {
+    if (tab && ['overview', 'sales', 'finance', 'commissions', 'leads', 'disposal', 'scheduling', 'purchasing'].includes(tab)) {
       setActiveTab(tab);
     }
   }, []);
@@ -632,6 +633,7 @@ export default function Reporting() {
               </Select>
             </div>
             <div className="flex gap-1 bg-muted rounded-lg p-1 w-fit">
+              <button onClick={() => setActiveTab('overview')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'overview' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Overview</button>
               <button onClick={() => setActiveTab('sales')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'sales' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Sales</button>
               <button onClick={() => setActiveTab('finance')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'finance' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Finance</button>
               <button onClick={() => setActiveTab('commissions')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'commissions' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Commissions</button>
@@ -653,6 +655,14 @@ export default function Reporting() {
           />
         </div>
       </div>
+
+      {activeTab === 'overview' && (
+        <ReportsOverview
+          filterDateFrom={filterDateFrom}
+          filterDateTo={filterDateTo}
+          onOpenTab={setActiveTab}
+        />
+      )}
 
       {activeTab === 'finance' && (
         <>

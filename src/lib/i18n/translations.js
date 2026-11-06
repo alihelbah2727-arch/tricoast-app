@@ -78,6 +78,7 @@ export const translations = {
 
     // ── Shared navigation ────────────────────────────────────────────────
     'nav.dashboard': 'Dashboard',
+    'nav.reporting': 'Reporting',
     'nav.messages': 'Messages',
     'nav.calendar': 'Calendar',
     'nav.sales': 'Sales',
@@ -644,6 +645,7 @@ export const translations = {
 
     // ── Navigation partagée ──────────────────────────────────────────────
     'nav.dashboard': 'Tableau de bord',
+    'nav.reporting': 'Rapports',
     'nav.messages': 'Messages',
     'nav.calendar': 'Calendrier',
     'nav.sales': 'Ventes',

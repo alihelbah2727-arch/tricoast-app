@@ -1,0 +1,165 @@
+import React from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { formatCurrency } from '@/lib/quoteUtils';
+import {
+  DollarSign, TrendingUp, Target, Users, Wallet, CalendarClock, PackageSearch, AlertTriangle,
+} from 'lucide-react';
+import OverviewStatTile from '@/components/reporting/OverviewStatTile';
+import OverviewSection from '@/components/reporting/OverviewSection';
+
+/**
+ * Reporting → Overview. A single read-only snapshot across every hub (sales,
+ * leads, finance, operations, purchasing) so the headline numbers and the open
+ * exceptions live on one screen instead of being hunted down hub by hub.
+ * Every number comes from one server-side call; each block links to the
+ * detailed report it summarises.
+ */
+export default function ReportsOverview({ filterDateFrom, filterDateTo, onOpenTab }) {
+  const { data, isLoading, isError, error } = useQuery({
+    queryKey: ['reportingOverview', filterDateFrom, filterDateTo],
+    queryFn: async () => {
+      const res = await base44.functions.invoke('getReportingOverview', {
+        date_from: filterDateFrom,
+        date_to: filterDateTo,
+      });
+      if (res.data?.error) throw new Error(res.data.error);
+      return res.data;
+    },
+    staleTime: 60 * 1000,
+  });
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-24">
+        <div className="w-7 h-7 border-[3px] border-muted border-t-primary rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (isError || !data) {
+    return (
+      <Card className="p-6 text-sm text-destructive">
+        Could not load the overview: {error?.message || 'unknown error'}
+      </Card>
+    );
+  }
+
+  const { sales, leads, finance, operations, purchasing } = data;
+  const money = (v) => formatCurrency(v || 0);
+
+  const attention = [
+    { label: 'Sold jobs not scheduling-ready', count: operations.not_ready, tab: 'scheduling' },
+    { label: 'Jobs with a flagged scope change', count: operations.scope_change_flagged, tab: 'scheduling' },
+    { label: 'Sold jobs with no start date', count: operations.missing_start_date, tab: 'scheduling' },
+    { label: 'Purchase orders still incomplete', count: purchasing.po_incomplete, tab: 'purchasing' },
+    { label: 'Commissions not yet marked paid', count: finance.commission_unpaid, tab: 'commissions' },
+    { label: 'New leads awaiting first action', count: leads.new, tab: 'leads' },
+  ].filter((item) => item.count > 0);
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <OverviewStatTile label="Revenue (Sold)" value={money(sales.sold_revenue)} sub={`${sales.sold_count} sold jobs`} icon={DollarSign} tone="text-emerald-600" />
+        <OverviewStatTile label="Avg Ticket" value={money(sales.avg_ticket)} sub="per sold job" icon={TrendingUp} tone="text-blue-600" />
+        <OverviewStatTile label="Open Pipeline" value={money(sales.pipeline_value)} sub={`${sales.pipeline_count} quotes`} icon={Wallet} tone="text-purple-600" />
+        <OverviewStatTile label="Lead Conversion" value={`${leads.conversion_pct}%`} sub={`${leads.sold} of ${leads.total} leads`} icon={Target} tone="text-primary" />
+      </div>
+
+      {attention.length > 0 && (
+        <Card className="p-5 border-amber-300 bg-amber-50/60">
+          <div className="flex items-center gap-2 mb-3">
+            <AlertTriangle className="w-4 h-4 text-amber-600" />
+            <h3 className="text-sm font-semibold text-amber-900">Needs attention</h3>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8">
+            {attention.map((item) => (
+              <button
+                key={item.label}
+                onClick={() => onOpenTab(item.tab)}
+                className="flex items-baseline justify-between gap-3 py-1.5 text-sm text-left border-b border-amber-200/70 last:border-0 hover:text-primary"
+              >
+                <span className="text-amber-900">{item.label}</span>
+                <span className="font-semibold tabular-nums text-amber-900">{item.count}</span>
+              </button>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+        <OverviewSection
+          title="Sales"
+          icon={DollarSign}
+          action="Sales report"
+          onAction={() => onOpenTab('sales')}
+          rows={[
+            { label: 'Revenue (sold)', value: money(sales.sold_revenue), tone: 'text-emerald-600' },
+            { label: 'Jobs sold', value: sales.sold_count },
+            { label: 'Quotes sent', value: sales.sent_count },
+            { label: 'Pipeline value', value: money(sales.pipeline_value) },
+          ]}
+        />
+
+        <OverviewSection
+          title="Leads"
+          icon={Users}
+          action="Leads report"
+          onAction={() => onOpenTab('leads')}
+          rows={[
+            { label: 'Leads in period', value: leads.total },
+            { label: 'New', value: leads.new },
+            { label: 'In progress', value: leads.in_progress },
+            { label: 'Sold / Lost', value: `${leads.sold} / ${leads.lost}` },
+          ]}
+        />
+
+        <OverviewSection
+          title="Finance"
+          icon={Wallet}
+          action="Finance report"
+          onAction={() => onOpenTab('finance')}
+          rows={[
+            { label: 'Awaiting final payment', value: finance.outstanding },
+            { label: 'Paid in full', value: finance.paid_in_full, tone: 'text-emerald-600' },
+            { label: 'Commissions unpaid', value: finance.commission_unpaid },
+            { label: 'Quotes pending approval', value: finance.pending_approval },
+          ]}
+        />
+
+        <OverviewSection
+          title="Operations & Scheduling"
+          icon={CalendarClock}
+          action="Scheduling report"
+          onAction={() => onOpenTab('scheduling')}
+          rows={[
+            { label: 'Active sold jobs', value: operations.active_jobs },
+            { label: 'Starting in next 7 days', value: operations.starting_next_7_days },
+            { label: 'Not scheduling-ready', value: operations.not_ready, tone: operations.not_ready > 0 ? 'text-amber-600' : '' },
+            { label: 'Scope changes flagged', value: operations.scope_change_flagged, tone: operations.scope_change_flagged > 0 ? 'text-amber-600' : '' },
+          ]}
+        />
+
+        <OverviewSection
+          title="Purchasing & Materials"
+          icon={PackageSearch}
+          action="Purchasing report"
+          onAction={() => onOpenTab('purchasing')}
+          rows={[
+            { label: 'Purchase orders', value: purchasing.po_total },
+            { label: 'Incomplete', value: purchasing.po_incomplete, tone: purchasing.po_incomplete > 0 ? 'text-amber-600' : '' },
+            { label: 'Complete', value: purchasing.po_complete },
+            { label: 'Open material requests', value: purchasing.material_requests_open },
+          ]}
+        />
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" onClick={() => onOpenTab('commissions')}>Commissions</Button>
+        <Button variant="outline" size="sm" onClick={() => onOpenTab('disposal')}>Waste Management</Button>
+      </div>
+    </div>
+  );
+}
