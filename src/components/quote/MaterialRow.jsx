@@ -1,12 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
-import { Trash2, ChevronDown, Check, Plus, ArrowUpCircle } from 'lucide-react';
+import { Trash2, ChevronDown, Check, Plus, ArrowUpCircle, Store } from 'lucide-react';
 import MaterialSearch from '@/components/quote/MaterialSearch';
 import SkuInput from '@/components/quote/SkuInput';
+import HdMaterialPanel from '@/components/quote/HdMaterialPanel';
 
 /**
  * Shared single material line row (desktop grid + tablet/mobile card + expandable details).
@@ -32,6 +33,17 @@ export default function MaterialRow({
   onMakeRequired,
 }) {
   const editable = !readOnly && !isSold;
+  const [hdOpen, setHdOpen] = useState(false);
+
+  // A Home Depot product fills the whole line, exactly as the catalog picker does.
+  const applyHdProduct = (product) => onUpdate(idx, 'material', product.name, {
+    name: product.name,
+    sku: product.sku || '',
+    description: product.description || '',
+    unit_price: typeof product.unit_price === 'number' ? product.unit_price : 0,
+    store: 'Home Depot Canada',
+  });
+
   const gridCols = !hidePrices
     ? 'grid-cols-[2fr_1fr_48px_64px_72px_72px_72px_28px_28px]'
     : 'grid-cols-[2fr_1fr_48px_64px_72px_72px_28px_28px]';
@@ -42,7 +54,12 @@ export default function MaterialRow({
       {/* Desktop row */}
       <div className={`hidden lg:grid items-center gap-2 px-2 py-1.5 ${gridCols}`}>
         <div className="flex items-center gap-1 min-w-0">
-          <MaterialSearch value={item.material} materials={finishedMaterials} onChange={(v, picked) => onUpdate(idx, 'material', v, picked)} disabled={readOnly || isSold} />
+          <MaterialSearch value={item.material} materials={finishedMaterials} onChange={(v, picked) => onUpdate(idx, 'material', v, picked)} disabled={readOnly || isSold} hdSearch={false} />
+          {editable && (
+            <button type="button" className="w-6 h-7 flex items-center justify-center rounded border border-orange-300 bg-orange-50 text-orange-700 hover:bg-orange-100 shrink-0" title="Search Home Depot" onClick={() => setHdOpen(true)}>
+              <Store className="w-3 h-3" />
+            </button>
+          )}
           {editable && (
             <button type="button" className="w-6 h-7 flex items-center justify-center rounded border border-input hover:bg-accent/20 text-muted-foreground shrink-0" title="Add new material" onClick={() => onAddNewMaterial(idx)}>
               <Plus className="w-3 h-3" />
@@ -79,7 +96,12 @@ export default function MaterialRow({
           <div className="flex-1 min-w-0">
             <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Material</label>
             <div className="flex items-center gap-1">
-              <MaterialSearch value={item.material} materials={finishedMaterials} onChange={(v, picked) => onUpdate(idx, 'material', v, picked)} disabled={readOnly || isSold} triggerClassName="h-11" />
+              <MaterialSearch value={item.material} materials={finishedMaterials} onChange={(v, picked) => onUpdate(idx, 'material', v, picked)} disabled={readOnly || isSold} triggerClassName="h-11" hdSearch={false} />
+              {editable && (
+                <button type="button" className="w-11 h-11 flex items-center justify-center rounded border border-orange-300 bg-orange-50 text-orange-700 shrink-0" title="Search Home Depot" onClick={() => setHdOpen(true)}>
+                  <Store className="w-4 h-4" />
+                </button>
+              )}
               {editable && (
                 <button type="button" className="w-11 h-11 flex items-center justify-center rounded border border-input hover:bg-accent/20 text-muted-foreground shrink-0" onClick={() => onAddNewMaterial(idx)}>
                   <Plus className="w-3 h-3" />
@@ -217,6 +239,8 @@ export default function MaterialRow({
           )}
         </div>
       )}
+
+      <HdMaterialPanel open={hdOpen} onOpenChange={setHdOpen} onSelect={applyHdProduct} />
     </div>
   );
 }

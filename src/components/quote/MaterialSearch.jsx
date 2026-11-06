@@ -15,7 +15,7 @@ const num = (v) => parseFloat(v) || 0;
  * a new material to their own list straight from the dropdown. The caller
  * persists it and applies it to its row.
  */
-export default function MaterialSearch({ value, materials, onChange, disabled, triggerClassName = 'h-7', onCreateMaterial }) {
+export default function MaterialSearch({ value, materials, onChange, disabled, triggerClassName = 'h-7', onCreateMaterial, hdSearch = true }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [focusedIndex, setFocusedIndex] = useState(-1);
@@ -97,7 +97,7 @@ export default function MaterialSearch({ value, materials, onChange, disabled, t
   // Typing searches homedepot.ca live (debounced, one call per settled query) so
   // live Home Depot matches always appear in their own section next to the catalog.
   useEffect(() => {
-    if (!open) return;
+    if (!open || !hdSearch) return;
     const q = search.trim();
     if (q.length < 2) return;
     if (lastAutoQuery.current === q) return;
@@ -182,7 +182,7 @@ export default function MaterialSearch({ value, materials, onChange, disabled, t
                 else if (e.key === 'Enter') {
                   e.preventDefault();
                   if (focusedIndex >= 0 && filtered[focusedIndex]) selectItem(filtered[focusedIndex]);
-                  else searchHomeDepot();
+                  else if (hdSearch) searchHomeDepot();
                 }
                 else if (e.key === 'Escape') { closeDropdown(); }
               }}
@@ -190,6 +190,7 @@ export default function MaterialSearch({ value, materials, onChange, disabled, t
               onClick={e => e.stopPropagation()}
             />
           </div>
+          {hdSearch && (<>
           <div className="px-3 py-1.5 border-b bg-muted/40">
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
@@ -262,6 +263,7 @@ export default function MaterialSearch({ value, materials, onChange, disabled, t
               ))}
             </div>
           )}
+          </>)}
           <div className="px-3 py-1.5 bg-muted/40 border-b">
             <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
               Materials catalog{filtered.length > 0 ? ` · ${filtered.length}` : ''}
@@ -270,11 +272,13 @@ export default function MaterialSearch({ value, materials, onChange, disabled, t
           <div ref={listRef} className={`${hdResults.length > 0 ? 'max-h-40' : 'max-h-52'} overflow-y-auto`} role="listbox">
             {filtered.length === 0 ? (
               <div className="px-3 py-2 text-sm text-muted-foreground">
-                {hdLoading
-                  ? 'No catalog match — searching homedepot.ca…'
-                  : search.trim().length >= 2
-                    ? 'No catalog match — Home Depot results are listed above.'
-                    : 'No materials found'}
+                {!hdSearch
+                  ? 'No materials found — use the Home Depot search to look one up.'
+                  : hdLoading
+                    ? 'No catalog match — searching homedepot.ca…'
+                    : search.trim().length >= 2
+                      ? 'No catalog match — Home Depot results are listed above.'
+                      : 'No materials found'}
               </div>
             ) : (
               filtered.map((m, index) => (
