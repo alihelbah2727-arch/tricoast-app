@@ -610,6 +610,163 @@ export default function Reporting() {
     );
   }
 
+  // Existing detail reports, keyed by tab. The overview cards expand these
+  // inline, and each tab renders the very same block — one source, no drift.
+  const reportDetails = {
+    sales: <>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <ReportingKPICard title="Total Revenue (Sold)" value={formatCurrency(kpis.totalRevenue)} icon={DollarSign} color="text-emerald-600" />
+        <ReportingKPICard title="Total Profit" value={formatCurrency(kpis.totalProfit)} icon={TrendingUp} color="text-blue-600" sub={`${kpis.avgProfitPct}% avg margin`} />
+        <ReportingKPICard title="Commission Paid" value={formatCurrency(kpis.totalCommission)} icon={Users} color="text-purple-600" />
+        <ReportingKPICard title="Commission (3rd Pmt Verified)" value={formatCurrency(kpis.commissionAfter3rdPayment)} icon={CheckCircle2} color="text-emerald-600" sub="When payment 3 verified" />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card className="p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-semibold">Profit Margin Trend (6 Months)</h3>
+          </div>
+          <ProfitMarginTrendChart soldQuotes={soldQuotes} buildRow={buildRow} />
+        </Card>
+
+        <Card className="p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-semibold">Quotes by Status</h3>
+            {clickedFilter?.type === 'status' && <button onClick={() => setClickedFilter(null)} className="text-xs text-primary hover:underline">Clear filter</button>}
+          </div>
+          <ResponsiveContainer width="100%" height={240}>
+            <PieChart>
+              <Pie
+                data={statusBreakdown}
+                dataKey="value"
+                nameKey="name"
+                cx="50%"
+                cy="50%"
+                outerRadius={80}
+                label={({ name, value }) => `${name}: ${value}`}
+                onClick={(data) => setClickedFilter({ type: 'status', value: data.name })}
+              >
+                {statusBreakdown.map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={STATUS_COLORS[entry.name] || '#94a3b8'} style={{ cursor: 'pointer' }} />
+                ))}
+              </Pie>
+              <Tooltip />
+            </PieChart>
+          </ResponsiveContainer>
+        </Card>
+
+        <Card className="p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-semibold">Revenue by Sales Rep</h3>
+            {clickedFilter?.type === 'rep' && <button onClick={() => setClickedFilter(null)} className="text-xs text-primary hover:underline">Clear filter</button>}
+          </div>
+          <ResponsiveContainer width="100%" height={240}>
+            <BarChart data={repPerformance} layout="vertical" margin={{ left: 8, right: 16 }}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis type="number" tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} tick={{ fontSize: 11 }} />
+              <YAxis type="category" dataKey="rep" tick={{ fontSize: 11 }} width={90} />
+              <Tooltip formatter={v => formatCurrency(v)} />
+              <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} onClick={(data) => setClickedFilter({ type: 'rep', value: data.email })} style={{ cursor: 'pointer' }} />
+            </BarChart>
+          </ResponsiveContainer>
+        </Card>
+
+        <Card className="p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-semibold">Revenue by Renovation Type</h3>
+            {clickedFilter?.type === 'reno' && <button onClick={() => setClickedFilter(null)} className="text-xs text-primary hover:underline">Clear filter</button>}
+          </div>
+          <ResponsiveContainer width="100%" height={240}>
+            <BarChart data={renoBreakdown} margin={{ left: 8, right: 16, bottom: 40 }}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="type" tick={{ fontSize: 10 }} angle={-25} textAnchor="end" />
+              <YAxis tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} tick={{ fontSize: 11 }} />
+              <Tooltip formatter={v => formatCurrency(v)} />
+              <Bar dataKey="revenue" fill="hsl(var(--secondary))" radius={[4, 4, 0, 0]} onClick={(data) => setClickedFilter({ type: 'reno', value: data.type })} style={{ cursor: 'pointer' }} />
+            </BarChart>
+          </ResponsiveContainer>
+        </Card>
+
+        <CostBreakdownCard soldQuotes={soldQuotes} allServiceLines={allServiceLines} combinedRows={combinedRows} />
+      </div>
+
+      <RegionalRevenueChart />
+
+      <Card className="p-6">
+        <div className="flex flex-col sm:flex-row sm:items-end gap-3 mb-5">
+          <div className="flex-1 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Status</label>
+              <Select value={filterStatus} onValueChange={setFilterStatus}>
+                <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Statuses</SelectItem>
+                  {allStatuses.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Sales Rep</label>
+              <Select value={filterRep} onValueChange={setFilterRep}>
+                <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Reps</SelectItem>
+                  {allReps.map(r => <SelectItem key={r.email} value={r.email}>{r.full_name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Renovation Type</label>
+              <Select value={filterReno} onValueChange={setFilterReno}>
+                <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Types</SelectItem>
+                  {allRenoTypes.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Input
+              type="text"
+              placeholder="Search customer name..."
+              value={searchName}
+              onChange={e => setSearchName(e.target.value)}
+              className="h-9 text-sm w-48"
+            />
+            {searchName && (
+              <Button variant="ghost" size="sm" onClick={() => setSearchName('')} className="h-9">
+                Clear
+              </Button>
+            )}
+          </div>
+          <ExcelExportButton onClick={exportFilteredExcel} count={filteredRows.length} label="Export Excel" className="h-9" />
+        </div>
+        <h3 className="text-sm font-semibold mb-4">Filtered Quotes — Detailed Profitability</h3>
+        <ReportingTable rows={showAllRows ? filteredRows : filteredRows.slice(0, 15)} reportMap={reportMap} onMarkPaidInFull={handleMarkPaidInFull} canMarkPaidInFull={canMarkPaidInFull} onOpenScope={setScopeRow} />
+        {filteredRows.length > 15 && (
+          <div className="mt-4 flex justify-center">
+            <Button variant="outline" size="sm" onClick={() => setShowAllRows(v => !v)}>
+              {showAllRows ? 'Show Less' : `Show All ${filteredRows.length} Rows`}
+            </Button>
+          </div>
+        )}
+      </Card>
+    </>,
+    finance: (
+      <>
+        <MaterialCostBalanceWidget quotes={soldQuotes} groupedMaterials={groupedMaterials} />
+        <FinancePanel soldQuotes={soldQuotes} reportMap={reportMap} combinedRows={combinedRows} allServiceLines={allServiceLines} />
+      </>
+    ),
+    commissions: <CommissionsPanel soldQuotes={soldQuotes} reportMap={reportMap} deductions={commissionDeductions} />,
+    leads: <LeadsReportingPanel filterRegion={filterRegion} filterDateFrom={filterDateFrom} filterDateTo={filterDateTo} />,
+    disposal: <DisposalFeeReport soldQuotes={soldQuotes} reportMap={reportMap} />,
+    scheduling: <SchedulingPerformancePanel soldQuotes={soldQuotes} allUsers={allUsers} filterDateFrom={filterDateFrom} filterDateTo={filterDateTo} />,
+    purchasing: <PurchasingPerformancePanel materialOrders={allMaterialOrders} allUsers={allUsers} filterDateFrom={filterDateFrom} filterDateTo={filterDateTo} />,
+  };
+
   return (
     <div className="space-y-6">
       <div className="space-y-3">
@@ -661,162 +818,18 @@ export default function Reporting() {
           filterDateFrom={filterDateFrom}
           filterDateTo={filterDateTo}
           onOpenTab={setActiveTab}
+          renderDetails={(tab) => reportDetails[tab]}
         />
       )}
 
-      {activeTab === 'finance' && (
-        <>
-          <MaterialCostBalanceWidget quotes={soldQuotes} groupedMaterials={groupedMaterials} />
-          <FinancePanel soldQuotes={soldQuotes} reportMap={reportMap} combinedRows={combinedRows} allServiceLines={allServiceLines} />
-        </>
-      )}
-      {activeTab === 'commissions' && <CommissionsPanel soldQuotes={soldQuotes} reportMap={reportMap} deductions={commissionDeductions} />}
-      {activeTab === 'leads' && <LeadsReportingPanel filterRegion={filterRegion} filterDateFrom={filterDateFrom} filterDateTo={filterDateTo} />}
-      {activeTab === 'disposal' && <DisposalFeeReport soldQuotes={soldQuotes} reportMap={reportMap} />}
-      {activeTab === 'scheduling' && <SchedulingPerformancePanel soldQuotes={soldQuotes} allUsers={allUsers} filterDateFrom={filterDateFrom} filterDateTo={filterDateTo} />}
-      {activeTab === 'purchasing' && <PurchasingPerformancePanel materialOrders={allMaterialOrders} allUsers={allUsers} filterDateFrom={filterDateFrom} filterDateTo={filterDateTo} />}
+      {activeTab === 'finance' && reportDetails.finance}
+      {activeTab === 'commissions' && reportDetails.commissions}
+      {activeTab === 'leads' && reportDetails.leads}
+      {activeTab === 'disposal' && reportDetails.disposal}
+      {activeTab === 'scheduling' && reportDetails.scheduling}
+      {activeTab === 'purchasing' && reportDetails.purchasing}
 
-      {activeTab === 'sales' && <>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <ReportingKPICard title="Total Revenue (Sold)" value={formatCurrency(kpis.totalRevenue)} icon={DollarSign} color="text-emerald-600" />
-          <ReportingKPICard title="Total Profit" value={formatCurrency(kpis.totalProfit)} icon={TrendingUp} color="text-blue-600" sub={`${kpis.avgProfitPct}% avg margin`} />
-          <ReportingKPICard title="Commission Paid" value={formatCurrency(kpis.totalCommission)} icon={Users} color="text-purple-600" />
-          <ReportingKPICard title="Commission (3rd Pmt Verified)" value={formatCurrency(kpis.commissionAfter3rdPayment)} icon={CheckCircle2} color="text-emerald-600" sub="When payment 3 verified" />
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Card className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-semibold">Profit Margin Trend (6 Months)</h3>
-            </div>
-            <ProfitMarginTrendChart soldQuotes={soldQuotes} buildRow={buildRow} />
-          </Card>
-
-          <Card className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-semibold">Quotes by Status</h3>
-              {clickedFilter?.type === 'status' && <button onClick={() => setClickedFilter(null)} className="text-xs text-primary hover:underline">Clear filter</button>}
-            </div>
-            <ResponsiveContainer width="100%" height={240}>
-              <PieChart>
-                <Pie 
-                  data={statusBreakdown} 
-                  dataKey="value" 
-                  nameKey="name" 
-                  cx="50%" 
-                  cy="50%" 
-                  outerRadius={80} 
-                  label={({ name, value }) => `${name}: ${value}`} 
-                  onClick={(data) => setClickedFilter({ type: 'status', value: data.name })}
-                >
-                  {statusBreakdown.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={STATUS_COLORS[entry.name] || '#94a3b8'} style={{ cursor: 'pointer' }} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-          </Card>
-
-          <Card className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-semibold">Revenue by Sales Rep</h3>
-              {clickedFilter?.type === 'rep' && <button onClick={() => setClickedFilter(null)} className="text-xs text-primary hover:underline">Clear filter</button>}
-            </div>
-            <ResponsiveContainer width="100%" height={240}>
-              <BarChart data={repPerformance} layout="vertical" margin={{ left: 8, right: 16 }}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis type="number" tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} tick={{ fontSize: 11 }} />
-                <YAxis type="category" dataKey="rep" tick={{ fontSize: 11 }} width={90} />
-                <Tooltip formatter={v => formatCurrency(v)} />
-                <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} onClick={(data) => setClickedFilter({ type: 'rep', value: data.email })} style={{ cursor: 'pointer' }} />
-              </BarChart>
-            </ResponsiveContainer>
-          </Card>
-
-          <Card className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-semibold">Revenue by Renovation Type</h3>
-              {clickedFilter?.type === 'reno' && <button onClick={() => setClickedFilter(null)} className="text-xs text-primary hover:underline">Clear filter</button>}
-            </div>
-            <ResponsiveContainer width="100%" height={240}>
-              <BarChart data={renoBreakdown} margin={{ left: 8, right: 16, bottom: 40 }}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="type" tick={{ fontSize: 10 }} angle={-25} textAnchor="end" />
-                <YAxis tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} tick={{ fontSize: 11 }} />
-                <Tooltip formatter={v => formatCurrency(v)} />
-                <Bar dataKey="revenue" fill="hsl(var(--secondary))" radius={[4, 4, 0, 0]} onClick={(data) => setClickedFilter({ type: 'reno', value: data.type })} style={{ cursor: 'pointer' }} />
-              </BarChart>
-            </ResponsiveContainer>
-          </Card>
-
-          <CostBreakdownCard soldQuotes={soldQuotes} allServiceLines={allServiceLines} combinedRows={combinedRows} />
-        </div>
-
-        <RegionalRevenueChart />
-
-        <Card className="p-6">
-          <div className="flex flex-col sm:flex-row sm:items-end gap-3 mb-5">
-            <div className="flex-1 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-              <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Status</label>
-                <Select value={filterStatus} onValueChange={setFilterStatus}>
-                  <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Statuses</SelectItem>
-                    {allStatuses.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Sales Rep</label>
-                <Select value={filterRep} onValueChange={setFilterRep}>
-                  <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Reps</SelectItem>
-                    {allReps.map(r => <SelectItem key={r.email} value={r.email}>{r.full_name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Renovation Type</label>
-                <Select value={filterReno} onValueChange={setFilterReno}>
-                  <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Types</SelectItem>
-                    {allRenoTypes.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <Input
-                type="text"
-                placeholder="Search customer name..."
-                value={searchName}
-                onChange={e => setSearchName(e.target.value)}
-                className="h-9 text-sm w-48"
-              />
-              {searchName && (
-                <Button variant="ghost" size="sm" onClick={() => setSearchName('')} className="h-9">
-                  Clear
-                </Button>
-              )}
-            </div>
-            <ExcelExportButton onClick={exportFilteredExcel} count={filteredRows.length} label="Export Excel" className="h-9" />
-          </div>
-          <h3 className="text-sm font-semibold mb-4">Filtered Quotes — Detailed Profitability</h3>
-          <ReportingTable rows={showAllRows ? filteredRows : filteredRows.slice(0, 15)} reportMap={reportMap} onMarkPaidInFull={handleMarkPaidInFull} canMarkPaidInFull={canMarkPaidInFull} onOpenScope={setScopeRow} />
-          {filteredRows.length > 15 && (
-            <div className="mt-4 flex justify-center">
-              <Button variant="outline" size="sm" onClick={() => setShowAllRows(v => !v)}>
-                {showAllRows ? 'Show Less' : `Show All ${filteredRows.length} Rows`}
-              </Button>
-            </div>
-          )}
-        </Card>
-      </>}
+      {activeTab === 'sales' && reportDetails.sales}
 
       <TradeScopeDocsDialog
         open={!!scopeRow}

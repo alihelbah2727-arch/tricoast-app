@@ -3,11 +3,22 @@ import { Card } from '@/components/ui/card';
 
 /**
  * One headline number on the Reporting overview — label, big value, optional
- * supporting line and icon. Purely presentational.
+ * supporting line and icon. Clicking it expands the matching report details.
  */
-export default function OverviewStatTile({ label, value, sub, icon: Icon, tone = 'text-foreground' }) {
+export default function OverviewStatTile({ label, value, sub, icon: Icon, tone = 'text-foreground', expanded, onClick }) {
   return (
-    <Card className="p-4">
+    <Card
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onClick={onClick}
+      onKeyDown={onClick ? (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onClick();
+        }
+      } : undefined}
+      className={`p-4 transition-all ${onClick ? 'cursor-pointer hover:border-primary/40 hover:shadow-md' : ''} ${expanded ? 'border-primary/50 ring-1 ring-primary/20' : ''}`}
+    >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-[11px] uppercase tracking-wide text-muted-foreground truncate">{label}</p>

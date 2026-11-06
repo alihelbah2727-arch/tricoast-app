@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
@@ -9,15 +9,20 @@ import {
 } from 'lucide-react';
 import OverviewStatTile from '@/components/reporting/OverviewStatTile';
 import OverviewSection from '@/components/reporting/OverviewSection';
+import ReportDetailsPanel from '@/components/reporting/ReportDetailsPanel';
 
 /**
  * Reporting → Overview. A single read-only snapshot across every hub (sales,
  * leads, finance, operations, purchasing) so the headline numbers and the open
  * exceptions live on one screen instead of being hunted down hub by hub.
  * Every number comes from one server-side call; each block links to the
- * detailed report it summarises.
+ * detailed report it summarises — and clicking a block expands that same
+ * detailed report inline, right under the block.
  */
-export default function ReportsOverview({ filterDateFrom, filterDateTo, onOpenTab }) {
+export default function ReportsOverview({ filterDateFrom, filterDateTo, onOpenTab, renderDetails }) {
+  const [expanded, setExpanded] = useState(null);
+  const toggle = (key) => setExpanded((v) => (v === key ? null : key));
+
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ['reportingOverview', filterDateFrom, filterDateTo],
     queryFn: async () => {
@@ -59,13 +64,111 @@ export default function ReportsOverview({ filterDateFrom, filterDateTo, onOpenTa
     { label: 'New leads awaiting first action', count: leads.new, tab: 'leads' },
   ].filter((item) => item.count > 0);
 
+  const tiles = [
+    { key: 'sales', detailTab: 'sales', detailTitle: 'Sales', label: 'Revenue (Sold)', value: money(sales.sold_revenue), sub: `${sales.sold_count} sold jobs`, icon: DollarSign, tone: 'text-emerald-600' },
+    { key: 'sales', detailTab: 'sales', detailTitle: 'Sales', label: 'Avg Ticket', value: money(sales.avg_ticket), sub: 'per sold job', icon: TrendingUp, tone: 'text-blue-600' },
+    { key: 'sales', detailTab: 'sales', detailTitle: 'Sales', label: 'Open Pipeline', value: money(sales.pipeline_value), sub: `${sales.pipeline_count} quotes`, icon: Wallet, tone: 'text-purple-600' },
+    { key: 'leads', detailTab: 'leads', detailTitle: 'Leads', label: 'Lead Conversion', value: `${leads.conversion_pct}%`, sub: `${leads.sold} of ${leads.total} leads`, icon: Target, tone: 'text-primary' },
+  ];
+
+  const sections = [
+    {
+      key: 'sales',
+      detailTab: 'sales',
+      title: 'Sales',
+      icon: DollarSign,
+      action: 'Sales report',
+      rows: [
+        { label: 'Revenue (sold)', value: money(sales.sold_revenue), tone: 'text-emerald-600' },
+        { label: 'Jobs sold', value: sales.sold_count },
+        { label: 'Quotes sent', value: sales.sent_count },
+        { label: 'Pipeline value', value: money(sales.pipeline_value) },
+      ],
+    },
+    {
+      key: 'leads',
+      detailTab: 'leads',
+      title: 'Leads',
+      icon: Users,
+      action: 'Leads report',
+      rows: [
+        { label: 'Leads in period', value: leads.total },
+        { label: 'New', value: leads.new },
+        { label: 'In progress', value: leads.in_progress },
+        { label: 'Sold / Lost', value: `${leads.sold} / ${leads.lost}` },
+      ],
+    },
+    {
+      key: 'finance',
+      detailTab: 'finance',
+      title: 'Finance',
+      icon: Wallet,
+      action: 'Finance report',
+      rows: [
+        { label: 'Awaiting final payment', value: finance.outstanding },
+        { label: 'Paid in full', value: finance.paid_in_full, tone: 'text-emerald-600' },
+        { label: 'Commissions unpaid', value: finance.commission_unpaid },
+        { label: 'Quotes pending approval', value: finance.pending_approval },
+      ],
+    },
+    {
+      key: 'operations',
+      detailTab: 'scheduling',
+      title: 'Operations & Scheduling',
+      icon: CalendarClock,
+      action: 'Scheduling report',
+      rows: [
+        { label: 'Active sold jobs', value: operations.active_jobs },
+        { label: 'Starting in next 7 days', value: operations.starting_next_7_days },
+        { label: 'Not scheduling-ready', value: operations.not_ready, tone: operations.not_ready > 0 ? 'text-amber-600' : '' },
+        { label: 'Scope changes flagged', value: operations.scope_change_flagged, tone: operations.scope_change_flagged > 0 ? 'text-amber-600' : '' },
+      ],
+    },
+    {
+      key: 'purchasing',
+      detailTab: 'purchasing',
+      title: 'Purchasing & Materials',
+      icon: PackageSearch,
+      action: 'Purchasing report',
+      rows: [
+        { label: 'Purchase orders', value: purchasing.po_total },
+        { label: 'Incomplete', value: purchasing.po_incomplete, tone: purchasing.po_incomplete > 0 ? 'text-amber-600' : '' },
+        { label: 'Complete', value: purchasing.po_complete },
+        { label: 'Open material requests', value: purchasing.material_requests_open },
+      ],
+    },
+  ];
+
+  const expandedTile = tiles.find((t) => t.key === expanded);
+
+  const detailsFor = (tab) => (renderDetails ? renderDetails(tab) : null);
+
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <OverviewStatTile label="Revenue (Sold)" value={money(sales.sold_revenue)} sub={`${sales.sold_count} sold jobs`} icon={DollarSign} tone="text-emerald-600" />
-        <OverviewStatTile label="Avg Ticket" value={money(sales.avg_ticket)} sub="per sold job" icon={TrendingUp} tone="text-blue-600" />
-        <OverviewStatTile label="Open Pipeline" value={money(sales.pipeline_value)} sub={`${sales.pipeline_count} quotes`} icon={Wallet} tone="text-purple-600" />
-        <OverviewStatTile label="Lead Conversion" value={`${leads.conversion_pct}%`} sub={`${leads.sold} of ${leads.total} leads`} icon={Target} tone="text-primary" />
+        {tiles.map((tile) => (
+          <OverviewStatTile
+            key={tile.label}
+            label={tile.label}
+            value={tile.value}
+            sub={tile.sub}
+            icon={tile.icon}
+            tone={tile.tone}
+            expanded={expanded === tile.key}
+            onClick={() => toggle(tile.key)}
+          />
+        ))}
+        {expandedTile && detailsFor(expandedTile.detailTab) && (
+          <div className="col-span-2 lg:col-span-4">
+            <ReportDetailsPanel
+              title={expandedTile.detailTitle}
+              onClose={() => setExpanded(null)}
+              onOpenFull={() => onOpenTab(expandedTile.detailTab)}
+            >
+              {detailsFor(expandedTile.detailTab)}
+            </ReportDetailsPanel>
+          </div>
+        )}
       </div>
 
       {attention.length > 0 && (
@@ -90,70 +193,30 @@ export default function ReportsOverview({ filterDateFrom, filterDateTo, onOpenTa
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-        <OverviewSection
-          title="Sales"
-          icon={DollarSign}
-          action="Sales report"
-          onAction={() => onOpenTab('sales')}
-          rows={[
-            { label: 'Revenue (sold)', value: money(sales.sold_revenue), tone: 'text-emerald-600' },
-            { label: 'Jobs sold', value: sales.sold_count },
-            { label: 'Quotes sent', value: sales.sent_count },
-            { label: 'Pipeline value', value: money(sales.pipeline_value) },
-          ]}
-        />
-
-        <OverviewSection
-          title="Leads"
-          icon={Users}
-          action="Leads report"
-          onAction={() => onOpenTab('leads')}
-          rows={[
-            { label: 'Leads in period', value: leads.total },
-            { label: 'New', value: leads.new },
-            { label: 'In progress', value: leads.in_progress },
-            { label: 'Sold / Lost', value: `${leads.sold} / ${leads.lost}` },
-          ]}
-        />
-
-        <OverviewSection
-          title="Finance"
-          icon={Wallet}
-          action="Finance report"
-          onAction={() => onOpenTab('finance')}
-          rows={[
-            { label: 'Awaiting final payment', value: finance.outstanding },
-            { label: 'Paid in full', value: finance.paid_in_full, tone: 'text-emerald-600' },
-            { label: 'Commissions unpaid', value: finance.commission_unpaid },
-            { label: 'Quotes pending approval', value: finance.pending_approval },
-          ]}
-        />
-
-        <OverviewSection
-          title="Operations & Scheduling"
-          icon={CalendarClock}
-          action="Scheduling report"
-          onAction={() => onOpenTab('scheduling')}
-          rows={[
-            { label: 'Active sold jobs', value: operations.active_jobs },
-            { label: 'Starting in next 7 days', value: operations.starting_next_7_days },
-            { label: 'Not scheduling-ready', value: operations.not_ready, tone: operations.not_ready > 0 ? 'text-amber-600' : '' },
-            { label: 'Scope changes flagged', value: operations.scope_change_flagged, tone: operations.scope_change_flagged > 0 ? 'text-amber-600' : '' },
-          ]}
-        />
-
-        <OverviewSection
-          title="Purchasing & Materials"
-          icon={PackageSearch}
-          action="Purchasing report"
-          onAction={() => onOpenTab('purchasing')}
-          rows={[
-            { label: 'Purchase orders', value: purchasing.po_total },
-            { label: 'Incomplete', value: purchasing.po_incomplete, tone: purchasing.po_incomplete > 0 ? 'text-amber-600' : '' },
-            { label: 'Complete', value: purchasing.po_complete },
-            { label: 'Open material requests', value: purchasing.material_requests_open },
-          ]}
-        />
+        {sections.map((section) => (
+          <React.Fragment key={section.key}>
+            <OverviewSection
+              title={section.title}
+              icon={section.icon}
+              rows={section.rows}
+              action={section.action}
+              onAction={() => onOpenTab(section.detailTab)}
+              expanded={expanded === section.key}
+              onToggle={() => toggle(section.key)}
+            />
+            {expanded === section.key && detailsFor(section.detailTab) && (
+              <div className="col-span-1 md:col-span-2 xl:col-span-3">
+                <ReportDetailsPanel
+                  title={section.title}
+                  onClose={() => setExpanded(null)}
+                  onOpenFull={() => onOpenTab(section.detailTab)}
+                >
+                  {detailsFor(section.detailTab)}
+                </ReportDetailsPanel>
+              </div>
+            )}
+          </React.Fragment>
+        ))}
       </div>
 
       <div className="flex flex-wrap gap-2">
