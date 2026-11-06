@@ -12,6 +12,8 @@ import LeadOriginBadge from '@/components/leads/LeadOriginBadge';
 import MetaLeadBadge from '@/components/leads/MetaLeadBadge';
 import { filterIntakeLeads } from '@/lib/leadIntakeScope';
 import { metaLeadType, isMetaLead } from '@/lib/metaLead';
+import { Checkbox } from '@/components/ui/checkbox';
+import LeadIntakeSelectionBar from '@/components/leads/LeadIntakeSelectionBar';
 
 const STATUS_TONE = {
   New: 'bg-blue-50 text-blue-700',
@@ -28,9 +30,14 @@ export default function LeadIntakeTab() {
   const [originFilter, setOriginFilter] = useState('all');
   const [sourceFilter, setSourceFilter] = useState('all');
   const [selectedLeadId, setSelectedLeadId] = useState(null);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [deleting, setDeleting] = useState(false);
   const { user: currentUser } = useAuth();
   const [fetching, setFetching] = useState(false);
   const queryClient = useQueryClient();
+  // Deleting a lead also removes the quotes raised from it, so it stays admin /
+  // data-admin only — the same roles Lead.delete allows.
+  const canDelete = ['admin', 'data_admin'].includes(currentUser?.role);
 
   const handleFetchNewLeads = async () => {
     setFetching(true);
@@ -117,6 +124,42 @@ export default function LeadIntakeTab() {
   const automatedCount = filtered.filter(isAutomated).length;
   const manualCount = filtered.length - automatedCount;
 
+  const visibleIds = filtered.map((l) => l.id);
+  const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
+  const someVisibleSelected = visibleIds.some((id) => selectedIds.includes(id));
+
+  const toggleSelected = (id) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const toggleAllVisible = () => {
+    setSelectedIds((prev) =>
+      allVisibleSelected
+        ? prev.filter((id) => !visibleIds.includes(id))
+        : Array.from(new Set([...prev, ...visibleIds]))
+    );
+  };
+
+  const handleDeleteSelected = async () => {
+    const ids = selectedIds;
+    if (!ids.length) return;
+    setDeleting(true);
+    try {
+      await base44.functions.invoke('deleteLeadCascade', { lead_ids: ids });
+      toast.success(`Deleted ${ids.length} lead${ids.length !== 1 ? 's' : ''}.`);
+      if (selectedLeadId && ids.includes(selectedLeadId)) setSelectedLeadId(null);
+      setSelectedIds([]);
+      await queryClient.invalidateQueries({ queryKey: ['lead-automation-intake'] });
+      await queryClient.invalidateQueries({ queryKey: ['leads'] });
+      await queryClient.invalidateQueries({ queryKey: ['quotes'] });
+    } catch (err) {
+      console.error('delete leads error', err);
+      toast.error(err?.response?.data?.error || err?.message || 'Failed to delete leads.');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -202,11 +245,30 @@ export default function LeadIntakeTab() {
         </div>
       </div>
 
+      {canDelete && (
+        <LeadIntakeSelectionBar
+          count={selectedIds.length}
+          deleting={deleting}
+          onDelete={handleDeleteSelected}
+          onClear={() => setSelectedIds([])}
+        />
+      )}
+
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-muted-foreground">
               <tr>
+                {canDelete && (
+                  <th className="w-10 px-3 py-3">
+                    <Checkbox
+                      checked={allVisibleSelected ? true : someVisibleSelected ? 'indeterminate' : false}
+                      onCheckedChange={toggleAllVisible}
+                      aria-label={allVisibleSelected ? 'Clear selection' : 'Select all visible leads'}
+                      disabled={visibleIds.length === 0 || deleting}
+                    />
+                  </th>
+                )}
                 <th className="text-left font-medium px-4 py-3">Received</th>
                 <th className="text-left font-medium px-4 py-3">Lead #</th>
                 <th className="text-left font-medium px-4 py-3">Customer</th>
@@ -218,10 +280,10 @@ export default function LeadIntakeTab() {
             </thead>
             <tbody className="divide-y divide-border">
               {isLoading && (
-                <tr><td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">Loading leads…</td></tr>
+                <tr><td colSpan={canDelete ? 8 : 7} className="px-4 py-10 text-center text-muted-foreground">Loading leads…</td></tr>
               )}
               {!isLoading && filtered.length === 0 && (
-                <tr><td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
+                <tr><td colSpan={canDelete ? 8 : 7} className="px-4 py-10 text-center text-muted-foreground">
                   {originFilter === 'unassigned'
                     ? 'No unassigned leads found.'
                     : sourceFilter === 'meta'
@@ -235,8 +297,20 @@ export default function LeadIntakeTab() {
                 <tr
                   key={l.id}
                   onClick={() => setSelectedLeadId(l.id)}
-                  className="hover:bg-muted/30 cursor-pointer transition-colors"
+                  className={`cursor-pointer transition-colors ${
+                    selectedIds.includes(l.id) ? 'bg-primary/5' : 'hover:bg-muted/30'
+                  }`}
                 >
+                  {canDelete && (
+                    <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
+                      <Checkbox
+                        checked={selectedIds.includes(l.id)}
+                        onCheckedChange={() => toggleSelected(l.id)}
+                        aria-label={`Select lead ${l.lead_number || l.customer_name || ''}`}
+                        disabled={deleting}
+                      />
+                    </td>
+                  )}
                   <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">
                     {l.date_lead_captured || (l.created_date ? l.created_date.slice(0, 10) : '—')}
                   </td>
