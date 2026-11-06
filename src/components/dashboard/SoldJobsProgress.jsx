@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useRef } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -387,6 +387,9 @@ function JobProgressRow({ quote, report, onlineOrderDate, materialsArrived, onCl
   );
 }
 
+// How many jobs the Job Search shows before the user expands it
+const PAGE_SIZE = 25;
+
 // Grouped filters: label → array of stage labels they match
 const FILTER_GROUPS = [
   { key: 'all',            label: 'All',                stageLabels: null },
@@ -416,6 +419,12 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
   const [renoTypeFilter, setRenoTypeFilter] = useState('all');
   const [sortMode, setSortMode] = useState('updated_desc');
   const [drawerQuote, setDrawerQuote] = useState(null);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
+  // Reset back to the first page whenever the result set changes
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [activeFilter, search, repFilter, regionFilter, renoTypeFilter, sortMode]);
 
   const handleVocRequest = async (quote) => {
     if (!quote.project_manager_email) {
@@ -497,6 +506,14 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
     applyFilter(soldQuotes.filter(q => q.status === 'Sold Paid in Full')),
     sortMode
   );
+
+  // Show the first PAGE_SIZE jobs (active first, then paid in full) and expand in
+  // PAGE_SIZE increments until every matching job is visible.
+  const totalMatches = activeJobs.length + completedJobs.length;
+  const activeShown = activeJobs.slice(0, visibleCount);
+  const remainingSlots = Math.max(0, visibleCount - activeShown.length);
+  const completedShown = completedJobs.slice(0, remainingSlots);
+  const hasMore = totalMatches > visibleCount;
 
   const sortLabel = QUOTE_SORT_OPTIONS.find(o => o.value === sortMode)?.label || 'Sort';
 
@@ -596,31 +613,38 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
         <Card className="p-8 text-center text-sm text-muted-foreground">No active sold jobs.</Card>
       ) : (
         <Card className="divide-y overflow-hidden">
-          {activeJobs.length > 0 && (
+          {activeShown.length > 0 && (
             <div>
               <div className="px-3 py-2 bg-muted/30">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Active Jobs ({activeJobs.length})</p>
               </div>
               <div className="p-2 space-y-1">
-                {activeJobs.map(q => (
+                {activeShown.map(q => (
                   <JobProgressRow key={q.id} quote={q} report={getReport(q)} onlineOrderDate={onlineOrderDateByQuote} materialsArrived={materialsArrivedByQuote} leadCreatedDateByQuote={leadCreatedDateByQuote} onClick={() => navigate(`/quote/${q.id}`)} onViewDetails={setDrawerQuote} onVocRequest={handleVocRequest} />
                 ))}
               </div>
             </div>
           )}
-          {completedJobs.length > 0 && (
+          {completedShown.length > 0 && (
             <div>
               <div className="px-3 py-2 bg-muted/30">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Paid in Full ({completedJobs.length})</p>
               </div>
               <div className="p-2 space-y-1">
-                {completedJobs.slice(0, 5).map(q => (
+                {completedShown.map(q => (
                   <JobProgressRow key={q.id} quote={q} report={getReport(q)} onlineOrderDate={onlineOrderDateByQuote} materialsArrived={materialsArrivedByQuote} leadCreatedDateByQuote={leadCreatedDateByQuote} onClick={() => navigate(`/quote/${q.id}`)} onViewDetails={setDrawerQuote} onVocRequest={handleVocRequest} />
                 ))}
-                {completedJobs.length > 5 && (
-                  <p className="text-xs text-muted-foreground text-center py-2">+{completedJobs.length - 5} more</p>
-                )}
               </div>
+            </div>
+          )}
+          {hasMore && (
+            <div className="p-2">
+              <button
+                onClick={() => setVisibleCount(c => c + PAGE_SIZE)}
+                className="w-full py-2 rounded-lg border border-dashed border-input text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              >
+                Show {Math.min(PAGE_SIZE, totalMatches - visibleCount)} more of {totalMatches - visibleCount} remaining
+              </button>
             </div>
           )}
         </Card>
