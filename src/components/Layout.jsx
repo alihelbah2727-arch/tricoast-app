@@ -68,7 +68,6 @@ const NAV_GROUPS = [
   },
   { type: 'link', path: '/approvals', label: 'Approvals', labelKey: 'nav.approvals', icon: ShieldCheck, adminOrEstimator: true },
   { type: 'link', path: '/finance', label: 'Finance Hub', labelKey: 'nav.financeHub', icon: DollarSign, adminOrFinance: true },
-  { type: 'link', path: '/reports', label: 'Reports', icon: BarChart2, reportsHub: true },
   {
     type: 'dropdown', label: 'Admin', labelKey: 'nav.admin', icon: Settings, adminOnly: true,
     items: [
@@ -193,11 +192,6 @@ export default function Layout() {
 
   const filterItem = (item) => {
     if (!item) return false;
-    // Company-wide reporting hub: office staff only, never the external
-    // contractor / subcontractor logins or a single-territory consultant.
-    if (item.reportsHub) {
-      return !isContractor && !isSubcontractor && !isUser && !isProjectManager;
-    }
     // QA is internal-tooling: available to every staff role, never to the
     // external contractor/subcontractor logins.
     if (item.qaAccess) return !isContractor && !isSubcontractor;
