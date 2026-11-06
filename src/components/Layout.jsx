@@ -412,9 +412,6 @@ export default function Layout() {
         {/* Read-only mode system banner — pinned below the fixed header when active */}
         <ReadOnlySystemBanner state={readOnlyState} />
 
-        {/* Required refresh — shown when a newer build has been published */}
-        <RequiredUpdateBanner />
-
         {/* Mobile dropdown menu */}
         {mobileOpen && (
           <div className="print-hide lg:hidden fixed inset-0 z-30 bg-black/50 pt-14" onClick={() => setMobileOpen(false)}>
@@ -478,6 +475,8 @@ export default function Layout() {
           className="flex-1 min-w-0 w-full overflow-x-clip"
           style={{ paddingTop: `${headerHeight + (isReadOnlyActive ? 40 : 0)}px` }}
         >
+          {/* Required refresh — pinned under the top navigation when a newer build is live */}
+          <RequiredUpdateBanner offsetTop={headerHeight + (isReadOnlyActive ? 40 : 0)} />
           <div className="w-full min-w-0 p-4 sm:p-6 lg:p-8 pb-24 md:pb-6 lg:pb-8">
             {location.pathname !== '/' && !(isUser && location.pathname === '/sales') && location.pathname !== '/scheduling' && !location.pathname.startsWith('/quote/') && (
               <button
