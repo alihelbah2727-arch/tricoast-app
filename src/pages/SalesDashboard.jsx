@@ -31,7 +31,7 @@ const ALL_TABS = [
   { id: 'winloss',      label: 'Win / Loss',        icon: TrendingUp,     roles: ['admin', 'data_admin', 'sales_manager', 'consultant'], scope: 'lead' },
   { id: 'performance',  label: 'Lead Performance',  icon: TrendingUp,     roles: ['admin', 'data_admin', 'sales_manager'], scope: 'lead' },
   { id: 'analytics',    label: 'Analytics',         icon: BarChart2,      roles: ['admin', 'data_admin', 'sales_manager', 'consultant'], scope: 'lead' },
-  { id: 'regions',      label: 'Regions',            icon: MapPin,         roles: ['admin'], scope: 'lead' },
+  { id: 'regions',      label: 'Regions',            icon: MapPin,         roles: ['admin', 'sales_manager'], scope: 'lead' },
   { id: 'calendar',     label: 'Calendar',          icon: Calendar,       roles: ['admin', 'data_admin', 'sales_manager'], scope: 'lead' },
 ];
 

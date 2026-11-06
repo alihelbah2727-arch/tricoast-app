@@ -109,6 +109,11 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
 
   const isAdmin = currentUser?.role === 'admin';
   const isDataAdmin = currentUser?.role === 'data_admin';
+  const isSalesManager = currentUser?.role === 'sales_manager';
+  // Roles that oversee the whole pipeline (not just their own leads). They load
+  // every lead so the Rep and Region filters — and the Regions view — have the
+  // full book to work from.
+  const canSeeAllLeads = isAdmin || isDataAdmin || isSalesManager;
   const isForced = !!forcedView;
 
   // Fetch all leads
@@ -116,7 +121,7 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
     queryKey: ['leads', currentUser?.email],
     queryFn: () => {
       if (!currentUser) return [];
-      if (isAdmin || isDataAdmin) return base44.entities.Lead.list('-created_date', 5000);
+      if (canSeeAllLeads) return base44.entities.Lead.list('-created_date', 5000);
       return base44.entities.Lead.filter({ assigned_to_email: currentUser.email }, '-created_date', 5000);
     },
     enabled: !!currentUser,
@@ -705,7 +710,7 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
         renovationTypes={RENOVATION_TYPES}
         leadTypes={LEAD_TYPES}
         repOptions={repOptions}
-        showAdminFilters={isAdmin || isDataAdmin}
+        showAdminFilters={canSeeAllLeads}
         filteredCount={filtered.length}
         hideSearch={hideSearch}
         hideStatus={hideSearch}
@@ -717,7 +722,7 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
         <div>
           <h1 className="text-2xl font-bold text-foreground">Leads</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            {filtered.length} {isAdmin ? 'total' : 'assigned'} leads
+            {filtered.length} {canSeeAllLeads ? 'total' : 'assigned'} leads
           </p>
           {filtered.length > 0 && filtered[0].lead_number && (
             <p className="text-xs text-muted-foreground mt-1">
@@ -773,7 +778,7 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
       )}
 
       {/* Regions View */}
-      {activeView === 'regions' && isAdmin && (
+      {activeView === 'regions' && (isAdmin || isSalesManager) && (
         <RegionDashboard leads={filtered} quotes={allQuotes} salesReps={salesReps} />
       )}
 
