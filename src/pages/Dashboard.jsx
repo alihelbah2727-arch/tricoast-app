@@ -14,6 +14,7 @@ import {
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import SoldJobsProgress from '@/components/dashboard/SoldJobsProgress';
 import DashboardHero from '@/components/dashboard/DashboardHero';
+import DashboardQuickLinks from '@/components/dashboard/DashboardQuickLinks';
 import RevenueTrendChart from '@/components/dashboard/RevenueTrendChart';
 import LeadTrendChart from '@/components/dashboard/LeadTrendChart';
 import LeadStatusVisual from '@/components/dashboard/LeadStatusVisual';
@@ -72,25 +73,6 @@ function StatCard({ label, value, sub, icon: Icon, color, to, onClick }) {
   if (to) return <Link to={to} className="block">{content}</Link>;
   if (onClick) return <div onClick={onClick} className="block">{content}</div>;
   return content;
-}
-
-function QuickLinkCard({ label, description, icon: Icon, to, color }) {
-  return (
-    <Link to={to} className="block group">
-      <div className="relative overflow-hidden rounded-2xl border border-slate-200/70 bg-white p-4 h-full transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-slate-200/60 hover:border-slate-300">
-        <div className="flex items-center gap-3">
-          <div className={`p-2.5 rounded-xl ${color} shrink-0 ring-1 ring-inset ring-white/50`}>
-            <Icon className="w-5 h-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-slate-800">{label}</p>
-            {description && <p className="text-xs text-slate-400 mt-0.5 truncate">{description}</p>}
-          </div>
-          <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-slate-500 group-hover:translate-x-0.5 transition-all shrink-0" />
-        </div>
-      </div>
-    </Link>
-  );
 }
 
 // New Avg Cycle Time helpers — Lead Created → Sold Paid in Full (latest payment date)
@@ -724,6 +706,11 @@ export default function Dashboard() {
     managerRegions, managerRegionsString, filteredSold, totalRevenue, pendingPipelineCount, pendingPipelineValue, projectedRevenue, kpis, conversionRate,
     avgMarginPct, avgCycleTimeDays, approvals, approvalCount, complianceRate, allLeadStatusRows, dataAdminLeadStats, financePaymentTotals]);
 
+  // Job Search (SoldJobsProgress) only renders for these roles once they have sold jobs
+  const showJobSearch = isSalesRep
+    ? repSoldQuotes.length > 0
+    : (isAdmin || isSalesManager || isEstimator || isFinanceLike || isDataAdmin) && soldQuotes.length > 0;
+
   // Header View toggle + notification chip data
   const pendingApprovalsCount = (isAdmin || isSalesManager) ? (approvalCount ?? '—') : isSalesRep ? repPendingApprovals.length : 0;
   const totalAlerts = pendingApprovalsCount + unreadNotifications.length;
@@ -1101,108 +1088,23 @@ export default function Dashboard() {
         );
       })()}
 
-      {/* Quick Links */}
-      <section>
-        <div className="flex items-center gap-2 mb-4">
-  <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
-  <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">{t('dash.section.quickAccess')}</h2>
-</div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {(isAdmin || isSalesManager || isDataAdmin) && (
-            <QuickLinkCard label={t('dash.ql.managerOverview.label')} description={t('dash.ql.managerOverview.desc')} icon={UserCheck} to="/sales-manager" color="bg-blue-100 text-blue-700" />
-          )}
-          {(isAdmin || isEstimator) && (
-            <QuickLinkCard label={t('dash.ql.schedulingHub.label')} description={t('dash.ql.schedulingHub.desc')} icon={CalendarClock} to="/scheduling" color="bg-amber-100 text-amber-700" />
-          )}
-          {(isAdmin || isFinanceLike) && (
-            <QuickLinkCard label={t('dash.ql.financeHub.label')} description={t('dash.ql.financeHub.desc')} icon={DollarSign} to="/finance" color="bg-purple-100 text-purple-700" />
-          )}
-          {isFinanceLike && (
-            <QuickLinkCard label={t('dash.ql.paymentSummary.label')} description={t('dash.ql.paymentSummary.desc')} icon={DollarSign} to="/payment-summary" color="bg-emerald-100 text-emerald-700" />
-          )}
-          {isFinanceLike && (
-            <QuickLinkCard label={t('dash.ql.subcontractorPayments.label')} description={t('dash.ql.subcontractorPayments.desc')} icon={HardHat} to="/subcontractor-payments" color="bg-amber-100 text-amber-700" />
-          )}
-          {isFinanceLike && (
-            <QuickLinkCard label={t('dash.ql.invoiceReconciliation.label')} description={t('dash.ql.invoiceReconciliation.desc')} icon={FileText} to="/invoice-reconciliation" color="bg-blue-100 text-blue-700" />
-          )}
-          {isFinanceLike && (
-            <QuickLinkCard label={t('dash.ql.paymentHolds.label')} description={t('dash.ql.paymentHolds.desc')} icon={ShieldAlert} to="/payment-holds" color="bg-rose-100 text-rose-700" />
-          )}
-          {isFinanceLike && (
-            <QuickLinkCard label={t('dash.ql.signedContracts.label')} description={t('dash.ql.signedContracts.desc')} icon={FileSignature} to="/signed-contracts" color="bg-teal-100 text-teal-600" />
-          )}
-          {isAdmin && (
-            <QuickLinkCard label={t('dash.ql.approvals.label')} description={t('dash.ql.approvals.desc')} icon={ShieldCheck} to="/approvals" color="bg-red-100 text-red-700" />
-          )}
-          {(isAdmin || isPoOrderer) && (
-            <QuickLinkCard label={t('dash.ql.purchasingHub.label')} description={t('dash.ql.purchasingHub.desc')} icon={PackageSearch} to="/purchasing" color="bg-teal-100 text-teal-600" />
-          )}
-          {isPoOrderer && (
-            <QuickLinkCard label={t('dash.ql.poTracking.label')} description={t('dash.ql.poTracking.desc')} icon={BarChart2} to="/po-tracking" color="bg-blue-100 text-blue-700" />
-          )}
-          {isPoOrderer && (
-            <QuickLinkCard label={t('dash.ql.vendors.label')} description={t('dash.ql.vendors.desc')} icon={PackageSearch} to="/vendors" color="bg-amber-100 text-amber-700" />
-          )}
-          {isPoOrderer && (
-            <QuickLinkCard label={t('dash.ql.invoiceReconciliation.label')} description={t('dash.ql.invoiceReconciliationPurchasing.desc')} icon={FileText} to="/invoice-reconciliation" color="bg-purple-100 text-purple-700" />
-          )}
-          {isPoOrderer && (
-            <QuickLinkCard label={t('dash.ql.roughMaterialsAdvisor.label')} description={t('dash.ql.roughMaterialsAdvisor.desc')} icon={Hammer} to="/rough-materials-advisor" color="bg-amber-100 text-amber-700" />
-          )}
-          {(isAdmin || isFinance) && (
-            <QuickLinkCard label={t('dash.ql.reporting.label')} description={t('dash.ql.reporting.desc')} icon={BarChart2} to="/reporting" color="bg-slate-100 text-slate-600" />
-          )}
-          {isAdmin && (
-            <QuickLinkCard label={t('dash.ql.warranties.label')} description={t('dash.ql.warranties.desc')} icon={ShieldCheck} to="/warranties" color="bg-indigo-100 text-indigo-700" />
-          )}
-          {isAdmin && (
-            <QuickLinkCard label={t('dash.ql.operationsDashboard.label')} description={t('dash.ql.operationsDashboard.desc')} icon={Wrench} to="/operations" color="bg-orange-100 text-orange-700" />
-          )}
-          {isAdmin && (
-            <QuickLinkCard label={t('dash.ql.subcontractors.label')} description={t('dash.ql.subcontractors.desc')} icon={HardHat} to="/subcontractors" color="bg-teal-100 text-teal-600" />
-          )}
-          {isAdmin && (
-            <QuickLinkCard label={t('dash.ql.escalations.label')} description={t('dash.ql.escalations.desc')} icon={AlertTriangle} to="/escalations" color="bg-rose-100 text-rose-700" />
-          )}
-          {(isAdmin || isSalesManager) && (
-            <QuickLinkCard label={t('dash.ql.reassignmentTool.label')} description={t('dash.ql.reassignmentTool.desc')} icon={UserX} to="/reassignment-tool" color="bg-rose-100 text-rose-700" />
-          )}
-          {(isAdmin || isSalesManager || isDataAdmin) && (
-            <QuickLinkCard label={t('dash.ql.quoteEngagement.label')} description={t('dash.ql.quoteEngagement.desc')} icon={Eye} to="/quote-engagement" color="bg-sky-100 text-sky-700" />
-          )}
-          {isSalesManager && (
-            <QuickLinkCard label={t('dash.ql.managerAnalytics.label')} description={t('dash.ql.managerAnalytics.desc')} icon={BarChart2} to="/sales-manager" color="bg-purple-100 text-purple-700" />
-          )}
-          {(isAdmin || isSalesManager || isEstimator || isDataAdmin || isFinanceLike) && (
-            <QuickLinkCard label={t('dash.ql.materialsAdvisor.label')} description={t('dash.ql.materialsAdvisor.desc')} icon={Hammer} to="/rough-materials-advisor" color="bg-amber-100 text-amber-700" />
-          )}
-          {isSalesRep && (
-            <QuickLinkCard label={t('dash.ql.quoteEngagement.label')} description={t('dash.ql.quoteEngagement.desc')} icon={Eye} to="/quote-engagement" color="bg-sky-100 text-sky-700" />
-          )}
-          {isSalesRep && (
-            <QuickLinkCard label={t('dash.ql.salesDashboard.label')} description={t('dash.ql.salesDashboard.desc')} icon={UserCheck} to="/sales" color="bg-blue-100 text-blue-700" />
-          )}
-          {isSalesRep && (
-            <QuickLinkCard label={t('dash.ql.myCommission.label')} description={t('dash.ql.myCommission.desc')} icon={DollarSign} to="/sales?tab=commission" color="bg-emerald-100 text-emerald-700" />
-          )}
-          {isSalesRep && user?.email && (
-            <QuickLinkCard label={t('dash.ql.myProfile.label')} description={t('dash.ql.myProfile.desc')} icon={Users} to={`/sales-rep/${encodeURIComponent(user.email)}`} color="bg-purple-100 text-purple-700" />
-          )}
-          {isSalesRep && (
-            <QuickLinkCard label="AI Calling" description="Track your AI lead calls and queue" icon={PhoneCall} to="/ai-calling" color="bg-orange-100 text-orange-700" />
-          )}
-        </div>
-      </section>
+      {/* Quick Links + Job Search — two separate panels, side by side on wide screens */}
+      <div className={showJobSearch ? 'grid grid-cols-1 xl:grid-cols-[minmax(300px,360px)_minmax(0,1fr)] gap-5 items-start' : ''}>
+        <DashboardQuickLinks user={user} />
 
-      {/* Sold Jobs Progress — admin/manager roles see all; sales rep sees only their own */}
-      {(isAdmin || isSalesManager || isEstimator || isFinanceLike || isDataAdmin) && soldQuotes.length > 0 && (
-        <SoldJobsProgress soldQuotes={regionFilter(soldQuotes)} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} leadCreatedDateByQuote={leadCreatedDateByQuote} />
-      )}
-      {/* Job Progress — consultants see only their own sold jobs */}
-      {isSalesRep && repSoldQuotes.length > 0 && (
-        <SoldJobsProgress soldQuotes={repSoldQuotes} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} leadCreatedDateByQuote={leadCreatedDateByQuote} />
-      )}
+        {showJobSearch && (
+          <section className="rounded-2xl border border-slate-200/70 bg-slate-50/60 p-4">
+            {/* Sold Jobs Progress — admin/manager roles see all; sales rep sees only their own */}
+            {!isSalesRep && (
+              <SoldJobsProgress soldQuotes={regionFilter(soldQuotes)} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} leadCreatedDateByQuote={leadCreatedDateByQuote} />
+            )}
+            {/* Job Progress — consultants see only their own sold jobs */}
+            {isSalesRep && (
+              <SoldJobsProgress soldQuotes={repSoldQuotes} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} leadCreatedDateByQuote={leadCreatedDateByQuote} />
+            )}
+          </section>
+        )}
+      </div>
       </>)}
 
       {view === 'pipeline' && (
