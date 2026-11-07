@@ -41,7 +41,7 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
   );
 
   // Subcontractor finance: contracted cost, paid out and still owing.
-  const { rows: subcontractorRows, totals: subcontractorTotals } = useSubcontractorFinance(filteredServiceLines, soldQuoteIds);
+  const { rows: subcontractorRows, totals: subcontractorTotals } = useSubcontractorFinance(soldQuoteIds);
 
   // Installer/Subcontractor analytics
   const installerAnalytics = useMemo(() => {
@@ -175,11 +175,12 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
   };
 
   const exportSubcontractorCosts = () => {
-    const headers = ['Subcontractor', 'Trades', 'Jobs', 'Contracted', 'Paid', 'Balance Owing', 'Last Payout'];
+    const headers = ['Subcontractor', 'Trade', 'Trades Priced', 'Jobs', 'Contracted', 'Paid', 'Balance Owing'];
     const rows = subcontractorRows.map(c => [
       c.name,
+      c.trade || '',
       Object.entries(c.trades).map(([t, v]) => `${t}: ${formatCurrency(v)}`).join('; '),
-      c.jobCount, c.contracted, c.paid, c.balance, c.lastPayout || '',
+      c.jobCount, c.contracted, c.paid, c.balance,
     ]);
     exportToExcel('subcontractor-report', [{ name: 'Subcontractors', headers, rows }]);
   };
@@ -294,8 +295,8 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
                     <tr key={c.name} className="border-b hover:bg-muted/20 transition-colors">
                       <td className="py-2 px-3 font-medium">
                         {c.name}
-                        {c.lastPayout && (
-                          <span className="block text-[11px] text-muted-foreground font-normal">Last paid {c.lastPayout}</span>
+                        {c.trade && (
+                          <span className="block text-[11px] text-muted-foreground font-normal">{c.trade}</span>
                         )}
                       </td>
                       <td className="py-2 px-3">
