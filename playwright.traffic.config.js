@@ -31,6 +31,9 @@ export default defineConfig({
     'public-flows.e2e.js',
     'admin-dashboard.e2e.js',
     'quote-load.e2e.js',
+    'afs-configurator.e2e.js',
+    'afs-contract-preview.e2e.js',
+    'contract-value-lock.e2e.js',
   ],
   // Specs are fully hermetic (every /api/ call is answered in-memory and any
   // non-localhost request is aborted), so they can run in parallel across

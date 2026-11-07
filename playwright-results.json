@@ -52,7 +52,10 @@
           "failure-handling.e2e.js",
           "public-flows.e2e.js",
           "admin-dashboard.e2e.js",
-          "quote-load.e2e.js"
+          "quote-load.e2e.js",
+          "afs-configurator.e2e.js",
+          "afs-contract-preview.e2e.js",
+          "contract-value-lock.e2e.js"
         ],
         "timeout": 45000
       }
@@ -90,7 +93,10 @@
           "failure-handling.e2e.js",
           "public-flows.e2e.js",
           "admin-dashboard.e2e.js",
-          "quote-load.e2e.js"
+          "quote-load.e2e.js",
+          "afs-configurator.e2e.js",
+          "afs-contract-preview.e2e.js",
+          "contract-value-lock.e2e.js"
         ],
         "timeout": 45000,
         "use": {
@@ -321,6 +327,200 @@
               "id": "7b26799aa08edcbca09e-2ff34c2186d751b389c4",
               "file": "admin-dashboard.e2e.js",
               "line": 193,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "afs-configurator.e2e.js",
+      "file": "afs-configurator.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "AFS — builder entry points",
+          "file": "afs-configurator.e2e.js",
+          "line": 46,
+          "column": 6,
+          "specs": [
+            {
+              "title": "a New quote does not offer the Material AFS Add-On action",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "0af97e54c3cd6f1dbd06-724f88caca371dd69ed9",
+              "file": "afs-configurator.e2e.js",
+              "line": 47,
+              "column": 3
+            },
+            {
+              "title": "a Sold quote offers Material AFS Add-On and it opens the AFS panel",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "0af97e54c3cd6f1dbd06-ee81fbffae44c044c552",
+              "file": "afs-configurator.e2e.js",
+              "line": 59,
+              "column": 3
+            },
+            {
+              "title": "the ?afs=1 deep link opens the AFS panel without a click",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "0af97e54c3cd6f1dbd06-6907821ea4915419b1d7",
+              "file": "afs-configurator.e2e.js",
+              "line": 75,
+              "column": 3
+            },
+            {
+              "title": "Configure AFS opens the AFS Add-on Configurator",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "0af97e54c3cd6f1dbd06-45677883c79986406008",
+              "file": "afs-configurator.e2e.js",
+              "line": 86,
+              "column": 3
+            },
+            {
+              "title": "an AFS add-on quote opened in the builder is redirected to its preview",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "0af97e54c3cd6f1dbd06-486611757752fdb1e4f9",
+              "file": "afs-configurator.e2e.js",
+              "line": 99,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "afs-contract-preview.e2e.js",
+      "file": "afs-contract-preview.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "AFS contract — adjustment tables",
+          "file": "afs-contract-preview.e2e.js",
+          "line": 76,
+          "column": 6,
+          "specs": [
+            {
+              "title": "a service adjustment shows its description and price columns",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "2105f46474a49f5b2880-ac3c222abe5f997b11b2",
+              "file": "afs-contract-preview.e2e.js",
+              "line": 77,
+              "column": 3
+            },
+            {
+              "title": "hiding service pricing removes the price columns but keeps the rows",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "2105f46474a49f5b2880-ece8049601c688f833f2",
+              "file": "afs-contract-preview.e2e.js",
+              "line": 92,
+              "column": 3
+            },
+            {
+              "title": "material adjustments keep their pricing even when service pricing is hidden",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "2105f46474a49f5b2880-54805f2c41af63cf1db6",
+              "file": "afs-contract-preview.e2e.js",
+              "line": 107,
               "column": 3
             }
           ]
@@ -590,6 +790,131 @@
               "id": "19083c578c146d3a1542-47734897e80432297a4a",
               "file": "ai-calling.e2e.js",
               "line": 233,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "contract-value-lock.e2e.js",
+      "file": "contract-value-lock.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Contract Value Lock — locked contract",
+          "file": "contract-value-lock.e2e.js",
+          "line": 64,
+          "column": 6,
+          "specs": [
+            {
+              "title": "shows the frozen original value and who froze it",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "f0c7ba1683fa41945026-ced4236b1cf5247a0c35",
+              "file": "contract-value-lock.e2e.js",
+              "line": 65,
+              "column": 3
+            },
+            {
+              "title": "a value that disagrees with the recorded scope is flagged Needs review",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "f0c7ba1683fa41945026-580fdf31feff63853311",
+              "file": "contract-value-lock.e2e.js",
+              "line": 80,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Contract Value Lock — not yet locked",
+          "file": "contract-value-lock.e2e.js",
+          "line": 93,
+          "column": 6,
+          "specs": [
+            {
+              "title": "an admin can lock the value and the request is sent",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "f0c7ba1683fa41945026-1fc01082fec2156c9ecb",
+              "file": "contract-value-lock.e2e.js",
+              "line": 94,
+              "column": 3
+            },
+            {
+              "title": "an admin sees the reconcile action for legacy contracts",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "f0c7ba1683fa41945026-e40424ae63ffab2d15c7",
+              "file": "contract-value-lock.e2e.js",
+              "line": 110,
+              "column": 3
+            },
+            {
+              "title": "a sales rep sees the lock state but cannot lock the value",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "f0c7ba1683fa41945026-34828d3342f1a0593d60",
+              "file": "contract-value-lock.e2e.js",
+              "line": 122,
               "column": 3
             }
           ]
@@ -2677,7 +3002,7 @@
               ],
               "id": "4c68367ff56a16893e82-e3fd5f8c57a44e7fd35f",
               "file": "quote-load.e2e.js",
-              "line": 304,
+              "line": 307,
               "column": 3
             }
           ]
@@ -3286,10 +3611,10 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-11-04T16:44:27.465Z",
-    "duration": 720.882,
+    "startTime": "2026-11-07T23:13:35.434Z",
+    "duration": 437.83899999999994,
     "expected": 0,
-    "skipped": 129,
+    "skipped": 142,
     "unexpected": 0,
     "flaky": 0
   }

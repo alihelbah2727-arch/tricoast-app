@@ -2,9 +2,15 @@
 
 ## Status: GREEN in CI — 129/129 mocked tests passed (run `41872254338`)
 
-- **Mocked regression suite:** **129 tests across 21 spec files**, confirmed by
+> Since that run, 13 Quotes / AFS / Contracts tests were added in 3 files
+> (`afs-configurator`, `afs-contract-preview`, `contract-value-lock`). They are
+> **collected** (142 tests / 24 files via `--list`) but **NOT RUN** — no browser
+> result exists for them yet. Chromium still cannot be installed in the builder
+> sandbox, so the first real verdict comes from the CI regression workflow.
+
+- **Mocked regression suite:** **142 tests across 24 spec files**, confirmed by
   discovery (`npx playwright test --config playwright.traffic.config.js --list`).
-  The default config collects the same 129 in 21 files.
+  The default config collects the same 142 in 24 files.
 - **Live integration suite:** **4 tests in 1 file** (`tests/integration`,
   `playwright.integration.config.js`). Operator-run only; not collected by CI.
 - **Browser execution: VERIFIED GREEN.** GitHub Actions run `41872254338`
@@ -34,14 +40,14 @@ Both numbers come from `--list`; neither implies anything about pass/fail.
 
 | Suite | Config | Files | Tests | In CI? |
 |-------|--------|-------|-------|--------|
-| Mocked regression | `playwright.traffic.config.js` | 21 | **129** | Yes (reports separately; deployment is **not** gated on it) |
-| Mocked regression (default config) | `playwright.config.js` | 21 | 129 | — same set |
+| Mocked regression | `playwright.traffic.config.js` | 24 | **142** | Yes (reports separately; deployment is **not** gated on it) |
+| Mocked regression (default config) | `playwright.config.js` | 24 | 142 | — same set |
 | Live integration | `playwright.integration.config.js` | 1 | **4** | **No** — operator-run only |
 
 | Metric | Count |
 |--------|-------|
-| Tests collected (mocked) | 129 in 21 files |
-| Tests executed to a pass/fail verdict | **129 — all passed** (CI run `41872254338`) |
+| Tests collected (mocked) | 142 in 24 files |
+| Tests executed to a pass/fail verdict | **129 — all passed** (CI run `41872254338`); the 13 AFS / contracts tests are collected only |
 | Tests failed on a test-body assertion | **0** |
 | Tests started then blocked by the environment | 0 in CI; the 129 are still blocked **locally** only (`Executable doesn't exist`) |
 | Integration suite | 4 — **skipped** when guarded (runner printed `4 skipped`), **NOT RUN** otherwise |
@@ -101,6 +107,17 @@ and there is no longer a gap to reconcile.
 
 > The batch sections below are **historical snapshots**. Counts quoted inside
 > them describe the suite at the time they were written, not its current size.
+
+## Quotes / AFS / Contracts regression (added after CI run `41872254338`)
+
+3 new mocked files, 13 tests. Status: **collected, NOT RUN** (no browser
+available here). Every selector below was read from the real page source.
+
+| File | Tests | What it pins |
+|------|-------|--------------|
+| `afs-configurator.e2e.js` | 5 | "Material AFS Add-On" appears only on a Sold parent quote; it opens the side panel (`AFS Summary`, no-adjustments copy); `?afs=1` opens the panel without a click; "Configure AFS" opens the `AFS Add-on Configurator`; `/quote/:id` for an AFS add-on child redirects to `/quote-preview/:id` |
+| `afs-contract-preview.e2e.js` | 3 | The AFS contract iframe renders `SERVICE LINE CHANGES / ADD-ONS` with `New Price`; `afs_pricing_visible: false` drops the service price columns but keeps the rows; material adjustments keep `New Price` either way |
+| `contract-value-lock.e2e.js` | 5 | Locked contract shows `Contract Value Locked` + the frozen `Original contract value`; `mismatch_review` shows `Needs review`; an admin can `Lock now` (asserts the `lockContractValue` call) and sees `Reconcile existing contracts`; a sales rep sees the panel without the admin actions |
 
 ## Static verification performed (Batch 1)
 
