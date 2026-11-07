@@ -16,6 +16,7 @@ import { formatDateISO } from '@/lib/dateUtils';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { TrendingUp, DollarSign, FileText, Users, AlertTriangle, Download, FolderDown, CheckCircle2 } from 'lucide-react';
 import ReportingKPICard from '@/components/reporting/ReportingKPICard';
+import { Combobox } from '@/components/ui/combobox';
 import ReportingTable from '@/components/reporting/ReportingTable';
 import TradeScopeDocsDialog from '@/components/reporting/TradeScopeDocsDialog';
 import { getScopeDesc } from '@/lib/getScopeDesc';
@@ -44,6 +45,12 @@ const STATUS_COLORS = {
   'Cancelled': '#ef4444',
 };
 
+const LEAD_TYPE_OPTIONS = [
+  { value: 'all', label: 'All Lead Types' },
+  ...['Bathroom', 'Cancelled Purchase Order', 'Revised Purchase Order', 'Purchase Order', 'Basement', 'Measure', 'Accessible Homes', 'INSTALL', 'Kitchen', 'Tiles']
+    .map(t => ({ value: t, label: t })),
+];
+
 export default function Reporting() {
   const { user } = useAuth();
 
@@ -68,6 +75,7 @@ export default function Reporting() {
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterRep, setFilterRep] = useState('all');
   const [filterReno, setFilterReno] = useState('all');
+  const [filterLeadType, setFilterLeadType] = useState('all');
   const [dateRange, setDateRange] = useState('ytd');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -491,11 +499,21 @@ export default function Reporting() {
   const allRenoTypes = useMemo(() => [...new Set([...regionFilteredQuotes, ...soldQuotes].map(q => q.renovation_type).filter(Boolean))].sort(), [regionFilteredQuotes, soldQuotes]);
   const allStatuses = ['Sold', 'Sold Paid in Full'];
 
+  const consultantOptions = useMemo(() => [
+    { value: 'all', label: 'All Consultants' },
+    ...allReps.map(r => ({ value: r.email, label: r.full_name })),
+  ], [allReps]);
+
+  const renoOptions = useMemo(() => [
+    { value: 'all', label: 'All Renovation Types' },
+    ...allRenoTypes.map(t => ({ value: t, label: t })),
+  ], [allRenoTypes]);
+
   useEffect(() => {
     setShowAllRows(false);
     setClickedFilter(null);
     setSearchName('');
-  }, [filterStatus, filterRep, filterReno, dateRange, startDate, endDate, activeTab]);
+  }, [filterStatus, filterRep, filterReno, filterLeadType, dateRange, startDate, endDate, activeTab]);
 
   const filteredRows = useMemo(() => {
     return allCombinedRows.filter(row => {
@@ -705,27 +723,6 @@ export default function Reporting() {
                 </SelectContent>
               </Select>
             </div>
-            <div>
-              <label className="text-xs text-muted-foreground mb-1 block">Sales Rep</label>
-              <Select value={filterRep} onValueChange={setFilterRep}>
-                <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Reps</SelectItem>
-                  {allReps.map(r => <SelectItem key={r.email} value={r.email}>{r.full_name}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <label className="text-xs text-muted-foreground mb-1 block">Renovation Type</label>
-              <Select value={filterReno} onValueChange={setFilterReno}>
-                <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Types</SelectItem>
-                  {allRenoTypes.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <Input
@@ -761,7 +758,7 @@ export default function Reporting() {
       </>
     ),
     commissions: <CommissionsPanel soldQuotes={soldQuotes} reportMap={reportMap} deductions={commissionDeductions} />,
-    leads: <LeadsReportingPanel filterRegion={filterRegion} filterDateFrom={filterDateFrom} filterDateTo={filterDateTo} />,
+    leads: <LeadsReportingPanel filterRegion={filterRegion} filterDateFrom={filterDateFrom} filterDateTo={filterDateTo} filterLeadType={filterLeadType} />,
     disposal: <DisposalFeeReport soldQuotes={soldQuotes} reportMap={reportMap} />,
     scheduling: <SchedulingPerformancePanel soldQuotes={soldQuotes} allUsers={allUsers} filterDateFrom={filterDateFrom} filterDateTo={filterDateTo} />,
     purchasing: <PurchasingPerformancePanel materialOrders={allMaterialOrders} allUsers={allUsers} filterDateFrom={filterDateFrom} filterDateTo={filterDateTo} />,
@@ -799,6 +796,41 @@ export default function Reporting() {
               <button onClick={() => setActiveTab('scheduling')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'scheduling' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Scheduling</button>
               <button onClick={() => setActiveTab('purchasing')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'purchasing' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Purchasing</button>
             </div>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="flex items-center gap-2">
+            <label className="text-xs text-muted-foreground whitespace-nowrap">Consultant</label>
+            <Combobox
+              options={consultantOptions}
+              value={filterRep}
+              onValueChange={setFilterRep}
+              placeholder="All consultants"
+              searchPlaceholder="Search consultants..."
+              className="h-8 text-sm w-52"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="text-xs text-muted-foreground whitespace-nowrap">Renovation Type</label>
+            <Combobox
+              options={renoOptions}
+              value={filterReno}
+              onValueChange={setFilterReno}
+              placeholder="All renovation types"
+              searchPlaceholder="Search renovation types..."
+              className="h-8 text-sm w-52"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="text-xs text-muted-foreground whitespace-nowrap">Lead Type</label>
+            <Combobox
+              options={LEAD_TYPE_OPTIONS}
+              value={filterLeadType}
+              onValueChange={setFilterLeadType}
+              placeholder="All lead types"
+              searchPlaceholder="Search lead types..."
+              className="h-8 text-sm w-48"
+            />
           </div>
         </div>
         <div className="bg-muted/40 border rounded-xl px-3 py-2">

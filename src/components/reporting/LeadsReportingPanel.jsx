@@ -14,7 +14,7 @@ const isHDLead = (lead) => {
 
 const COLORS = ['#F26522', '#1B2A4A', '#10b981', '#8b5cf6', '#f59e0b', '#3b82f6', '#ef4444', '#6b7280'];
 
-export default function LeadsReportingPanel({ filterRegion = 'all', filterDateFrom = '', filterDateTo = '' }) {
+export default function LeadsReportingPanel({ filterRegion = 'all', filterDateFrom = '', filterDateTo = '', filterLeadType = 'all' }) {
   const { data: allLeads = [], isLoading } = useQuery({
     queryKey: ['leads-reporting', filterRegion],
     queryFn: () => {
@@ -35,9 +35,10 @@ export default function LeadsReportingPanel({ filterRegion = 'all', filterDateFr
       if (!d) return false;
       if (from && d < from) return false;
       if (to && d > to) return false;
+      if (filterLeadType !== 'all' && l.lead_type !== filterLeadType) return false;
       return true;
     });
-  }, [allLeads, filterDateFrom, filterDateTo]);
+  }, [allLeads, filterDateFrom, filterDateTo, filterLeadType]);
 
   const { hdLeads, organicLeads, bySource, closingRatios } = useMemo(() => {
     const hdLeads = leads.filter(isHDLead);
