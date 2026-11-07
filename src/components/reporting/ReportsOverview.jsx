@@ -109,6 +109,7 @@ export default function ReportsOverview({
         { label: 'New', value: leads.new },
         { label: 'In progress', value: leads.in_progress },
         { label: 'Sold / Lost', value: `${leads.sold} / ${leads.lost}` },
+        { label: 'No opportunity', value: leads.no_opportunity || 0 },
       ],
     },
     {

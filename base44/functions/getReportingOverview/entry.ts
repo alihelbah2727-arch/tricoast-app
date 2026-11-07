@@ -80,6 +80,7 @@ export default async function (req) {
     add('leads_in_progress', () => svc.Lead.count({ status: 'In Progress', ...leadsInRange, ...leadFilters }));
     add('leads_sold', () => svc.Lead.count({ status: 'Sold', ...leadsInRange, ...leadFilters }));
     add('leads_lost', () => svc.Lead.count({ status: 'Lost', ...leadsInRange, ...leadFilters }));
+    add('leads_no_opportunity', () => svc.Lead.count({ status: 'No Opportunity', ...leadsInRange, ...leadFilters }));
 
     // --- Finance ---
     add('finance_outstanding', () => svc.Quote.count({ status: 'Sold', ...notDeleted, ...quoteFilters }));
@@ -155,6 +156,7 @@ export default async function (req) {
         in_progress: num('leads_in_progress'),
         sold: num('leads_sold'),
         lost: num('leads_lost'),
+        no_opportunity: num('leads_no_opportunity'),
         conversion_pct: totalLeads > 0 ? Math.round((num('leads_sold') / totalLeads) * 1000) / 10 : 0,
       },
       finance: {
