@@ -8,6 +8,7 @@ import PMHubHeader from '@/components/pm/tree/PMHubHeader';
 import PMHubManual from '@/components/pm/tree/PMHubManual';
 import AfsAlertPanel from '@/components/notifications/AfsAlertPanel';
 import { computeP1VerifiedMap } from '@/lib/p1Verified';
+import { isAfsQuote } from '@/lib/jobAfsRollup';
 
 export default function ProjectManagerDashboard() {
   const [manualOpen, setManualOpen] = useState(false);
@@ -54,7 +55,7 @@ export default function ProjectManagerDashboard() {
   return (
     <div className="space-y-6">
       <PMHubHeader
-        jobCount={p1Quotes.length}
+        jobCount={p1Quotes.filter(q => !isAfsQuote(q)).length}
         actions={
           <button
             onClick={() => setManualOpen(true)}

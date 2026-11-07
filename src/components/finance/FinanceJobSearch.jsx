@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import SoldJobsProgress from '@/components/dashboard/SoldJobsProgress';
 import FinanceArchivedJobs from '@/components/finance/FinanceArchivedJobs';
+import { foldAfsAddOnsIntoParents, dedupeById } from '@/lib/kpiDefinitions';
 
 /**
  * Finance Job Search — mirrors the Dashboard's "Job Search" section exactly,
@@ -12,12 +13,17 @@ import FinanceArchivedJobs from '@/components/finance/FinanceArchivedJobs';
 export default function FinanceJobSearch() {
   const { data: soldQuotes = [] } = useQuery({
     queryKey: ['finance-job-search-sold-quotes'],
-    queryFn: () =>
-      base44.entities.Quote.filter(
+    queryFn: async () => {
+      const rows = await base44.entities.Quote.filter(
         { status: { $in: ['Sold', 'Sold Paid in Full'] }, is_active: true },
         '-quote_date',
         500
-      ),
+      );
+      // A sold AFS change order is a change on its parent job, never a job of its
+      // own: it is folded into the parent (which carries its amounts) instead of
+      // being listed and counted separately.
+      return foldAfsAddOnsIntoParents(dedupeById(rows));
+    },
     staleTime: 120000,
   });
 

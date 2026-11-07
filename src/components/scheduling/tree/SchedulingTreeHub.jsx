@@ -471,6 +471,9 @@ export default function SchedulingTreeHub() {
   const briefingQuotes = useMemo(() => {
     const norm = (v) => String(v ?? '').trim().toLowerCase();
     return soldQuotes
+      // An AFS change order is never a job of its own in the briefing — it is
+      // counted with the parent job it was raised against.
+      .filter(q => !isAfsQuote(q))
       .filter(q => {
         const district = norm(q.district) || norm(districtByStore[String(q.store_number)] || '');
         return !!district && Object.prototype.hasOwnProperty.call(schedulerByDistrict, district);
