@@ -375,7 +375,12 @@ export default function Reporting() {
     end: filterDateTo ? new Date(`${filterDateTo}T23:59:59`) : null,
     regions: filterRegion !== 'all' ? [filterRegion] : [],
   }), [filterDateFrom, filterDateTo, filterRegion]);
-  const soldQuotes = useMemo(() => scopeQuotes(kpiSoldQuotes, soldScope), [kpiSoldQuotes, soldScope]);
+  // The consultant / renovation type comboboxes narrow the sold-job dataset every
+  // report on this page is built from, so every panel below reflects the choice.
+  const soldQuotes = useMemo(() => scopeQuotes(kpiSoldQuotes, soldScope).filter(q =>
+    (filterRep === 'all' || q.sales_rep_email === filterRep) &&
+    (filterReno === 'all' || q.renovation_type === filterReno)
+  ), [kpiSoldQuotes, soldScope, filterRep, filterReno]);
 
   const kpis = useMemo(() => {
     const totalRevenue = soldQuotes.reduce((sum, q) => sum + (q.subtotal || q.total || 0), 0);
@@ -849,6 +854,10 @@ export default function Reporting() {
         <ReportsOverview
           filterDateFrom={filterDateFrom}
           filterDateTo={filterDateTo}
+          filterRegion={filterRegion}
+          filterRep={filterRep}
+          filterReno={filterReno}
+          filterLeadType={filterLeadType}
           onOpenTab={setActiveTab}
           renderDetails={(tab) => reportDetails[tab]}
         />

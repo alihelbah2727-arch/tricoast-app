@@ -20,6 +20,13 @@ export default async function (req) {
     const body = await req.json().catch(() => ({}));
     const dateFrom = typeof body.date_from === 'string' && body.date_from ? body.date_from : null;
     const dateTo = typeof body.date_to === 'string' && body.date_to ? body.date_to : null;
+    // Optional desk filters sent by the Reporting page's consultant / renovation
+    // type / lead type / region comboboxes. Absent or 'all' means no restriction.
+    const pick = (v) => (typeof v === 'string' && v && v !== 'all' ? v : null);
+    const repFilter = pick(body.sales_rep_email);
+    const renoFilter = pick(body.renovation_type);
+    const leadTypeFilter = pick(body.lead_type);
+    const regionFilter = pick(body.region);
 
     const svc = base44.asServiceRole.entities;
     const notDeleted = { is_deleted: { $ne: true } };
@@ -34,9 +41,19 @@ export default async function (req) {
       return { [field]: clause };
     };
 
-    const soldInRange = { status: { $in: SOLD_STATUSES }, ...notDeleted, ...inRange('sold_date') };
-    const quotesInRange = { ...notDeleted, ...inRange('quote_date') };
-    const leadsInRange = inRange('created_date');
+    const quoteFilters = {
+      ...(repFilter ? { sales_rep_email: repFilter } : {}),
+      ...(renoFilter ? { renovation_type: renoFilter } : {}),
+      ...(regionFilter ? { region: regionFilter } : {}),
+    };
+    const leadFilters = {
+      ...(leadTypeFilter ? { lead_type: leadTypeFilter } : {}),
+      ...(regionFilter ? { region: regionFilter } : {}),
+    };
+
+    const soldInRange = { status: { $in: SOLD_STATUSES }, ...notDeleted, ...inRange('sold_date'), ...quoteFilters };
+    const quotesInRange = { ...notDeleted, ...inRange('quote_date'), ...quoteFilters };
+    const leadsInRange = { ...inRange('created_date'), ...leadFilters };
 
     const tasks = [];
     const add = (key, fn) => tasks.push({ key, fn });
@@ -59,30 +76,30 @@ export default async function (req) {
 
     // --- Leads ---
     add('leads_total', () => svc.Lead.count(leadsInRange));
-    add('leads_new', () => svc.Lead.count({ status: 'New', ...leadsInRange }));
-    add('leads_in_progress', () => svc.Lead.count({ status: 'In Progress', ...leadsInRange }));
-    add('leads_sold', () => svc.Lead.count({ status: 'Sold', ...leadsInRange }));
-    add('leads_lost', () => svc.Lead.count({ status: 'Lost', ...leadsInRange }));
+    add('leads_new', () => svc.Lead.count({ status: 'New', ...leadsInRange, ...leadFilters }));
+    add('leads_in_progress', () => svc.Lead.count({ status: 'In Progress', ...leadsInRange, ...leadFilters }));
+    add('leads_sold', () => svc.Lead.count({ status: 'Sold', ...leadsInRange, ...leadFilters }));
+    add('leads_lost', () => svc.Lead.count({ status: 'Lost', ...leadsInRange, ...leadFilters }));
 
     // --- Finance ---
-    add('finance_outstanding', () => svc.Quote.count({ status: 'Sold', ...notDeleted }));
-    add('finance_paid_in_full', () => svc.Quote.count({ status: 'Sold Paid in Full', ...notDeleted }));
+    add('finance_outstanding', () => svc.Quote.count({ status: 'Sold', ...notDeleted, ...quoteFilters }));
+    add('finance_paid_in_full', () => svc.Quote.count({ status: 'Sold Paid in Full', ...notDeleted, ...quoteFilters }));
     add('finance_commission_unpaid', () =>
-      svc.Quote.count({ status: { $in: SOLD_STATUSES }, consultant_paid: { $ne: true }, ...notDeleted })
+      svc.Quote.count({ status: { $in: SOLD_STATUSES }, consultant_paid: { $ne: true }, ...notDeleted, ...quoteFilters })
     );
-    add('finance_pending_approval', () => svc.Quote.count({ approval_status: 'pending_approval', ...notDeleted }));
+    add('finance_pending_approval', () => svc.Quote.count({ approval_status: 'pending_approval', ...notDeleted, ...quoteFilters }));
 
     // --- Operations / Scheduling ---
     add('ops_active_jobs', () =>
-      svc.Quote.count({ status: { $in: SOLD_STATUSES }, manually_archived: { $ne: true }, ...notDeleted })
+      svc.Quote.count({ status: { $in: SOLD_STATUSES }, manually_archived: { $ne: true }, ...notDeleted, ...quoteFilters })
     );
     add('ops_missing_start', () =>
-      svc.Quote.count({ status: { $in: SOLD_STATUSES }, job_start_date: { $exists: false }, manually_archived: { $ne: true }, ...notDeleted })
+      svc.Quote.count({ status: { $in: SOLD_STATUSES }, job_start_date: { $exists: false }, manually_archived: { $ne: true }, ...notDeleted, ...quoteFilters })
     );
     add('ops_not_ready', () =>
-      svc.Quote.count({ status: { $in: SOLD_STATUSES }, scheduling_ready: false, manually_archived: { $ne: true }, ...notDeleted })
+      svc.Quote.count({ status: { $in: SOLD_STATUSES }, scheduling_ready: false, manually_archived: { $ne: true }, ...notDeleted, ...quoteFilters })
     );
-    add('ops_scope_change', () => svc.Quote.count({ scope_change_for_scheduling: true, ...notDeleted }));
+    add('ops_scope_change', () => svc.Quote.count({ scope_change_for_scheduling: true, ...notDeleted, ...quoteFilters }));
     add('ops_starting_soon', () => {
       const today = new Date();
       const week = new Date(today.getTime() + 7 * 86400000);
@@ -92,6 +109,7 @@ export default async function (req) {
         job_start_date: { $gte: iso(today), $lte: iso(week) },
         manually_archived: { $ne: true },
         ...notDeleted,
+        ...quoteFilters,
       });
     });
 

@@ -19,16 +19,29 @@ import ReportDetailsPanel from '@/components/reporting/ReportDetailsPanel';
  * detailed report it summarises — and clicking a block expands that same
  * detailed report inline, right under the block.
  */
-export default function ReportsOverview({ filterDateFrom, filterDateTo, onOpenTab, renderDetails }) {
+export default function ReportsOverview({
+  filterDateFrom,
+  filterDateTo,
+  filterRegion = 'all',
+  filterRep = 'all',
+  filterReno = 'all',
+  filterLeadType = 'all',
+  onOpenTab,
+  renderDetails,
+}) {
   const [expanded, setExpanded] = useState(null);
   const toggle = (key) => setExpanded((v) => (v === key ? null : key));
 
   const { data, isLoading, isError, error } = useQuery({
-    queryKey: ['reportingOverview', filterDateFrom, filterDateTo],
+    queryKey: ['reportingOverview', filterDateFrom, filterDateTo, filterRegion, filterRep, filterReno, filterLeadType],
     queryFn: async () => {
       const res = await base44.functions.invoke('getReportingOverview', {
         date_from: filterDateFrom,
         date_to: filterDateTo,
+        region: filterRegion,
+        sales_rep_email: filterRep,
+        renovation_type: filterReno,
+        lead_type: filterLeadType,
       });
       if (res.data?.error) throw new Error(res.data.error);
       return res.data;
