@@ -85,10 +85,6 @@ suite by design:
 
 ## Known red tests in the unit suite (pre-existing, outside these three areas)
 
-- `tests/backupPlan.test.js` — fails because the backup plan has no entry for
-  newer entities (`AppSessionVersion`, `RestoreDrill`). The fix is to add them to
-  the plan or the exclusion list in `base44/shared/backupPlan.ts`; it was left
-  alone here because it changes backup behaviour, not test coverage.
 - `tests/metaLeadImport.test.mjs` — reports "No test suite found": the file holds
   no `describe`/`it` block (it was written as a script). Either give it real
   cases or rename it out of the unit glob.
