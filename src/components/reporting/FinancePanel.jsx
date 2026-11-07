@@ -4,12 +4,13 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, PieChart, Pie, Cell } from 'recharts';
-import { CheckCircle2, Clock, AlertCircle, X, Wrench, Users, TrendingUp, Search } from 'lucide-react';
+import { CheckCircle2, Clock, AlertCircle, X, Wrench, Users, TrendingUp, Search, ChevronRight } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { exportToExcel } from '@/lib/exportExcel';
 import ExcelExportButton from './ExcelExportButton';
 import useSubcontractorFinance from '@/lib/useSubcontractorFinance';
+import SubcontractorKpiDialog from './SubcontractorKpiDialog';
 
 function PaymentStatusBadge({ received, outstanding }) {
   if (outstanding <= 0) {
@@ -42,6 +43,8 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
 
   // Subcontractor finance: contracted cost, paid out and still owing.
   const { rows: subcontractorRows, totals: subcontractorTotals } = useSubcontractorFinance(soldQuoteIds);
+  // Which subcontractor KPI card is expanded into its job-level detail.
+  const [subKpi, setSubKpi] = useState(null);
 
   // Installer/Subcontractor analytics
   const installerAnalytics = useMemo(() => {
@@ -210,15 +213,27 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
             {cashFlowKPIs.fullyPaid} paid · {cashFlowKPIs.partial} partial · {cashFlowKPIs.unpaid} unpaid
           </p>
         </Card>
-        <Card className="p-5">
-          <p className="text-xs text-muted-foreground mb-1">Subcontractor Costs</p>
+        <Card
+          className="p-5 cursor-pointer transition-shadow hover:shadow-md hover:border-primary/40"
+          onClick={() => setSubKpi('contracted')}
+        >
+          <div className="flex items-start justify-between">
+            <p className="text-xs text-muted-foreground mb-1">Subcontractor Costs</p>
+            <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
+          </div>
           <p className="text-xl font-bold">{formatCurrency(subcontractorTotals.contracted)}</p>
           <p className="text-xs text-muted-foreground mt-1">
             Across {subcontractorTotals.count} subcontractor{subcontractorTotals.count !== 1 ? 's' : ''}
           </p>
         </Card>
-        <Card className="p-5">
-          <p className="text-xs text-muted-foreground mb-1">Paid to Subcontractors</p>
+        <Card
+          className="p-5 cursor-pointer transition-shadow hover:shadow-md hover:border-primary/40"
+          onClick={() => setSubKpi('paid')}
+        >
+          <div className="flex items-start justify-between">
+            <p className="text-xs text-muted-foreground mb-1">Paid to Subcontractors</p>
+            <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
+          </div>
           <p className="text-xl font-bold text-emerald-600">{formatCurrency(subcontractorTotals.paid)}</p>
           <p className="text-xs text-muted-foreground mt-1">
             {subcontractorTotals.contracted > 0
@@ -226,8 +241,14 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
               : 'No subcontractor cost yet'}
           </p>
         </Card>
-        <Card className="p-5">
-          <p className="text-xs text-muted-foreground mb-1">Owed to Subcontractors</p>
+        <Card
+          className="p-5 cursor-pointer transition-shadow hover:shadow-md hover:border-primary/40"
+          onClick={() => setSubKpi('balance')}
+        >
+          <div className="flex items-start justify-between">
+            <p className="text-xs text-muted-foreground mb-1">Owed to Subcontractors</p>
+            <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
+          </div>
           <p className="text-xl font-bold text-amber-600">{formatCurrency(subcontractorTotals.balance)}</p>
           <p className="text-xs text-muted-foreground mt-1">
             {subcontractorTotals.owingCount} subcontractor{subcontractorTotals.owingCount !== 1 ? 's' : ''} with a balance
@@ -547,6 +568,14 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
           </table>
         </div>
       </Card>
+
+      <SubcontractorKpiDialog
+        open={!!subKpi}
+        onOpenChange={(v) => { if (!v) setSubKpi(null); }}
+        mode={subKpi}
+        rows={subcontractorRows}
+        totals={subcontractorTotals}
+      />
     </div>
   );
 }

@@ -31,10 +31,26 @@ export default function useSubcontractorFinance(soldQuoteIds) {
       });
       const contracted = jobs.reduce((sum, j) => sum + (Number(j.amount) || 0), 0);
       const paid = jobs.reduce((sum, j) => sum + (Number(j.paid) || 0), 0);
+      // Job-level lines behind the figures, kept for the drill-down.
+      const jobRows = jobs.map(j => {
+        const amount = Number(j.amount) || 0;
+        const jobPaid = Number(j.paid) || 0;
+        return {
+          quoteId: j.quoteId,
+          quoteNumber: j.quoteNumber,
+          customerName: j.customerName,
+          quoteDate: j.quoteDate,
+          trade: j.trade || (j.tradeBreakdown || []).map(t => t.trade).join(', '),
+          contracted: amount,
+          paid: jobPaid,
+          balance: Math.max(0, amount - jobPaid),
+        };
+      });
       return {
         name: r.name,
         trade: r.trade,
         trades,
+        jobRows,
         jobCount: jobs.length,
         contracted,
         paid,
