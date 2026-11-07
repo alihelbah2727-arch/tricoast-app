@@ -20,7 +20,6 @@ const DashboardDailyBriefing = lazy(() => import('@/components/dashboard/Dashboa
 const SalesQuickActions = lazy(() => import('@/components/sales/SalesQuickActions'));
 const SalesSearchField = lazy(() => import('@/components/sales/SalesSearchField'));
 const SalesGlobalFilters = lazy(() => import('@/components/sales/SalesGlobalFilters'));
-const OpenPipelinePanel = lazy(() => import('@/components/shared/OpenPipelinePanel'));
 
 // Leads and Quotes are no longer tabs — the command strip's Lead/Quote scope
 // toggle switches between those two record views. The tabs below are the
@@ -174,14 +173,6 @@ export default function SalesDashboard() {
                 onStatusChange={setGlobalStatus}
               />
             )}
-          </Suspense>
-        </div>
-
-        {/* Open Pipeline — the same central calculation the Central Reporting
-            Centre shows; clicking either number opens the contributing quotes. */}
-        <div className="relative z-20 mb-4" style={{ animation: 'salesrise .8s .3s ease-out both' }}>
-          <Suspense fallback={<PageLoader />}>
-            <OpenPipelinePanel />
           </Suspense>
         </div>
 

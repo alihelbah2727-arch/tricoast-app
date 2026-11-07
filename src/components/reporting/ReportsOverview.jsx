@@ -11,7 +11,6 @@ import OverviewStatTile from '@/components/reporting/OverviewStatTile';
 import OverviewSection from '@/components/reporting/OverviewSection';
 import ReportDetailsPanel from '@/components/reporting/ReportDetailsPanel';
 import HRPortalCard from '@/components/reporting/HRPortalCard';
-import OpenPipelinePanel from '@/components/shared/OpenPipelinePanel';
 
 /**
  * Reporting → Overview. A single read-only snapshot across every hub (sales,
@@ -82,6 +81,7 @@ export default function ReportsOverview({
   const tiles = [
     { key: 'sales', detailTab: 'sales', detailTitle: 'Sales', label: 'Revenue (Sold)', value: money(sales.sold_revenue), sub: `${sales.sold_count} sold jobs`, icon: DollarSign, tone: 'text-emerald-600' },
     { key: 'sales', detailTab: 'sales', detailTitle: 'Sales', label: 'Avg Ticket', value: money(sales.avg_ticket), sub: 'per sold job', icon: TrendingUp, tone: 'text-blue-600' },
+    { key: 'sales', detailTab: 'sales', detailTitle: 'Sales', label: 'Open Pipeline', value: money(sales.pipeline_value), sub: `${sales.pipeline_count} quotes`, icon: Wallet, tone: 'text-purple-600' },
     { key: 'leads', detailTab: 'leads', detailTitle: 'Leads', label: 'Lead Conversion', value: `${leads.conversion_pct}%`, sub: `${leads.sold} of ${leads.total} leads`, icon: Target, tone: 'text-primary' },
   ];
 
@@ -160,8 +160,6 @@ export default function ReportsOverview({
 
   return (
     <div className="space-y-6">
-      <OpenPipelinePanel />
-
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {tiles.map((tile) => (
           <OverviewStatTile

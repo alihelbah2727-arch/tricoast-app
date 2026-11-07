@@ -1,5 +1,4 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { loadOpenPipeline, filterPipelineQuotes, summarizeOpenPipeline } from '../../shared/openPipeline.ts';
 
 /**
  * One consolidated cross-hub snapshot for the Reporting page's Overview tab.
@@ -66,6 +65,14 @@ export default async function (req) {
       return (res && res.rows && res.rows[0] && res.rows[0].sum_total) || 0;
     });
     add('sales_sent_count', () => svc.Quote.count({ status: 'Sent', ...quotesInRange }));
+    add('sales_pipeline_count', () => svc.Quote.count({ status: { $in: ['New', 'Pending', 'Sent'] }, ...quotesInRange }));
+    add('sales_pipeline_value', async () => {
+      const res = await svc.Quote.aggregate({
+        query: { status: { $in: ['New', 'Pending', 'Sent'] }, ...quotesInRange },
+        sum: ['total'],
+      });
+      return (res && res.rows && res.rows[0] && res.rows[0].sum_total) || 0;
+    });
 
     // --- Leads ---
     add('leads_total', () => svc.Lead.count(leadsInRange));
@@ -153,26 +160,6 @@ export default async function (req) {
       warnings.push('po_completeness: ' + (error && error.message ? error.message : 'read failed'));
     }
 
-    // Open Pipeline comes from the one central rule set (openPipeline.ts) that
-    // the Sales Dashboard drill-down also uses: active, non-archived quotes in
-    // an open status with a real positive value, AFS add-ons consolidated under
-    // their parent job, and the date filter on quote CREATION date.
-    let pipeline = { value: 0, count: 0 };
-    try {
-      const loaded = await loadOpenPipeline(svc.Quote, {});
-      pipeline = summarizeOpenPipeline(
-        filterPipelineQuotes(loaded.quotes, {
-          dateFrom,
-          dateTo,
-          salesRepEmail: repFilter,
-          renovationType: renoFilter,
-          region: regionFilter,
-        })
-      );
-    } catch (error) {
-      warnings.push('open_pipeline: ' + (error && error.message ? error.message : 'read failed'));
-    }
-
     const values = {};
     for (let i = 0; i < tasks.length; i += 6) {
       const slice = tasks.slice(i, i + 6);
@@ -200,8 +187,8 @@ export default async function (req) {
         sold_revenue: Math.round(num('sales_sold_revenue') * 100) / 100,
         avg_ticket: Math.round(avgTicket * 100) / 100,
         sent_count: num('sales_sent_count'),
-        pipeline_count: pipeline.count,
-        pipeline_value: pipeline.value,
+        pipeline_count: num('sales_pipeline_count'),
+        pipeline_value: Math.round(num('sales_pipeline_value') * 100) / 100,
       },
       leads: {
         total: totalLeads,
