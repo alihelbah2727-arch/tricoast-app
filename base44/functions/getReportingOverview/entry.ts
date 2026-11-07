@@ -51,7 +51,6 @@ export default async function (req) {
       ...(regionFilter ? { region: regionFilter } : {}),
     };
 
-    const soldInRange = { status: { $in: SOLD_STATUSES }, ...notDeleted, ...inRange('sold_date'), ...quoteFilters };
     const quotesInRange = { ...notDeleted, ...inRange('quote_date'), ...quoteFilters };
     const leadsInRange = { ...inRange('created_date'), ...leadFilters };
 
@@ -59,11 +58,8 @@ export default async function (req) {
     const add = (key, fn) => tasks.push({ key, fn });
 
     // --- Sales ---
-    add('sales_sold_count', () => svc.Quote.count(soldInRange));
-    add('sales_sold_revenue', async () => {
-      const res = await svc.Quote.aggregate({ query: soldInRange, sum: ['total'] });
-      return (res && res.rows && res.rows[0] && res.rows[0].sum_total) || 0;
-    });
+    // Sold-job counts and revenue come from the AFS fold below, never from raw
+    // quote counts, so a sold change order is not reported as its own job.
     add('sales_sent_count', () => svc.Quote.count({ status: 'Sent', ...quotesInRange }));
     add('sales_pipeline_count', () => svc.Quote.count({ status: { $in: ['New', 'Pending', 'Sent'] }, ...quotesInRange }));
     add('sales_pipeline_value', async () => {
@@ -83,23 +79,12 @@ export default async function (req) {
     add('leads_no_opportunity', () => svc.Lead.count({ status: 'No Opportunity', ...leadsInRange, ...leadFilters }));
 
     // --- Finance ---
-    add('finance_outstanding', () => svc.Quote.count({ status: 'Sold', ...notDeleted, ...quoteFilters }));
-    add('finance_paid_in_full', () => svc.Quote.count({ status: 'Sold Paid in Full', ...notDeleted, ...quoteFilters }));
     add('finance_commission_unpaid', () =>
       svc.Quote.count({ status: { $in: SOLD_STATUSES }, consultant_paid: { $ne: true }, ...notDeleted, ...quoteFilters })
     );
     add('finance_pending_approval', () => svc.Quote.count({ approval_status: 'pending_approval', ...notDeleted, ...quoteFilters }));
 
     // --- Operations / Scheduling ---
-    add('ops_active_jobs', () =>
-      svc.Quote.count({ status: { $in: SOLD_STATUSES }, manually_archived: { $ne: true }, ...notDeleted, ...quoteFilters })
-    );
-    add('ops_missing_start', () =>
-      svc.Quote.count({ status: { $in: SOLD_STATUSES }, job_start_date: { $exists: false }, manually_archived: { $ne: true }, ...notDeleted, ...quoteFilters })
-    );
-    add('ops_not_ready', () =>
-      svc.Quote.count({ status: { $in: SOLD_STATUSES }, scheduling_ready: false, manually_archived: { $ne: true }, ...notDeleted, ...quoteFilters })
-    );
     add('ops_scope_change', () => svc.Quote.count({ scope_change_for_scheduling: true, ...notDeleted, ...quoteFilters }));
     add('ops_starting_soon', () => {
       const today = new Date();
@@ -130,6 +115,56 @@ export default async function (req) {
       }
       return out;
     };
+
+    // --- Sold jobs, with sold AFS change orders folded into their parent ---
+    // A sold AFS add-on is a change on a job that is already sold, never a job
+    // of its own: the parent is counted once and carries the change order's
+    // amount, so the change is neither lost nor counted as a second job. This is
+    // the same fold every dashboard's sold-job dataset applies.
+    const isAfsChild = (q) => !!q.parent_quote_id && q.renovation_type === 'AFS Add-on';
+    const inSoldWindow = (q) => {
+      if (!dateFrom && !dateTo) return true;
+      if (!q.sold_date) return false;
+      const day = String(q.sold_date).slice(0, 10);
+      if (dateFrom && day < dateFrom) return false;
+      if (dateTo && day > dateTo) return false;
+      return true;
+    };
+
+    let soldFold = { count: 0, revenue: 0, outstanding: 0, paid_in_full: 0, active: 0, missing_start: 0, not_ready: 0 };
+    try {
+      const [allSold, afsChildren] = await Promise.all([
+        loadAll(svc.Quote, { status: { $in: SOLD_STATUSES }, ...notDeleted, ...quoteFilters }),
+        loadAll(svc.Quote, {
+          status: { $in: SOLD_STATUSES },
+          renovation_type: 'AFS Add-on',
+          parent_quote_id: { $exists: true },
+          ...notDeleted,
+        }),
+      ]);
+      const parents = allSold.filter((q) => !isAfsChild(q));
+      const parentIds = new Set(parents.map((q) => q.id));
+      const afsTotalByParent = new Map();
+      afsChildren.forEach((child) => {
+        if (!parentIds.has(child.parent_quote_id)) return;
+        afsTotalByParent.set(
+          child.parent_quote_id,
+          (afsTotalByParent.get(child.parent_quote_id) || 0) + (Number(child.total) || 0)
+        );
+      });
+      const inWindow = parents.filter(inSoldWindow);
+      soldFold = {
+        count: inWindow.length,
+        revenue: inWindow.reduce((sum, q) => sum + (Number(q.total) || 0) + (afsTotalByParent.get(q.id) || 0), 0),
+        outstanding: parents.filter((q) => q.status === 'Sold').length,
+        paid_in_full: parents.filter((q) => q.status === 'Sold Paid in Full').length,
+        active: parents.filter((q) => q.manually_archived !== true).length,
+        missing_start: parents.filter((q) => q.manually_archived !== true && !q.job_start_date).length,
+        not_ready: parents.filter((q) => q.manually_archived !== true && q.scheduling_ready === false).length,
+      };
+    } catch (error) {
+      warnings.push('sold_fold: ' + (error && error.message ? error.message : 'read failed'));
+    }
 
     // Purchase-order completeness comes from the line items, never from the
     // stored MaterialOrder.status flag: a PO is complete once every ordered item
@@ -177,14 +212,14 @@ export default async function (req) {
 
     const num = (key) => values[key] || 0;
     const totalLeads = num('leads_total');
-    const avgTicket = num('sales_sold_count') > 0 ? num('sales_sold_revenue') / num('sales_sold_count') : 0;
+    const avgTicket = soldFold.count > 0 ? soldFold.revenue / soldFold.count : 0;
 
     return Response.json({
       generated_at: new Date().toISOString(),
       range: { date_from: dateFrom, date_to: dateTo },
       sales: {
-        sold_count: num('sales_sold_count'),
-        sold_revenue: Math.round(num('sales_sold_revenue') * 100) / 100,
+        sold_count: soldFold.count,
+        sold_revenue: Math.round(soldFold.revenue * 100) / 100,
         avg_ticket: Math.round(avgTicket * 100) / 100,
         sent_count: num('sales_sent_count'),
         pipeline_count: num('sales_pipeline_count'),
@@ -200,15 +235,15 @@ export default async function (req) {
         conversion_pct: totalLeads > 0 ? Math.round((num('leads_sold') / totalLeads) * 1000) / 10 : 0,
       },
       finance: {
-        outstanding: num('finance_outstanding'),
-        paid_in_full: num('finance_paid_in_full'),
+        outstanding: soldFold.outstanding,
+        paid_in_full: soldFold.paid_in_full,
         commission_unpaid: num('finance_commission_unpaid'),
         pending_approval: num('finance_pending_approval'),
       },
       operations: {
-        active_jobs: num('ops_active_jobs'),
-        missing_start_date: num('ops_missing_start'),
-        not_ready: num('ops_not_ready'),
+        active_jobs: soldFold.active,
+        missing_start_date: soldFold.missing_start,
+        not_ready: soldFold.not_ready,
         scope_change_flagged: num('ops_scope_change'),
         starting_next_7_days: num('ops_starting_soon'),
       },
