@@ -11,6 +11,7 @@ import { exportToExcel } from '@/lib/exportExcel';
 import ExcelExportButton from './ExcelExportButton';
 import useSubcontractorFinance from '@/lib/useSubcontractorFinance';
 import SubcontractorKpiDialog from './SubcontractorKpiDialog';
+import PaymentKpiDialog from './PaymentKpiDialog';
 
 function PaymentStatusBadge({ received, outstanding }) {
   if (outstanding <= 0) {
@@ -45,6 +46,8 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
   const { rows: subcontractorRows, totals: subcontractorTotals } = useSubcontractorFinance(soldQuoteIds);
   // Which subcontractor KPI card is expanded into its job-level detail.
   const [subKpi, setSubKpi] = useState(null);
+  // Which cash-flow KPI card is expanded into its job-level detail.
+  const [payKpi, setPayKpi] = useState(null);
 
   // Installer/Subcontractor analytics
   const installerAnalytics = useMemo(() => {
@@ -197,8 +200,14 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
           <p className="text-xl font-bold">{formatCurrency(cashFlowKPIs.totalProjected)}</p>
           <p className="text-xs text-muted-foreground mt-1">From {soldQuotes.length} sold quotes</p>
         </Card>
-        <Card className="p-5">
-          <p className="text-xs text-muted-foreground mb-1">Payments Received</p>
+        <Card
+          className="p-5 cursor-pointer transition-shadow hover:shadow-md hover:border-primary/40"
+          onClick={() => setPayKpi('received')}
+        >
+          <div className="flex items-start justify-between">
+            <p className="text-xs text-muted-foreground mb-1">Payments Received</p>
+            <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
+          </div>
           <p className="text-xl font-bold text-emerald-600">{formatCurrency(cashFlowKPIs.totalReceived)}</p>
           <p className="text-xs text-muted-foreground mt-1">
             {cashFlowKPIs.totalProjected > 0
@@ -206,8 +215,14 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
               : '0% collected'}
           </p>
         </Card>
-        <Card className="p-5 col-span-2 lg:col-span-1">
-          <p className="text-xs text-muted-foreground mb-1">Outstanding Balance</p>
+        <Card
+          className="p-5 col-span-2 lg:col-span-1 cursor-pointer transition-shadow hover:shadow-md hover:border-primary/40"
+          onClick={() => setPayKpi('outstanding')}
+        >
+          <div className="flex items-start justify-between">
+            <p className="text-xs text-muted-foreground mb-1">Outstanding Balance</p>
+            <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
+          </div>
           <p className="text-xl font-bold text-amber-600">{formatCurrency(cashFlowKPIs.totalOutstanding)}</p>
           <p className="text-xs text-muted-foreground mt-1">
             {cashFlowKPIs.fullyPaid} paid · {cashFlowKPIs.partial} partial · {cashFlowKPIs.unpaid} unpaid
@@ -568,6 +583,13 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
           </table>
         </div>
       </Card>
+
+      <PaymentKpiDialog
+        open={!!payKpi}
+        onOpenChange={(v) => { if (!v) setPayKpi(null); }}
+        mode={payKpi}
+        rows={paymentRows}
+      />
 
       <SubcontractorKpiDialog
         open={!!subKpi}
