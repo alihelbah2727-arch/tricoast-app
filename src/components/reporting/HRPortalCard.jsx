@@ -4,13 +4,15 @@ import { useNavigate } from 'react-router-dom';
 import { Briefcase } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import OverviewSection from '@/components/reporting/OverviewSection';
+import ReportDetailsPanel from '@/components/reporting/ReportDetailsPanel';
+import HRPortalDetails from '@/components/reporting/HRPortalDetails';
 
 /**
  * Reporting → Overview: an HR Portal card that summarises the workforce and
  * links straight into the HR Portal. Counts mirror the HR Portal's own stats
  * panel so the two can never disagree.
  */
-export default function HRPortalCard() {
+export default function HRPortalCard({ expanded, onToggle }) {
   const navigate = useNavigate();
 
   const { data: employees = [] } = useQuery({
@@ -57,12 +59,28 @@ export default function HRPortalCard() {
   ];
 
   return (
-    <OverviewSection
-      title="HR Portal"
-      icon={Briefcase}
-      rows={rows}
-      action="Open HR Portal"
-      onAction={() => navigate('/hr')}
-    />
+    <>
+      <OverviewSection
+        title="HR Portal"
+        icon={Briefcase}
+        rows={rows}
+        action="Open HR Portal"
+        onAction={() => navigate('/hr')}
+        expanded={expanded}
+        onToggle={onToggle}
+      />
+      {expanded && (
+        <div className="col-span-1 md:col-span-2 xl:col-span-3">
+          <ReportDetailsPanel
+            title="HR Portal"
+            openLabel="Open HR Portal"
+            onClose={onToggle}
+            onOpenFull={() => navigate('/hr')}
+          >
+            <HRPortalDetails installers={installers} credentials={credentials} />
+          </ReportDetailsPanel>
+        </div>
+      )}
+    </>
   );
 }

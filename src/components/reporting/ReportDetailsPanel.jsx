@@ -8,7 +8,7 @@ import { ArrowRight, X } from 'lucide-react';
  * under the overview card that was clicked and shows that card's own existing
  * report content, so the detail can be inspected without leaving the overview.
  */
-export default function ReportDetailsPanel({ title, onClose, onOpenFull, children }) {
+export default function ReportDetailsPanel({ title, onClose, onOpenFull, openLabel = 'Open full report', children }) {
   return (
     <Card className="p-5 ring-1 ring-primary/20 bg-muted/20">
       <div className="flex items-center justify-between gap-3 mb-4">
@@ -21,7 +21,7 @@ export default function ReportDetailsPanel({ title, onClose, onOpenFull, childre
               onClick={onOpenFull}
               className="gap-1 px-2 text-primary hover:text-primary"
             >
-              Open full report <ArrowRight className="w-3.5 h-3.5" />
+              {openLabel} <ArrowRight className="w-3.5 h-3.5" />
             </Button>
           )}
           <Button variant="ghost" size="sm" onClick={onClose} className="gap-1 px-2">

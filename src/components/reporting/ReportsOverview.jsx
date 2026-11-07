@@ -232,7 +232,7 @@ export default function ReportsOverview({
             )}
           </React.Fragment>
         ))}
-        <HRPortalCard />
+        <HRPortalCard expanded={expanded === 'hr'} onToggle={() => toggle('hr')} />
       </div>
 
       <div className="flex flex-wrap gap-2">
