@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { exportToExcel } from '@/lib/exportExcel';
 import ExcelExportButton from './ExcelExportButton';
+import useSubcontractorFinance from '@/lib/useSubcontractorFinance';
 
 function PaymentStatusBadge({ received, outstanding }) {
   if (outstanding <= 0) {
@@ -39,26 +40,8 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
     [allServiceLines, soldQuoteIds]
   );
 
-  // Subcontractor cost breakdown
-  const subcontractorCosts = useMemo(() => {
-    const map = {};
-    filteredServiceLines.forEach(s => {
-      if (!s.assigned_contractor_name || !s.quote_id) return;
-      const contractor = s.assigned_contractor_name;
-      if (!map[contractor]) {
-        map[contractor] = { contractor, trades: {}, totalCost: 0, jobCount: 0 };
-      }
-      const trade = s.assigned_contractor_trade || 'General';
-      const prices = s.scope_labour_prices || {};
-      const cost = (prices[trade] || 0) * (s.quantity || 1);
-      map[contractor].trades[trade] = (map[contractor].trades[trade] || 0) + cost;
-      map[contractor].totalCost += cost;
-      map[contractor].jobCount += 1;
-    });
-    return Object.values(map).sort((a, b) => b.totalCost - a.totalCost);
-  }, [filteredServiceLines]);
-
-  const totalSubcontractorCosts = subcontractorCosts.reduce((sum, c) => sum + c.totalCost, 0);
+  // Subcontractor finance: contracted cost, paid out and still owing.
+  const { rows: subcontractorRows, totals: subcontractorTotals } = useSubcontractorFinance(filteredServiceLines, soldQuoteIds);
 
   // Installer/Subcontractor analytics
   const installerAnalytics = useMemo(() => {
@@ -192,13 +175,13 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
   };
 
   const exportSubcontractorCosts = () => {
-    const headers = ['Contractor', 'Trades', 'Jobs', 'Total Cost'];
-    const rows = subcontractorCosts.map(c => [
-      c.contractor,
+    const headers = ['Subcontractor', 'Trades', 'Jobs', 'Contracted', 'Paid', 'Balance Owing', 'Last Payout'];
+    const rows = subcontractorRows.map(c => [
+      c.name,
       Object.entries(c.trades).map(([t, v]) => `${t}: ${formatCurrency(v)}`).join('; '),
-      c.jobCount, c.totalCost,
+      c.jobCount, c.contracted, c.paid, c.balance, c.lastPayout || '',
     ]);
-    exportToExcel('subcontractor-costs', [{ name: 'Subcontractor Costs', headers, rows }]);
+    exportToExcel('subcontractor-report', [{ name: 'Subcontractors', headers, rows }]);
   };
 
   return (
@@ -224,6 +207,29 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
           <p className="text-xl font-bold text-amber-600">{formatCurrency(cashFlowKPIs.totalOutstanding)}</p>
           <p className="text-xs text-muted-foreground mt-1">
             {cashFlowKPIs.fullyPaid} paid · {cashFlowKPIs.partial} partial · {cashFlowKPIs.unpaid} unpaid
+          </p>
+        </Card>
+        <Card className="p-5">
+          <p className="text-xs text-muted-foreground mb-1">Subcontractor Costs</p>
+          <p className="text-xl font-bold">{formatCurrency(subcontractorTotals.contracted)}</p>
+          <p className="text-xs text-muted-foreground mt-1">
+            Across {subcontractorTotals.count} subcontractor{subcontractorTotals.count !== 1 ? 's' : ''}
+          </p>
+        </Card>
+        <Card className="p-5">
+          <p className="text-xs text-muted-foreground mb-1">Paid to Subcontractors</p>
+          <p className="text-xl font-bold text-emerald-600">{formatCurrency(subcontractorTotals.paid)}</p>
+          <p className="text-xs text-muted-foreground mt-1">
+            {subcontractorTotals.contracted > 0
+              ? `${((subcontractorTotals.paid / subcontractorTotals.contracted) * 100).toFixed(1)}% of contracted cost`
+              : 'No subcontractor cost yet'}
+          </p>
+        </Card>
+        <Card className="p-5">
+          <p className="text-xs text-muted-foreground mb-1">Owed to Subcontractors</p>
+          <p className="text-xl font-bold text-amber-600">{formatCurrency(subcontractorTotals.balance)}</p>
+          <p className="text-xs text-muted-foreground mt-1">
+            {subcontractorTotals.owingCount} subcontractor{subcontractorTotals.owingCount !== 1 ? 's' : ''} with a balance
           </p>
         </Card>
       </div>
@@ -258,33 +264,40 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <Wrench className="w-4 h-4 text-slate-500" />
-              <h3 className="text-sm font-semibold">Subcontractor Costs</h3>
+              <h3 className="text-sm font-semibold">Subcontractor Report</h3>
             </div>
             <div className="flex items-center gap-3">
-              <ExcelExportButton onClick={exportSubcontractorCosts} count={subcontractorCosts.length} className="h-7 text-xs" />
+              <ExcelExportButton onClick={exportSubcontractorCosts} count={subcontractorRows.length} className="h-7 text-xs" />
               <div className="text-right">
-                <p className="text-xs text-muted-foreground">Total</p>
-                <p className="text-sm font-bold text-amber-600">{formatCurrency(totalSubcontractorCosts)}</p>
+                <p className="text-xs text-muted-foreground">Owing</p>
+                <p className="text-sm font-bold text-amber-600">{formatCurrency(subcontractorTotals.balance)}</p>
               </div>
             </div>
           </div>
-          {subcontractorCosts.length === 0 ? (
+          {subcontractorRows.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-8">No subcontractor assignments found.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b text-muted-foreground bg-muted/30">
-                    <th className="text-left py-2 px-3 font-medium">Contractor</th>
+                    <th className="text-left py-2 px-3 font-medium">Subcontractor</th>
                     <th className="text-center py-2 px-3 font-medium">Trades</th>
                     <th className="text-right py-2 px-3 font-medium">Jobs</th>
-                    <th className="text-right py-2 px-3 font-medium">Total Cost</th>
+                    <th className="text-right py-2 px-3 font-medium">Contracted</th>
+                    <th className="text-right py-2 px-3 font-medium">Paid</th>
+                    <th className="text-right py-2 px-3 font-medium">Balance</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {subcontractorCosts.map((c, idx) => (
-                    <tr key={c.contractor} className={`border-b hover:bg-muted/20 transition-colors`}>
-                      <td className="py-2 px-3 font-medium">{c.contractor}</td>
+                  {subcontractorRows.map((c) => (
+                    <tr key={c.name} className="border-b hover:bg-muted/20 transition-colors">
+                      <td className="py-2 px-3 font-medium">
+                        {c.name}
+                        {c.lastPayout && (
+                          <span className="block text-[11px] text-muted-foreground font-normal">Last paid {c.lastPayout}</span>
+                        )}
+                      </td>
                       <td className="py-2 px-3">
                         <div className="flex gap-1 flex-wrap justify-center">
                           {Object.entries(c.trades).map(([trade, cost]) => (
@@ -295,10 +308,24 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
                         </div>
                       </td>
                       <td className="py-2 px-3 text-right text-muted-foreground">{c.jobCount}</td>
-                      <td className="py-2 px-3 text-right font-semibold text-amber-600">{formatCurrency(c.totalCost)}</td>
+                      <td className="py-2 px-3 text-right">{formatCurrency(c.contracted)}</td>
+                      <td className="py-2 px-3 text-right text-emerald-600">{formatCurrency(c.paid)}</td>
+                      <td className={`py-2 px-3 text-right font-semibold ${c.balance > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
+                        {c.balance > 0 ? formatCurrency(c.balance) : '—'}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
+                <tfoot>
+                  <tr className="border-t bg-muted/30 font-semibold">
+                    <td className="py-2 px-3">Total</td>
+                    <td className="py-2 px-3"></td>
+                    <td className="py-2 px-3 text-right text-muted-foreground font-normal">{subcontractorTotals.count}</td>
+                    <td className="py-2 px-3 text-right">{formatCurrency(subcontractorTotals.contracted)}</td>
+                    <td className="py-2 px-3 text-right text-emerald-600">{formatCurrency(subcontractorTotals.paid)}</td>
+                    <td className="py-2 px-3 text-right text-amber-600">{formatCurrency(subcontractorTotals.balance)}</td>
+                  </tr>
+                </tfoot>
               </table>
             </div>
           )}
