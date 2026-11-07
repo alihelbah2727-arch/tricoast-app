@@ -26,6 +26,8 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
   // Payment Tracking filters
   const [ptSearch, setPtSearch] = useState('');
   const [ptStatus, setPtStatus] = useState('all');
+  // Payment stage collected: p1 / p2 / p3 received, or settled in full.
+  const [ptStage, setPtStage] = useState('all');
   const [ptReno, setPtReno] = useState('all');
   const [ptRep, setPtRep] = useState('all');
 
@@ -155,6 +157,15 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
       if (ptStatus === 'paid' && r.outstanding > 0) return false;
       if (ptStatus === 'partial' && !(r.received > 0 && r.outstanding > 0)) return false;
       if (ptStatus === 'unpaid' && r.received > 0) return false;
+      if (ptStage !== 'all') {
+        const p1Received = !!r.report.payment_1_date;
+        const p2Received = !!r.report.payment_2_date;
+        const p3Received = !!r.report.payment_3_date;
+        if (ptStage === 'p1' && !p1Received) return false;
+        if (ptStage === 'p2' && !p2Received) return false;
+        if (ptStage === 'p3' && !p3Received) return false;
+        if (ptStage === 'full' && r.outstanding > 0) return false;
+      }
       if (ptReno !== 'all' && r.renovation_type !== ptReno) return false;
       if (ptRep !== 'all' && r.sales_rep_name !== ptRep) return false;
       if (q) {
@@ -163,9 +174,9 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
       }
       return true;
     });
-  }, [paymentRows, ptSearch, ptStatus, ptReno, ptRep]);
+  }, [paymentRows, ptSearch, ptStatus, ptStage, ptReno, ptRep]);
 
-  const ptFiltersActive = ptSearch || ptStatus !== 'all' || ptReno !== 'all' || ptRep !== 'all';
+  const ptFiltersActive = ptSearch || ptStatus !== 'all' || ptStage !== 'all' || ptReno !== 'all' || ptRep !== 'all';
 
   const exportPaymentTracking = () => {
     const headers = ['Quote #', 'Customer', 'Status', 'Total', 'Payment 1', 'Date', 'Payment 2', 'Date', 'Payment 3', 'Date', 'Received', 'Outstanding', 'Payment Status'];
@@ -417,6 +428,16 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
               <SelectItem value="unpaid">Unpaid</SelectItem>
             </SelectContent>
           </Select>
+          <Select value={ptStage} onValueChange={setPtStage}>
+            <SelectTrigger className="h-8 w-44 text-xs"><SelectValue placeholder="Payment stage" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All payment stages</SelectItem>
+              <SelectItem value="p1">P1 received</SelectItem>
+              <SelectItem value="p2">P2 received</SelectItem>
+              <SelectItem value="p3">P3 received</SelectItem>
+              <SelectItem value="full">Paid in full</SelectItem>
+            </SelectContent>
+          </Select>
           <Select value={ptReno} onValueChange={setPtReno}>
             <SelectTrigger className="h-8 w-44 text-xs"><SelectValue placeholder="Renovation type" /></SelectTrigger>
             <SelectContent className="max-h-[60vh]">
@@ -435,7 +456,7 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => { setPtSearch(''); setPtStatus('all'); setPtReno('all'); setPtRep('all'); }}
+              onClick={() => { setPtSearch(''); setPtStatus('all'); setPtStage('all'); setPtReno('all'); setPtRep('all'); }}
               className="h-8 text-xs gap-1"
             >
               <X className="w-3 h-3" /> Clear
