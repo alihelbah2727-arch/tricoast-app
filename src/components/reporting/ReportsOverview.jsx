@@ -10,6 +10,7 @@ import {
 import OverviewStatTile from '@/components/reporting/OverviewStatTile';
 import OverviewSection from '@/components/reporting/OverviewSection';
 import ReportDetailsPanel from '@/components/reporting/ReportDetailsPanel';
+import HRPortalCard from '@/components/reporting/HRPortalCard';
 
 /**
  * Reporting → Overview. A single read-only snapshot across every hub (sales,
@@ -231,6 +232,7 @@ export default function ReportsOverview({
             )}
           </React.Fragment>
         ))}
+        <HRPortalCard />
       </div>
 
       <div className="flex flex-wrap gap-2">
