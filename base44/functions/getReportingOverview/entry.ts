@@ -115,10 +115,50 @@ export default async function (req) {
     });
 
     // --- Purchasing / Materials ---
-    add('po_total', () => svc.MaterialOrder.count({}));
-    add('po_incomplete', () => svc.MaterialOrder.count({ status: 'Incomplete' }));
-    add('po_complete', () => svc.MaterialOrder.count({ status: 'Complete' }));
     add('material_requests_open', () => svc.MaterialRequest.count({ status: 'pending' }));
+
+    // Loads a whole entity in pages (used only for the PO completeness pass below).
+    const loadAll = async (entity, query) => {
+      const out = [];
+      let cursor = null;
+      for (let i = 0; i < 60; i += 1) {
+        const page = await entity.filter(query, cursor ? { limit: 500, cursor } : { limit: 500 });
+        const rows = Array.isArray(page) ? page : page.items || [];
+        out.push(...rows);
+        if (Array.isArray(page) || !page.has_more || !page.next_cursor) break;
+        cursor = page.next_cursor;
+      }
+      return out;
+    };
+
+    // Purchase-order completeness comes from the line items, never from the
+    // stored MaterialOrder.status flag: a PO is complete once every ordered item
+    // in it has been sent (po_sent_date), which is the same rule the Purchasing
+    // Hub checklist uses. Optional items are never ordered, so they don't count.
+    let poCounts = { total: 0, complete: 0, incomplete: 0 };
+    try {
+      const [orders, lineItems] = await Promise.all([
+        loadAll(svc.MaterialOrder, {}),
+        loadAll(svc.MaterialLineItem, { material_order_id: { $exists: true } }),
+      ]);
+      const sentByOrder = new Map();
+      lineItems.forEach((item) => {
+        if (item.is_optional || !item.material) return;
+        const group = sentByOrder.get(item.material_order_id) || { total: 0, sent: 0 };
+        group.total += 1;
+        if (item.po_sent_date) group.sent += 1;
+        sentByOrder.set(item.material_order_id, group);
+      });
+      let complete = 0;
+      orders.forEach((order) => {
+        const group = sentByOrder.get(order.id);
+        const allItemsSent = !!group && group.total > 0 && group.sent === group.total;
+        if (allItemsSent || order.po_email_sent_date) complete += 1;
+      });
+      poCounts = { total: orders.length, complete, incomplete: orders.length - complete };
+    } catch (error) {
+      warnings.push('po_completeness: ' + (error && error.message ? error.message : 'read failed'));
+    }
 
     const values = {};
     for (let i = 0; i < tasks.length; i += 6) {
@@ -173,9 +213,9 @@ export default async function (req) {
         starting_next_7_days: num('ops_starting_soon'),
       },
       purchasing: {
-        po_total: num('po_total'),
-        po_incomplete: num('po_incomplete'),
-        po_complete: num('po_complete'),
+        po_total: poCounts.total,
+        po_incomplete: poCounts.incomplete,
+        po_complete: poCounts.complete,
         material_requests_open: num('material_requests_open'),
       },
       warnings,
