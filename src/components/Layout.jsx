@@ -198,7 +198,11 @@ export default function Layout() {
     if (item.qaAccess) return !isContractor && !isSubcontractor;
     // Central Reporting is built on admin/finance access — other roles would
     // open it to empty reports, so it stays with those two.
-    if (item.reportingAccess) return isAdmin || isFinance;
+    // Reporting is open to admins and finance, plus a sales manager who has
+    // managed regions assigned (their reports are limited to those regions).
+    if (item.reportingAccess) {
+      return isAdmin || isFinance || (isSalesManager && (user?.managed_regions || []).length > 0);
+    }
     if (item.masterCalendar) {
       if (isContractor || isSubcontractor) return false;
       if (isConsultant || isSalesManager) return true;

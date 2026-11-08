@@ -14,12 +14,16 @@ const isHDLead = (lead) => {
 
 const COLORS = ['#F26522', '#1B2A4A', '#10b981', '#8b5cf6', '#f59e0b', '#3b82f6', '#ef4444', '#6b7280'];
 
-export default function LeadsReportingPanel({ filterRegion = 'all', filterDateFrom = '', filterDateTo = '', filterLeadType = 'all' }) {
+export default function LeadsReportingPanel({ filterRegion = 'all', filterDateFrom = '', filterDateTo = '', filterLeadType = 'all', allowedRegions = null }) {
+  // allowedRegions limits the query to the regions this viewer may report on
+  // (a sales manager's managed regions). null = no restriction.
+  const allowedKey = (allowedRegions || []).join('|');
   const { data: allLeads = [], isLoading } = useQuery({
-    queryKey: ['leads-reporting', filterRegion],
+    queryKey: ['leads-reporting', filterRegion, allowedKey],
     queryFn: () => {
       const q = {};
       if (filterRegion !== 'all') q.region = filterRegion;
+      else if (allowedRegions?.length) q.region = { $in: allowedRegions };
       return base44.entities.Lead.filter(q, '-created_date', 1000);
     },
   });

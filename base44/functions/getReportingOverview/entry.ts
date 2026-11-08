@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { soldJobDateKey, soldJobRevenue } from '../../shared/soldJobKpi.ts';
+import { resolveReportingScope, scopedRegionFilter } from '../../shared/reportingScope.ts';
 
 /**
  * One consolidated cross-hub snapshot for the Reporting page's Overview tab.
@@ -11,6 +12,21 @@ import { soldJobDateKey, soldJobRevenue } from '../../shared/soldJobKpi.ts';
  */
 
 const SOLD_STATUSES = ['Sold', 'Sold Paid in Full'];
+
+// What a viewer with no reporting region sees: the report still loads, but every
+// figure is zero and no records are attached, so nothing of another region leaks.
+const emptySnapshot = (dateFrom, dateTo) => ({
+  generated_at: new Date().toISOString(),
+  range: { date_from: dateFrom, date_to: dateTo },
+  scope: { restricted: true, regions: [] },
+  sales: { sold_count: 0, sold_revenue: 0, avg_ticket: 0, sent_count: 0, pipeline_count: 0, pipeline_value: 0 },
+  leads: { total: 0, new: 0, in_progress: 0, sold: 0, lost: 0, no_opportunity: 0, conversion_pct: 0 },
+  finance: { outstanding: 0, paid_in_full: 0, commission_unpaid: 0, pending_approval: 0 },
+  operations: { active_jobs: 0, missing_start_date: 0, not_ready: 0, scope_change_flagged: 0, starting_next_7_days: 0 },
+  purchasing: { po_total: 0, po_incomplete: 0, po_complete: 0, material_requests_open: 0 },
+  drill: { limit: 0, sold_jobs: [], pipeline_quotes: [], leads: [] },
+  warnings: ['no_managed_regions'],
+});
 
 export default async function (req) {
   try {
@@ -27,7 +43,13 @@ export default async function (req) {
     const repFilter = pick(body.sales_rep_email);
     const renoFilter = pick(body.renovation_type);
     const leadTypeFilter = pick(body.lead_type);
-    const regionFilter = pick(body.region);
+    const requestedRegion = pick(body.region);
+    // A sales manager sees only the regions on their profile (managed_regions).
+    // The restriction is applied here, in the query itself, so it holds for every
+    // KPI, drill-down and export built from this payload — not just the picker.
+    const scope = resolveReportingScope(user);
+    if (scope.blocked) return Response.json(emptySnapshot(dateFrom, dateTo));
+    const regionFilter = scopedRegionFilter(scope, requestedRegion);
 
     const svc = base44.asServiceRole.entities;
     const notDeleted = { is_deleted: { $ne: true } };
@@ -200,12 +222,26 @@ export default async function (req) {
     // stored MaterialOrder.status flag: a PO is complete once every ordered item
     // in it has been sent (po_sent_date), which is the same rule the Purchasing
     // Hub checklist uses. Optional items are never ordered, so they don't count.
-    let poCounts = { total: 0, complete: 0, incomplete: 0 };
+    let poCounts = { total: 0, complete: 0, incomplete: 0, material_requests_open: null };
     try {
-      const [orders, lineItems] = await Promise.all([
+      // A purchase order and a material request belong to a job, and a job to a
+      // region, so a region-scoped viewer only sees those of their own regions'
+      // jobs. A standalone PO belongs to no job and stays out of their view.
+      let allowedQuoteIds = null;
+      if (scope.restricted) {
+        const regionQuotes = await loadAll(svc.Quote, { ...notDeleted, ...quoteFilters });
+        allowedQuoteIds = new Set(regionQuotes.map((q) => q.id));
+      }
+      const inScope = (quoteId) => !allowedQuoteIds || (!!quoteId && allowedQuoteIds.has(quoteId));
+      const [allOrders, lineItems, requests] = await Promise.all([
         loadAll(svc.MaterialOrder, {}),
         loadAll(svc.MaterialLineItem, { material_order_id: { $exists: true } }),
+        allowedQuoteIds ? loadAll(svc.MaterialRequest, {}) : Promise.resolve([]),
       ]);
+      const orders = allowedQuoteIds ? allOrders.filter((o) => inScope(o.quote_id)) : allOrders;
+      const openRequests = allowedQuoteIds
+        ? requests.filter((r) => inScope(r.quote_id) && r.status === 'pending').length
+        : null;
       const sentByOrder = new Map();
       lineItems.forEach((item) => {
         if (item.is_optional || !item.material) return;
@@ -220,7 +256,7 @@ export default async function (req) {
         const allItemsSent = !!group && group.total > 0 && group.sent === group.total;
         if (allItemsSent || order.po_email_sent_date) complete += 1;
       });
-      poCounts = { total: orders.length, complete, incomplete: orders.length - complete };
+      poCounts = { total: orders.length, complete, incomplete: orders.length - complete, material_requests_open: openRequests };
     } catch (error) {
       warnings.push('po_completeness: ' + (error && error.message ? error.message : 'read failed'));
     }
@@ -281,6 +317,7 @@ export default async function (req) {
     return Response.json({
       generated_at: new Date().toISOString(),
       range: { date_from: dateFrom, date_to: dateTo },
+      scope: { restricted: scope.restricted, regions: scope.regions },
       sales: {
         sold_count: soldFold.count,
         sold_revenue: Math.round(soldFold.revenue * 100) / 100,
@@ -315,7 +352,7 @@ export default async function (req) {
         po_total: poCounts.total,
         po_incomplete: poCounts.incomplete,
         po_complete: poCounts.complete,
-        material_requests_open: num('material_requests_open'),
+        material_requests_open: poCounts.material_requests_open ?? num('material_requests_open'),
       },
       drill: {
         limit: DRILL_LIMIT,

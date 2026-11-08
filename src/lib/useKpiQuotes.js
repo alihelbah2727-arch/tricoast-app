@@ -17,8 +17,17 @@ import { fetchAllQuotes } from '@/lib/kpiFetch';
  */
 export const KPI_SOLD_QUOTES_QUERY_KEY = ['kpi', 'sold-quotes'];
 
-export async function loadKpiSoldQuotes() {
-  const { items, truncated } = await fetchAllQuotes({ status: { $in: SOLD_STATUSES }, is_active: { $ne: false }, is_deleted: { $ne: true } }, { sort: '-sold_date' });
+export async function loadKpiSoldQuotes(regions = []) {
+  const { items, truncated } = await fetchAllQuotes(
+    {
+      status: { $in: SOLD_STATUSES },
+      is_active: { $ne: false },
+      is_deleted: { $ne: true },
+      // A region-scoped viewer reads only their own regions from the server.
+      ...(regions.length > 0 ? { region: { $in: regions } } : {}),
+    },
+    { sort: '-sold_date' }
+  );
   // A sold AFS add-on is a change on its parent job, not a job of its own, so
   // its amounts fold into the parent and it never adds to the job count.
   const soldQuotes = foldAfsAddOnsIntoParents(dedupeById(items).filter(isSoldJob));
@@ -28,10 +37,13 @@ export async function loadKpiSoldQuotes() {
   return soldQuotes;
 }
 
-export function useKpiSoldQuotes({ enabled = true } = {}) {
+export function useKpiSoldQuotes({ enabled = true, regions = null } = {}) {
+  // Scope the read itself when regions are given, so the restriction lives in
+  // the data source rather than only in the view.
+  const regionKey = (regions || []).join('|');
   const query = useQuery({
-    queryKey: KPI_SOLD_QUOTES_QUERY_KEY,
-    queryFn: loadKpiSoldQuotes,
+    queryKey: [...KPI_SOLD_QUOTES_QUERY_KEY, regionKey],
+    queryFn: () => loadKpiSoldQuotes(regions || []),
     enabled,
     staleTime: 120000,
   });

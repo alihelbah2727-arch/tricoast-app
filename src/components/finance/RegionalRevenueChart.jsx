@@ -37,10 +37,17 @@ const CustomTooltip = ({ active, payload, label }) => {
   );
 };
 
-export default function RegionalRevenueChart() {
+// `regions` narrows the chart to the regions the viewer may report on (a sales
+// manager's managed regions). null/empty = every region.
+export default function RegionalRevenueChart({ regions = null }) {
+  const regionKey = (regions || []).join('|');
   const { data: quotes = [], isLoading } = useQuery({
-    queryKey: ['finance-regional-revenue'],
-    queryFn: () => base44.entities.Quote.filter({ status: 'Sold' }, '-created_date', 1000),
+    queryKey: ['finance-regional-revenue', regionKey],
+    queryFn: () => base44.entities.Quote.filter(
+      { status: 'Sold', ...(regions?.length ? { region: { $in: regions } } : {}) },
+      '-created_date',
+      1000
+    ),
   });
 
   const { chartData, albertaTotal, otherTotal, grandTotal } = useMemo(() => {

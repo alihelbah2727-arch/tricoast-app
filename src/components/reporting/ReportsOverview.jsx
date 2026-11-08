@@ -30,6 +30,7 @@ export default function ReportsOverview({
   filterLeadType = 'all',
   onOpenTab,
   renderDetails,
+  restricted = false,
 }) {
   const [expanded, setExpanded] = useState(null);
   const toggle = (key) => setExpanded((v) => (v === key ? null : key));
@@ -236,7 +237,8 @@ export default function ReportsOverview({
             )}
           </React.Fragment>
         ))}
-        <HRPortalCard expanded={expanded === 'hr'} onToggle={() => toggle('hr')} />
+        {/* HR metrics are not regional, so a region-scoped viewer never sees them. */}
+        {!restricted && <HRPortalCard expanded={expanded === 'hr'} onToggle={() => toggle('hr')} />}
       </div>
 
       <div className="flex flex-wrap gap-2">

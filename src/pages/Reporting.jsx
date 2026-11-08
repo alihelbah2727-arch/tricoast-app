@@ -33,6 +33,7 @@ import RegionalRevenueChart from '@/components/finance/RegionalRevenueChart';
 import { exportToExcel } from '@/lib/exportExcel';
 import ExcelExportButton from '@/components/reporting/ExcelExportButton';
 import ReportsOverview from '@/components/reporting/ReportsOverview';
+import { resolveReportingAccess, regionQuery, regionScopeList } from '@/lib/reportingScope';
 
 const STATUS_COLORS = {
   'New': '#64748b',
@@ -91,16 +92,21 @@ export default function Reporting() {
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [exportingProject, setExportingProject] = useState(false);
 
-  const isAuthorized = user?.role === 'admin' || user?.role === 'finance';
+  // Admins and finance see every region. A sales manager is limited to the
+  // managed regions saved on their profile, and with none assigned they get no
+  // reporting data at all — never unrestricted totals.
+  const access = useMemo(() => resolveReportingAccess(user), [user]);
+  const isAuthorized = access.hasAccess;
+  const regionClause = useMemo(() => regionQuery(access, filterRegion), [access, filterRegion]);
 
   // Build quote query — always filter by date range to avoid loading all history
   const quoteQuery = useMemo(() => {
     const q = {};
     if (filterDateFrom) q.quote_date = { $gte: filterDateFrom };
     if (filterDateTo) q.quote_date = { ...(q.quote_date || {}), $lte: filterDateTo };
-    if (filterRegion !== 'all') q.region = filterRegion;
+    if (regionClause) q.region = regionClause;
     return q;
-  }, [filterDateFrom, filterDateTo, filterRegion]);
+  }, [filterDateFrom, filterDateTo, regionClause]);
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['allQuotes', filterDateFrom, filterDateTo, filterRegion],
@@ -181,7 +187,11 @@ export default function Reporting() {
   // All sold quotes across all time — used for the Material Cost Balance widget (not date-filtered)
   const { data: allSoldQuotesUnfiltered = [] } = useQuery({
     queryKey: ['allSoldQuotesUnfiltered'],
-    queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] } }, '-quote_date', 2000),
+    queryFn: () => base44.entities.Quote.filter(
+      { status: { $in: ['Sold', 'Sold Paid in Full'] }, ...(regionClause ? { region: regionClause } : {}) },
+      '-quote_date',
+      2000
+    ),
     enabled: isAuthorized && (activeTab === 'finance' || activeTab === 'commissions'),
     staleTime: 300000,
   });
@@ -361,7 +371,8 @@ export default function Reporting() {
     return map;
   }, [allServiceLines, allScopeLineItems]);
 
-  const allRegions = ['Ontario', 'British Columbia', 'Calgary', 'Edmonton'];
+  // A sales manager's picker only offers their managed regions.
+  const allRegions = access.regionOptions;
 
   // Region is already filtered server-side via quoteQuery; regionFilteredQuotes === quotes
   const regionFilteredQuotes = quotes;
@@ -369,18 +380,37 @@ export default function Reporting() {
   // Sold jobs come from the one shared dataset and the one shared scope filter, so this
   // page's sold-job figures match every dashboard. This page's own quote query stays
   // quote_date-based and only feeds the pipeline panels (status / sent / add-on counts).
-  const { soldQuotes: kpiSoldQuotes } = useKpiSoldQuotes({ enabled: isAuthorized });
+  const { soldQuotes: kpiSoldQuotes } = useKpiSoldQuotes({
+    enabled: isAuthorized,
+    regions: access.restricted ? access.managedRegions : null,
+  });
   const soldScope = useMemo(() => ({
     start: filterDateFrom ? new Date(`${filterDateFrom}T00:00:00`) : null,
     end: filterDateTo ? new Date(`${filterDateTo}T23:59:59`) : null,
-    regions: filterRegion !== 'all' ? [filterRegion] : [],
-  }), [filterDateFrom, filterDateTo, filterRegion]);
+    regions: regionScopeList(access, filterRegion),
+  }), [filterDateFrom, filterDateTo, filterRegion, access]);
   // The consultant / renovation type comboboxes narrow the sold-job dataset every
   // report on this page is built from, so every panel below reflects the choice.
   const soldQuotes = useMemo(() => scopeQuotes(kpiSoldQuotes, soldScope).filter(q =>
     (filterRep === 'all' || q.sales_rep_email === filterRep) &&
     (filterReno === 'all' || q.renovation_type === filterReno)
   ), [kpiSoldQuotes, soldScope, filterRep, filterReno]);
+
+  // Material orders carry no region of their own — they follow their job. A
+  // region-scoped viewer therefore only sees the orders of quotes in their
+  // regions (standalone POs, which belong to no job, stay out of their view).
+  const regionQuoteIds = useMemo(() => {
+    if (!access.restricted) return null;
+    const ids = new Set();
+    [...quotes, ...kpiSoldQuotes, ...allSoldQuotesUnfiltered].forEach(q => { if (q?.id) ids.add(q.id); });
+    return ids;
+  }, [access.restricted, quotes, kpiSoldQuotes, allSoldQuotesUnfiltered]);
+
+  const visibleMaterialOrders = useMemo(() => (
+    regionQuoteIds
+      ? allMaterialOrders.filter(po => po.quote_id && regionQuoteIds.has(po.quote_id))
+      : allMaterialOrders
+  ), [allMaterialOrders, regionQuoteIds]);
 
   const kpis = useMemo(() => {
     const totalRevenue = soldQuotes.reduce((sum, q) => sum + (q.subtotal || q.total || 0), 0);
@@ -616,6 +646,17 @@ export default function Reporting() {
   };
 
   if (!isAuthorized) {
+    if (access.noManagedRegions) {
+      return (
+        <div className="flex flex-col items-center justify-center py-32 gap-4">
+          <AlertTriangle className="w-12 h-12 text-muted-foreground" />
+          <h2 className="text-lg font-semibold">No managed regions assigned</h2>
+          <p className="text-muted-foreground text-sm text-center max-w-md">
+            Reporting only shows the regions assigned to you. Ask an admin to add your managed regions in Users.
+          </p>
+        </div>
+      );
+    }
     return (
       <div className="flex flex-col items-center justify-center py-32 gap-4">
         <AlertTriangle className="w-12 h-12 text-muted-foreground" />
@@ -713,7 +754,7 @@ export default function Reporting() {
         <CostBreakdownCard soldQuotes={soldQuotes} allServiceLines={allServiceLines} combinedRows={combinedRows} />
       </div>
 
-      <RegionalRevenueChart />
+      <RegionalRevenueChart regions={access.restricted ? access.managedRegions : null} />
 
       <Card className="p-6">
         <div className="flex flex-col sm:flex-row sm:items-end gap-3 mb-5">
@@ -763,10 +804,10 @@ export default function Reporting() {
       </>
     ),
     commissions: <CommissionsPanel soldQuotes={soldQuotes} reportMap={reportMap} deductions={commissionDeductions} />,
-    leads: <LeadsReportingPanel filterRegion={filterRegion} filterDateFrom={filterDateFrom} filterDateTo={filterDateTo} filterLeadType={filterLeadType} />,
+    leads: <LeadsReportingPanel filterRegion={filterRegion} filterDateFrom={filterDateFrom} filterDateTo={filterDateTo} filterLeadType={filterLeadType} allowedRegions={access.restricted ? access.managedRegions : null} />,
     disposal: <DisposalFeeReport soldQuotes={soldQuotes} reportMap={reportMap} />,
     scheduling: <SchedulingPerformancePanel soldQuotes={soldQuotes} allUsers={allUsers} filterDateFrom={filterDateFrom} filterDateTo={filterDateTo} />,
-    purchasing: <PurchasingPerformancePanel materialOrders={allMaterialOrders} allUsers={allUsers} filterDateFrom={filterDateFrom} filterDateTo={filterDateTo} />,
+    purchasing: <PurchasingPerformancePanel materialOrders={visibleMaterialOrders} allUsers={allUsers} filterDateFrom={filterDateFrom} filterDateTo={filterDateTo} />,
   };
 
   return (
@@ -776,6 +817,11 @@ export default function Reporting() {
           <div>
             <h1 className="text-2xl font-bold">Reporting Dashboard</h1>
             <p className="text-sm text-muted-foreground mt-1">Sales performance and profitability overview</p>
+            {access.restricted && access.managedRegions.length > 0 && (
+              <p className="text-xs text-muted-foreground mt-1">
+                Limited to your managed regions: {access.managedRegions.join(', ')}
+              </p>
+            )}
           </div>
           <div className="flex items-center gap-3 flex-wrap">
             <Button variant="outline" onClick={() => setShowProjectExport(true)} className="gap-2 h-8 text-sm">
@@ -860,6 +906,7 @@ export default function Reporting() {
           filterLeadType={filterLeadType}
           onOpenTab={setActiveTab}
           renderDetails={(tab) => reportDetails[tab]}
+          restricted={access.restricted}
         />
       )}
 

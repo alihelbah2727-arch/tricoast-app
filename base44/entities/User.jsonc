@@ -36,6 +36,14 @@
       "type": "string",
       "description": "Geographic region assigned to this user (used for filtering and lead routing)"
     },
+    "managed_regions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Regions this user manages, set by admins on the Users page. A sales manager's Reporting access is limited to these regions; a sales manager with none assigned sees no reporting data. Admins and finance users are unaffected."
+    },
     "signature": {
       "type": "string"
     },
