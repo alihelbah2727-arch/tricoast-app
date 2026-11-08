@@ -32,6 +32,8 @@ export default async function (req) {
     const svc = base44.asServiceRole.entities;
     const notDeleted = { is_deleted: { $ne: true } };
     const warnings = [];
+    // How many records each KPI drill-down carries at most.
+    const DRILL_LIMIT = 200;
 
     // Date window applied to the field that carries the event for that area.
     const inRange = (field) => {
@@ -135,7 +137,21 @@ export default async function (req) {
       return true;
     };
 
-    let soldFold = { count: 0, revenue: 0, outstanding: 0, paid_in_full: 0, active: 0, missing_start: 0, not_ready: 0 };
+    // One compact row per record, used by the KPI drill-downs so a headline
+    // number can be opened into the exact jobs behind it.
+    const toQuoteRow = (q, amount) => ({
+      id: q.id,
+      quote_number: q.quote_number || '',
+      customer_name: q.customer_name || '',
+      region: q.region || '',
+      status: q.status || '',
+      date: soldJobDateKey(q) || String(q.quote_date || '').slice(0, 10),
+      amount: Math.round((Number(amount) || 0) * 100) / 100,
+      sales_rep_name: q.sales_rep_name || '',
+      renovation_type: q.renovation_type || '',
+    });
+
+    let soldFold = { count: 0, revenue: 0, outstanding: 0, paid_in_full: 0, active: 0, missing_start: 0, not_ready: 0, rows: [] };
     try {
       const [allSold, afsChildren] = await Promise.all([
         loadAll(svc.Quote, { status: { $in: SOLD_STATUSES }, is_active: { $ne: false }, ...notDeleted, ...quoteFilters }),
@@ -162,8 +178,13 @@ export default async function (req) {
       // its money is never dropped.
       const orphanAddOns = afsChildren.filter((c) => !parentIds.has(c.parent_quote_id));
       const inWindow = parents.concat(orphanAddOns).filter(inSoldWindow);
+      const soldRows = inWindow
+        .map((q) => toQuoteRow(q, soldJobRevenue(q) + (afsTotalByParent.get(q.id) || 0)))
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)))
+        .slice(0, DRILL_LIMIT);
       soldFold = {
         count: inWindow.length,
+        rows: soldRows,
         revenue: inWindow.reduce((sum, q) => sum + soldJobRevenue(q) + (afsTotalByParent.get(q.id) || 0), 0),
         outstanding: parents.filter((q) => q.status === 'Sold').length,
         paid_in_full: parents.filter((q) => q.status === 'Sold Paid in Full').length,
@@ -202,6 +223,40 @@ export default async function (req) {
       poCounts = { total: orders.length, complete, incomplete: orders.length - complete };
     } catch (error) {
       warnings.push('po_completeness: ' + (error && error.message ? error.message : 'read failed'));
+    }
+
+    // --- Records behind the headline KPIs ---
+    // The KPI tiles open the actual jobs / leads a figure is made of, so a number
+    // can be verified and followed up without leaving the overview. Same filters
+    // and same definitions as the counts above; only the most recent slice is sent.
+    let pipelineRows = [];
+    let leadRows = [];
+    try {
+      const res = await svc.Quote.filter(
+        { status: { $in: ['New', 'Pending', 'Sent'] }, ...quotesInRange },
+        { sort: '-quote_date', limit: DRILL_LIMIT }
+      );
+      const list = Array.isArray(res) ? res : res.items || [];
+      pipelineRows = list.map((q) => toQuoteRow(q, q.total || 0));
+    } catch (error) {
+      warnings.push('drill_pipeline: ' + (error && error.message ? error.message : 'read failed'));
+    }
+    try {
+      const res = await svc.Lead.filter(leadsInRange, { sort: '-created_date', limit: DRILL_LIMIT });
+      const list = Array.isArray(res) ? res : res.items || [];
+      leadRows = list.map((l) => ({
+        id: l.id,
+        lead_number: l.lead_number || '',
+        customer_name: l.customer_name || '',
+        phone: l.phone || '',
+        status: l.status || '',
+        date: String(l.created_date || '').slice(0, 10),
+        region: l.region || '',
+        lead_type: l.lead_type || '',
+        assigned_to_name: l.assigned_to_name || '',
+      }));
+    } catch (error) {
+      warnings.push('drill_leads: ' + (error && error.message ? error.message : 'read failed'));
     }
 
     const values = {};
@@ -261,6 +316,12 @@ export default async function (req) {
         po_incomplete: poCounts.incomplete,
         po_complete: poCounts.complete,
         material_requests_open: num('material_requests_open'),
+      },
+      drill: {
+        limit: DRILL_LIMIT,
+        sold_jobs: soldFold.rows || [],
+        pipeline_quotes: pipelineRows,
+        leads: leadRows,
       },
       warnings,
     });

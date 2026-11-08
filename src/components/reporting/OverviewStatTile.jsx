@@ -17,7 +17,7 @@ export default function OverviewStatTile({ label, value, sub, icon: Icon, tone =
           onClick();
         }
       } : undefined}
-      className={`p-4 transition-all ${onClick ? 'cursor-pointer hover:border-primary/40 hover:shadow-md' : ''} ${expanded ? 'border-primary/50 ring-1 ring-primary/20' : ''}`}
+      className={`group p-4 transition-all ${onClick ? 'cursor-pointer hover:border-primary/40 hover:shadow-md' : ''} ${expanded ? 'border-primary/50 ring-1 ring-primary/20' : ''}`}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
@@ -27,6 +27,11 @@ export default function OverviewStatTile({ label, value, sub, icon: Icon, tone =
         </div>
         {Icon && <Icon className={`w-4 h-4 shrink-0 opacity-60 ${tone}`} />}
       </div>
+      {onClick && (
+        <p className={`text-[10px] uppercase tracking-wide mt-2 transition-opacity ${expanded ? 'text-primary opacity-100' : 'text-primary/70 opacity-0 group-hover:opacity-100'}`}>
+          {expanded ? 'Records shown below' : 'View records →'}
+        </p>
+      )}
     </Card>
   );
 }

@@ -10,6 +10,7 @@ import {
 import OverviewStatTile from '@/components/reporting/OverviewStatTile';
 import OverviewSection from '@/components/reporting/OverviewSection';
 import ReportDetailsPanel from '@/components/reporting/ReportDetailsPanel';
+import KpiRecordDrilldown from '@/components/reporting/KpiRecordDrilldown';
 import HRPortalCard from '@/components/reporting/HRPortalCard';
 
 /**
@@ -78,11 +79,12 @@ export default function ReportsOverview({
     { label: 'New leads awaiting first action', count: leads.new, tab: 'leads' },
   ].filter((item) => item.count > 0);
 
+  // Every tile opens the records its figure is made of, under the same filters.
   const tiles = [
-    { key: 'sales', detailTab: 'sales', detailTitle: 'Sales', label: 'Revenue (Sold)', value: money(sales.sold_revenue), sub: `${sales.sold_count} sold jobs · pre-tax`, icon: DollarSign, tone: 'text-emerald-600' },
-    { key: 'sales', detailTab: 'sales', detailTitle: 'Sales', label: 'Avg Ticket', value: money(sales.avg_ticket), sub: 'per sold job', icon: TrendingUp, tone: 'text-blue-600' },
-    { key: 'sales', detailTab: 'sales', detailTitle: 'Sales', label: 'Open Pipeline', value: money(sales.pipeline_value), sub: `${sales.pipeline_count} quotes`, icon: Wallet, tone: 'text-purple-600' },
-    { key: 'leads', detailTab: 'leads', detailTitle: 'Leads', label: 'Lead Conversion', value: `${leads.conversion_pct}%`, sub: `${leads.sold} of ${leads.total} leads`, icon: Target, tone: 'text-primary' },
+    { key: 'kpi-revenue', records: 'sold_jobs', total: sales.sold_count, detailTab: 'sales', drillTitle: 'Sold jobs — revenue', label: 'Revenue (Sold)', value: money(sales.sold_revenue), sub: `${sales.sold_count} sold jobs · pre-tax`, icon: DollarSign, tone: 'text-emerald-600' },
+    { key: 'kpi-avg', records: 'sold_jobs', total: sales.sold_count, detailTab: 'sales', drillTitle: 'Sold jobs behind the average ticket', label: 'Avg Ticket', value: money(sales.avg_ticket), sub: 'per sold job', icon: TrendingUp, tone: 'text-blue-600' },
+    { key: 'kpi-pipeline', records: 'pipeline_quotes', total: sales.pipeline_count, detailTab: 'sales', drillTitle: 'Open pipeline quotes', label: 'Open Pipeline', value: money(sales.pipeline_value), sub: `${sales.pipeline_count} quotes`, icon: Wallet, tone: 'text-purple-600' },
+    { key: 'kpi-conversion', records: 'leads', kind: 'lead', total: leads.total, detailTab: 'leads', drillTitle: 'Leads in period', label: 'Lead Conversion', value: `${leads.conversion_pct}%`, sub: `${leads.sold} of ${leads.total} leads`, icon: Target, tone: 'text-primary' },
   ];
 
   const sections = [
@@ -154,7 +156,8 @@ export default function ReportsOverview({
     },
   ];
 
-  const expandedTile = tiles.find((t) => t.key === expanded);
+  const openTile = tiles.find((t) => t.key === expanded);
+  const drill = data.drill || {};
 
   const detailsFor = (tab) => (renderDetails ? renderDetails(tab) : null);
 
@@ -163,7 +166,7 @@ export default function ReportsOverview({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {tiles.map((tile) => (
           <OverviewStatTile
-            key={tile.label}
+            key={tile.key}
             label={tile.label}
             value={tile.value}
             sub={tile.sub}
@@ -173,15 +176,16 @@ export default function ReportsOverview({
             onClick={() => toggle(tile.key)}
           />
         ))}
-        {expandedTile && detailsFor(expandedTile.detailTab) && (
+        {openTile && (
           <div className="col-span-2 lg:col-span-4">
-            <ReportDetailsPanel
-              title={expandedTile.detailTitle}
+            <KpiRecordDrilldown
+              title={openTile.drillTitle}
+              total={openTile.total || 0}
+              rows={drill[openTile.records] || []}
+              kind={openTile.kind || 'quote'}
               onClose={() => setExpanded(null)}
-              onOpenFull={() => onOpenTab(expandedTile.detailTab)}
-            >
-              {detailsFor(expandedTile.detailTab)}
-            </ReportDetailsPanel>
+              onOpenFull={() => onOpenTab(openTile.detailTab)}
+            />
           </div>
         )}
       </div>
