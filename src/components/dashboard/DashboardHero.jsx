@@ -3,6 +3,8 @@ import { format } from 'date-fns';
 import { BellRing } from 'lucide-react';
 import DateRangeFilter from '@/components/shared/DateRangeFilter';
 
+const HERO_IMAGE = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/c66ca7fc9_generated_317fc7bb.jpg';
+
 const VIEWS = [
   { id: 'today', label: 'Today' },
   { id: 'pipeline', label: 'Pipeline' },
@@ -25,6 +27,7 @@ const INSPIRATIONS = [
 export default function DashboardHero({ user, showFilter, dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, managerRegion, view = 'today', setView, pendingCount = 0, notificationsCount = 0, onNotificationClick }) {
   const inspiration = INSPIRATIONS[new Date().getDate() % INSPIRATIONS.length];
   const totalAlerts = pendingCount + notificationsCount;
+  const activeView = VIEWS.find(v => v.id === view)?.label || 'Today';
   const firstName = (() => {
     if (!user?.full_name) return 'there';
     const first = user.full_name.split(' ')[0].replace(/[._]/g, ' ').trim().split(' ')[0];
@@ -38,56 +41,53 @@ export default function DashboardHero({ user, showFilter, dateRange, setDateRang
   })();
 
   return (
-    <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-secondary via-secondary to-accent text-white shadow-md shadow-slate-300/40">
-      <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-primary/25 blur-3xl" />
-      <div className="pointer-events-none absolute -left-24 -bottom-24 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
-      <svg className="pointer-events-none absolute right-4 top-4 opacity-25" width="180" height="180" viewBox="0 0 180 180" fill="none">
-        <circle cx="150" cy="30" r="110" stroke="#F26522" strokeWidth="1.5" opacity="0.5" />
-        <circle cx="150" cy="30" r="78" stroke="#F26522" strokeWidth="1.5" opacity="0.35" />
-        <circle cx="150" cy="30" r="46" stroke="#F26522" strokeWidth="1.5" opacity="0.2" />
-      </svg>
-      <div className="relative p-6 lg:p-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
-        <div className="min-w-0">
-          <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-            <span className="h-1.5 w-1.5 rounded-full bg-primary" /> Tri Coast OS
+    <div className="relative mx-4 mt-8 overflow-hidden border-b border-t-4 border-[#17243a] bg-[#17243a] sm:mx-8 lg:mx-12">
+      <img src={HERO_IMAGE} alt="" className="absolute inset-0 h-full w-full object-cover opacity-55" />
+      <div className="exec-hero-tint absolute inset-0" />
+      <div className="exec-rise relative flex min-h-[360px] flex-col justify-between gap-8 p-6 text-[#f7f4ed] sm:p-10 lg:min-h-[420px] lg:p-12">
+        <div>
+          <span className="exec-label text-[#f7f4ed]/80">
+            {activeView} · {format(new Date(), 'EEEE, MMMM d, yyyy')}
           </span>
-          <h1 className="mt-3 text-2xl sm:text-3xl font-bold tracking-tight">{greeting}, {firstName} 👋</h1>
-          <p className="mt-1.5 text-sm text-white/70">{format(new Date(), 'EEEE, MMMM d, yyyy')}</p>
-          <p className="mt-2 text-sm italic text-white/80 max-w-md leading-snug">✨ {inspiration}</p>
+          <h1 className="exec-head mt-5 max-w-[900px] text-[38px] leading-[0.95] tracking-[-0.01em] sm:text-[54px] lg:text-[72px]">
+            {greeting}, {firstName}
+          </h1>
+          <p className="mt-5 max-w-xl text-[13px] italic leading-relaxed text-[#f7f4ed]/75">✨ {inspiration}</p>
           {managerRegion && (
-            <span className="mt-3 inline-block text-xs font-medium px-2.5 py-1 rounded-full bg-white/10 text-white/90 ring-1 ring-white/20">{managerRegion} Region</span>
+            <span className="exec-label mt-4 inline-block border border-[#f7f4ed]/40 px-2.5 py-1 text-[#f7f4ed]">{managerRegion} Region</span>
           )}
         </div>
-        <div className="shrink-0 flex flex-col gap-3 items-stretch lg:items-end">
-          <div className="flex items-center gap-2 justify-between lg:justify-end">
-            <div className="inline-flex rounded-xl bg-white/10 p-1 ring-1 ring-white/20">
-              {VIEWS.map(v => (
-                <button
-                  key={v.id}
-                  type="button"
-                  onClick={() => setView?.(v.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${view === v.id ? 'bg-primary text-white shadow' : 'text-white/70 hover:text-white'}`}
-                >
-                  {v.label}
-                </button>
-              ))}
-            </div>
-            {onNotificationClick && totalAlerts > 0 ? (
+
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
+          <div className="flex flex-wrap gap-3">
+            {VIEWS.map(v => (
               <button
+                key={v.id}
                 type="button"
-                onClick={onNotificationClick}
-                title={`${pendingCount} pending approval(s) · ${notificationsCount} unread mention(s)`}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-1.5 ring-1 ring-white/20 text-white hover:bg-white/15 transition"
+                onClick={() => setView?.(v.id)}
+                className={`exec-btn ${view === v.id ? 'exec-btn-on' : ''}`}
               >
-                <BellRing className="w-4 h-4" />
-                <span className="text-xs font-bold">{totalAlerts}</span>
-                {pendingCount > 0 && <span className="text-[10px] font-semibold uppercase tracking-wide text-primary hidden md:inline">·{pendingCount} approvals</span>}
-                {notificationsCount > 0 && <span className="text-[10px] font-semibold uppercase tracking-wide text-white/70 hidden md:inline">·{notificationsCount} mentions</span>}
+                {v.label}
               </button>
-            ) : null}
+            ))}
           </div>
+
+          {onNotificationClick && totalAlerts > 0 ? (
+            <button
+              type="button"
+              onClick={onNotificationClick}
+              title={`${pendingCount} pending approval(s) · ${notificationsCount} unread mention(s)`}
+              className="exec-btn flex items-center gap-2 lg:ml-auto"
+            >
+              <BellRing className="h-4 w-4" />
+              <span>{totalAlerts}</span>
+              {pendingCount > 0 && <span className="hidden md:inline">· {pendingCount} approvals</span>}
+              {notificationsCount > 0 && <span className="hidden md:inline">· {notificationsCount} mentions</span>}
+            </button>
+          ) : null}
+
           {showFilter && (
-            <div className="bg-white/95 text-slate-700 rounded-xl px-3 py-2 shadow-sm ring-1 ring-white/40">
+            <div className={`bg-[#f7f4ed] px-3 py-2 text-[#17243a] ${onNotificationClick && totalAlerts > 0 ? '' : 'lg:ml-auto'}`}>
               <DateRangeFilter
                 dateRange={dateRange}
                 setDateRange={setDateRange}

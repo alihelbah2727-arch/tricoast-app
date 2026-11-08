@@ -10,16 +10,16 @@ import { useLanguage } from '@/lib/LanguageContext';
 function QuickLinkCard({ label, description, icon: Icon, to, color }) {
   return (
     <Link to={to} className="block group">
-      <div className="relative overflow-hidden rounded-2xl border border-slate-200/70 bg-white p-4 h-full transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-slate-200/60 hover:border-slate-300">
+      <div className="relative h-full border border-[#e7dfd1] bg-[#fbf9f4] p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#17243a]/45 hover:shadow-[0_18px_36px_-26px_rgba(23,36,58,0.65)]">
         <div className="flex items-center gap-3">
-          <div className={`p-2.5 rounded-xl ${color} shrink-0 ring-1 ring-inset ring-white/50`}>
-            <Icon className="w-5 h-5" />
-          </div>
+          <span className="shrink-0 text-[#17243a] transition-colors group-hover:text-[#d95c2b]">
+            <Icon className="h-5 w-5" />
+          </span>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-slate-800">{label}</p>
-            {description && <p className="text-xs text-slate-400 mt-0.5 truncate">{description}</p>}
+            <p className="truncate text-[13px] font-semibold text-[#17243a]">{label}</p>
+            {description && <p className="mt-0.5 truncate text-[12px] text-[#5b6577]">{description}</p>}
           </div>
-          <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-slate-500 group-hover:translate-x-0.5 transition-all shrink-0" />
+          <ArrowRight className="h-4 w-4 shrink-0 text-[#8a8f99] transition-all group-hover:translate-x-0.5 group-hover:text-[#d95c2b]" />
         </div>
       </div>
     </Link>
@@ -43,12 +43,12 @@ export default function DashboardQuickLinks({ user }) {
   const isPoOrderer = role === 'po_orderer';
 
   return (
-    <section className="rounded-2xl border border-slate-200/70 bg-white p-4 shadow-sm shadow-slate-200/40">
-      <div className="flex items-center gap-2 mb-3">
-        <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
-        <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">{t('dash.section.quickAccess')}</h2>
+    <section className="exec-panel p-5">
+      <div className="exec-section-head mb-4 flex items-center gap-3">
+        <span className="block h-1 w-7 bg-[#d95c2b]" />
+        <h2 className="exec-head text-[20px] tracking-[0.06em] text-[#17243a]">{t('dash.section.quickAccess')}</h2>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-1 gap-3">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-1">
         {(isAdmin || isSalesManager || isDataAdmin) && (
           <QuickLinkCard label={t('dash.ql.managerOverview.label')} description={t('dash.ql.managerOverview.desc')} icon={UserCheck} to="/sales-manager" color="bg-blue-100 text-blue-700" />
         )}

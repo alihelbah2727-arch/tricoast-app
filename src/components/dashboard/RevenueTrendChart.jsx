@@ -29,33 +29,33 @@ export default function RevenueTrendChart({ soldQuotes = [] }) {
   }, [soldQuotes]);
 
   return (
-    <div className="h-full rounded-2xl border border-slate-200/70 bg-white p-5 flex flex-col">
-      <div className="flex items-start justify-between mb-3">
+    <div className="exec-panel flex h-full flex-col border-t-[3px] border-t-[#17243a] p-6 sm:p-7">
+      <div className="mb-3 flex items-start justify-between gap-4">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Revenue Trend</p>
-          <p className="text-2xl font-bold text-slate-800 mt-1">{formatCurrency(totalRevenue)}</p>
-          <p className="text-xs text-slate-400 mt-0.5">{totalJobs} sold · last 6 months</p>
+          <p className="exec-label text-[#5b6577]">Revenue Trend</p>
+          <p className="exec-head mt-3 text-[34px] leading-none tracking-tight text-[#17243a]">{formatCurrency(totalRevenue)}</p>
+          <p className="mt-2 text-[13px] text-[#5b6577]">{totalJobs} sold · last 6 months</p>
         </div>
-        <span className="p-2 rounded-xl bg-primary/10 text-primary"><DollarSign className="w-5 h-5" /></span>
+        <span className="shrink-0 text-[#d95c2b]"><DollarSign className="h-5 w-5" /></span>
       </div>
-      <div className="flex-1 min-h-[220px]">
+      <div className="min-h-[230px] flex-1">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={data} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
             <defs>
               <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#F26522" stopOpacity={0.35} />
-                <stop offset="100%" stopColor="#F26522" stopOpacity={0} />
+                <stop offset="0%" stopColor="#d95c2b" stopOpacity={0.35} />
+                <stop offset="100%" stopColor="#d95c2b" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#eef2f6" vertical={false} />
-            <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: '#94a3b8' }} />
-            <YAxis tickFormatter={v => `$${Math.round(v / 1000)}k`} tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: '#94a3b8' }} width={48} />
+            <CartesianGrid strokeDasharray="3 3" stroke="#e7dfd1" vertical={false} />
+            <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: '#5b6577' }} />
+            <YAxis tickFormatter={v => `$${Math.round(v / 1000)}k`} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: '#5b6577' }} width={48} />
             <Tooltip
               formatter={(v) => [formatCurrency(v), 'Revenue']}
-              contentStyle={{ borderRadius: 12, border: '1px solid #e2e8f0', boxShadow: '0 10px 25px -10px rgba(15,23,42,0.25)', fontSize: 12 }}
-              labelStyle={{ fontWeight: 600, color: '#334155' }}
+              contentStyle={{ borderRadius: 0, border: '1px solid #e7dfd1', boxShadow: '0 18px 36px -26px rgba(23,36,58,0.65)', fontSize: 12 }}
+              labelStyle={{ fontWeight: 700, color: '#17243a' }}
             />
-            <Area type="monotone" dataKey="revenue" stroke="#F26522" fill="url(#revGrad)" strokeWidth={2.5} dot={false} activeDot={{ r: 4, strokeWidth: 0 }} />
+            <Area type="monotone" dataKey="revenue" stroke="#d95c2b" fill="url(#revGrad)" strokeWidth={2.5} dot={false} activeDot={{ r: 4, strokeWidth: 0 }} />
           </AreaChart>
         </ResponsiveContainer>
       </div>

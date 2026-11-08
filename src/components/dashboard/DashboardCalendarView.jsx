@@ -45,29 +45,29 @@ export default function DashboardCalendarView({ soldQuotes = [], leads = [] }) {
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200/70 bg-white overflow-hidden">
-      <div className="flex items-center gap-2 px-5 py-3 border-b bg-slate-50/60">
-        <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
-        <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">Upcoming Schedule</h2>
+    <div className="exec-panel overflow-hidden">
+      <div className="flex items-center gap-3 border-b border-[#e7dfd1] px-6 py-4">
+        <span className="block h-1 w-7 bg-[#d95c2b]" />
+        <h2 className="exec-head text-[20px] tracking-[0.06em] text-[#17243a]">Upcoming Schedule</h2>
       </div>
       {grouped.length === 0 ? (
-        <p className="text-sm text-slate-400 text-center py-10">No upcoming job starts or site visits.</p>
+        <p className="px-6 py-10 text-center text-[13px] text-[#5b6577]">No upcoming job starts or site visits.</p>
       ) : (
         <div className="divide-y">
           {grouped.map(([day, items]) => (
-            <div key={day} className="px-5 py-3">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">{dayLabel(day)}</p>
-              <div className="space-y-2">
+            <div key={day} className="border-b border-[#e7dfd1] px-6 py-3 last:border-b-0">
+              <p className="exec-label mb-2 text-[#8a8f99]">{dayLabel(day)}</p>
+              <div className="space-y-1">
                 {items.map((e, i) => (
-                  <Link key={i} to={e.to} className="flex items-center gap-3 p-2 rounded-lg hover:bg-slate-50 transition">
-                    <div className={`p-1.5 rounded-lg shrink-0 ${e.type.includes('Lead') ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'}`}>
-                      {e.type.includes('Lead') ? <MapPin className="w-4 h-4" /> : <Hammer className="w-4 h-4" />}
-                    </div>
+                  <Link key={i} to={e.to} className="flex items-center gap-3 border border-transparent p-2 transition hover:border-[#e7dfd1] hover:bg-[#f7f4ed]">
+                    <span className={`shrink-0 ${e.type.includes('Lead') ? 'text-[#c9a24a]' : 'text-[#d95c2b]'}`}>
+                      {e.type.includes('Lead') ? <MapPin className="h-4 w-4" /> : <Hammer className="h-4 w-4" />}
+                    </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-slate-800 truncate">{e.label}</p>
-                      <p className="text-xs text-slate-500">{e.type} · {e.sub}</p>
+                      <p className="truncate text-[13px] font-semibold text-[#17243a]">{e.label}</p>
+                      <p className="text-[12px] text-[#5b6577]">{e.type} · {e.sub}</p>
                     </div>
-                    <span className="text-xs text-slate-400 shrink-0">{format(new Date(e.date), 'MMM d')}</span>
+                    <span className="shrink-0 text-[12px] text-[#8a8f99]">{format(new Date(e.date), 'MMM d')}</span>
                   </Link>
                 ))}
               </div>

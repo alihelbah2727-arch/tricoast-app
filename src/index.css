@@ -158,6 +158,76 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* ── Executive command dashboard ───────────────────────────────── */
+.exec-shell {
+  background: #f7f4ed;
+  color: #17243a;
+  font-family: "Helvetica Neue", Arial, sans-serif;
+}
+.exec-head {
+  font-family: "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.exec-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.exec-section-head {
+  border-top: 4px solid #17243a;
+  padding-top: 14px;
+}
+.exec-panel {
+  background: #fbf9f4;
+  border: 1px solid #e7dfd1;
+}
+.exec-hero-tint {
+  background: linear-gradient(120deg, rgba(23, 36, 58, 0.92), rgba(217, 92, 43, 0.35), rgba(23, 36, 58, 0.85));
+  background-size: 200% 200%;
+  animation: exec-shift 14s ease-in-out infinite alternate;
+}
+@keyframes exec-shift {
+  from { background-position: 0 0; }
+  to { background-position: 100% 100%; }
+}
+@keyframes exec-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.exec-rise { animation: exec-rise 0.9s ease-out both; }
+.exec-rise-1 { animation-delay: 0.25s; }
+.exec-rise-2 { animation-delay: 0.5s; }
+.exec-rise-3 { animation-delay: 0.75s; }
+.exec-btn {
+  font: 700 12px Arial, sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 12px 22px;
+  border: 1px solid #f7f4ed;
+  background: transparent;
+  color: #f7f4ed;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.exec-btn:hover { background: #f7f4ed; color: #17243a; }
+.exec-btn:active { opacity: 0.85; }
+.exec-btn:focus-visible { outline: 2px solid #d95c2b; outline-offset: 2px; }
+.exec-btn-on,
+.exec-btn-on:hover {
+  background: #d95c2b;
+  border-color: #d95c2b;
+  color: #fff;
+}
+@media (min-width: 1024px) {
+  .exec-kpi-grid > :first-child .exec-stat-value {
+    color: #d95c2b;
+    font-size: 38px;
+    line-height: 0.95;
+  }
+}
+
 @media print {
   aside,
   nav,

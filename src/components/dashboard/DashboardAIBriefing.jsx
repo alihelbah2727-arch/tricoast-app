@@ -81,15 +81,15 @@ ${contextString}`;
   if (!contextString) return null;
 
   return (
-    <Card className="border-primary/20 bg-gradient-to-br from-primary/5 via-background to-secondary/5">
-      <div className="flex items-start justify-between px-5 py-4 border-b border-primary/10">
-        <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-primary/10">
-            <Sparkles className="w-4 h-4 text-primary" />
-          </div>
+    <Card className="rounded-none border-[#e7dfd1] border-t-[3px] border-t-[#17243a] bg-[#fbf9f4] text-[#17243a] shadow-none">
+      <div className="flex items-start justify-between border-b border-[#e7dfd1] px-6 py-4">
+        <div className="flex items-center gap-3">
+          <span className="shrink-0 text-[#d95c2b]">
+            <Sparkles className="h-4 w-4" />
+          </span>
           <div>
-            <h3 className="text-sm font-bold text-foreground">AI Briefing</h3>
-            <p className="text-xs text-muted-foreground">Your dashboard, summarized</p>
+            <h3 className="exec-head text-[18px] tracking-[0.06em] text-[#17243a]">AI Briefing</h3>
+            <p className="text-[12px] text-[#5b6577]">Your dashboard, summarized</p>
           </div>
         </div>
         <Button variant="ghost" size="sm" onClick={generate} disabled={loading} className="h-8 px-2">
@@ -97,7 +97,7 @@ ${contextString}`;
           <span className="text-xs ml-1 hidden sm:inline">{loading ? 'Summarizing…' : 'Refresh'}</span>
         </Button>
       </div>
-      <div className="px-5 py-4">
+      <div className="px-6 py-5">
         {loading && !briefing && (
           <div className="space-y-2">
             <div className="h-3 rounded bg-muted animate-pulse w-3/4" />

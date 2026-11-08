@@ -5,7 +5,7 @@ import { useAuth } from '@/lib/AuthContext';
 
 function StatCard({ label, value, sub, icon: Icon, color, to, onClick }) {
   const strVal = String(value);
-  const valueSizeClass = strVal.length > 16 ? 'text-sm' : strVal.length > 12 ? 'text-base' : strVal.length > 9 ? 'text-lg' : strVal.length > 7 ? 'text-xl' : 'text-2xl';
+  const valueSizeClass = strVal.length > 16 ? 'text-[20px]' : strVal.length > 12 ? 'text-[24px]' : strVal.length > 9 ? 'text-[28px]' : strVal.length > 7 ? 'text-[32px]' : 'text-[36px]';
   const isLink = !!to;
   const Wrapper = onClick ? 'div' : isLink ? 'a' : 'div';
   const wrapperProps = onClick ? { onClick, className: 'block cursor-pointer' }
@@ -13,17 +13,14 @@ function StatCard({ label, value, sub, icon: Icon, color, to, onClick }) {
     : { className: 'block' };
   return (
     <Wrapper {...wrapperProps}>
-      <div className="group relative overflow-hidden rounded-2xl border border-slate-200/70 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-slate-200/60 hover:border-slate-300 h-full">
-        <span className="block h-1 w-10 rounded-full mb-4 bg-gradient-to-r from-orange-400 to-emerald-400" />
+      <div className="group relative flex h-full flex-col justify-between gap-5 exec-panel p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#17243a]/45 hover:shadow-[0_18px_36px_-26px_rgba(23,36,58,0.65)]">
         <div className="flex items-start justify-between gap-3">
-          <div className="flex-1 min-w-0">
-            <p className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider truncate">{label}</p>
-            <p className={`${valueSizeClass} font-bold mt-2 leading-tight tracking-tight text-slate-800 break-words`}>{value}</p>
-            {sub && <p className="text-xs text-slate-400 mt-2 truncate">{sub}</p>}
-          </div>
-          <div className={`p-2.5 rounded-xl ${color} shrink-0 ring-1 ring-inset ring-white/50`}>
-            <Icon className="w-5 h-5" />
-          </div>
+          <p className="exec-label truncate text-[#5b6577]">{label}</p>
+          <Icon className="h-4 w-4 shrink-0 text-[#8a8f99] transition-colors group-hover:text-[#d95c2b]" />
+        </div>
+        <div className="min-w-0">
+          <p className={`exec-head exec-stat-value ${valueSizeClass} leading-none tracking-tight text-[#17243a] break-words`}>{value}</p>
+          {sub && <p className="mt-2.5 truncate text-[13px] text-[#5b6577]">{sub}</p>}
         </div>
       </div>
     </Wrapper>
@@ -109,11 +106,11 @@ export default function FinanceAtAGlance({ soldQuotes, quoteReports, materialOrd
 
   return (
     <section>
-      <div className="flex items-center gap-2 mb-4">
-        <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
-        <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">At a Glance</h2>
+      <div className="exec-section-head mb-5 flex items-center gap-3">
+        <span className="block h-1 w-7 bg-[#d95c2b]" />
+        <h2 className="exec-head text-[24px] tracking-[0.06em] text-[#17243a]">At a Glance</h2>
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="exec-kpi-grid grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
           label="Sold Revenue"
           value={formatCurrency(metrics.totalRevenue)}

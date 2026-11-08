@@ -520,10 +520,10 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
   return (
     <section>
       <div className="flex items-center justify-between mb-3">
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Job Search</h2>
+        <h2 className="exec-head text-[20px] tracking-[0.06em] text-[#17243a]">Job Search</h2>
         <button
           onClick={() => navigate('/scheduling')}
-          className="text-xs text-primary hover:underline flex items-center gap-1"
+          className="flex items-center gap-1 text-[12px] font-semibold text-[#d95c2b] hover:underline"
         >
           View Scheduling <ArrowRight className="w-3 h-3" />
         </button>
@@ -610,9 +610,9 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
       </div>
 
       {soldQuotes.length === 0 ? (
-        <Card className="p-8 text-center text-sm text-muted-foreground">No active sold jobs.</Card>
+        <Card className="rounded-none border-[#e7dfd1] bg-[#fbf9f4] p-8 text-center text-sm text-[#5b6577] shadow-none">No active sold jobs.</Card>
       ) : (
-        <Card className="divide-y overflow-hidden">
+        <Card className="divide-y divide-[#e7dfd1] overflow-hidden rounded-none border-[#e7dfd1] bg-[#fbf9f4] shadow-none">
           {activeShown.length > 0 && (
             <div>
               <div className="px-3 py-2 bg-muted/30">
