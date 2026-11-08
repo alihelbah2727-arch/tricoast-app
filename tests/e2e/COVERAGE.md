@@ -20,11 +20,14 @@
 | P2 — quote duplication and its reset rules | `quote-duplicate.e2e.js` | 13 | collected, **not run** |
 | P3 — line-item save payload, managed ids, merge gating | `quote-line-save.e2e.js`, `quote-merge.e2e.js` | 25 | collected, **not run** |
 | P4 — AFS adjustment direction, original baseline, credits, save payload | `afs-adjustments.e2e.js` | 17 | collected, **not run** |
+| P4b — AFS trade-scope credit routed to the original trade price | `afs-trade-credits.e2e.js` | 15 | collected, **not run** |
+| P4c — AFS cancellation gate/payload/refusal + AFS change alert card | `afs-cancellation-alerts.e2e.js` | 20 | collected, **not run** |
 
 Baseline before the programme: 142 tests / 24 files (129 verified + 13 unrun).
-Now: **221 tests / 29 files** (`--list`). Next: P4b AFS trade-scope credits.
+Now: **256 tests / 31 files** (`--list`). Next: P3b (line ordering, templates,
+duplicate guard, CSV export), then P5 contracts and signature gates.
 
-- **Mocked regression suite:** **221 tests across 29 spec files**, confirmed by
+- **Mocked regression suite:** **256 tests across 31 spec files**, confirmed by
   discovery (`npx playwright test --config playwright.traffic.config.js --list`).
   The default config collects the same 142 in 24 files.
 - **Live integration suite:** **4 tests in 1 file** (`tests/integration`,

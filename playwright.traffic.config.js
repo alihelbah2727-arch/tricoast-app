@@ -44,6 +44,8 @@ export default defineConfig({
     'afs-adjustments.e2e.js',
     // Batch P4b — AFS trade-scope credits routed to the original trade price.
     'afs-trade-credits.e2e.js',
+    // Batch P4c — AFS cancellation and the persistent AFS change alerts.
+    'afs-cancellation-alerts.e2e.js',
   ],
   // Specs are fully hermetic (every /api/ call is answered in-memory and any
   // non-localhost request is aborted), so they can run in parallel across

@@ -126,6 +126,16 @@ export async function mockApp(page, fixtures = {}) {
     saveLineItemsRemaining: fixtures.saveLineItemsFailCount || 0,
   };
 
+  // AFS cancellation (Batch P4c). The Cancel Quote dialog reads res.data.success,
+  // so the mocked cancelQuote serves the function's own payload. `cancelQuoteFail`
+  // fails every call with that status/error; `cancelQuoteFailCount` fails only the
+  // first N calls so the retry path can be exercised.
+  const cancelFail = {
+    remaining: fixtures.cancelQuoteFailCount || (fixtures.cancelQuoteFail ? Infinity : 0),
+    status: fixtures.cancelQuoteFail?.status || 403,
+    error: fixtures.cancelQuoteFail?.error || 'Only admin, finance and contract admin roles can cancel quotes',
+  };
+
   // Seed the app's dep-cache version with the CURRENT build's value (imported
   // from the app source). A hardcoded stale value makes main.jsx reload the page
   // on every load — the URL grows a fresh ?t= cache-buster each time and no test
@@ -211,6 +221,15 @@ export async function mockApp(page, fixtures = {}) {
         (db[entity] = db[entity] || []).push(created);
         return json(route, created);
       }
+      if (req.method() === 'PUT' && suffix === 'bulk' && Array.isArray(body)) {
+        // bulkUpdate([{ id, ...fields }]) — one update per record, matched by id.
+        const updated = body.map((item) => {
+          const row = (db[entity] || []).find((r) => r.id === item.id);
+          if (row) Object.assign(row, item);
+          return row || item;
+        });
+        return json(route, updated);
+      }
       if (req.method() === 'PUT' && suffix) {
         // Count-based save-failure injection (Batch 9): fail the first N Quote
         // PUTs with a chosen status, optionally after a stall, then let the
@@ -255,6 +274,13 @@ export async function mockApp(page, fixtures = {}) {
       const fn = url.pathname.split('/functions/')[1];
       const body = (() => { try { return req.postDataJSON(); } catch { return null; } })();
       if (req.method() === 'POST') writes.push({ fn, body });
+      if (fn === 'cancelQuote') {
+        if (cancelFail.remaining > 0) {
+          if (cancelFail.remaining !== Infinity) cancelFail.remaining--;
+          return json(route, { error: cancelFail.error }, cancelFail.status);
+        }
+        return json(route, { success: true, message: 'Quote cancelled successfully', quote_number: body?.quote_number || '' });
+      }
       if (fn === 'listAllUsers') return json(route, { users: [user, ...(fixtures.users || [])] });
       if (fn === 'reactivateQuote') return json(route, { success: true });
       if (fn === 'saveQuoteLineItems') {
