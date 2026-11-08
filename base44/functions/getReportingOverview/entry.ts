@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { soldJobDateKey, soldJobRevenue } from '../../shared/soldJobKpi.ts';
 
 /**
  * One consolidated cross-hub snapshot for the Reporting page's Overview tab.
@@ -122,10 +123,13 @@ export default async function (req) {
     // amount, so the change is neither lost nor counted as a second job. This is
     // the same fold every dashboard's sold-job dataset applies.
     const isAfsChild = (q) => !!q.parent_quote_id && q.renovation_type === 'AFS Add-on';
+    // Same period rule as every dashboard: the canonical sold-date chain, so a
+    // sold job that never had sold_date stamped is still counted in its period
+    // instead of silently dropping out of the window.
     const inSoldWindow = (q) => {
       if (!dateFrom && !dateTo) return true;
-      if (!q.sold_date) return false;
-      const day = String(q.sold_date).slice(0, 10);
+      const day = soldJobDateKey(q);
+      if (!day) return false;
       if (dateFrom && day < dateFrom) return false;
       if (dateTo && day > dateTo) return false;
       return true;
@@ -134,9 +138,10 @@ export default async function (req) {
     let soldFold = { count: 0, revenue: 0, outstanding: 0, paid_in_full: 0, active: 0, missing_start: 0, not_ready: 0 };
     try {
       const [allSold, afsChildren] = await Promise.all([
-        loadAll(svc.Quote, { status: { $in: SOLD_STATUSES }, ...notDeleted, ...quoteFilters }),
+        loadAll(svc.Quote, { status: { $in: SOLD_STATUSES }, is_active: { $ne: false }, ...notDeleted, ...quoteFilters }),
         loadAll(svc.Quote, {
           status: { $in: SOLD_STATUSES },
+          is_active: { $ne: false },
           renovation_type: 'AFS Add-on',
           parent_quote_id: { $exists: true },
           ...notDeleted,
@@ -149,13 +154,17 @@ export default async function (req) {
         if (!parentIds.has(child.parent_quote_id)) return;
         afsTotalByParent.set(
           child.parent_quote_id,
-          (afsTotalByParent.get(child.parent_quote_id) || 0) + (Number(child.total) || 0)
+          (afsTotalByParent.get(child.parent_quote_id) || 0) + soldJobRevenue(child)
         );
       });
-      const inWindow = parents.filter(inSoldWindow);
+      // An add-on whose parent is not in the sold set (parent archived or
+      // deleted) is kept as its own row, exactly as the dashboards keep it, so
+      // its money is never dropped.
+      const orphanAddOns = afsChildren.filter((c) => !parentIds.has(c.parent_quote_id));
+      const inWindow = parents.concat(orphanAddOns).filter(inSoldWindow);
       soldFold = {
         count: inWindow.length,
-        revenue: inWindow.reduce((sum, q) => sum + (Number(q.total) || 0) + (afsTotalByParent.get(q.id) || 0), 0),
+        revenue: inWindow.reduce((sum, q) => sum + soldJobRevenue(q) + (afsTotalByParent.get(q.id) || 0), 0),
         outstanding: parents.filter((q) => q.status === 'Sold').length,
         paid_in_full: parents.filter((q) => q.status === 'Sold Paid in Full').length,
         active: parents.filter((q) => q.manually_archived !== true).length,

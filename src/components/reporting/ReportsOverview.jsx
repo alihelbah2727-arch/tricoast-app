@@ -79,7 +79,7 @@ export default function ReportsOverview({
   ].filter((item) => item.count > 0);
 
   const tiles = [
-    { key: 'sales', detailTab: 'sales', detailTitle: 'Sales', label: 'Revenue (Sold)', value: money(sales.sold_revenue), sub: `${sales.sold_count} sold jobs`, icon: DollarSign, tone: 'text-emerald-600' },
+    { key: 'sales', detailTab: 'sales', detailTitle: 'Sales', label: 'Revenue (Sold)', value: money(sales.sold_revenue), sub: `${sales.sold_count} sold jobs · pre-tax`, icon: DollarSign, tone: 'text-emerald-600' },
     { key: 'sales', detailTab: 'sales', detailTitle: 'Sales', label: 'Avg Ticket', value: money(sales.avg_ticket), sub: 'per sold job', icon: TrendingUp, tone: 'text-blue-600' },
     { key: 'sales', detailTab: 'sales', detailTitle: 'Sales', label: 'Open Pipeline', value: money(sales.pipeline_value), sub: `${sales.pipeline_count} quotes`, icon: Wallet, tone: 'text-purple-600' },
     { key: 'leads', detailTab: 'leads', detailTitle: 'Leads', label: 'Lead Conversion', value: `${leads.conversion_pct}%`, sub: `${leads.sold} of ${leads.total} leads`, icon: Target, tone: 'text-primary' },
