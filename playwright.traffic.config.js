@@ -34,6 +34,9 @@ export default defineConfig({
     'afs-configurator.e2e.js',
     'afs-contract-preview.e2e.js',
     'contract-value-lock.e2e.js',
+    // Batch P1/P2 — quote pricing, calculations and duplication.
+    'quote-pricing.e2e.js',
+    'quote-duplicate.e2e.js',
   ],
   // Specs are fully hermetic (every /api/ call is answered in-memory and any
   // non-localhost request is aborted), so they can run in parallel across

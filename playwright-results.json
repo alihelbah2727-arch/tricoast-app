@@ -55,7 +55,9 @@
           "quote-load.e2e.js",
           "afs-configurator.e2e.js",
           "afs-contract-preview.e2e.js",
-          "contract-value-lock.e2e.js"
+          "contract-value-lock.e2e.js",
+          "quote-pricing.e2e.js",
+          "quote-duplicate.e2e.js"
         ],
         "timeout": 45000
       }
@@ -96,7 +98,9 @@
           "quote-load.e2e.js",
           "afs-configurator.e2e.js",
           "afs-contract-preview.e2e.js",
-          "contract-value-lock.e2e.js"
+          "contract-value-lock.e2e.js",
+          "quote-pricing.e2e.js",
+          "quote-duplicate.e2e.js"
         ],
         "timeout": 45000,
         "use": {
@@ -2700,6 +2704,299 @@
       ]
     },
     {
+      "title": "quote-duplicate.e2e.js",
+      "file": "quote-duplicate.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Quote duplication — the new record",
+          "file": "quote-duplicate.e2e.js",
+          "line": 113,
+          "column": 6,
+          "specs": [
+            {
+              "title": "creates a new quote with a fresh number and New status",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4095aae98bf9b7d80120-aa7d6e26ec3163bb3240",
+              "file": "quote-duplicate.e2e.js",
+              "line": 114,
+              "column": 3
+            },
+            {
+              "title": "copies the customer and scope description to the duplicate",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4095aae98bf9b7d80120-7a04bde9433bd08ffebf",
+              "file": "quote-duplicate.e2e.js",
+              "line": 124,
+              "column": 3
+            },
+            {
+              "title": "clears the signatures and the signed contract from the duplicate",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4095aae98bf9b7d80120-29987166b104bb6975f4",
+              "file": "quote-duplicate.e2e.js",
+              "line": 134,
+              "column": 3
+            },
+            {
+              "title": "resets the approval decision to not_required",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4095aae98bf9b7d80120-fad01d66562649ca93b7",
+              "file": "quote-duplicate.e2e.js",
+              "line": 149,
+              "column": 3
+            },
+            {
+              "title": "drops the merge and add-on linkage so the duplicate is standalone",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4095aae98bf9b7d80120-77ce41d5f5735242df18",
+              "file": "quote-duplicate.e2e.js",
+              "line": 160,
+              "column": 3
+            },
+            {
+              "title": "drops the scheduling state inherited from the sold original",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4095aae98bf9b7d80120-ccf130fbd1256b802a57",
+              "file": "quote-duplicate.e2e.js",
+              "line": 169,
+              "column": 3
+            },
+            {
+              "title": "stamps the duplicate with today's quote date",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4095aae98bf9b7d80120-ef93533cb9a065340a62",
+              "file": "quote-duplicate.e2e.js",
+              "line": 180,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Quote duplication — copied line items",
+          "file": "quote-duplicate.e2e.js",
+          "line": 190,
+          "column": 6,
+          "specs": [
+            {
+              "title": "copies every service line onto the duplicate's id",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4095aae98bf9b7d80120-ad1a88bf75e86c67d547",
+              "file": "quote-duplicate.e2e.js",
+              "line": 191,
+              "column": 3
+            },
+            {
+              "title": "copies material lines but resets PO and fulfilment state",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4095aae98bf9b7d80120-ebd9a47e41d2cc4a0ad2",
+              "file": "quote-duplicate.e2e.js",
+              "line": 206,
+              "column": 3
+            },
+            {
+              "title": "copies attachments so the duplicate keeps its photos and drawings",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4095aae98bf9b7d80120-4b64b8c35f8ca066b4e0",
+              "file": "quote-duplicate.e2e.js",
+              "line": 229,
+              "column": 3
+            },
+            {
+              "title": "a quote with no line items duplicates the header only, with no line writes",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4095aae98bf9b7d80120-4266bfc9c3bb5cd22b8a",
+              "file": "quote-duplicate.e2e.js",
+              "line": 244,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Quote duplication — navigation and permissions",
+          "file": "quote-duplicate.e2e.js",
+          "line": 254,
+          "column": 6,
+          "specs": [
+            {
+              "title": "opens the duplicate rather than leaving the rep on the original",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4095aae98bf9b7d80120-45f17cbd658d190561d6",
+              "file": "quote-duplicate.e2e.js",
+              "line": 255,
+              "column": 3
+            },
+            {
+              "title": "a purchaser does not get the quote action menu at all",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4095aae98bf9b7d80120-7aa55beed6f0f4d36447",
+              "file": "quote-duplicate.e2e.js",
+              "line": 265,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
       "title": "quote-lifecycle.e2e.js",
       "file": "quote-lifecycle.e2e.js",
       "column": 0,
@@ -3003,6 +3300,543 @@
               "id": "4c68367ff56a16893e82-e3fd5f8c57a44e7fd35f",
               "file": "quote-load.e2e.js",
               "line": 307,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "quote-pricing.e2e.js",
+      "file": "quote-pricing.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Quote pricing — material markup",
+          "file": "quote-pricing.e2e.js",
+          "line": 91,
+          "column": 6,
+          "specs": [
+            {
+              "title": "materials are billed at the 1.55 markup and roll into subtotal and total",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "786f380774910c057699-b4474ac5fb02ad9ba63e",
+              "file": "quote-pricing.e2e.js",
+              "line": 92,
+              "column": 3
+            },
+            {
+              "title": "a Tile Install quote bills materials at raw cost with no markup",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "786f380774910c057699-88bfaa1bb4f12aa3275f",
+              "file": "quote-pricing.e2e.js",
+              "line": 102,
+              "column": 3
+            },
+            {
+              "title": "a credited material is refunded at raw cost, never at the marked-up price",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "786f380774910c057699-0db2afda6bbeea308600",
+              "file": "quote-pricing.e2e.js",
+              "line": 114,
+              "column": 3
+            },
+            {
+              "title": "a material with no unit price falls back to its allowance before markup",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "786f380774910c057699-608024b1c84544cd4aca",
+              "file": "quote-pricing.e2e.js",
+              "line": 126,
+              "column": 3
+            },
+            {
+              "title": "optional materials are excluded from the marked-up material total",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "786f380774910c057699-627f2219543b94d367fe",
+              "file": "quote-pricing.e2e.js",
+              "line": 137,
+              "column": 3
+            },
+            {
+              "title": "quantity multiplies before the markup is applied",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "786f380774910c057699-04d97ec08a7b0fd5e7b4",
+              "file": "quote-pricing.e2e.js",
+              "line": 148,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Quote pricing — services",
+          "file": "quote-pricing.e2e.js",
+          "line": 161,
+          "column": 6,
+          "specs": [
+            {
+              "title": "service lines are summable and optional services stay out of the total",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "786f380774910c057699-ea19043d5c8602a369f0",
+              "file": "quote-pricing.e2e.js",
+              "line": 162,
+              "column": 3
+            },
+            {
+              "title": "a quote with no billable lines shows zero, never NaN",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "786f380774910c057699-25d8a5210b886b229ad6",
+              "file": "quote-pricing.e2e.js",
+              "line": 175,
+              "column": 3
+            },
+            {
+              "title": "the AFS difference surfaces the gap between the sold price and the retail price",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "786f380774910c057699-0320be58a37a056081bb",
+              "file": "quote-pricing.e2e.js",
+              "line": 185,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Quote pricing — tax by region",
+          "file": "quote-pricing.e2e.js",
+          "line": 198,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Ontario is labelled HST and taxed at the stored rate",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "786f380774910c057699-6f30ecb6ea58bbfdec6e",
+              "file": "quote-pricing.e2e.js",
+              "line": 199,
+              "column": 3
+            },
+            {
+              "title": "Alberta is labelled GST",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "786f380774910c057699-3bef316a6718b11b98f7",
+              "file": "quote-pricing.e2e.js",
+              "line": 208,
+              "column": 3
+            },
+            {
+              "title": "British Columbia is labelled PST+GST",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "786f380774910c057699-45c5b76649ecf5df2c2a",
+              "file": "quote-pricing.e2e.js",
+              "line": 220,
+              "column": 3
+            },
+            {
+              "title": "a zero tax rate adds no tax to the total",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "786f380774910c057699-88b541293b96625e4b70",
+              "file": "quote-pricing.e2e.js",
+              "line": 232,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Quote pricing — management fee, condo, contingency",
+          "file": "quote-pricing.e2e.js",
+          "line": 241,
+          "column": 6,
+          "specs": [
+            {
+              "title": "the management fee is 25% of the scope labour on an included line",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "786f380774910c057699-39d4dd83cdf7807f2939",
+              "file": "quote-pricing.e2e.js",
+              "line": 242,
+              "column": 3
+            },
+            {
+              "title": "a scope line without the management flag contributes no fee",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "786f380774910c057699-a3f6b4e72509ed57bfbc",
+              "file": "quote-pricing.e2e.js",
+              "line": 253,
+              "column": 3
+            },
+            {
+              "title": "enabling the condo charge adds 10% of the service total to the subtotal",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "786f380774910c057699-3c8cc9525721f7a5b278",
+              "file": "quote-pricing.e2e.js",
+              "line": 264,
+              "column": 3
+            },
+            {
+              "title": "enabling the condo charge reveals the required site-access fields",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "786f380774910c057699-ab873f7791ad71050229",
+              "file": "quote-pricing.e2e.js",
+              "line": 276,
+              "column": 3
+            },
+            {
+              "title": "a quote without the condo charge shows no site-access fields",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "786f380774910c057699-adf86dccd2c10f00e503",
+              "file": "quote-pricing.e2e.js",
+              "line": 285,
+              "column": 3
+            },
+            {
+              "title": "a contingency amount is added to the subtotal before tax",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "786f380774910c057699-f9ebc1aac4afce65a885",
+              "file": "quote-pricing.e2e.js",
+              "line": 293,
+              "column": 3
+            },
+            {
+              "title": "turning the contingency switch on stores the flag on the quote",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "786f380774910c057699-924fc4ba3bde57a04bb8",
+              "file": "quote-pricing.e2e.js",
+              "line": 305,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Quote pricing — admin override and locked contracts",
+          "file": "quote-pricing.e2e.js",
+          "line": 323,
+          "column": 6,
+          "specs": [
+            {
+              "title": "an admin manual override shows the MANUAL badge beside the agreed total",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "786f380774910c057699-a94926d3e425cf356cb1",
+              "file": "quote-pricing.e2e.js",
+              "line": 324,
+              "column": 3
+            },
+            {
+              "title": "a sold contract is read-only for a non-admin: the pricing toggles are disabled",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "786f380774910c057699-a143bd0d48ac9765d640",
+              "file": "quote-pricing.e2e.js",
+              "line": 338,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Quote pricing — persistence",
+          "file": "quote-pricing.e2e.js",
+          "line": 352,
+          "column": 6,
+          "specs": [
+            {
+              "title": "saving writes the computed service, material, subtotal, tax and total",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "786f380774910c057699-0ee42e8a2b285c314d86",
+              "file": "quote-pricing.e2e.js",
+              "line": 353,
+              "column": 3
+            },
+            {
+              "title": "the persisted total equals what the Summary card shows",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "786f380774910c057699-e0ae596ba090d665d06e",
+              "file": "quote-pricing.e2e.js",
+              "line": 374,
               "column": 3
             }
           ]
@@ -3611,10 +4445,10 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-11-07T23:13:35.434Z",
-    "duration": 437.83899999999994,
+    "startTime": "2026-11-08T00:00:44.991Z",
+    "duration": 190.88099999999997,
     "expected": 0,
-    "skipped": 142,
+    "skipped": 179,
     "unexpected": 0,
     "flaky": 0
   }
