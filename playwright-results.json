@@ -60,7 +60,8 @@
           "quote-duplicate.e2e.js",
           "quote-line-save.e2e.js",
           "quote-merge.e2e.js",
-          "afs-adjustments.e2e.js"
+          "afs-adjustments.e2e.js",
+          "afs-trade-credits.e2e.js"
         ],
         "timeout": 45000
       }
@@ -106,7 +107,8 @@
           "quote-duplicate.e2e.js",
           "quote-line-save.e2e.js",
           "quote-merge.e2e.js",
-          "afs-adjustments.e2e.js"
+          "afs-adjustments.e2e.js",
+          "afs-trade-credits.e2e.js"
         ],
         "timeout": 45000,
         "use": {
@@ -912,6 +914,347 @@
               "id": "2105f46474a49f5b2880-54805f2c41af63cf1db6",
               "file": "afs-contract-preview.e2e.js",
               "line": 107,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "afs-trade-credits.e2e.js",
+      "file": "afs-trade-credits.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "AFS trade credits — the trade the original job credited",
+          "file": "afs-trade-credits.e2e.js",
+          "line": 123,
+          "column": 6,
+          "specs": [
+            {
+              "title": "the changed service credits the Plumbing trade",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c61cff1a1692618b3a07-fd94bf21792a551de045",
+              "file": "afs-trade-credits.e2e.js",
+              "line": 124,
+              "column": 3
+            },
+            {
+              "title": "the credit is the original trade price, not the AFS delta",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c61cff1a1692618b3a07-35bf49ce0e625286b01c",
+              "file": "afs-trade-credits.e2e.js",
+              "line": 129,
+              "column": 3
+            },
+            {
+              "title": "the change does not fall into the Labour catch-all",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c61cff1a1692618b3a07-229eb420c00941542c5e",
+              "file": "afs-trade-credits.e2e.js",
+              "line": 136,
+              "column": 3
+            },
+            {
+              "title": "Electrical and HVAC stay untouched by a Plumbing change",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c61cff1a1692618b3a07-2cee47b77d826e2e4531",
+              "file": "afs-trade-credits.e2e.js",
+              "line": 143,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "AFS trade credits — the original values that drive the amount",
+          "file": "afs-trade-credits.e2e.js",
+          "line": 150,
+          "column": 6,
+          "specs": [
+            {
+              "title": "a raised AFS price still credits the original trade price",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c61cff1a1692618b3a07-af8ce7677e8cb411442c",
+              "file": "afs-trade-credits.e2e.js",
+              "line": 151,
+              "column": 3
+            },
+            {
+              "title": "a lowered AFS price still credits the original trade price",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c61cff1a1692618b3a07-a76e60ea5d5b0a5141fa",
+              "file": "afs-trade-credits.e2e.js",
+              "line": 158,
+              "column": 3
+            },
+            {
+              "title": "the original quantity multiplies the trade credit",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c61cff1a1692618b3a07-c73e767c0526d36e16b0",
+              "file": "afs-trade-credits.e2e.js",
+              "line": 165,
+              "column": 3
+            },
+            {
+              "title": "without a saved scope price the original unit price is the credit",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c61cff1a1692618b3a07-e15d24e75878e54a2ffd",
+              "file": "afs-trade-credits.e2e.js",
+              "line": 170,
+              "column": 3
+            },
+            {
+              "title": "a custom original line is routed but credits nothing",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c61cff1a1692618b3a07-580e99641861b05643e1",
+              "file": "afs-trade-credits.e2e.js",
+              "line": 179,
+              "column": 3
+            },
+            {
+              "title": "a change whose original service is gone falls back to Labour at its own price",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c61cff1a1692618b3a07-e090411958d87610eb36",
+              "file": "afs-trade-credits.e2e.js",
+              "line": 189,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "AFS trade credits — a removal never credits a trade twice",
+          "file": "afs-trade-credits.e2e.js",
+          "line": 196,
+          "column": 6,
+          "specs": [
+            {
+              "title": "the removal stays in the original trade",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c61cff1a1692618b3a07-e9306aea7b451b124681",
+              "file": "afs-trade-credits.e2e.js",
+              "line": 199,
+              "column": 3
+            },
+            {
+              "title": "the removal does not add a positive amount to the trade",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c61cff1a1692618b3a07-27283a0fdf20e5faeaab",
+              "file": "afs-trade-credits.e2e.js",
+              "line": 205,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "AFS trade credits — other quotes are unaffected",
+          "file": "afs-trade-credits.e2e.js",
+          "line": 211,
+          "column": 6,
+          "specs": [
+            {
+              "title": "the original job still prices its own scope from its own line",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c61cff1a1692618b3a07-66d07968ab9844934ef0",
+              "file": "afs-trade-credits.e2e.js",
+              "line": 212,
+              "column": 3
+            },
+            {
+              "title": "the original job reads no other quote’s service lines",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c61cff1a1692618b3a07-fa262c943a3ebbe5cb1d",
+              "file": "afs-trade-credits.e2e.js",
+              "line": 220,
+              "column": 3
+            },
+            {
+              "title": "opening the AFS change order writes nothing",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c61cff1a1692618b3a07-5d0743d26b245682d500",
+              "file": "afs-trade-credits.e2e.js",
+              "line": 230,
               "column": 3
             }
           ]
@@ -5398,10 +5741,10 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-11-08T00:11:37.172Z",
-    "duration": 200.11800000000005,
+    "startTime": "2026-11-08T00:15:15.842Z",
+    "duration": 210.312,
     "expected": 0,
-    "skipped": 221,
+    "skipped": 236,
     "unexpected": 0,
     "flaky": 0
   }

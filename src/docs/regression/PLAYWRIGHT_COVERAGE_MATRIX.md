@@ -54,9 +54,9 @@ Status: **C** covered today, **P** partial, **G** gap.
 | AFS contract pricing visibility toggle | H | C (`afs-contract-preview`) | — |
 | Contract value lock, mismatch review, admin lock | H | C (`contract-value-lock`) | — |
 | AFS adjustment direction, original baseline, removals, save payload | H | C | `afs-adjustments.e2e.js` (P4) |
-| AFS trade-scope credit routed to the original trade price | H | P (unit `afsTradePricing`) | **P4b** |
-| AFS cancellation and its effect on parent total | H | G | **P4b** |
-| AFS notification to PM/scheduling/subcontractor | M | G | **P4b** |
+| AFS trade-scope credit routed to the original trade price | H | C | `afs-trade-credits.e2e.js` (P4b) |
+| AFS cancellation and its effect on parent total | H | G | **P4c** |
+| AFS notification to PM/scheduling/subcontractor | M | G | **P4c** |
 | Contract send gate (unsigned cannot be sent; undo send) | H | G | **P5** |
 | Customer signature flow and the sold gate requiring images | H | P (`public-flows`) | **P5** |
 | Custom line item approval (submit → approve/reject) | H | P (`permissions-deep`) | **P5** |
@@ -135,7 +135,8 @@ Status: **C** covered today, **P** partial, **G** gap.
 | P3 ✅ | Line save payload, managed ids, merge gating | 25 | 204 |
 | P3b | Line ordering, templates, duplicate guard, CSV export | 30 | 234 |
 | P4 ✅ | AFS adjustment direction, original baseline, credits, save payload | 17 | 221 |
-| P4b | AFS cancellation, trade-scope credit routing, AFS alerts | 35 | 256 |
+| P4b ✅ | AFS trade-scope credit routed to the original trade price | 15 | 236 |
+| P4c | AFS cancellation and AFS change alerts | 20 | 256 |
 | P5 | Contracts, signature gates, approvals, sends | 30 | 286 |
 | P6 | Leads intake, mapping, allocation, dedupe, bulk import | 35 | 321 |
 | P7 | Lead automation + AI calling depth | 30 | 351 |
@@ -147,7 +148,7 @@ Status: **C** covered today, **P** partial, **G** gap.
 | P13 | Portals, HR, compliance | 30 | 551 |
 | P14 | Roles, validation, failures, retries, concurrency, isolation | 35 | 586 |
 
-Batches P3b, P4b and P5–P14 are planned, not written. Nothing above is counted until the spec
+Batches P3b, P4c and P5–P14 are planned, not written. Nothing above is counted until the spec
 exists **and** `--list` collects it from the CI config.
 
 ## Rules every new batch follows
