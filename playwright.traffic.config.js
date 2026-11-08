@@ -37,6 +37,9 @@ export default defineConfig({
     // Batch P1/P2 — quote pricing, calculations and duplication.
     'quote-pricing.e2e.js',
     'quote-duplicate.e2e.js',
+    // Batch P3 — line-item persistence and quote merging.
+    'quote-line-save.e2e.js',
+    'quote-merge.e2e.js',
   ],
   // Specs are fully hermetic (every /api/ call is answered in-memory and any
   // non-localhost request is aborted), so they can run in parallel across

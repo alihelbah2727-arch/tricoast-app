@@ -37,13 +37,14 @@ Status: **C** covered today, **P** partial, **G** gap.
 | Totals persisted by the save PUT | H | C | `quote-pricing.e2e.js` (P1) |
 | Duplicate: header reset, signatures/approval/linkage dropped | H | C | `quote-duplicate.e2e.js` (P2) |
 | Duplicate: service/material/attachment copy + PO reset | H | C | `quote-duplicate.e2e.js` (P2) |
-| Line-item create/update/delete via `saveQuoteLineItems` | H | G | **P3** |
-| Line ordering, sort_order, reorder persistence | M | G | **P3** |
-| Locked contract refuses a value-changing line save | H | P (`contract-value-lock` covers the panel) | **P3/P5** |
-| Quote merge (source totals carried once) | H | P (unit only) | **P3** |
-| Duplicate prevention on new quote for the same lead | H | G | **P3** |
-| Template load / save-template round trip | M | G | **P3** |
-| CSV export contents | M | G | **P3** |
+| Line-item save payload: identity, stripping, blank-row filter, managed ids | H | C | `quote-line-save.e2e.js` (P3) |
+| Merge dialog: eligibility, two-quote gate, same-customer rule, request, outcome | H | C | `quote-merge.e2e.js` (P3) |
+| Line ordering, sort_order, reorder persistence | M | G | **P3b** |
+| Locked contract refuses a value-changing line save | H | P (`contract-value-lock` covers the panel) | **P5** |
+| Merge arithmetic (source totals carried once) | H | P (unit `mergedQuoteTotals`) | **P3b** |
+| Duplicate prevention on new quote for the same lead | H | G | **P3b** |
+| Template load / save-template round trip | M | G | **P3b** |
+| CSV export contents | M | G | **P3b** |
 
 ### AFS / add-ons / contracts / approvals
 
@@ -128,22 +129,23 @@ Status: **C** covered today, **P** partial, **G** gap.
 
 | Batch | Scope | New tests | Running total |
 |-------|-------|-----------|---------------|
-| P1 ✅ | Quote pricing, tax, fees, override, save payload | 22 | 164 |
-| P2 ✅ | Quote duplication and its reset rules | 15 | 179 |
-| P3 | Line persistence, ordering, merge, templates, duplicate guard | 30 | 209 |
-| P4 | AFS math, cancellation, trade credits, notifications | 35 | 244 |
-| P5 | Contracts, signature gates, approvals, sends | 30 | 274 |
-| P6 | Leads intake, mapping, allocation, dedupe, bulk import | 35 | 309 |
-| P7 | Lead automation + AI calling depth | 30 | 339 |
-| P8 | Calendar, site visits, delivery/start gates | 30 | 369 |
-| P9 | Purchasing, POs, materials, deliveries, returns | 40 | 409 |
-| P10 | Finance: payments, commissions, payables, payouts | 40 | 449 |
-| P11 | Reporting overview + parent/add-on consolidation | 30 | 479 |
-| P12 | Scheduling hub + PM hub | 30 | 509 |
-| P13 | Portals, HR, compliance | 30 | 539 |
-| P14 | Roles, validation, failures, retries, concurrency, isolation | 35 | 574 |
+| P1 ✅ | Quote pricing, tax, fees, override, save payload | 24 | 166 |
+| P2 ✅ | Quote duplication and its reset rules | 13 | 179 |
+| P3 ✅ | Line save payload, managed ids, merge gating | 25 | 204 |
+| P3b | Line ordering, templates, duplicate guard, CSV export | 30 | 234 |
+| P4 | AFS math, cancellation, trade credits, notifications | 35 | 269 |
+| P5 | Contracts, signature gates, approvals, sends | 30 | 299 |
+| P6 | Leads intake, mapping, allocation, dedupe, bulk import | 35 | 334 |
+| P7 | Lead automation + AI calling depth | 30 | 364 |
+| P8 | Calendar, site visits, delivery/start gates | 30 | 394 |
+| P9 | Purchasing, POs, materials, deliveries, returns | 40 | 434 |
+| P10 | Finance: payments, commissions, payables, payouts | 40 | 474 |
+| P11 | Reporting overview + parent/add-on consolidation | 30 | 504 |
+| P12 | Scheduling hub + PM hub | 30 | 534 |
+| P13 | Portals, HR, compliance | 30 | 564 |
+| P14 | Roles, validation, failures, retries, concurrency, isolation | 35 | 599 |
 
-Batches P3–P14 are planned, not written. Nothing above is counted until the spec
+Batches P3b–P14 are planned, not written. Nothing above is counted until the spec
 exists **and** `--list` collects it from the CI config.
 
 ## Rules every new batch follows

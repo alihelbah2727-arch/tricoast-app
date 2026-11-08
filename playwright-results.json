@@ -57,7 +57,9 @@
           "afs-contract-preview.e2e.js",
           "contract-value-lock.e2e.js",
           "quote-pricing.e2e.js",
-          "quote-duplicate.e2e.js"
+          "quote-duplicate.e2e.js",
+          "quote-line-save.e2e.js",
+          "quote-merge.e2e.js"
         ],
         "timeout": 45000
       }
@@ -100,7 +102,9 @@
           "afs-contract-preview.e2e.js",
           "contract-value-lock.e2e.js",
           "quote-pricing.e2e.js",
-          "quote-duplicate.e2e.js"
+          "quote-duplicate.e2e.js",
+          "quote-line-save.e2e.js",
+          "quote-merge.e2e.js"
         ],
         "timeout": 45000,
         "use": {
@@ -3210,6 +3214,279 @@
       ]
     },
     {
+      "title": "quote-line-save.e2e.js",
+      "file": "quote-line-save.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Quote line save — payload identity",
+          "file": "quote-line-save.e2e.js",
+          "line": 78,
+          "column": 6,
+          "specs": [
+            {
+              "title": "every service row leaves with a client_row_id so a retry cannot duplicate it",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6d1298abb65176963354-340afe2d113933f2c2a3",
+              "file": "quote-line-save.e2e.js",
+              "line": 79,
+              "column": 3
+            },
+            {
+              "title": "every material row leaves with a client_row_id",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6d1298abb65176963354-654aa74d1e4151d10a89",
+              "file": "quote-line-save.e2e.js",
+              "line": 91,
+              "column": 3
+            },
+            {
+              "title": "the payload names the quote it belongs to",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6d1298abb65176963354-110b5230088572924529",
+              "file": "quote-line-save.e2e.js",
+              "line": 101,
+              "column": 3
+            },
+            {
+              "title": "editor-only and audit fields are stripped from the rows",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6d1298abb65176963354-da38ecf2861bda19bc4f",
+              "file": "quote-line-save.e2e.js",
+              "line": 110,
+              "column": 3
+            },
+            {
+              "title": "a service row with no name is never sent",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6d1298abb65176963354-17397b66e08b174bdefa",
+              "file": "quote-line-save.e2e.js",
+              "line": 122,
+              "column": 3
+            },
+            {
+              "title": "a material row with no material is never sent",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6d1298abb65176963354-62adaca0bc799d3be700",
+              "file": "quote-line-save.e2e.js",
+              "line": 136,
+              "column": 3
+            },
+            {
+              "title": "an optional line is still sent, with its optional flag intact",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6d1298abb65176963354-a7c8d47e92fcc9ee6f99",
+              "file": "quote-line-save.e2e.js",
+              "line": 150,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Quote line save — managed ids",
+          "file": "quote-line-save.e2e.js",
+          "line": 166,
+          "column": 6,
+          "specs": [
+            {
+              "title": "manageLineIds lists exactly the service ids this editor loaded",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6d1298abb65176963354-3f6252174ca3b748f938",
+              "file": "quote-line-save.e2e.js",
+              "line": 167,
+              "column": 3
+            },
+            {
+              "title": "manageLineIds lists exactly the material ids this editor loaded",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6d1298abb65176963354-c5d279f98e854413ef15",
+              "file": "quote-line-save.e2e.js",
+              "line": 176,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Quote line save — empty and repeated saves",
+          "file": "quote-line-save.e2e.js",
+          "line": 186,
+          "column": 6,
+          "specs": [
+            {
+              "title": "a quote with no lines still sends both collections as arrays",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6d1298abb65176963354-d5d364cbe76eeabc9a9f",
+              "file": "quote-line-save.e2e.js",
+              "line": 187,
+              "column": 3
+            },
+            {
+              "title": "one click saves the lines exactly once",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6d1298abb65176963354-7a91b375f25459342829",
+              "file": "quote-line-save.e2e.js",
+              "line": 199,
+              "column": 3
+            },
+            {
+              "title": "a second save of an unchanged quote does not duplicate the line",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6d1298abb65176963354-0a2d0054860dd18841a1",
+              "file": "quote-line-save.e2e.js",
+              "line": 209,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
       "title": "quote-load.e2e.js",
       "file": "quote-load.e2e.js",
       "column": 0,
@@ -3300,6 +3577,299 @@
               "id": "4c68367ff56a16893e82-e3fd5f8c57a44e7fd35f",
               "file": "quote-load.e2e.js",
               "line": 307,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "quote-merge.e2e.js",
+      "file": "quote-merge.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Quote merge — eligibility",
+          "file": "quote-merge.e2e.js",
+          "line": 64,
+          "column": 6,
+          "specs": [
+            {
+              "title": "a sold quote is not offered for merging",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "861a61e27afc77e98a78-78a9e9a90b24b77272e3",
+              "file": "quote-merge.e2e.js",
+              "line": 65,
+              "column": 3
+            },
+            {
+              "title": "an already-merged quote is not offered for merging",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "861a61e27afc77e98a78-828934404d2d55a1262d",
+              "file": "quote-merge.e2e.js",
+              "line": 73,
+              "column": 3
+            },
+            {
+              "title": "mergeable quotes are listed with their quote number and customer",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "861a61e27afc77e98a78-879122cfdc6168eeeb96",
+              "file": "quote-merge.e2e.js",
+              "line": 81,
+              "column": 3
+            },
+            {
+              "title": "an empty mergeable list says so instead of showing a blank panel",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "861a61e27afc77e98a78-1ce8721597f33fcdea7c",
+              "file": "quote-merge.e2e.js",
+              "line": 90,
+              "column": 3
+            },
+            {
+              "title": "search narrows the list to the matching customer",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "861a61e27afc77e98a78-a3988829062f550b8d11",
+              "file": "quote-merge.e2e.js",
+              "line": 98,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Quote merge — selection rules",
+          "file": "quote-merge.e2e.js",
+          "line": 109,
+          "column": 6,
+          "specs": [
+            {
+              "title": "the merge action stays disabled with one quote selected",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "861a61e27afc77e98a78-52faaee8a1140f1f923f",
+              "file": "quote-merge.e2e.js",
+              "line": 110,
+              "column": 3
+            },
+            {
+              "title": "the merge action is enabled once two quotes are selected",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "861a61e27afc77e98a78-b745a253701d0d4b5c7f",
+              "file": "quote-merge.e2e.js",
+              "line": 119,
+              "column": 3
+            },
+            {
+              "title": "the combined total is the sum of the selected quotes",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "861a61e27afc77e98a78-dd6c49d2e45b8b71e079",
+              "file": "quote-merge.e2e.js",
+              "line": 129,
+              "column": 3
+            },
+            {
+              "title": "a quote for a different customer cannot be added to the merge",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "861a61e27afc77e98a78-05e10e3cd41520ae1169",
+              "file": "quote-merge.e2e.js",
+              "line": 140,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Quote merge — the request and its outcome",
+          "file": "quote-merge.e2e.js",
+          "line": 150,
+          "column": 6,
+          "specs": [
+            {
+              "title": "merging sends exactly the selected quote ids",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "861a61e27afc77e98a78-6d9170666ab14274ac12",
+              "file": "quote-merge.e2e.js",
+              "line": 151,
+              "column": 3
+            },
+            {
+              "title": "a successful merge opens the merged quote",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "861a61e27afc77e98a78-85c7b54659c9efc0eb81",
+              "file": "quote-merge.e2e.js",
+              "line": 164,
+              "column": 3
+            },
+            {
+              "title": "a successful merge confirms which quote number was created",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "861a61e27afc77e98a78-4e66d2e0e0bdb315d37c",
+              "file": "quote-merge.e2e.js",
+              "line": 176,
+              "column": 3
+            },
+            {
+              "title": "a failed merge shows the server reason and does not navigate away",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "861a61e27afc77e98a78-ee1b7e1186ad5d273f3a",
+              "file": "quote-merge.e2e.js",
+              "line": 188,
               "column": 3
             }
           ]
@@ -4445,10 +5015,10 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-11-08T00:00:44.991Z",
-    "duration": 190.88099999999997,
+    "startTime": "2026-11-08T00:08:55.013Z",
+    "duration": 193.0680000000001,
     "expected": 0,
-    "skipped": 179,
+    "skipped": 204,
     "unexpected": 0,
     "flaky": 0
   }

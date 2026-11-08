@@ -268,6 +268,19 @@ export async function mockApp(page, fixtures = {}) {
         const b = body || {};
         return json(route, { success: true, savedServices: (b.services || []).map((s, i) => ({ ...s, id: 'svc-' + i })), savedMaterials: b.materials || [] });
       }
+      if (fn === 'mergeQuotes') {
+        // mergeQuotes returns its payload at the top level; the dialog reads
+        // res.mergedQuoteNumber and navigates to res.mergedQuoteId.
+        if (fixtures.mergeQuotesFail) {
+          return json(route, { error: fixtures.mergeQuotesFail.error || 'merge failed' }, fixtures.mergeQuotesFail.status || 400);
+        }
+        const ids = body && Array.isArray(body.quoteIds) ? body.quoteIds : [];
+        return json(route, {
+          success: true,
+          mergedQuoteId: ids[0] || 'merged',
+          mergedQuoteNumber: 'TC-MERGED-1',
+        });
+      }
       if (fn === 'mergePurchaseOrders') {
         const ids = body && Array.isArray(body.poIds) ? body.poIds : [];
         return json(route, { success: true, childCount: Math.max(0, ids.length - 1), mergedPONumber: 'PO-MERGED', mergedPOId: ids[0] || 'merged' });

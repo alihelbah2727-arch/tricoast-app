@@ -1,14 +1,29 @@
 # Playwright Regression Coverage Tracker
 
-## Status: GREEN in CI — 129/129 mocked tests passed (run `41872254338`)
+## Status: last VERIFIED GREEN run 129/129 — 75 tests since then are UNRUN
 
-> Since that run, 13 Quotes / AFS / Contracts tests were added in 3 files
-> (`afs-configurator`, `afs-contract-preview`, `contract-value-lock`). They are
-> **collected** (142 tests / 24 files via `--list`) but **NOT RUN** — no browser
-> result exists for them yet. Chromium still cannot be installed in the builder
-> sandbox, so the first real verdict comes from the CI regression workflow.
+> **Read this before quoting a number.** The only browser verdict that exists is
+> CI run `41872254338`: **129 passed / 0 failed**, collected from 21 of today's
+> spec files. Since then **75 tests were added** — 13 Quotes/AFS/Contracts
+> (`afs-configurator`, `afs-contract-preview`, `contract-value-lock`), 24 quote
+> pricing (P1), 13 quote duplication (P2) and 25 line-save + merge (P3). All are
+> **collected and NOT RUN**. Chromium cannot be installed in the builder sandbox,
+> so the first verdict on them comes from the CI regression workflow.
+> Collection ≠ passing. See `docs/regression/PLAYWRIGHT_COVERAGE_MATRIX.md` for
+> the full domain-by-domain audit and the batch plan to 500+.
 
-- **Mocked regression suite:** **142 tests across 24 spec files**, confirmed by
+### Expansion programme
+
+| Batch | Files | Tests | Status |
+|-------|-------|-------|--------|
+| P1 — quote pricing, tax, fees, override, save payload | `quote-pricing.e2e.js` | 24 | collected, **not run** |
+| P2 — quote duplication and its reset rules | `quote-duplicate.e2e.js` | 13 | collected, **not run** |
+| P3 — line-item save payload, managed ids, merge gating | `quote-line-save.e2e.js`, `quote-merge.e2e.js` | 25 | collected, **not run** |
+
+Baseline before the programme: 142 tests / 24 files (129 verified + 13 unrun).
+Now: **204 tests / 28 files** (`--list`). Next: P4 AFS adjustment math.
+
+- **Mocked regression suite:** **204 tests across 28 spec files**, confirmed by
   discovery (`npx playwright test --config playwright.traffic.config.js --list`).
   The default config collects the same 142 in 24 files.
 - **Live integration suite:** **4 tests in 1 file** (`tests/integration`,
