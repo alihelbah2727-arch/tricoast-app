@@ -59,7 +59,8 @@
           "quote-pricing.e2e.js",
           "quote-duplicate.e2e.js",
           "quote-line-save.e2e.js",
-          "quote-merge.e2e.js"
+          "quote-merge.e2e.js",
+          "afs-adjustments.e2e.js"
         ],
         "timeout": 45000
       }
@@ -104,7 +105,8 @@
           "quote-pricing.e2e.js",
           "quote-duplicate.e2e.js",
           "quote-line-save.e2e.js",
-          "quote-merge.e2e.js"
+          "quote-merge.e2e.js",
+          "afs-adjustments.e2e.js"
         ],
         "timeout": 45000,
         "use": {
@@ -335,6 +337,387 @@
               "id": "7b26799aa08edcbca09e-2ff34c2186d751b389c4",
               "file": "admin-dashboard.e2e.js",
               "line": 193,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "afs-adjustments.e2e.js",
+      "file": "afs-adjustments.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "AFS — parent summary",
+          "file": "afs-adjustments.e2e.js",
+          "line": 117,
+          "column": 6,
+          "specs": [
+            {
+              "title": "a parent with no AFS add-on reports zero and explains what AFS means",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "cd0d0eb6c4d0fda62dc4-a9400bb3dea73e1da337",
+              "file": "afs-adjustments.e2e.js",
+              "line": 118,
+              "column": 3
+            },
+            {
+              "title": "an existing AFS add-on is reported as the current AFS value",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "cd0d0eb6c4d0fda62dc4-9d1c6d7c3472215d10ea",
+              "file": "afs-adjustments.e2e.js",
+              "line": 128,
+              "column": 3
+            },
+            {
+              "title": "the AFS add-on quote number is shown so the change order can be opened",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "cd0d0eb6c4d0fda62dc4-e99e51ebb836a120fc83",
+              "file": "afs-adjustments.e2e.js",
+              "line": 140,
+              "column": 3
+            },
+            {
+              "title": "a credit-only AFS add-on is labelled as a credit, not a negative total",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "cd0d0eb6c4d0fda62dc4-65a801cb1d41d6974733",
+              "file": "afs-adjustments.e2e.js",
+              "line": 152,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "AFS — original total",
+          "file": "afs-adjustments.e2e.js",
+          "line": 167,
+          "column": 6,
+          "specs": [
+            {
+              "title": "the original total is the sum of the parent materials",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "cd0d0eb6c4d0fda62dc4-6783577a69b9866eb46f",
+              "file": "afs-adjustments.e2e.js",
+              "line": 168,
+              "column": 3
+            },
+            {
+              "title": "a material with no retail price falls back to its allowance",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "cd0d0eb6c4d0fda62dc4-3c5572d7e023a9a2a7aa",
+              "file": "afs-adjustments.e2e.js",
+              "line": 176,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "AFS — adjustment direction",
+          "file": "afs-adjustments.e2e.js",
+          "line": 188,
+          "column": 6,
+          "specs": [
+            {
+              "title": "a raised price is a positive change order against the original value",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "cd0d0eb6c4d0fda62dc4-afa91176f3a38e917ea3",
+              "file": "afs-adjustments.e2e.js",
+              "line": 189,
+              "column": 3
+            },
+            {
+              "title": "the final add-on total equals the pre-tax cost difference",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "cd0d0eb6c4d0fda62dc4-5103cd7915104c443760",
+              "file": "afs-adjustments.e2e.js",
+              "line": 198,
+              "column": 3
+            },
+            {
+              "title": "the row reports the new AFS unit price and its own difference",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "cd0d0eb6c4d0fda62dc4-bc488aaa4679b5513e4a",
+              "file": "afs-adjustments.e2e.js",
+              "line": 209,
+              "column": 3
+            },
+            {
+              "title": "quantity multiplies the AFS price before the difference is taken",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "cd0d0eb6c4d0fda62dc4-ead9fc3625860f20036a",
+              "file": "afs-adjustments.e2e.js",
+              "line": 218,
+              "column": 3
+            },
+            {
+              "title": "a lowered price is reported as a credit, not as an increase",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "cd0d0eb6c4d0fda62dc4-e61fcbd9db1e6ad8adb4",
+              "file": "afs-adjustments.e2e.js",
+              "line": 228,
+              "column": 3
+            },
+            {
+              "title": "pricing a line at exactly its original value is a zero adjustment",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "cd0d0eb6c4d0fda62dc4-a51746d5911d8596868e",
+              "file": "afs-adjustments.e2e.js",
+              "line": 237,
+              "column": 3
+            },
+            {
+              "title": "pricing one material leaves the untouched materials out of the difference",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "cd0d0eb6c4d0fda62dc4-98335179d5c6bf129f1c",
+              "file": "afs-adjustments.e2e.js",
+              "line": 246,
+              "column": 3
+            },
+            {
+              "title": "removing a material credits its full original value back to the customer",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "cd0d0eb6c4d0fda62dc4-88a01a6f06c012942862",
+              "file": "afs-adjustments.e2e.js",
+              "line": 257,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "AFS — saving the add-on",
+          "file": "afs-adjustments.e2e.js",
+          "line": 268,
+          "column": 6,
+          "specs": [
+            {
+              "title": "saving posts a create request for the parent quote",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "cd0d0eb6c4d0fda62dc4-e6ccb55a2c3379d3f124",
+              "file": "afs-adjustments.e2e.js",
+              "line": 269,
+              "column": 3
+            },
+            {
+              "title": "the request carries the AFS unit price that was entered",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "cd0d0eb6c4d0fda62dc4-5468c5f34768927276bc",
+              "file": "afs-adjustments.e2e.js",
+              "line": 281,
+              "column": 3
+            },
+            {
+              "title": "the request carries the parent contract tax rate",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "cd0d0eb6c4d0fda62dc4-5e1e637549788b31c08a",
+              "file": "afs-adjustments.e2e.js",
+              "line": 294,
               "column": 3
             }
           ]
@@ -5015,10 +5398,10 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-11-08T00:08:55.013Z",
-    "duration": 193.0680000000001,
+    "startTime": "2026-11-08T00:11:37.172Z",
+    "duration": 200.11800000000005,
     "expected": 0,
-    "skipped": 204,
+    "skipped": 221,
     "unexpected": 0,
     "flaky": 0
   }

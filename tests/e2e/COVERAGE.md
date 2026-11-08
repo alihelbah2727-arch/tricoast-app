@@ -19,11 +19,12 @@
 | P1 — quote pricing, tax, fees, override, save payload | `quote-pricing.e2e.js` | 24 | collected, **not run** |
 | P2 — quote duplication and its reset rules | `quote-duplicate.e2e.js` | 13 | collected, **not run** |
 | P3 — line-item save payload, managed ids, merge gating | `quote-line-save.e2e.js`, `quote-merge.e2e.js` | 25 | collected, **not run** |
+| P4 — AFS adjustment direction, original baseline, credits, save payload | `afs-adjustments.e2e.js` | 17 | collected, **not run** |
 
 Baseline before the programme: 142 tests / 24 files (129 verified + 13 unrun).
-Now: **204 tests / 28 files** (`--list`). Next: P4 AFS adjustment math.
+Now: **221 tests / 29 files** (`--list`). Next: P4b AFS trade-scope credits.
 
-- **Mocked regression suite:** **204 tests across 28 spec files**, confirmed by
+- **Mocked regression suite:** **221 tests across 29 spec files**, confirmed by
   discovery (`npx playwright test --config playwright.traffic.config.js --list`).
   The default config collects the same 142 in 24 files.
 - **Live integration suite:** **4 tests in 1 file** (`tests/integration`,

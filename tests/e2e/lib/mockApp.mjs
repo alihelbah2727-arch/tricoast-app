@@ -268,6 +268,17 @@ export async function mockApp(page, fixtures = {}) {
         const b = body || {};
         return json(route, { success: true, savedServices: (b.services || []).map((s, i) => ({ ...s, id: 'svc-' + i })), savedMaterials: b.materials || [] });
       }
+      if (fn === 'createAfsAddon') {
+        // The configurator reads result.data (or the raw body) and expects the
+        // new add-on's id back; without one the save path throws and shows an
+        // error toast even though the request succeeded.
+        const b = body || {};
+        return json(route, {
+          success: true,
+          addonId: b.addonId || 'afs-child-1',
+          addonNumber: 'TC-AFS-ADD-1',
+        });
+      }
       if (fn === 'mergeQuotes') {
         // mergeQuotes returns its payload at the top level; the dialog reads
         // res.mergedQuoteNumber and navigates to res.mergedQuoteId.

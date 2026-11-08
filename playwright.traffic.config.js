@@ -40,6 +40,8 @@ export default defineConfig({
     // Batch P3 — line-item persistence and quote merging.
     'quote-line-save.e2e.js',
     'quote-merge.e2e.js',
+    // Batch P4 — AFS adjustment math and credits.
+    'afs-adjustments.e2e.js',
   ],
   // Specs are fully hermetic (every /api/ call is answered in-memory and any
   // non-localhost request is aborted), so they can run in parallel across
