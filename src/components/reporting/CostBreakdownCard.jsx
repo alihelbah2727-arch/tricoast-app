@@ -1,12 +1,5 @@
 import React, { useMemo } from 'react';
-import { Card } from '@/components/ui/card';
 import { formatCurrency } from '@/lib/quoteUtils';
-
-const SCOPE_COLORS = [
-  'bg-amber-400', 'bg-blue-400', 'bg-emerald-400', 'bg-purple-400',
-  'bg-cyan-400', 'bg-rose-400', 'bg-orange-400', 'bg-indigo-400',
-  'bg-teal-400', 'bg-pink-400',
-];
 
 const TRADE_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
@@ -55,33 +48,29 @@ export default function CostBreakdownCard({ soldQuotes, allServiceLines, combine
   ];
 
   return (
-    <Card className="p-6">
-      <h3 className="text-sm font-semibold mb-4">Cost Breakdown by Renovation Type (Sold Quotes)</h3>
-      <div className="space-y-2.5 mt-2 max-h-80 overflow-y-auto pr-1">
-        {allItems.map((item, idx) => {
+    <div>
+      <div style={{ maxHeight: 320, overflowY: 'auto', paddingRight: 4 }}>
+        {allItems.map((item) => {
           const pct = grandTotal > 0 ? ((item.value / grandTotal) * 100).toFixed(1) : '0';
-          const color = item.isMeta
-            ? (item.label.includes('Materials') ? 'bg-slate-400' : 'bg-red-400')
-            : SCOPE_COLORS[idx % SCOPE_COLORS.length];
           return (
             <div key={item.label}>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-muted-foreground truncate max-w-[55%]">{item.label}</span>
-                <span className="font-medium shrink-0 ml-2">
+              <div className="lgx-row" style={{ borderBottom: 0, paddingBottom: 0 }}>
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.label}</span>
+                <b style={{ whiteSpace: 'nowrap' }}>
                   {formatCurrency(item.value)}
-                  <span className="text-muted-foreground ml-1">({pct}%)</span>
-                </span>
+                  <span style={{ color: '#5a5348', font: 'italic 13px Georgia, serif', marginLeft: 4 }}>({pct}%)</span>
+                </b>
               </div>
-              <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-                <div className={`h-full ${color} rounded-full`} style={{ width: `${pct}%` }} />
-              </div>
+              <div className="lgx-bar" style={{ width: `${pct}%`, background: item.isMeta ? '#a4452a' : '#7d8c73' }} />
             </div>
           );
         })}
       </div>
       {categoryBreakdown.length === 0 && (
-        <p className="text-sm text-muted-foreground text-center py-4">No scope cost data found for sold quotes.</p>
+        <p style={{ font: 'italic 15px Georgia, serif', color: '#5a5348', textAlign: 'center', padding: '16px 0', margin: 0 }}>
+          No scope cost data found for sold quotes.
+        </p>
       )}
-    </Card>
+    </div>
   );
 }

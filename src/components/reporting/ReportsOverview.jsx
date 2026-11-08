@@ -1,13 +1,10 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { formatCurrency } from '@/lib/quoteUtils';
 import {
-  DollarSign, TrendingUp, Target, Users, Wallet, CalendarClock, PackageSearch, AlertTriangle,
+  DollarSign, Target, Users, Wallet, CalendarClock, PackageSearch, TrendingUp,
 } from 'lucide-react';
-import OverviewStatTile from '@/components/reporting/OverviewStatTile';
 import OverviewSection from '@/components/reporting/OverviewSection';
 import ReportDetailsPanel from '@/components/reporting/ReportDetailsPanel';
 import KpiRecordDrilldown from '@/components/reporting/KpiRecordDrilldown';
@@ -61,9 +58,9 @@ export default function ReportsOverview({
 
   if (isError || !data) {
     return (
-      <Card className="p-6 text-sm text-destructive">
+      <div style={{ border: '1px solid #14181d', background: '#fbf8f0', padding: '16px 18px', marginTop: 26, font: 'italic 15px Georgia, serif', color: '#a4452a' }}>
         Could not load the overview: {error?.message || 'unknown error'}
-      </Card>
+      </div>
     );
   }
 
@@ -79,12 +76,12 @@ export default function ReportsOverview({
     { label: 'New leads awaiting first action', count: leads.new, tab: 'leads' },
   ].filter((item) => item.count > 0);
 
-  // Every tile opens the records its figure is made of, under the same filters.
+  // Every summary block opens the records its figure is made of, under the same filters.
   const tiles = [
-    { key: 'kpi-revenue', records: 'sold_jobs', total: sales.sold_count, detailTab: 'sales', drillTitle: 'Sold jobs — revenue', label: 'Revenue (Sold)', value: money(sales.sold_revenue), sub: `${sales.sold_count} sold jobs · pre-tax`, icon: DollarSign, tone: 'text-emerald-600' },
-    { key: 'kpi-avg', records: 'sold_jobs', total: sales.sold_count, detailTab: 'sales', drillTitle: 'Sold jobs behind the average ticket', label: 'Avg Ticket', value: money(sales.avg_ticket), sub: 'per sold job', icon: TrendingUp, tone: 'text-blue-600' },
-    { key: 'kpi-pipeline', records: 'pipeline_quotes', total: sales.pipeline_count, detailTab: 'sales', drillTitle: 'Open pipeline quotes', label: 'Open Pipeline', value: money(sales.pipeline_value), sub: `${sales.pipeline_count} quotes`, icon: Wallet, tone: 'text-purple-600' },
-    { key: 'kpi-conversion', records: 'leads', kind: 'lead', total: leads.total, detailTab: 'leads', drillTitle: 'Leads in period', label: 'Lead Conversion', value: `${leads.conversion_pct}%`, sub: `${leads.sold} of ${leads.total} leads`, icon: Target, tone: 'text-primary' },
+    { key: 'kpi-revenue', records: 'sold_jobs', total: sales.sold_count, detailTab: 'sales', drillTitle: 'Sold jobs — revenue', label: 'Revenue (Sold)', value: money(sales.sold_revenue), sub: `${sales.sold_count} sold jobs · pre-tax` },
+    { key: 'kpi-avg', records: 'sold_jobs', total: sales.sold_count, detailTab: 'sales', drillTitle: 'Sold jobs behind the average ticket', label: 'Avg Ticket', value: money(sales.avg_ticket), sub: 'per sold job' },
+    { key: 'kpi-pipeline', records: 'pipeline_quotes', total: sales.pipeline_count, detailTab: 'sales', drillTitle: 'Open pipeline quotes', label: 'Open Pipeline', value: money(sales.pipeline_value), sub: `${sales.pipeline_count} quotes` },
+    { key: 'kpi-conversion', records: 'leads', kind: 'lead', total: leads.total, detailTab: 'leads', drillTitle: 'Leads in period', label: 'Lead Conversion', value: `${leads.conversion_pct}%`, sub: `${leads.sold} of ${leads.total} leads` },
   ];
 
   const sections = [
@@ -95,7 +92,7 @@ export default function ReportsOverview({
       icon: DollarSign,
       action: 'Sales report',
       rows: [
-        { label: 'Revenue (sold)', value: money(sales.sold_revenue), tone: 'text-emerald-600' },
+        { label: 'Revenue (sold)', value: money(sales.sold_revenue) },
         { label: 'Jobs sold', value: sales.sold_count },
         { label: 'Quotes sent', value: sales.sent_count },
         { label: 'Pipeline value', value: money(sales.pipeline_value) },
@@ -123,7 +120,7 @@ export default function ReportsOverview({
       action: 'Finance report',
       rows: [
         { label: 'Awaiting final payment', value: finance.outstanding },
-        { label: 'Paid in full', value: finance.paid_in_full, tone: 'text-emerald-600' },
+        { label: 'Paid in full', value: finance.paid_in_full },
         { label: 'Commissions unpaid', value: finance.commission_unpaid },
         { label: 'Quotes pending approval', value: finance.pending_approval },
       ],
@@ -137,8 +134,8 @@ export default function ReportsOverview({
       rows: [
         { label: 'Active sold jobs', value: operations.active_jobs },
         { label: 'Starting in next 7 days', value: operations.starting_next_7_days },
-        { label: 'Not scheduling-ready', value: operations.not_ready, tone: operations.not_ready > 0 ? 'text-amber-600' : '' },
-        { label: 'Scope changes flagged', value: operations.scope_change_flagged, tone: operations.scope_change_flagged > 0 ? 'text-amber-600' : '' },
+        { label: 'Not scheduling-ready', value: operations.not_ready },
+        { label: 'Scope changes flagged', value: operations.scope_change_flagged },
       ],
     },
     {
@@ -149,7 +146,7 @@ export default function ReportsOverview({
       action: 'Purchasing report',
       rows: [
         { label: 'Purchase orders', value: purchasing.po_total },
-        { label: 'Incomplete', value: purchasing.po_incomplete, tone: purchasing.po_incomplete > 0 ? 'text-amber-600' : '' },
+        { label: 'Incomplete', value: purchasing.po_incomplete },
         { label: 'Complete', value: purchasing.po_complete },
         { label: 'Open material requests', value: purchasing.material_requests_open },
       ],
@@ -161,23 +158,63 @@ export default function ReportsOverview({
 
   const detailsFor = (tab) => (renderDetails ? renderDetails(tab) : null);
 
+  const attentionHalf = Math.ceil(attention.length / 2);
+
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {tiles.map((tile) => (
-          <OverviewStatTile
-            key={tile.key}
-            label={tile.label}
-            value={tile.value}
-            sub={tile.sub}
-            icon={tile.icon}
-            tone={tile.tone}
-            expanded={expanded === tile.key}
-            onClick={() => toggle(tile.key)}
-          />
-        ))}
+    <div>
+      <div className="lgx-sec" style={{ marginTop: 26 }}>
+        <div className="lgx-sh">
+          <h2>Needs attention</h2>
+          <span>Overview</span>
+        </div>
+        {attention.length === 0 ? (
+          <p style={{ font: 'italic 15px Georgia, serif', color: '#5a5348', padding: '10px 0', margin: 0 }}>
+            Nothing needs attention in this period.
+          </p>
+        ) : (
+          <div className="lgx-cols lgx-c2">
+            <div className="lgx-col">
+              {attention.slice(0, attentionHalf).map((item) => (
+                <button key={item.label} type="button" className="lgx-att" onClick={() => onOpenTab(item.tab)}>
+                  <span>{item.label}</span>
+                  <b>{item.count}</b>
+                </button>
+              ))}
+            </div>
+            <div className="lgx-col">
+              {attention.slice(attentionHalf).map((item) => (
+                <button key={item.label} type="button" className="lgx-att" onClick={() => onOpenTab(item.tab)}>
+                  <span>{item.label}</span>
+                  <b>{item.count}</b>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="lgx-sec">
+        <div className="lgx-sh">
+          <h2>Report summaries</h2>
+          <span>Open any block</span>
+        </div>
+        <div className="lgx-rcs">
+          {tiles.map((tile) => (
+            <button
+              key={tile.key}
+              type="button"
+              aria-expanded={expanded === tile.key}
+              onClick={() => toggle(tile.key)}
+              className={`lgx-rc ${expanded === tile.key ? 'on' : ''}`}
+            >
+              <h4>{tile.label}</h4>
+              <p className="v">{tile.value}</p>
+              <p className="rc-sub">{tile.sub}</p>
+            </button>
+          ))}
+        </div>
         {openTile && (
-          <div className="col-span-2 lg:col-span-4">
+          <div style={{ marginTop: 16 }}>
             <KpiRecordDrilldown
               title={openTile.drillTitle}
               total={openTile.total || 0}
@@ -190,28 +227,7 @@ export default function ReportsOverview({
         )}
       </div>
 
-      {attention.length > 0 && (
-        <Card className="p-5 border-amber-300 bg-amber-50/60">
-          <div className="flex items-center gap-2 mb-3">
-            <AlertTriangle className="w-4 h-4 text-amber-600" />
-            <h3 className="text-sm font-semibold text-amber-900">Needs attention</h3>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8">
-            {attention.map((item) => (
-              <button
-                key={item.label}
-                onClick={() => onOpenTab(item.tab)}
-                className="flex items-baseline justify-between gap-3 py-1.5 text-sm text-left border-b border-amber-200/70 last:border-0 hover:text-primary"
-              >
-                <span className="text-amber-900">{item.label}</span>
-                <span className="font-semibold tabular-nums text-amber-900">{item.count}</span>
-              </button>
-            ))}
-          </div>
-        </Card>
-      )}
-
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+      <div className="lgx-cols lgx-c3" style={{ marginTop: 24, borderTop: '1px solid #14181d' }}>
         {sections.map((section) => (
           <React.Fragment key={section.key}>
             <OverviewSection
@@ -224,7 +240,7 @@ export default function ReportsOverview({
               onToggle={() => toggle(section.key)}
             />
             {expanded === section.key && detailsFor(section.detailTab) && (
-              <div className="col-span-1 md:col-span-2 xl:col-span-3">
+              <div style={{ gridColumn: '1 / -1' }}>
                 <ReportDetailsPanel
                   title={section.title}
                   onClose={() => setExpanded(null)}
@@ -239,9 +255,9 @@ export default function ReportsOverview({
         <HRPortalCard expanded={expanded === 'hr'} onToggle={() => toggle('hr')} />
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" onClick={() => onOpenTab('commissions')}>Commissions</Button>
-        <Button variant="outline" size="sm" onClick={() => onOpenTab('disposal')}>Waste Management</Button>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 24 }}>
+        <button type="button" className="lgx-b" onClick={() => onOpenTab('commissions')}>Commissions</button>
+        <button type="button" className="lgx-b" onClick={() => onOpenTab('disposal')}>Waste Management</button>
       </div>
     </div>
   );

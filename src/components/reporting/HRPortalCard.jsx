@@ -70,7 +70,7 @@ export default function HRPortalCard({ expanded, onToggle }) {
         onToggle={onToggle}
       />
       {expanded && (
-        <div className="col-span-1 md:col-span-2 xl:col-span-3">
+        <div style={{ gridColumn: '1 / -1' }}>
           <ReportDetailsPanel
             title="HR Portal"
             openLabel="Open HR Portal"

@@ -1,6 +1,6 @@
 import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { format, subDays } from 'date-fns';
-import DateRangeFilter, { getDateBounds } from '@/components/shared/DateRangeFilter';
+import { DATE_RANGE_OPTIONS, getDateBounds } from '@/components/shared/DateRangeFilter';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -44,6 +44,17 @@ const STATUS_COLORS = {
   'Merged': '#06b6d4',
   'Cancelled': '#ef4444',
 };
+
+const TABS = [
+  { key: 'overview', label: 'Overview' },
+  { key: 'sales', label: 'Sales' },
+  { key: 'finance', label: 'Finance' },
+  { key: 'commissions', label: 'Commissions' },
+  { key: 'leads', label: 'Leads' },
+  { key: 'disposal', label: 'Waste Mgmt' },
+  { key: 'scheduling', label: 'Scheduling' },
+  { key: 'purchasing', label: 'Purchasing' },
+];
 
 const LEAD_TYPE_OPTIONS = [
   { value: 'all', label: 'All Lead Types' },
@@ -636,126 +647,163 @@ export default function Reporting() {
   // Existing detail reports, keyed by tab. The overview cards expand these
   // inline, and each tab renders the very same block — one source, no drift.
   const reportDetails = {
-    sales: <>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <ReportingKPICard title="Total Revenue (Sold)" value={formatCurrency(kpis.totalRevenue)} icon={DollarSign} color="text-emerald-600" />
-        <ReportingKPICard title="Total Profit" value={formatCurrency(kpis.totalProfit)} icon={TrendingUp} color="text-blue-600" sub={`${kpis.avgProfitPct}% avg margin`} />
-        <ReportingKPICard title="Commission Paid" value={formatCurrency(kpis.totalCommission)} icon={Users} color="text-purple-600" />
-        <ReportingKPICard title="Commission (3rd Pmt Verified)" value={formatCurrency(kpis.commissionAfter3rdPayment)} icon={CheckCircle2} color="text-emerald-600" sub="When payment 3 verified" />
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card className="p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold">Profit Margin Trend (6 Months)</h3>
+    sales: (
+      <>
+        <div className="lgx-kp" style={{ marginTop: 26 }}>
+          <div>
+            <div className="lgx-cap">Total Revenue (Sold)</div>
+            <div className="n">{formatCurrency(kpis.totalRevenue)}</div>
+            <div className="s">sold jobs · pre-tax</div>
           </div>
-          <ProfitMarginTrendChart soldQuotes={soldQuotes} buildRow={buildRow} />
-        </Card>
-
-        <Card className="p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold">Quotes by Status</h3>
-            {clickedFilter?.type === 'status' && <button onClick={() => setClickedFilter(null)} className="text-xs text-primary hover:underline">Clear filter</button>}
+          <div>
+            <div className="lgx-cap">Total Profit</div>
+            <div className="n">{formatCurrency(kpis.totalProfit)}</div>
+            <div className="s">{kpis.avgProfitPct}% avg margin</div>
           </div>
-          <ResponsiveContainer width="100%" height={240}>
-            <PieChart>
-              <Pie
-                data={statusBreakdown}
-                dataKey="value"
-                nameKey="name"
-                cx="50%"
-                cy="50%"
-                outerRadius={80}
-                label={({ name, value }) => `${name}: ${value}`}
-                onClick={(data) => setClickedFilter({ type: 'status', value: data.name })}
-              >
-                {statusBreakdown.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={STATUS_COLORS[entry.name] || '#94a3b8'} style={{ cursor: 'pointer' }} />
-                ))}
-              </Pie>
-              <Tooltip />
-            </PieChart>
-          </ResponsiveContainer>
-        </Card>
-
-        <Card className="p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold">Revenue by Sales Rep</h3>
-            {clickedFilter?.type === 'rep' && <button onClick={() => setClickedFilter(null)} className="text-xs text-primary hover:underline">Clear filter</button>}
+          <div>
+            <div className="lgx-cap">Commission Paid</div>
+            <div className="n">{formatCurrency(kpis.totalCommission)}</div>
+            <div className="s">on sold jobs</div>
           </div>
-          <ResponsiveContainer width="100%" height={240}>
-            <BarChart data={repPerformance} layout="vertical" margin={{ left: 8, right: 16 }}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis type="number" tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} tick={{ fontSize: 11 }} />
-              <YAxis type="category" dataKey="rep" tick={{ fontSize: 11 }} width={90} />
-              <Tooltip formatter={v => formatCurrency(v)} />
-              <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} onClick={(data) => setClickedFilter({ type: 'rep', value: data.email })} style={{ cursor: 'pointer' }} />
-            </BarChart>
-          </ResponsiveContainer>
-        </Card>
-
-        <Card className="p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold">Revenue by Renovation Type</h3>
-            {clickedFilter?.type === 'reno' && <button onClick={() => setClickedFilter(null)} className="text-xs text-primary hover:underline">Clear filter</button>}
+          <div>
+            <div className="lgx-cap">Commission (3rd Pmt Verified)</div>
+            <div className="n">{formatCurrency(kpis.commissionAfter3rdPayment)}</div>
+            <div className="s">when payment 3 verified</div>
           </div>
-          <ResponsiveContainer width="100%" height={240}>
-            <BarChart data={renoBreakdown} margin={{ left: 8, right: 16, bottom: 40 }}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="type" tick={{ fontSize: 10 }} angle={-25} textAnchor="end" />
-              <YAxis tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} tick={{ fontSize: 11 }} />
-              <Tooltip formatter={v => formatCurrency(v)} />
-              <Bar dataKey="revenue" fill="hsl(var(--secondary))" radius={[4, 4, 0, 0]} onClick={(data) => setClickedFilter({ type: 'reno', value: data.type })} style={{ cursor: 'pointer' }} />
-            </BarChart>
-          </ResponsiveContainer>
-        </Card>
+        </div>
 
-        <CostBreakdownCard soldQuotes={soldQuotes} allServiceLines={allServiceLines} combinedRows={combinedRows} />
-      </div>
+        <div className="lgx-sec">
+          <div className="lgx-sh">
+            <h2>Sales performance</h2>
+            <span>{kpis.soldCount} sold jobs</span>
+          </div>
+          <div className="lgx-cols lgx-c3">
+            <div className="lgx-col">
+              <h3>Profit Margin Trend (6 Months)</h3>
+              <ProfitMarginTrendChart soldQuotes={soldQuotes} buildRow={buildRow} />
+            </div>
 
-      <RegionalRevenueChart />
+            <div className="lgx-col">
+              <h3>Quotes by Status</h3>
+              {clickedFilter?.type === 'status' && (
+                <button type="button" onClick={() => setClickedFilter(null)} className="lgx-link" style={{ marginBottom: 8 }}>Clear filter</button>
+              )}
+              <ResponsiveContainer width="100%" height={240}>
+                <PieChart>
+                  <Pie
+                    data={statusBreakdown}
+                    dataKey="value"
+                    nameKey="name"
+                    cx="50%"
+                    cy="50%"
+                    outerRadius={80}
+                    label={({ name, value }) => `${name}: ${value}`}
+                    onClick={(data) => setClickedFilter({ type: 'status', value: data.name })}
+                  >
+                    {statusBreakdown.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={STATUS_COLORS[entry.name] || '#94a3b8'} style={{ cursor: 'pointer' }} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
 
-      <Card className="p-6">
-        <div className="flex flex-col sm:flex-row sm:items-end gap-3 mb-5">
-          <div className="flex-1 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            <div>
-              <label className="text-xs text-muted-foreground mb-1 block">Status</label>
-              <Select value={filterStatus} onValueChange={setFilterStatus}>
-                <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Statuses</SelectItem>
-                  {allStatuses.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                </SelectContent>
-              </Select>
+            <div className="lgx-col">
+              <h3>Cost Breakdown</h3>
+              <CostBreakdownCard soldQuotes={soldQuotes} allServiceLines={allServiceLines} combinedRows={combinedRows} />
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <Input
+        </div>
+
+        <div className="lgx-band">
+          <div className="lgx-col" style={{ paddingLeft: 0 }}>
+            <h3 style={{ marginTop: 14 }}>Revenue by Sales Rep</h3>
+            {clickedFilter?.type === 'rep' && (
+              <button type="button" onClick={() => setClickedFilter(null)} className="lgx-link" style={{ marginBottom: 8 }}>Clear filter</button>
+            )}
+            <ResponsiveContainer width="100%" height={240}>
+              <BarChart data={repPerformance} layout="vertical" margin={{ left: 8, right: 16 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#cfc6b3" />
+                <XAxis type="number" tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} tick={{ fontSize: 11, fill: '#5a5348' }} />
+                <YAxis type="category" dataKey="rep" tick={{ fontSize: 11, fill: '#5a5348' }} width={90} />
+                <Tooltip formatter={v => formatCurrency(v)} />
+                <Bar dataKey="revenue" fill="#7d8c73" onClick={(data) => setClickedFilter({ type: 'rep', value: data.email })} style={{ cursor: 'pointer' }} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+
+          <div className="lgx-col" style={{ paddingRight: 0 }}>
+            <h3 style={{ marginTop: 14 }}>Revenue by Renovation Type</h3>
+            {clickedFilter?.type === 'reno' && (
+              <button type="button" onClick={() => setClickedFilter(null)} className="lgx-link" style={{ marginBottom: 8 }}>Clear filter</button>
+            )}
+            <ResponsiveContainer width="100%" height={240}>
+              <BarChart data={renoBreakdown} margin={{ left: 8, right: 16, bottom: 40 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#cfc6b3" />
+                <XAxis dataKey="type" tick={{ fontSize: 10, fill: '#5a5348' }} angle={-25} textAnchor="end" />
+                <YAxis tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} tick={{ fontSize: 11, fill: '#5a5348' }} />
+                <Tooltip formatter={v => formatCurrency(v)} />
+                <Bar dataKey="revenue" fill="#14181d" onClick={(data) => setClickedFilter({ type: 'reno', value: data.type })} style={{ cursor: 'pointer' }} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="lgx-cols lgx-c2" style={{ marginTop: 24, borderTop: '1px solid #14181d' }}>
+          <div className="lgx-col" style={{ paddingLeft: 0 }}>
+            <h3 style={{ marginTop: 14 }}>Regional revenue</h3>
+            <RegionalRevenueChart />
+          </div>
+          <div className="lgx-col" style={{ padding: 0 }}>
+            <img
+              src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/2dc55af4f_generated_68b79aa0.jpg"
+              alt=""
+              style={{ width: '100%', height: '100%', minHeight: 240, objectFit: 'cover', display: 'block', filter: 'sepia(.25)' }}
+            />
+          </div>
+        </div>
+
+        <div className="lgx-sec">
+          <div className="lgx-sh">
+            <h2>Filtered Quotes — Detailed Profitability</h2>
+            <span>{filteredRows.length} rows</span>
+          </div>
+          <div className="lgx-tool">
+            <Select value={filterStatus} onValueChange={setFilterStatus}>
+              <SelectTrigger className="lgx-trigger-inline"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Statuses</SelectItem>
+                {allStatuses.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <input
               type="text"
-              placeholder="Search customer name..."
+              placeholder="Search customer name"
               value={searchName}
               onChange={e => setSearchName(e.target.value)}
-              className="h-9 text-sm w-48"
             />
             {searchName && (
-              <Button variant="ghost" size="sm" onClick={() => setSearchName('')} className="h-9">
-                Clear
-              </Button>
+              <button type="button" className="lgx-b" onClick={() => setSearchName('')}>Clear</button>
+            )}
+            <span className="sp" />
+            <button type="button" className="lgx-b" onClick={exportFilteredExcel}>Export Excel</button>
+            {filteredRows.length > 15 && (
+              <button type="button" className="lgx-b" onClick={() => setShowAllRows(v => !v)}>
+                {showAllRows ? 'Show Less' : `Show All ${filteredRows.length} Rows`}
+              </button>
             )}
           </div>
-          <ExcelExportButton onClick={exportFilteredExcel} count={filteredRows.length} label="Export Excel" className="h-9" />
+          <ReportingTable rows={showAllRows ? filteredRows : filteredRows.slice(0, 15)} reportMap={reportMap} onMarkPaidInFull={handleMarkPaidInFull} canMarkPaidInFull={canMarkPaidInFull} onOpenScope={setScopeRow} />
         </div>
-        <h3 className="text-sm font-semibold mb-4">Filtered Quotes — Detailed Profitability</h3>
-        <ReportingTable rows={showAllRows ? filteredRows : filteredRows.slice(0, 15)} reportMap={reportMap} onMarkPaidInFull={handleMarkPaidInFull} canMarkPaidInFull={canMarkPaidInFull} onOpenScope={setScopeRow} />
-        {filteredRows.length > 15 && (
-          <div className="mt-4 flex justify-center">
-            <Button variant="outline" size="sm" onClick={() => setShowAllRows(v => !v)}>
-              {showAllRows ? 'Show Less' : `Show All ${filteredRows.length} Rows`}
-            </Button>
-          </div>
-        )}
-      </Card>
-    </>,
+
+        <div className="lgx-band">
+          <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/db45d1c71_generated_0a554aff.jpg" alt="" />
+          <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/c1f31b736_generated_b540c68c.jpg" alt="" style={{ borderLeft: '1px solid #14181d' }} />
+        </div>
+        <div className="lgx-rule" style={{ marginTop: 24 }} />
+      </>
+    ),
     finance: (
       <>
         <MaterialCostBalanceWidget quotes={soldQuotes} groupedMaterials={groupedMaterials} />
@@ -770,107 +818,170 @@ export default function Reporting() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold">Reporting Dashboard</h1>
-            <p className="text-sm text-muted-foreground mt-1">Sales performance and profitability overview</p>
-          </div>
-          <div className="flex items-center gap-3 flex-wrap">
-            <Button variant="outline" onClick={() => setShowProjectExport(true)} className="gap-2 h-8 text-sm">
-              <FolderDown className="w-4 h-4" /> Project Summary Export
-            </Button>
-            <div className="flex items-center gap-2">
-              <label className="text-xs text-muted-foreground whitespace-nowrap">Region</label>
-              <Select value={filterRegion} onValueChange={setFilterRegion}>
-                <SelectTrigger className="h-8 text-sm w-44"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Regions</SelectItem>
-                  {allRegions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex gap-1 bg-muted rounded-lg p-1 w-fit">
-              <button onClick={() => setActiveTab('overview')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'overview' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Overview</button>
-              <button onClick={() => setActiveTab('sales')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'sales' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Sales</button>
-              <button onClick={() => setActiveTab('finance')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'finance' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Finance</button>
-              <button onClick={() => setActiveTab('commissions')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'commissions' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Commissions</button>
-              <button onClick={() => setActiveTab('leads')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'leads' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Leads</button>
-              <button onClick={() => setActiveTab('disposal')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'disposal' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Waste Mgmt</button>
-              <button onClick={() => setActiveTab('scheduling')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'scheduling' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Scheduling</button>
-              <button onClick={() => setActiveTab('purchasing')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'purchasing' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Purchasing</button>
-            </div>
+    <div className="lgr">
+      <div className="lgx-rule" />
+      <div className="lgx-top lgx-u">
+        <div>
+          <h1 className="lgx-title">Reporting Dashboard</h1>
+          <p className="lgx-sub">Sales performance and profitability overview</p>
+        </div>
+        <div className="lgx-btns">
+          <button type="button" className="lgx-b" onClick={() => setShowProjectExport(true)}>Project Summary Export</button>
+          <button type="button" className="lgx-b r" onClick={exportFilteredExcel}>Export Excel</button>
+        </div>
+      </div>
+      <div className="lgx-dbl" />
+
+      <div className="lgx-nav">
+        {TABS.map(tab => (
+          <button
+            key={tab.key}
+            type="button"
+            className={activeTab === tab.key ? 'on' : ''}
+            onClick={() => setActiveTab(tab.key)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="lgx-strip">
+        <div>
+          <label>Region</label>
+          <Select value={filterRegion} onValueChange={setFilterRegion}>
+            <SelectTrigger className="lgx-trigger"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Regions</SelectItem>
+              {allRegions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <label>Consultant</label>
+          <Combobox
+            options={consultantOptions}
+            value={filterRep}
+            onValueChange={setFilterRep}
+            placeholder="All consultants"
+            searchPlaceholder="Search consultants..."
+            className="lgx-trigger"
+          />
+        </div>
+        <div>
+          <label>Renovation Type</label>
+          <Combobox
+            options={renoOptions}
+            value={filterReno}
+            onValueChange={setFilterReno}
+            placeholder="All renovation types"
+            searchPlaceholder="Search renovation types..."
+            className="lgx-trigger"
+          />
+        </div>
+        <div>
+          <label>Lead Type</label>
+          <Combobox
+            options={LEAD_TYPE_OPTIONS}
+            value={filterLeadType}
+            onValueChange={setFilterLeadType}
+            placeholder="All lead types"
+            searchPlaceholder="Search lead types..."
+            className="lgx-trigger"
+          />
+        </div>
+        <div className="wide">
+          <label>Date Range</label>
+          <div className="lgx-pre">
+            {DATE_RANGE_OPTIONS.map(opt => (
+              <button
+                key={opt.key}
+                type="button"
+                className={dateRange === opt.key ? 'on' : ''}
+                onClick={() => setDateRange(opt.key)}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <div className="flex items-center gap-2">
-            <label className="text-xs text-muted-foreground whitespace-nowrap">Consultant</label>
-            <Combobox
-              options={consultantOptions}
-              value={filterRep}
-              onValueChange={setFilterRep}
-              placeholder="All consultants"
-              searchPlaceholder="Search consultants..."
-              className="h-8 text-sm w-52"
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            <label className="text-xs text-muted-foreground whitespace-nowrap">Renovation Type</label>
-            <Combobox
-              options={renoOptions}
-              value={filterReno}
-              onValueChange={setFilterReno}
-              placeholder="All renovation types"
-              searchPlaceholder="Search renovation types..."
-              className="h-8 text-sm w-52"
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            <label className="text-xs text-muted-foreground whitespace-nowrap">Lead Type</label>
-            <Combobox
-              options={LEAD_TYPE_OPTIONS}
-              value={filterLeadType}
-              onValueChange={setFilterLeadType}
-              placeholder="All lead types"
-              searchPlaceholder="Search lead types..."
-              className="h-8 text-sm w-48"
-            />
-          </div>
+        <div>
+          <label>Start</label>
+          <input
+            type="date"
+            value={startDate}
+            onChange={e => { setStartDate(e.target.value); setDateRange('custom'); }}
+          />
         </div>
-        <div className="bg-muted/40 border rounded-xl px-3 py-2">
-          <DateRangeFilter
-            dateRange={dateRange}
-            setDateRange={setDateRange}
-            startDate={startDate}
-            setStartDate={setStartDate}
-            endDate={endDate}
-            setEndDate={setEndDate}
+        <div>
+          <label>End</label>
+          <input
+            type="date"
+            value={endDate}
+            onChange={e => { setEndDate(e.target.value); setDateRange('custom'); }}
           />
         </div>
       </div>
 
+      <div className="lgx-hero">
+        <div className="lgx-hl">
+          <div className="lgx-cap lgx-u">Total Revenue (Sold)</div>
+          <div className="lgx-big">
+            <b>{formatCurrency(kpis.totalRevenue)}</b>
+            <span className="lgx-mk">{kpis.soldCount}</span>
+          </div>
+          <div className="lgx-dbl" style={{ width: '100%' }} />
+          <div className="lgx-hero-sub lgx-u" style={{ animationDelay: '.6s' }}>Sold jobs · pre-tax · {kpis.avgProfitPct}% avg margin</div>
+        </div>
+        <div className="lgx-him">
+          <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/c1f31b736_generated_b540c68c.jpg" alt="" />
+        </div>
+      </div>
+
+      <div className="lgx-kp">
+        <div className="lgx-u" style={{ animationDelay: '.4s' }}>
+          <div className="lgx-cap">Avg Ticket</div>
+          <div className="n">{formatCurrency(kpis.soldCount > 0 ? kpis.totalRevenue / kpis.soldCount : 0)}</div>
+          <div className="s">per sold job</div>
+        </div>
+        <div className="lgx-u" style={{ animationDelay: '.5s' }}>
+          <div className="lgx-cap">Jobs Sold</div>
+          <div className="n">{kpis.soldCount}</div>
+          <div className="s">in the selected period</div>
+        </div>
+        <div className="lgx-u" style={{ animationDelay: '.6s' }}>
+          <div className="lgx-cap">Quotes Sent</div>
+          <div className="n">{kpis.sentCount}</div>
+          <div className="s">sent, sold or paid in full</div>
+        </div>
+        <div className="lgx-u" style={{ animationDelay: '.7s' }}>
+          <div className="lgx-cap">Avg Margin</div>
+          <div className="n">{kpis.avgProfitPct}%</div>
+          <div className="s">{formatCurrency(kpis.totalProfit)} total profit</div>
+        </div>
+      </div>
+
       {activeTab === 'overview' && (
-        <ReportsOverview
-          filterDateFrom={filterDateFrom}
-          filterDateTo={filterDateTo}
-          filterRegion={filterRegion}
-          filterRep={filterRep}
-          filterReno={filterReno}
-          filterLeadType={filterLeadType}
-          onOpenTab={setActiveTab}
-          renderDetails={(tab) => reportDetails[tab]}
-        />
+        <div className="lgx-sheet">
+          <ReportsOverview
+            filterDateFrom={filterDateFrom}
+            filterDateTo={filterDateTo}
+            filterRegion={filterRegion}
+            filterRep={filterRep}
+            filterReno={filterReno}
+            filterLeadType={filterLeadType}
+            onOpenTab={setActiveTab}
+            renderDetails={(tab) => reportDetails[tab]}
+          />
+        </div>
       )}
 
-      {activeTab === 'finance' && reportDetails.finance}
-      {activeTab === 'commissions' && reportDetails.commissions}
-      {activeTab === 'leads' && reportDetails.leads}
-      {activeTab === 'disposal' && reportDetails.disposal}
-      {activeTab === 'scheduling' && reportDetails.scheduling}
-      {activeTab === 'purchasing' && reportDetails.purchasing}
-
-      {activeTab === 'sales' && reportDetails.sales}
+      {activeTab === 'sales' && <div className="lgx-sheet">{reportDetails.sales}</div>}
+      {activeTab === 'finance' && <div className="lgx-sheet space-y-6">{reportDetails.finance}</div>}
+      {activeTab === 'commissions' && <div className="lgx-sheet space-y-6">{reportDetails.commissions}</div>}
+      {activeTab === 'leads' && <div className="lgx-sheet space-y-6">{reportDetails.leads}</div>}
+      {activeTab === 'disposal' && <div className="lgx-sheet space-y-6">{reportDetails.disposal}</div>}
+      {activeTab === 'scheduling' && <div className="lgx-sheet space-y-6">{reportDetails.scheduling}</div>}
+      {activeTab === 'purchasing' && <div className="lgx-sheet space-y-6">{reportDetails.purchasing}</div>}
 
       <TradeScopeDocsDialog
         open={!!scopeRow}
