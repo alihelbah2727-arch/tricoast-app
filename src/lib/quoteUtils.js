@@ -101,7 +101,14 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
     //    reflects the actual material cost (not the marked-up price) and can
     //    drive the balance negative when credits exceed new charges.
     // Exclude optional materials from all financial calculations (mirrors billableServices).
-    const billableMaterials = materialItems.filter(m => !m.is_optional);
+    // An AFS add-on quote carries a working copy of the parent job's whole
+    // material package (the rep edits those rows to build the change), and every
+    // material change on it is already priced as an "AFS Adjustment" service
+    // line. Summing the copies here would re-charge the original package on a
+    // change order, which is exactly how an AFS contract's amount gets inflated
+    // after an approval recalculates the quote — so they contribute nothing.
+    const isAfsAddonQuote = renovationType === 'AFS Add-on';
+    const billableMaterials = isAfsAddonQuote ? [] : materialItems.filter(m => !m.is_optional);
 
     const markupMultiplier = renovationType === 'Tile Install' ? 1 : 1.55;
     let rawMaterialTotal = 0;
