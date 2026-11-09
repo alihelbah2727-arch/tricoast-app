@@ -223,15 +223,22 @@ const cloneServiceRows = (items, origin = 'parent') =>
     approved_unit_price: num(it.approved_unit_price) || 0,
   }));
 
-const cloneRows = (items, origin = 'parent') =>
+const cloneRows = (items, origin = 'parent', parentNames = null) =>
   (items || []).map((it, i) => {
     // An AFS Archive row does not carry its origin. A row with no recorded
     // original (no orig name and no orig SKU) is a material the rep ADDED to
     // this change order — never a parent line. Reading it as a parent row made
     // a re-save credit back an item the sold job never had, inflating the
     // credit (and the customer's refund) on every reopen-and-save.
+    // Older archives were written before the orig_* fields existed, so their
+    // parent lines have no recorded original either: a row that still carries a
+    // parent material's name is a parent line, not a new item, and must keep
+    // charging only its price difference.
+    const legacyParentRow = it.source === 'AFS Archive'
+      && !it.orig_material && !it.orig_sku
+      && parentNames && parentNames.has(String(it.material || '').trim().toLowerCase());
     const rowOrigin = it._origin || it.afs_origin
-      || ((it.source === 'AFS Archive' && !it.orig_material && !it.orig_sku) ? 'added' : origin);
+      || ((it.source === 'AFS Archive' && !it.orig_material && !it.orig_sku && !legacyParentRow) ? 'added' : origin);
     const isParent = rowOrigin === 'parent';
     // Snapshot the original name/SKU/description from the sold parent contract
     // so the AFS contract can show material-name, SKU, and description
