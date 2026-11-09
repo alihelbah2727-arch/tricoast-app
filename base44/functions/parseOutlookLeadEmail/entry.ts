@@ -4,6 +4,7 @@ import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts
 import { getTriCoastLogoImg } from '../../shared/triCoastLogo.ts';
 import { getLeadAssignmentWatchers } from '../../shared/leadAssignmentWatchers.ts';
 import { findDuplicateClient } from '../../shared/duplicateClientMatch.ts';
+import { customerMatchEmail } from '../../shared/genericEmail.ts';
 import { deriveLeadTypes } from '../../shared/leadTypeMapper.ts';
 import { isLeadTypeAllowed } from '../../shared/leadTypeIntake.ts';
 
@@ -376,13 +377,18 @@ Deno.serve(async (req) => {
         }
         // Email-based narrow dedupe only applies to emails WITHOUT a booking ID — i.e.
         // genuine customer replies/forwards, not new HD lead emails.
-        if (!existingLead && !extracted.booking_id && extracted.email && extracted.store_number) {
-          const byEmailStore = await base44.asServiceRole.entities.Lead.filter({ email: extracted.email, store_number: extracted.store_number });
+        // A generic inbox (info@homedepot.com, na@noname.com, 123@email.com) is
+        // never used to match: it identifies no one, so it can only create
+        // false duplicates. Those leads fall through to the duplicate-client
+        // check, which still compares name, phone and address.
+        const matchEmail = customerMatchEmail(extracted.email);
+        if (!existingLead && !extracted.booking_id && matchEmail && extracted.store_number) {
+          const byEmailStore = await base44.asServiceRole.entities.Lead.filter({ email: matchEmail, store_number: extracted.store_number });
           if (byEmailStore.length > 0) existingLead = byEmailStore[0];
         }
-        if (!existingLead && !extracted.booking_id && extracted.email) {
+        if (!existingLead && !extracted.booking_id && matchEmail) {
           // Only skip when the same customer emailed very recently and we have no booking/store to disambiguate
-          const byEmail = await base44.asServiceRole.entities.Lead.filter({ email: extracted.email }, '-created_date', 20);
+          const byEmail = await base44.asServiceRole.entities.Lead.filter({ email: matchEmail }, '-created_date', 20);
           const cutoff = Date.now() - 1000 * 60 * 60 * 24 * 45;
           existingLead = byEmail.find((l: any) => l.created_date && new Date(l.created_date).getTime() > cutoff) || null;
         }
@@ -453,9 +459,9 @@ Deno.serve(async (req) => {
         // Detect high-value Repeat Customer: same customer (email) returning for a DIFFERENT project scope.
         let isRepeatCustomer = false;
         let previousRenovationType: string | null = null;
-        if (!duplicateClient && extracted.email && extracted.renovation_type) {
+        if (!duplicateClient && matchEmail && extracted.renovation_type) {
           try {
-            const priorLeads = await base44.asServiceRole.entities.Lead.filter({ email: extracted.email }, '-created_date', 20);
+            const priorLeads = await base44.asServiceRole.entities.Lead.filter({ email: matchEmail }, '-created_date', 20);
             const priorDifferent = priorLeads.find((l: any) =>
               l.renovation_type &&
               String(l.renovation_type).toLowerCase() !== String(extracted.renovation_type).toLowerCase()

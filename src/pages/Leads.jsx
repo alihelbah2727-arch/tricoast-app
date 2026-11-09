@@ -15,6 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { Link, useSearchParams } from 'react-router-dom';
 import LeadsByRepChart from '@/components/leads/LeadsByRepChart';
 import { exportLeadsToExcel } from '@/lib/exportLeadsExcel';
+import { customerMatchEmail } from '@/lib/genericEmail';
 import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 import FollowUpCalendar from '@/components/leads/FollowUpCalendar';
 import BulkImportDialog from '@/components/leads/BulkImportDialog';
@@ -507,12 +508,14 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
     }
 
     const nameLower = form.customer_name.toLowerCase().trim();
-    const emailLower = form.email.toLowerCase().trim();
+    // Generic inboxes (info@homedepot.com, na@noname.com, 123@email.com) are
+    // never used to detect a duplicate — they identify no one.
+    const emailLower = customerMatchEmail(form.email);
 
     // Duplicate: same booking_id, same email, or same name+address
     const exactDupe = leads.find(l => {
       if (form.booking_id && l.booking_id && l.booking_id === form.booking_id) return true;
-      if (emailLower && l.email?.toLowerCase().trim() === emailLower && l.customer_name?.toLowerCase().trim() === nameLower) return true;
+      if (emailLower && customerMatchEmail(l.email) === emailLower && l.customer_name?.toLowerCase().trim() === nameLower) return true;
       return false;
     });
     if (exactDupe) {

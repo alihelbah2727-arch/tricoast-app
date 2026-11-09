@@ -11,6 +11,7 @@ import { UserCheck, FilePlus, Search, Loader2, ArrowLeft, Calendar, Hammer, File
 import { Link } from 'react-router-dom';
 import LeadFormFields from '@/components/leads/LeadFormFields';
 import { EMPTY_FORM } from '@/lib/leadFormConfig';
+import { customerMatchEmail } from '@/lib/genericEmail';
 import { canWriteLeadAssignment, isSalesConsultant, withoutLeadAssignment, claimLeadForSelf } from '@/lib/leadAssignment';
 
 // Any message that means "the app could not get its data right now" is shown as
@@ -141,10 +142,12 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
 
     // Duplicate check: same booking_id or same name+email
     const nameLower = form.customer_name.toLowerCase().trim();
-    const emailLower = form.email.trim().toLowerCase();
+    // Generic inboxes (info@homedepot.com, na@noname.com, 123@email.com) are
+    // never used to detect a duplicate — they identify no one.
+    const emailLower = customerMatchEmail(form.email);
     const dupe = leads.find(l => {
       if (bookingIdValue && l.booking_id === bookingIdValue) return true;
-      if (emailLower && l.email?.toLowerCase().trim() === emailLower && l.customer_name?.toLowerCase().trim() === nameLower) return true;
+      if (emailLower && customerMatchEmail(l.email) === emailLower && l.customer_name?.toLowerCase().trim() === nameLower) return true;
       return false;
     });
     if (dupe) {
@@ -174,7 +177,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
       // Find existing parent lead for same customer (same name or email)
       const parentLead = leads.find(l =>
         !l.parent_lead_id && (
-          (emailLower && l.email?.toLowerCase().trim() === emailLower) ||
+          (emailLower && customerMatchEmail(l.email) === emailLower) ||
           l.customer_name?.toLowerCase().trim() === nameLower
         )
       );

@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Users, Eye, Link2, CheckCircle2, Phone, Mail, MapPin, Hash, Search } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { filterIntakeLeads } from '@/lib/leadIntakeScope';
+import { customerMatchEmail } from '@/lib/genericEmail';
 
 // --- Duplicate-CLIENT helpers (mirror shared/duplicateClientMatch.ts) ---
 const norm = (s) => (s || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -72,7 +73,9 @@ export function findDuplicateGroups(leads) {
 
   // Email groups
   const byEmail = new Map();
-  leads.forEach((l) => { const k = norm(l.email); if (k) { if (!byEmail.has(k)) byEmail.set(k, []); byEmail.get(k).push(l); } });
+  // Generic inboxes (info@homedepot.com, na@noname.com, 123@email.com) are
+  // ignored so they never cluster unrelated leads together.
+  leads.forEach((l) => { const k = customerMatchEmail(l.email); if (k) { if (!byEmail.has(k)) byEmail.set(k, []); byEmail.get(k).push(l); } });
   byEmail.forEach((m) => { if (m.length >= 2) m.forEach((x) => { if (x.id) { union(m[0].id, x.id); setReason(x.id, 'Same email address'); } }); });
 
   // Phone groups
@@ -104,7 +107,7 @@ export function findDuplicateGroups(leads) {
     for (let j = i + 1; j < allNamed.length; j++) {
       const a = allNamed[i], b = allNamed[j];
       if (!tokensMatch(norm(a.customer_name), norm(b.customer_name))) continue;
-      const ce = norm(a.email) && norm(b.email) && norm(a.email) !== norm(b.email);
+      const ce = customerMatchEmail(a.email) && customerMatchEmail(b.email) && customerMatchEmail(a.email) !== customerMatchEmail(b.email);
       const cp = phoneDigits(a.phone) && phoneDigits(b.phone) && phoneDigits(a.phone) !== phoneDigits(b.phone);
       const anchor =
         (a.region && b.region && norm(a.region) === norm(b.region)) ||

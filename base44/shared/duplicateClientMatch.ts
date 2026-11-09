@@ -22,7 +22,14 @@
  *      phone OR email, anchored by region/city/postal to avoid common-name false positives
  *
  * Returns the best existing lead match + a human reason, or null.
+ *
+ * Generic / placeholder addresses (info@homedepot.com, na@noname.com,
+ * 123@email.com, ...) are never compared: they identify nobody, so two
+ * unrelated leads carrying the same one are not the same client. The rule
+ * lives in shared/genericEmail.ts so every duplicate path agrees.
  */
+
+import { customerMatchEmail } from './genericEmail.ts';
 
 export interface LeadLike {
   id?: string;
@@ -105,8 +112,8 @@ const REASONS = [
 ] as const;
 
 function reasonFor(lead: LeadLike, c: LeadLike): { reason: string; priority: number } | null {
-  const cEmail = norm(c.email);
-  const lEmail = norm(lead.email);
+  const cEmail = customerMatchEmail(c.email);
+  const lEmail = customerMatchEmail(lead.email);
   if (cEmail && lEmail && cEmail === lEmail) return { reason: REASONS[0], priority: 0 };
 
   const cPhone = phoneDigits(c.phone);
@@ -172,7 +179,7 @@ export function findDuplicateClientGroups(leads: LeadLike[]) {
   const byAddr = new Map<string, LeadLike[]>();
 
   const keyOf = (lead: LeadLike, field: 'email' | 'phone' | 'addr'): string | null => {
-    if (field === 'email') return norm(lead.email) || null;
+    if (field === 'email') return customerMatchEmail(lead.email) || null;
     if (field === 'phone') {
       const d = phoneDigits(lead.phone);
       return d || null;
@@ -235,7 +242,7 @@ export function findDuplicateClientGroups(leads: LeadLike[]) {
       const a = named[i], b = named[j];
       if (normalizedTokensMatch(norm(a.customer_name), norm(b.customer_name))) {
         const contactDiffers =
-          (norm(a.email) && norm(b.email) && norm(a.email) !== norm(b.email)) ||
+          (customerMatchEmail(a.email) && customerMatchEmail(b.email) && customerMatchEmail(a.email) !== customerMatchEmail(b.email)) ||
           (phoneDigits(a.phone) && phoneDigits(b.phone) && phoneDigits(a.phone) !== phoneDigits(b.phone));
         const anchor =
           (a.region && b.region && norm(a.region) === norm(b.region)) ||

@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { isLeadTypeAllowed, deriveCanonicalLeadType } from '../../shared/leadTypeIntake.ts';
+import { customerMatchEmail } from '../../shared/genericEmail.ts';
 
 // Province name normalizer — maps abbreviations and common variations
 const PROVINCE_MAP: Record<string, string> = {
@@ -119,6 +120,9 @@ Deno.serve(async (req) => {
     const bookingId = String(payload.booking_id || payload.bookingId || '').trim();
     const customerName = (payload.customer_name || payload.customerName || '').trim();
     const email = (payload.email || payload.customerEmail || '').trim().toLowerCase();
+    // Generic inboxes (info@homedepot.com, na@noname.com, 123@email.com) are
+    // never used to match or merge records — they identify no one.
+    const matchEmail = customerMatchEmail(email);
     const phone = (payload.phone || payload.customerPhone || '').trim();
     const address = (payload.address || '').trim();
     const city = (payload.city || '').trim();
@@ -157,10 +161,12 @@ Deno.serve(async (req) => {
       existingLeads = await base44.asServiceRole.entities.Lead.filter({ booking_id: bookingId });
     }
 
-    // If no booking_id match, check email+store or phone+store
+    // If no booking_id match, check email+store or phone+store.
+    // A generic inbox (info@homedepot.com, na@noname.com, 123@email.com) is not
+    // used to match: it identifies no one, so only phone decides in that case.
     if (existingLeads.length === 0 && (email || phone) && storeNumber) {
-      const emailMatches = email
-        ? await base44.asServiceRole.entities.Lead.filter({ email, store_number: storeNumber })
+      const emailMatches = matchEmail
+        ? await base44.asServiceRole.entities.Lead.filter({ email: matchEmail, store_number: storeNumber })
         : [];
       const phoneMatches = phone
         ? await base44.asServiceRole.entities.Lead.filter({ phone, store_number: storeNumber })
@@ -284,8 +290,8 @@ Deno.serve(async (req) => {
     // ─── UPSERT CUSTOMER ──────────────────────────────────────────────────
     let customerId = '';
     try {
-      const existingCustomers = email
-        ? await base44.asServiceRole.entities.Customer.filter({ email })
+      const existingCustomers = matchEmail
+        ? await base44.asServiceRole.entities.Customer.filter({ email: matchEmail })
         : [];
       if (existingCustomers.length > 0) {
         customerId = existingCustomers[0].id;

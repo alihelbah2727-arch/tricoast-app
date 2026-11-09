@@ -122,3 +122,39 @@ describe('findDuplicateClientGroups', () => {
     expect(findDuplicateClientGroups(leads)).toEqual([]);
   });
 });
+
+describe('generic / placeholder emails are never a match', () => {
+  const generic = [
+    'info@homedepot.com',
+    'na@noname.com',
+    '123@email.com',
+    'noreply@homedepot.ca',
+    'NA@Email.com',
+  ];
+
+  it.each(generic)('%s does not make two unrelated leads a duplicate', (email) => {
+    const cand = base({ id: 'new', customer_name: 'Alice Adams', email, phone: '4165559999', address: '99 Other Ave', city: 'Ottawa', region: 'Ontario' });
+    const existing = base({ id: 'o1', customer_name: 'Bob Brown', email, phone: '4165551234', address: '10 Main St', city: 'Toronto', region: 'British Columbia' });
+    expect(findDuplicateClient(cand, [existing])).toBeNull();
+  });
+
+  it('still matches a real customer email', () => {
+    const cand = base({ id: 'new', email: 'Jane@Gmail.com' });
+    const m = findDuplicateClient(cand, [base({ id: 'o1', email: 'jane@gmail.com', phone: '1', address: '1 A St' })]);
+    expect(m?.reason).toBe('Same email address');
+  });
+
+  it('does not cluster unrelated leads sharing a generic inbox', () => {
+    const leads = [
+      base({ id: 'a', customer_name: 'Alice', email: 'info@homedepot.com', phone: '1', address: 'A St', city: 'Toronto', region: 'Ontario' }),
+      base({ id: 'b', customer_name: 'Bob', email: 'info@homedepot.com', phone: '2', address: 'B St', city: 'Ottawa', region: 'Quebec' }),
+    ];
+    expect(findDuplicateClientGroups(leads)).toEqual([]);
+  });
+
+  it('still matches on phone when the email is generic', () => {
+    const cand = base({ id: 'new', email: 'na@noname.com' });
+    const m = findDuplicateClient(cand, [base({ id: 'o1', email: 'info@homedepot.com' })]);
+    expect(m?.reason).toBe('Same phone number');
+  });
+});

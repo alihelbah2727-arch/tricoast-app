@@ -13,6 +13,7 @@ import {
 } from '../../shared/hdXmlUtils.ts';
 import { autoAssignRep } from '../../shared/autoAssignRep.ts';
 import { isLeadTypeAllowed, deriveCanonicalLeadType } from '../../shared/leadTypeIntake.ts';
+import { customerMatchEmail } from '../../shared/genericEmail.ts';
 
 const INTERFACE = 'MI_LeadCreateSAM_oa_OB';
 
@@ -173,8 +174,11 @@ Deno.serve(async (req) => {
 
     // ── EXISTING LEAD CHECK (by HD Lead ID) ──────────────────────────────────
     let existingLeads = await base44.asServiceRole.entities.Lead.filter({ booking_id: hdLeadId });
-    if (existingLeads.length === 0 && email) {
-      existingLeads = await base44.asServiceRole.entities.Lead.filter({ email, store_number: storeNumber });
+    // Generic inboxes (info@homedepot.com, na@noname.com, 123@email.com) never
+    // identify a customer, so they are never used to detect a duplicate.
+    const matchEmail = customerMatchEmail(email);
+    if (existingLeads.length === 0 && matchEmail) {
+      existingLeads = await base44.asServiceRole.entities.Lead.filter({ email: matchEmail, store_number: storeNumber });
     }
 
     if (existingLeads.length > 0) {
