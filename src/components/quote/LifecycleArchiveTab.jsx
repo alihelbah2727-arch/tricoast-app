@@ -31,6 +31,7 @@ export default function LifecycleArchiveTab({ state }) {
   const [sortDir, setSortDir] = useState('-created_date');
   const [reactivateId, setReactivateId] = useState(null);
   const [requestQuote, setRequestQuote] = useState(null);
+  const [restoreAllOpen, setRestoreAllOpen] = useState(false);
   // Admins and sales managers reactivate directly; everyone else (consultants)
   // asks an admin to review the reactivation on the Approvals page.
   const canReactivateDirectly = ['admin', 'sales_manager'].includes((user?.role || '').toLowerCase());
@@ -114,6 +115,27 @@ export default function LifecycleArchiveTab({ state }) {
     onError: (e) => toast.error(e?.message || 'Failed to reactivate quote'),
   });
 
+  // Bulk restore of auto-archived SOLD jobs. Guarded on the server: only sold /
+  // sold-paid-in-full quotes in the automatic archive are returned to the active
+  // list — status and all job data stay as they are, and unsold archived,
+  // manually archived, deleted and trashed records are never touched.
+  const restoreAllMutation = useMutation({
+    mutationFn: () => base44.functions.invoke('restoreAutoArchivedSoldJobs', {}),
+    onSuccess: (res) => {
+      const data = res?.data || res || {};
+      const n = data.restored || 0;
+      toast.success(
+        n > 0
+          ? `${n} auto-archived sold job${n !== 1 ? 's' : ''} restored to the active Quotes list.`
+          : 'No auto-archived sold jobs found — nothing was changed.'
+      );
+      queryClient.invalidateQueries({ queryKey: ['lifecycle-quotes'] });
+      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+      setRestoreAllOpen(false);
+    },
+    onError: (e) => toast.error(e?.message || 'Failed to restore sold jobs'),
+  });
+
   const Icon = isTrash ? Trash2 : Archive;
   const title = isTrash ? 'Trash (auto, 6 months unsold)' : 'Auto-Archived (60 days unsold)';
   const baseSubtitle = isTrash
@@ -132,14 +154,28 @@ export default function LifecycleArchiveTab({ state }) {
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>
         </div>
-        <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={`Search ${isTrash ? 'trashed' : 'archived'} quotes...`}
-            className="pl-9"
-          />
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          {!isTrash && canReactivateDirectly && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5 shrink-0"
+              onClick={() => setRestoreAllOpen(true)}
+              disabled={restoreAllMutation.isPending}
+              title="Move every auto-archived sold job back to the active Quotes list"
+            >
+              <RotateCcw className="w-3.5 h-3.5" /> Restore sold jobs
+            </Button>
+          )}
+          <div className="relative w-full sm:w-72">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={`Search ${isTrash ? 'trashed' : 'archived'} quotes...`}
+              className="pl-9"
+            />
+          </div>
         </div>
       </div>
 
@@ -309,6 +345,26 @@ export default function LifecycleArchiveTab({ state }) {
               onClick={() => reactivateId && reactivateMutation.mutate(reactivateId)}
             >
               {reactivateMutation.isPending ? 'Reactivating…' : 'Reactivate Quote'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={restoreAllOpen} onOpenChange={(open) => { if (!open) setRestoreAllOpen(false); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Restore all auto-archived sold jobs?</AlertDialogTitle>
+          </AlertDialogHeader>
+          <AlertDialogDescription>
+            Every sold job sitting in Auto-Archived (including <strong>Sold Paid in Full</strong>) returns to the active Quotes list. Their status, pricing and all other job data stay exactly as they are. Unsold archived quotes, manually archived jobs, deleted and trashed records are not touched. Safe to run again — a second run restores nothing.
+          </AlertDialogDescription>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={restoreAllMutation.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={restoreAllMutation.isPending}
+              onClick={(e) => { e.preventDefault(); restoreAllMutation.mutate(); }}
+            >
+              {restoreAllMutation.isPending ? 'Restoring…' : 'Restore Sold Jobs'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
