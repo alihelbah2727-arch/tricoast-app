@@ -225,7 +225,14 @@ const cloneServiceRows = (items, origin = 'parent') =>
 
 const cloneRows = (items, origin = 'parent') =>
   (items || []).map((it, i) => {
-    const isParent = (it._origin || origin) === 'parent';
+    // An AFS Archive row does not carry its origin. A row with no recorded
+    // original (no orig name and no orig SKU) is a material the rep ADDED to
+    // this change order — never a parent line. Reading it as a parent row made
+    // a re-save credit back an item the sold job never had, inflating the
+    // credit (and the customer's refund) on every reopen-and-save.
+    const rowOrigin = it._origin || it.afs_origin
+      || ((it.source === 'AFS Archive' && !it.orig_material && !it.orig_sku) ? 'added' : origin);
+    const isParent = rowOrigin === 'parent';
     // Snapshot the original name/SKU/description from the sold parent contract
     // so the AFS contract can show material-name, SKU, and description
     // adjustments. For parent rows (create mode) the original is the loaded
@@ -250,7 +257,7 @@ const cloneRows = (items, origin = 'parent') =>
     const baseAllowance = num(it.total_allowance) > 0 ? num(it.total_allowance) : srcQty * num(it.material_allowance);
     const base = {
       _key: it._key || it.id || `afs-${i}-${Date.now()}`,
-      _origin: it._origin || origin,
+      _origin: rowOrigin,
       material: it.material || '',
       sku: it.sku || '',
       description: it.description || '',

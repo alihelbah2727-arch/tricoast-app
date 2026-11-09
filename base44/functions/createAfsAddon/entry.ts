@@ -108,6 +108,11 @@ export default async function(req) {
     // so the contract hides the replacement instead of showing both items.
     const isReplacement = (it) => {
       if ((it.origin || 'parent') === 'added') return false;
+      // Nothing recorded as the original means this row is a new item, not a
+      // replacement. Writing the credit-back for it would credit the customer
+      // for a material the sold job never carried (the phantom credits that
+      // inflated an AFS contract on a re-save).
+      if (!it.orig_material && !it.orig_sku) return false;
       return (String(it.orig_sku || '') !== String(it.sku || '')) ||
              !!(it.orig_material && it.orig_material !== (it.material || ''));
     };
