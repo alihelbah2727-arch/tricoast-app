@@ -4,6 +4,8 @@
  * Meta (Facebook / Instagram) lead forms carry no store number, so the lead
  * cannot be routed with the normal store-number match. Instead:
  *   1. Geocode the lead's address / city / postal code (GeocodeCache-backed).
+ *      A lead with no street address is geocoded from its city and postal code,
+ *      which is all a Meta form usually captures.
  *   2. Geocode the stores in the system that could plausibly be nearest — the
  *      lead's postal district first, so a first-time run geocodes a handful of
  *      stores instead of the whole chain, with every result cached from then on.
@@ -150,6 +152,44 @@ async function resolveStoreCoords(
   return out;
 }
 
+/**
+ * Location queries for a lead, in order of precision.
+ *
+ * Meta forms often capture only a city and a postal code — sometimes just the
+ * postal FSA ("M5H") — and no street address. Geocoding that whole line as if it
+ * were a street address fails, so a lead without a street address is also
+ * geocoded from the location fields it does have: postal code + city, then city
+ * alone. A lead WITH a street address keeps a single query, so a bad address is
+ * still handled by the no-coordinate store match rather than a city centroid.
+ */
+export function leadLocationQueries(ctx: NearestStoreInput, leadText: string): string[] {
+  const out = [leadText];
+  if (ctx.address) return out;
+  const city = String(ctx.city || "").trim();
+  const postal = String(ctx.postal_code || "").trim();
+  const region = String(ctx.region || "").trim();
+  if (!city && !postal) return out;
+  const add = (parts: (string | undefined | null)[]) => {
+    const q = parts.filter(Boolean).join(", ");
+    if (q && !out.some((v) => normalizeAddress(v) === normalizeAddress(q))) out.push(q);
+  };
+  add([postal, city, region, "Canada"]);
+  add([city, region, "Canada"]);
+  return out;
+}
+
+async function geocodeLeadLocation(
+  base44: any,
+  ctx: NearestStoreInput,
+  leadText: string,
+): Promise<{ lat: number; lng: number } | null> {
+  for (const query of leadLocationQueries(ctx, leadText)) {
+    const coords = await geocodeAddress(base44, query);
+    if (coords) return coords;
+  }
+  return null;
+}
+
 export async function assignMetaLeadByNearestStore(
   base44: any,
   ctx: NearestStoreInput,
@@ -162,7 +202,7 @@ export async function assignMetaLeadByNearestStore(
   });
   if (!leadText) return UNASSIGNED;
 
-  const leadCoords = await geocodeAddress(base44, leadText);
+  const leadCoords = await geocodeLeadLocation(base44, ctx, leadText);
 
   let stores: any[] = [];
   try {

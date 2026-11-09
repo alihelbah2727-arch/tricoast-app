@@ -1,5 +1,31 @@
 import { describe, it, expect } from 'vitest';
-import { matchStoreWithoutCoordinates, pickNearestStore, postalDistrict, storeFsa } from '../base44/shared/metaNearestStoreAssign.ts';
+import { leadLocationQueries, matchStoreWithoutCoordinates, pickNearestStore, postalDistrict, storeFsa } from '../base44/shared/metaNearestStoreAssign.ts';
+
+describe('leadLocationQueries', () => {
+  it('geocodes a street address as written and nothing else', () => {
+    const ctx = { address: '12 King St W', city: 'Toronto', postal_code: 'M5H 1A1', region: 'Ontario' };
+    expect(leadLocationQueries(ctx, '12 King St W, Toronto, M5H 1A1, Ontario'))
+      .toEqual(['12 King St W, Toronto, M5H 1A1, Ontario']);
+  });
+
+  it('falls back to the postal code and city when the lead has no street address', () => {
+    const ctx = { city: 'Toronto', postal_code: 'M5H', region: '' };
+    expect(leadLocationQueries(ctx, 'Toronto, M5H')).toEqual([
+      'Toronto, M5H',
+      'M5H, Toronto, Canada',
+      'Toronto, Canada',
+    ]);
+  });
+
+  it('includes the region when the lead carries one', () => {
+    const ctx = { city: 'Mississauga', postal_code: 'L4W 1V2', region: 'Ontario' };
+    expect(leadLocationQueries(ctx, 'Mississauga, L4W 1V2, Ontario')).toContain('L4W 1V2, Mississauga, Ontario, Canada');
+  });
+
+  it('has no fallback queries when there is no city and no postal code', () => {
+    expect(leadLocationQueries({}, '')).toEqual(['']);
+  });
+});
 
 describe('postalDistrict', () => {
   it('reads the district letter of a Canadian postal code', () => {
