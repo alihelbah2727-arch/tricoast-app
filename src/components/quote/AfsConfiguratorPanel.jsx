@@ -404,7 +404,7 @@ export default function AfsConfiguratorPanel({
           try {
             const archived = await base44.entities.MaterialLineItem.filter({ quote_id: existingAfsAddOn.id });
             if (!cancelled && archived && archived.length > 0) {
-              loadedRows = cloneRows(archived);
+              loadedRows = cloneRows(archived, 'parent', new Set(parentMaterials.map((p) => String(p.material || '').trim().toLowerCase())));
               // Removed materials = parent lines absent from the archive (they were
               // credited back at a prior save). Reconstructed from the parent's
               // original price fields so the credit value stays accurate.
