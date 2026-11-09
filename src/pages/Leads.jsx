@@ -30,6 +30,7 @@ import { SOURCES, LEAD_STATUSES, CANADIAN_REGIONS, DEFAULT_RENOVATION_TYPES, EMP
 import LeadsAnalytics from '@/components/leads/LeadsAnalytics';
 import RegionDashboard from '@/components/leads/RegionDashboard';
 import { LEAD_TYPES } from '@/lib/leadTypeMap';
+import { matchesLeadSourceGroup } from '@/lib/leadSourceGroups';
 import { useAllUsers } from '@/lib/useAllUsers';
 
 const STATUS_COLORS = {
@@ -42,7 +43,7 @@ const STATUS_COLORS = {
   'No Opportunity': 'bg-slate-100 text-slate-700',
 };
 
-export default function Leads({ hideSearch = false, externalSearch, externalStatus, forcedView }) {
+export default function Leads({ hideSearch = false, externalSearch, externalStatus, externalSourceGroup, forcedView }) {
   // Persist search + filters to sessionStorage so navigating away and coming
   // back (browser back / in-app navigation) restores the same view.
   const FILTER_KEY = 'leadsFilters';
@@ -58,6 +59,9 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
   const [dateFrom, setDateFrom] = useState(storedFilters.dateFrom || '');
   const [dateTo, setDateTo] = useState(storedFilters.dateTo || '');
   const [staleOnly, setStaleOnly] = useState(!!storedFilters.staleOnly);
+  // Lead-origin group ('meta' | 'home_depot' | ... | 'all'). Driven by the Sales
+  // dashboard's source filter strip when this view is embedded there.
+  const [sourceGroupFilter, setSourceGroupFilter] = useState('all');
   const { user: currentUser } = useAuth();
   const [showForm, setShowForm] = useState(false);
   const [editingLead, setEditingLead] = useState(null);
@@ -102,6 +106,9 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
   useEffect(() => {
     if (externalStatus !== undefined) setStatusFilter(externalStatus);
   }, [externalStatus]);
+  useEffect(() => {
+    if (externalSourceGroup !== undefined) setSourceGroupFilter(externalSourceGroup || 'all');
+  }, [externalSourceGroup]);
 
   // When embedded as a forced view (Sales dashboard analytics/regions/calendar
   // tabs), lock the view so the internal toggle can't switch away from it.
@@ -619,11 +626,12 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
     const matchReno = renoFilter === 'all' || l.renovation_type === renoFilter;
     const matchRep = repFilter === 'all' || l.assigned_to_email === repFilter;
     const matchRegion = regionFilter === 'all' || l.region === regionFilter;
+    const matchSourceGroup = matchesLeadSourceGroup(l, sourceGroupFilter);
     const matchStale = !staleOnly || staleLeadIds.has(l.id);
     const leadDate = l.date_lead_captured || (l.created_date ? l.created_date.slice(0, 10) : null);
     const matchDateFrom = !dateFrom || (leadDate && leadDate >= dateFrom);
     const matchDateTo = !dateTo || (leadDate && leadDate <= dateTo);
-    return matchStatus && matchLeadType && matchReno && matchRep && matchRegion && matchStale && matchDateFrom && matchDateTo;
+    return matchStatus && matchLeadType && matchReno && matchRep && matchRegion && matchSourceGroup && matchStale && matchDateFrom && matchDateTo;
   };
 
   // Funnel filter from ERP & POS tab (?funnel=open|quoted_not_sold|lost)

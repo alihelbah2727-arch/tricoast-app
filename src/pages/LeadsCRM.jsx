@@ -7,6 +7,14 @@ import Leads from './Leads';
 // is hidden (the top unified search covers finding records). When the Sales
 // dashboard provides `externalSearch` / `externalStatus`, they flow through
 // here so the global search + quick status filter drive the displayed list.
-export default function LeadsCRM({ hideSearch = false, externalSearch, externalStatus, forcedView }) {
-  return <Leads hideSearch={hideSearch} externalSearch={externalSearch} externalStatus={externalStatus} forcedView={forcedView} />;
+export default function LeadsCRM({ hideSearch = false, externalSearch, externalStatus, externalSourceGroup, forcedView }) {
+  return (
+    <Leads
+      hideSearch={hideSearch}
+      externalSearch={externalSearch}
+      externalStatus={externalStatus}
+      externalSourceGroup={externalSourceGroup}
+      forcedView={forcedView}
+    />
+  );
 }

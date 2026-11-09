@@ -87,6 +87,9 @@ export default function SalesDashboard() {
   // active tab's list (leads or quotes) without first navigating into the tab.
   const [globalSearch, setGlobalSearch] = useState('');
   const [globalStatus, setGlobalStatus] = useState('All');
+  // Broad lead-origin group (Meta, Home Depot, manual/imported, ...) — lead
+  // scope only, and applied alongside the status quick-filters.
+  const [globalSourceGroup, setGlobalSourceGroup] = useState('all');
 
   // The global quick-filter strip only applies to the Lead/Quote record views
   // (the scope-toggle views). The secondary tabs have their own filtering UI.
@@ -128,7 +131,10 @@ export default function SalesDashboard() {
   // different status vocabularies). The search term is intentionally preserved
   // across tab switches — a rep often searches for the same customer across
   // both record types.
-  React.useEffect(() => { setGlobalStatus('All'); }, [activeTab]);
+  React.useEffect(() => {
+    setGlobalStatus('All');
+    setGlobalSourceGroup('all');
+  }, [activeTab]);
 
   const greeting = (() => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; })();
 
@@ -171,6 +177,8 @@ export default function SalesDashboard() {
                 scope={globalScope}
                 status={globalStatus}
                 onStatusChange={setGlobalStatus}
+                sourceGroup={globalSourceGroup}
+                onSourceGroupChange={setGlobalSourceGroup}
               />
             )}
           </Suspense>
@@ -246,16 +254,16 @@ export default function SalesDashboard() {
             )}
 
             <Suspense fallback={<TabLoader />}>
-              {activeTab === 'leads'       && <LeadsCRM hideSearch externalSearch={globalSearch} externalStatus={globalStatus} />}
+              {activeTab === 'leads'       && <LeadsCRM hideSearch externalSearch={globalSearch} externalStatus={globalStatus} externalSourceGroup={globalSourceGroup} />}
               {activeTab === 'quotes'      && <QuotesDashboard hideSearch openInline externalSearch={globalSearch} externalStatus={globalStatus} />}
               {activeTab === 'contracts'   && <SignedContracts />}
               {activeTab === 'engagement'  && <QuoteEngagementDashboard />}
               {activeTab === 'commission'  && <CommissionTracker />}
               {activeTab === 'winloss'     && <WinLossChart />}
               {activeTab === 'performance' && <LeadPerformance />}
-              {activeTab === 'analytics'   && <LeadsCRM hideSearch forcedView="analytics" externalSearch={globalSearch} externalStatus={globalStatus} />}
-              {activeTab === 'regions'      && <LeadsCRM hideSearch forcedView="regions" externalSearch={globalSearch} externalStatus={globalStatus} />}
-              {activeTab === 'calendar'    && <LeadsCRM hideSearch forcedView="calendar" externalSearch={globalSearch} externalStatus={globalStatus} />}
+              {activeTab === 'analytics'   && <LeadsCRM hideSearch forcedView="analytics" externalSearch={globalSearch} externalStatus={globalStatus} externalSourceGroup={globalSourceGroup} />}
+              {activeTab === 'regions'      && <LeadsCRM hideSearch forcedView="regions" externalSearch={globalSearch} externalStatus={globalStatus} externalSourceGroup={globalSourceGroup} />}
+              {activeTab === 'calendar'    && <LeadsCRM hideSearch forcedView="calendar" externalSearch={globalSearch} externalStatus={globalStatus} externalSourceGroup={globalSourceGroup} />}
             </Suspense>
           </div>
         </div>
