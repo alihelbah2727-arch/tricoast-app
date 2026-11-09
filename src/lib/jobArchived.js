@@ -1,20 +1,22 @@
 // Shared helper: compute which quotes are "archived" (job complete).
 //
-// A job is archived when its Quote status is "Sold Paid in Full" or it was
-// manually archived from the Scheduling Hub. Payment 3 verification alone never
-// archives a job. — mirroring the isCompleted logic originally inlined
-// in SchedulingDashboard. Add-on (child) quotes inherit the archived state of
-// their parent so add-ons don't linger in active lists after the parent job
-// is paid in full.
+// A job is archived when its Quote status is "Sold Paid in Full" (a payment /
+// completion archive, which applies everywhere) OR — only where the caller
+// opts in with includeManual — it was manually archived from the Scheduling Hub.
+// Payment 3 verification alone never archives a job. Add-on (child) quotes
+// inherit the archived state of their parent so add-ons don't linger in active
+// lists after the parent job is paid in full.
 //
-// Archived jobs are hidden from the active/default lists on every job-listing
-// dashboard and surfaced in a dedicated "Archived" tab instead.
+// A manual Scheduling archive is a SCHEDULING-ONLY hide: it removes the job from
+// the Scheduling Hub's active tree and puts it in that hub's Archived tab, while
+// the job stays visible and usable in Quotes, Finance, PM, Purchasing and every
+// other surface. Only the Scheduling Hub passes includeManual: true.
 //
 // Returns a Set<quoteId>. Every dashboard consumes this single map so the rule
 // never drifts between surfaces.
 
 export function computeArchivedSet(quotes = [], quoteReports = [], options = {}) {
-  const { includeSold = true } = options;
+  const { includeSold = true, includeManual = false } = options;
   const archived = new Set();
 
   // 1. Quotes whose status is already "Sold Paid in Full".
@@ -28,10 +30,12 @@ export function computeArchivedSet(quotes = [], quoteReports = [], options = {})
     });
   }
 
-  // 3. Quotes manually archived from the Scheduling Hub.
-  quotes.forEach(q => {
-    if (q.manually_archived) archived.add(q.id);
-  });
+  // 3. Quotes manually archived from the Scheduling Hub — scheduling-only.
+  if (includeManual) {
+    quotes.forEach(q => {
+      if (q.manually_archived) archived.add(q.id);
+    });
+  }
 
   // 4. Propagate to add-on children: parent archived ⇒ child archived.
   const addonsByParent = {};

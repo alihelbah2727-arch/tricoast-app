@@ -6,9 +6,11 @@ import { computeArchivedSet } from '@/lib/jobArchived';
 
 const norm = (v) => String(v ?? '').trim().toLowerCase();
 
-// Active = sold, not archived (P3 verified / paid in full), not deactivated.
+// Active = sold, not archived (paid in full, or hidden from scheduling),
+// not deactivated. This is scheduling workload, so a manual Scheduling Hub
+// archive counts here (includeManual: true).
 export function getActiveSoldQuotes(soldQuotes = [], quoteReports = []) {
-  const archived = computeArchivedSet(soldQuotes, quoteReports);
+  const archived = computeArchivedSet(soldQuotes, quoteReports, { includeManual: true });
   return soldQuotes.filter(q => q.is_active !== false && !q.is_deleted && !archived.has(q.id));
 }
 

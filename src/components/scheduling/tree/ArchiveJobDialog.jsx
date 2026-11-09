@@ -10,10 +10,12 @@ import { toast } from 'sonner';
 
 /**
  * Confirmation dialog that archives (or unarchives) a job from the Scheduling
- * Hub. Archiving sets manually_archived=true so the job leaves the active tree
- * and lands in the Archived tab; the record stays fully recoverable (Unarchive
- * clears the flag). Available to scheduling, admin, data_admin, and
- * project_manager roles — the same roles that can already update a Quote.
+ * Hub. Archiving sets manually_archived=true so the job leaves THIS hub's active
+ * tree and lands in its Archived tab; the job stays visible and usable
+ * everywhere else in the OS (Quotes, Finance, PM, Purchasing). The record stays
+ * fully recoverable (Unarchive clears the flag). Available to scheduling, admin,
+ * data_admin, and project_manager roles — the same roles that can already
+ * update a Quote.
  */
 export default function ArchiveJobDialog({ open, onOpenChange, quote, mode = 'archive', onDone }) {
   const { user } = useAuth();
@@ -62,7 +64,7 @@ export default function ArchiveJobDialog({ open, onOpenChange, quote, mode = 'ar
           <DialogTitle>{isArchive ? 'Archive this job?' : 'Restore this job?'}</DialogTitle>
           <DialogDescription>
             {isArchive
-              ? `${quote.quote_number || 'This job'} — ${quote.customer_name || ''} will move to the Archived tab and leave the active scheduling tree. You can restore it any time.`
+              ? `${quote.quote_number || 'This job'} — ${quote.customer_name || ''} will move to the Archived tab and leave the active scheduling tree only. It stays visible in Quotes, Finance, Project Management and Purchasing, and you can restore it any time.`
               : `${quote.quote_number || 'This job'} — ${quote.customer_name || ''} will return to the active scheduling tree.`}
           </DialogDescription>
         </DialogHeader>

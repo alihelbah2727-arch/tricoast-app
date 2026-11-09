@@ -268,7 +268,9 @@ export default function SchedulingTreeHub() {
     return { itemsByQuote: ibq, materialEtaByQuote: eta, poOrderedByQuote: po };
   }, [materialLineItems, quoteIdByOrderId, materialOrdersById]);
   const payment1VerifiedByQuote = useMemo(() => computeP1VerifiedMap(quotes, quoteReports), [quotes, quoteReports]);
-  const archivedSet = useMemo(() => computeArchivedSet(quotes, quoteReports), [quotes, quoteReports]);
+  // includeManual: a manual archive only hides the job from this hub's active
+  // tree — everywhere else in the OS the job stays live.
+  const archivedSet = useMemo(() => computeArchivedSet(quotes, quoteReports, { includeManual: true }), [quotes, quoteReports]);
   const completedSet = useMemo(() => {
     const s = new Set();
     quotes.forEach(q => { if (q.status === 'Sold Paid in Full' || reportMap[q.id]?.payment_3_verified) s.add(q.id); });
@@ -954,7 +956,7 @@ export default function SchedulingTreeHub() {
         <div className="border border-border rounded-lg bg-card overflow-hidden self-start">
           <div className="px-3 py-2 border-b bg-muted/30">
             <span className="text-sm font-semibold">Archived Jobs</span>
-            <span className="text-xs text-muted-foreground ml-2">P3 verified / Sold Paid in Full — read only</span>
+            <span className="text-xs text-muted-foreground ml-2">P3 verified / Sold Paid in Full, or hidden from scheduling — read only</span>
             <input
               type="text"
               value={archivedSearch}
