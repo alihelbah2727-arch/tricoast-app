@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 
 const PLACEHOLDERS = {
   lead: 'Search leads by #, name, phone…',
-  quote: 'Search quotes by #, customer, rep…',
+  quote: 'Search quotes by customer name…',
 };
 
 export default function SalesSearchField({ scope = 'quote', value = '', onChange }) {

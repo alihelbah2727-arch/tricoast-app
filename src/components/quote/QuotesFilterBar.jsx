@@ -124,7 +124,7 @@ export default function QuotesFilterBar({
           <div className="relative flex-1 min-w-[200px]">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
-              placeholder="Search customer, quote #, email, phone, address, rep, store..."
+              placeholder="Search by customer name..."
               value={search}
               onChange={e => setSearch(e.target.value)}
               className="pl-8 h-8 text-sm"

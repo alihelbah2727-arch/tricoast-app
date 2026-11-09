@@ -219,10 +219,11 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
     // active by $nin, so nothing already in the system disappears.
     filterQuery.lifecycle_state = { $nin: ['archived', 'trashed'] };
     // Search server-side with $regex so only matching records are ever fetched.
+    // The search box reads the customer's name only (first or last), never other
+    // quote fields — a name search stays a name search.
     if (searchDebounced) {
       const escaped = searchDebounced.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const re = { $regex: escaped, $options: 'i' };
-      filterQuery.$or = ['customer_name', 'quote_number', 'customer_email', 'customer_phone', 'customer_address', 'sales_rep_name', 'sales_rep_email', 'store_number', 'district', 'region', 'quote_label', 'renovation_type', 'lead_id'].map(field => ({ [field]: re }));
+      filterQuery.customer_name = { $regex: escaped, $options: 'i' };
     }
     const conditions = [];
     if (contractTypeFilter === 'Regular') conditions.push({ $or: [{ parent_quote_id: { $in: [null, ''] } }, { parent_quote_id: { $exists: false } }] });
@@ -601,20 +602,8 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
   const filtered = useMemo(() => {
     const searchLower = search.toLowerCase();
     const matches = quotes.filter(q => {
-      const matchSearch = !search || 
-        q.customer_name?.toLowerCase().includes(searchLower) || 
-        q.quote_number?.toLowerCase().includes(searchLower) ||
-        q.customer_email?.toLowerCase().includes(searchLower) ||
-        q.customer_phone?.includes(search) ||
-        q.customer_address?.toLowerCase().includes(searchLower) ||
-        q.sales_rep_name?.toLowerCase().includes(searchLower) ||
-        q.sales_rep_email?.toLowerCase().includes(searchLower) ||
-        q.store_number?.toLowerCase().includes(searchLower) ||
-        q.district?.toLowerCase().includes(searchLower) ||
-        q.region?.toLowerCase().includes(searchLower) ||
-        q.quote_label?.toLowerCase().includes(searchLower) ||
-        q.renovation_type?.toLowerCase().includes(searchLower) ||
-        q.lead_id?.toLowerCase().includes(searchLower);
+      // Name-only search: the customer's first or last name, nothing else.
+      const matchSearch = !search || (q.customer_name || '').toLowerCase().includes(searchLower);
       const matchContractType = contractTypeFilter === 'All' ||
         (contractTypeFilter === 'Regular' && !q.parent_quote_id) ||
         (contractTypeFilter === 'Add-On' && !!q.parent_quote_id) ||
@@ -912,12 +901,7 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
             {search ? t('quotes.noneMatching', { search }) : t('quotes.noneFound')}
           </p>
           {!isSalesRep && !isConsultant && search && quotes.some(q => {
-            const searchLower = search.toLowerCase();
-            const matchesSearch = q.customer_name?.toLowerCase().includes(searchLower) || 
-              q.quote_number?.toLowerCase().includes(searchLower) ||
-              q.customer_email?.toLowerCase().includes(searchLower) ||
-              q.customer_phone?.includes(search) ||
-              q.customer_address?.toLowerCase().includes(searchLower);
+            const matchesSearch = (q.customer_name || '').toLowerCase().includes(search.toLowerCase());
             const isInactive = q.is_active === false;
             return matchesSearch && isInactive;
           }) && (
@@ -926,10 +910,8 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
             </p>
           )}
           {search && isSalesRep && quotes.some(q => {
-            const searchLower = search.toLowerCase();
-            return (q.customer_name?.toLowerCase().includes(searchLower) || 
-              q.quote_number?.toLowerCase().includes(searchLower)) &&
-              q.sales_rep_email !== user?.email;
+            const matchesSearch = (q.customer_name || '').toLowerCase().includes(search.toLowerCase());
+            return matchesSearch && q.sales_rep_email !== user?.email;
           }) && (
             <p className="text-xs text-muted-foreground mt-2">
               {t('quotes.otherReps', { search })}
