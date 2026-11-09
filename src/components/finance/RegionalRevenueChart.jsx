@@ -39,12 +39,16 @@ const CustomTooltip = ({ active, payload, label }) => {
 
 // `regions` narrows the chart to the regions the viewer may report on (a sales
 // manager's managed regions). null/empty = every region.
-export default function RegionalRevenueChart({ regions = null }) {
+export default function RegionalRevenueChart({ regions = null, storeNumber = 'all' }) {
   const regionKey = (regions || []).join('|');
   const { data: quotes = [], isLoading } = useQuery({
-    queryKey: ['finance-regional-revenue', regionKey],
+    queryKey: ['finance-regional-revenue', regionKey, storeNumber],
     queryFn: () => base44.entities.Quote.filter(
-      { status: 'Sold', ...(regions?.length ? { region: { $in: regions } } : {}) },
+      {
+        status: 'Sold',
+        ...(regions?.length ? { region: { $in: regions } } : {}),
+        ...(storeNumber !== 'all' ? { store_number: storeNumber } : {}),
+      },
       '-created_date',
       1000
     ),

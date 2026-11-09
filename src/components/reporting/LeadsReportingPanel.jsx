@@ -14,7 +14,7 @@ const isHDLead = (lead) => {
 
 const COLORS = ['#F26522', '#1B2A4A', '#10b981', '#8b5cf6', '#f59e0b', '#3b82f6', '#ef4444', '#6b7280'];
 
-export default function LeadsReportingPanel({ filterRegion = 'all', filterDateFrom = '', filterDateTo = '', filterLeadType = 'all', allowedRegions = null }) {
+export default function LeadsReportingPanel({ filterRegion = 'all', filterDateFrom = '', filterDateTo = '', filterLeadType = 'all', filterStore = 'all', allowedRegions = null }) {
   // allowedRegions limits the query to the regions this viewer may report on
   // (a sales manager's managed regions). null = no restriction.
   const allowedKey = (allowedRegions || []).join('|');
@@ -40,9 +40,10 @@ export default function LeadsReportingPanel({ filterRegion = 'all', filterDateFr
       if (from && d < from) return false;
       if (to && d > to) return false;
       if (filterLeadType !== 'all' && l.lead_type !== filterLeadType) return false;
+      if (filterStore !== 'all' && String(l.store_number || '') !== filterStore) return false;
       return true;
     });
-  }, [allLeads, filterDateFrom, filterDateTo, filterLeadType]);
+  }, [allLeads, filterDateFrom, filterDateTo, filterLeadType, filterStore]);
 
   const { hdLeads, organicLeads, bySource, closingRatios } = useMemo(() => {
     const hdLeads = leads.filter(isHDLead);

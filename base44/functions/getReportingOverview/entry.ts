@@ -43,6 +43,7 @@ export default async function (req) {
     const repFilter = pick(body.sales_rep_email);
     const renoFilter = pick(body.renovation_type);
     const leadTypeFilter = pick(body.lead_type);
+    const storeFilter = pick(body.store);
     const requestedRegion = pick(body.region);
     // A sales manager sees only the regions on their profile (managed_regions).
     // The restriction is applied here, in the query itself, so it holds for every
@@ -70,10 +71,12 @@ export default async function (req) {
       ...(repFilter ? { sales_rep_email: repFilter } : {}),
       ...(renoFilter ? { renovation_type: renoFilter } : {}),
       ...(regionFilter ? { region: regionFilter } : {}),
+      ...(storeFilter ? { store_number: storeFilter } : {}),
     };
     const leadFilters = {
       ...(leadTypeFilter ? { lead_type: leadTypeFilter } : {}),
       ...(regionFilter ? { region: regionFilter } : {}),
+      ...(storeFilter ? { store_number: storeFilter } : {}),
     };
 
     const quotesInRange = { ...notDeleted, ...inRange('quote_date'), ...quoteFilters };

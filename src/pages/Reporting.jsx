@@ -17,6 +17,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { TrendingUp, DollarSign, FileText, Users, AlertTriangle, Download, FolderDown, CheckCircle2 } from 'lucide-react';
 import ReportingKPICard from '@/components/reporting/ReportingKPICard';
 import { Combobox } from '@/components/ui/combobox';
+import StoreCombobox from '@/components/reporting/StoreCombobox';
 import ReportingTable from '@/components/reporting/ReportingTable';
 import TradeScopeDocsDialog from '@/components/reporting/TradeScopeDocsDialog';
 import { getScopeDesc } from '@/lib/getScopeDesc';
@@ -77,6 +78,7 @@ export default function Reporting() {
   const [filterRep, setFilterRep] = useState('all');
   const [filterReno, setFilterReno] = useState('all');
   const [filterLeadType, setFilterLeadType] = useState('all');
+  const [filterStore, setFilterStore] = useState('all');
   const [dateRange, setDateRange] = useState('ytd');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -105,11 +107,12 @@ export default function Reporting() {
     if (filterDateFrom) q.quote_date = { $gte: filterDateFrom };
     if (filterDateTo) q.quote_date = { ...(q.quote_date || {}), $lte: filterDateTo };
     if (regionClause) q.region = regionClause;
+    if (filterStore !== 'all') q.store_number = filterStore;
     return q;
-  }, [filterDateFrom, filterDateTo, regionClause]);
+  }, [filterDateFrom, filterDateTo, regionClause, filterStore]);
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
-    queryKey: ['allQuotes', filterDateFrom, filterDateTo, filterRegion],
+    queryKey: ['allQuotes', filterDateFrom, filterDateTo, filterRegion, filterStore],
     queryFn: async () => {
       // Fetch sold quotes and non-sold quotes separately to avoid the 1000-record cap
       // cutting off sold quotes when there are many non-sold quotes in the date range.
@@ -393,8 +396,9 @@ export default function Reporting() {
   // report on this page is built from, so every panel below reflects the choice.
   const soldQuotes = useMemo(() => scopeQuotes(kpiSoldQuotes, soldScope).filter(q =>
     (filterRep === 'all' || q.sales_rep_email === filterRep) &&
-    (filterReno === 'all' || q.renovation_type === filterReno)
-  ), [kpiSoldQuotes, soldScope, filterRep, filterReno]);
+    (filterReno === 'all' || q.renovation_type === filterReno) &&
+    (filterStore === 'all' || String(q.store_number || '') === filterStore)
+  ), [kpiSoldQuotes, soldScope, filterRep, filterReno, filterStore]);
 
   // Material orders carry no region of their own — they follow their job. A
   // region-scoped viewer therefore only sees the orders of quotes in their
@@ -406,11 +410,17 @@ export default function Reporting() {
     return ids;
   }, [access.restricted, quotes, kpiSoldQuotes, allSoldQuotesUnfiltered]);
 
-  const visibleMaterialOrders = useMemo(() => (
-    regionQuoteIds
-      ? allMaterialOrders.filter(po => po.quote_id && regionQuoteIds.has(po.quote_id))
-      : allMaterialOrders
-  ), [allMaterialOrders, regionQuoteIds]);
+  // A store filter narrows purchase orders to the jobs booked at that store, so
+  // the Purchasing report reads the same slice as every other report.
+  const visibleMaterialOrders = useMemo(() => {
+    let orders = allMaterialOrders;
+    if (regionQuoteIds) orders = orders.filter(po => po.quote_id && regionQuoteIds.has(po.quote_id));
+    if (filterStore !== 'all') {
+      const storeQuoteIds = new Set([...quotes, ...kpiSoldQuotes].map(q => q.id));
+      orders = orders.filter(po => po.quote_id && storeQuoteIds.has(po.quote_id));
+    }
+    return orders;
+  }, [allMaterialOrders, regionQuoteIds, filterStore, quotes, kpiSoldQuotes]);
 
   const kpis = useMemo(() => {
     const totalRevenue = soldQuotes.reduce((sum, q) => sum + (q.subtotal || q.total || 0), 0);
@@ -548,7 +558,7 @@ export default function Reporting() {
     setShowAllRows(false);
     setClickedFilter(null);
     setSearchName('');
-  }, [filterStatus, filterRep, filterReno, filterLeadType, dateRange, startDate, endDate, activeTab]);
+  }, [filterStatus, filterRep, filterReno, filterLeadType, filterStore, dateRange, startDate, endDate, activeTab]);
 
   const filteredRows = useMemo(() => {
     return allCombinedRows.filter(row => {
@@ -754,7 +764,7 @@ export default function Reporting() {
         <CostBreakdownCard soldQuotes={soldQuotes} allServiceLines={allServiceLines} combinedRows={combinedRows} />
       </div>
 
-      <RegionalRevenueChart regions={access.restricted ? access.managedRegions : null} />
+      <RegionalRevenueChart regions={access.restricted ? access.managedRegions : null} storeNumber={filterStore} />
 
       <Card className="p-6">
         <div className="flex flex-col sm:flex-row sm:items-end gap-3 mb-5">
@@ -804,7 +814,7 @@ export default function Reporting() {
       </>
     ),
     commissions: <CommissionsPanel soldQuotes={soldQuotes} reportMap={reportMap} deductions={commissionDeductions} />,
-    leads: <LeadsReportingPanel filterRegion={filterRegion} filterDateFrom={filterDateFrom} filterDateTo={filterDateTo} filterLeadType={filterLeadType} allowedRegions={access.restricted ? access.managedRegions : null} />,
+    leads: <LeadsReportingPanel filterRegion={filterRegion} filterDateFrom={filterDateFrom} filterDateTo={filterDateTo} filterLeadType={filterLeadType} filterStore={filterStore} allowedRegions={access.restricted ? access.managedRegions : null} />,
     disposal: <DisposalFeeReport soldQuotes={soldQuotes} reportMap={reportMap} />,
     scheduling: <SchedulingPerformancePanel soldQuotes={soldQuotes} allUsers={allUsers} filterDateFrom={filterDateFrom} filterDateTo={filterDateTo} />,
     purchasing: <PurchasingPerformancePanel materialOrders={visibleMaterialOrders} allUsers={allUsers} filterDateFrom={filterDateFrom} filterDateTo={filterDateTo} />,
@@ -850,6 +860,10 @@ export default function Reporting() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="flex items-center gap-2">
+            <label className="text-xs text-muted-foreground whitespace-nowrap">Store</label>
+            <StoreCombobox value={filterStore} onValueChange={setFilterStore} />
+          </div>
           <div className="flex items-center gap-2">
             <label className="text-xs text-muted-foreground whitespace-nowrap">Consultant</label>
             <Combobox
@@ -904,6 +918,7 @@ export default function Reporting() {
           filterRep={filterRep}
           filterReno={filterReno}
           filterLeadType={filterLeadType}
+          filterStore={filterStore}
           onOpenTab={setActiveTab}
           renderDetails={(tab) => reportDetails[tab]}
           restricted={access.restricted}

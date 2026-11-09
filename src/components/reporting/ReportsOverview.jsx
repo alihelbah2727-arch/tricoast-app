@@ -28,6 +28,7 @@ export default function ReportsOverview({
   filterRep = 'all',
   filterReno = 'all',
   filterLeadType = 'all',
+  filterStore = 'all',
   onOpenTab,
   renderDetails,
   restricted = false,
@@ -36,7 +37,7 @@ export default function ReportsOverview({
   const toggle = (key) => setExpanded((v) => (v === key ? null : key));
 
   const { data, isLoading, isError, error } = useQuery({
-    queryKey: ['reportingOverview', filterDateFrom, filterDateTo, filterRegion, filterRep, filterReno, filterLeadType],
+    queryKey: ['reportingOverview', filterDateFrom, filterDateTo, filterRegion, filterRep, filterReno, filterLeadType, filterStore],
     queryFn: async () => {
       const res = await base44.functions.invoke('getReportingOverview', {
         date_from: filterDateFrom,
@@ -45,6 +46,7 @@ export default function ReportsOverview({
         sales_rep_email: filterRep,
         renovation_type: filterReno,
         lead_type: filterLeadType,
+        store: filterStore,
       });
       if (res.data?.error) throw new Error(res.data.error);
       return res.data;
