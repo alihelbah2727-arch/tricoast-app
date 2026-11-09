@@ -72,7 +72,7 @@ Deno.serve(async (req) => {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { recipients, subject, body, attachment_url, attachment_name, quote_id, quote_number, customer_name, cc, send_sms, sms_phones, sms_phone, sms_link, version_token } = await req.json();
+    const { recipients, subject, body, attachment_url, attachment_name, quote_id, quote_number, customer_name, cc, send_sms, sms_phones, sms_phone, sms_link, version_token, hide_material_pricing } = await req.json();
 
     if (!recipients || !Array.isArray(recipients) || recipients.length === 0) {
       return Response.json({ error: 'No recipients provided' }, { status: 400 });
@@ -121,6 +121,7 @@ Deno.serve(async (req) => {
           user,
           channel: 'email',
           recipients: normalizeEmailList(recipients),
+          hideMaterialPricing: hide_material_pricing === true,
         });
         sentVersionToken = snapshot.token;
       } catch (_) { /* fall back to the plain link rather than blocking the send */ }

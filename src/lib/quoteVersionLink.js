@@ -15,13 +15,14 @@ export function buildVersionedQuoteUrl(quoteId, token) {
  * Call this immediately before a send so the customer receives exactly what
  * was on screen — later Quote Builder edits cannot reach it.
  */
-export async function createSentVersionLink(quoteId, { channel = 'email', recipients = [] } = {}) {
+export async function createSentVersionLink(quoteId, { channel = 'email', recipients = [], hideMaterialPricing = false } = {}) {
   if (!quoteId) return { url: '', token: null };
   try {
     const res = await base44.functions.invoke('createQuoteSendSnapshot', {
       quote_id: quoteId,
       channel,
       recipients,
+      hide_material_pricing: hideMaterialPricing === true,
     });
     const data = res?.data || res || {};
     if (!data.token) return { url: buildVersionedQuoteUrl(quoteId), token: null };

@@ -158,6 +158,9 @@ export default function PublicQuoteView() {
   };
   const validServices = services.filter(s => s.line_item_name && !s.is_optional && !isDependentHidden(s));
   const validMaterials = materials.filter(m => m.material);
+  // A version sent with material allowances / unit prices hidden shows the
+  // materials by name only — the flag is frozen into that sent version.
+  const hideMaterialPricing = quote?.hide_material_pricing === true;
   const isMerged = (quote.merged_from_quote_ids || []).length > 0;
   // An AFS add-on shows its material and service change lines the same way the
   // AFS contract does (removed in red, added in green), so it gets the change
@@ -295,7 +298,7 @@ export default function PublicQuoteView() {
                       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
                         <thead>
                           <tr>
-                            {['Material', 'Description', 'Qty', 'Price / Allowance', 'Total'].map(h => (
+                            {(hideMaterialPricing ? ['Material', 'Description', 'Qty'] : ['Material', 'Description', 'Qty', 'Price / Allowance', 'Total']).map(h => (
                               <th key={h} style={{ background: '#1B2A4A', color: 'white', padding: '7px 10px', textAlign: h === 'Qty' || h === 'Price / Allowance' || h === 'Total' ? 'right' : 'left' }}>{h}</th>
                             ))}
                           </tr>
@@ -309,8 +312,12 @@ export default function PublicQuoteView() {
                                 <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee' }}>{m.material}</td>
                                 <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee', color: '#666' }}>{m.description}</td>
                                 <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee', textAlign: 'right' }}>{m.quantity}</td>
-                                <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee', textAlign: 'right' }}>{unitPrice > 0 ? formatCurrency(unitPrice) : '—'}</td>
-                                <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee', textAlign: 'right', fontWeight: '600' }}>{formatCurrency(total)}</td>
+                                {!hideMaterialPricing && (
+                                  <>
+                                    <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee', textAlign: 'right' }}>{unitPrice > 0 ? formatCurrency(unitPrice) : '—'}</td>
+                                    <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee', textAlign: 'right', fontWeight: '600' }}>{formatCurrency(total)}</td>
+                                  </>
+                                )}
                               </tr>
                             );
                           })}
@@ -325,7 +332,7 @@ export default function PublicQuoteView() {
                   <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
                     <thead>
                       <tr>
-                        {['Material', 'Description', 'Qty', 'Price / Allowance', 'Total'].map(h => (
+                        {(hideMaterialPricing ? ['Material', 'Description', 'Qty'] : ['Material', 'Description', 'Qty', 'Price / Allowance', 'Total']).map(h => (
                           <th key={h} style={{ background: '#1B2A4A', color: 'white', padding: '7px 10px', textAlign: h === 'Qty' || h === 'Price / Allowance' || h === 'Total' ? 'right' : 'left' }}>{h}</th>
                         ))}
                       </tr>
@@ -339,8 +346,12 @@ export default function PublicQuoteView() {
                             <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee' }}>{m.material}</td>
                             <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee', color: '#666' }}>{m.description}</td>
                             <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee', textAlign: 'right' }}>{m.quantity}</td>
-                            <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee', textAlign: 'right' }}>{unitPrice > 0 ? formatCurrency(unitPrice) : '—'}</td>
-                            <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee', textAlign: 'right', fontWeight: '600' }}>{formatCurrency(total)}</td>
+                            {!hideMaterialPricing && (
+                              <>
+                                <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee', textAlign: 'right' }}>{unitPrice > 0 ? formatCurrency(unitPrice) : '—'}</td>
+                                <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee', textAlign: 'right', fontWeight: '600' }}>{formatCurrency(total)}</td>
+                              </>
+                            )}
                           </tr>
                         );
                       })}

@@ -7,7 +7,7 @@ Deno.serve(async (req) => {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { quote_id, channel, recipients } = await req.json();
+    const { quote_id, channel, recipients, hide_material_pricing } = await req.json();
     if (!quote_id) return Response.json({ error: 'quote_id is required' }, { status: 400 });
 
     const snapshot = await createQuoteSendSnapshot(base44, {
@@ -15,6 +15,7 @@ Deno.serve(async (req) => {
       user,
       channel: channel || 'email',
       recipients: Array.isArray(recipients) ? recipients : [],
+      hideMaterialPricing: hide_material_pricing === true,
     });
 
     return Response.json({

@@ -100,9 +100,14 @@ function newToken(): string {
  * Each call creates a new version, so a revised quote gets its own link while
  * every earlier link keeps showing what was originally sent.
  */
-export async function createQuoteSendSnapshot(base44: any, { quoteId, user, channel = 'email', recipients = [] }: any) {
+export async function createQuoteSendSnapshot(base44: any, { quoteId, user, channel = 'email', recipients = [], hideMaterialPricing = false }: any) {
   const payload = await buildPublicQuotePayload(base44, quoteId);
   if (!payload) throw new Error('Quote not found');
+
+  // Send-time display choice: the consultant may send the quote with material
+  // allowances and unit prices hidden. It is frozen into this version only —
+  // the quote's own saved values are never touched.
+  if (hideMaterialPricing) payload.quote.hide_material_pricing = true;
 
   let versionNumber = 1;
   try {

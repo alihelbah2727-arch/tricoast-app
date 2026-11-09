@@ -666,7 +666,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
   };
 
   const buildScopeHTML = (sourceQuotesOverride, opts = {}, data = {}) => {
-    const { hideTotals = false } = opts;
+    const { hideTotals = false, hideMaterialPricing = false } = opts;
     const Q = data.quote || quote;
     const SV = data.services || services;
     const MA = data.materials || materials;
@@ -763,7 +763,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
         const items = validMats.map(m => {
           const effectivePrice = (m.unit_price || 0) !== 0 ? m.unit_price : (m.material_allowance || 0);
           const total = effectivePrice * (m.quantity || 1);
-          const label = effectivePrice !== 0 ? `(${(m.unit_price || 0) > 0 ? 'unit price' : (m.unit_price || 0) < 0 ? 'credit' : 'allowance'} ${total.toFixed(2)})` : '';
+          const label = !hideMaterialPricing && effectivePrice !== 0 ? `(${(m.unit_price || 0) > 0 ? 'unit price' : (m.unit_price || 0) < 0 ? 'credit' : 'allowance'} ${total.toFixed(2)})` : '';
           return `<li>${m.material}${m.description ? ' – ' + m.description : ''}${label ? ' ' + label : ''}</li>`;
         }).join('');
         return `<div style="font-weight:700; margin:12px 0 6px 0;">Allowances</div><ul style="margin:0 0 10px 18px; padding:0;">${items}</ul>`;
@@ -788,7 +788,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
         const items = chunk.map(m => {
           const effectivePrice = (m.unit_price || 0) !== 0 ? m.unit_price : (m.material_allowance || 0);
           const total = effectivePrice * (m.quantity || 1);
-          const label = effectivePrice !== 0 ? `(${(m.unit_price || 0) > 0 ? 'unit price' : (m.unit_price || 0) < 0 ? 'credit' : 'allowance'} ${total.toFixed(2)})` : '';
+          const label = !hideMaterialPricing && effectivePrice !== 0 ? `(${(m.unit_price || 0) > 0 ? 'unit price' : (m.unit_price || 0) < 0 ? 'credit' : 'allowance'} ${total.toFixed(2)})` : '';
           return `<li>${m.material}${m.description ? ' – ' + m.description : ''}${label ? ' ' + label : ''}</li>`;
         }).join('');
         return `<div style="font-weight:800; font-size:13px; margin:16px 0 4px 0; padding:4px 8px; background:#f0f0f0; border-left:3px solid #F26522;">${headerLabel} – Allowances</div><ul style="margin:0 0 10px 18px; padding:0;">${items}</ul>`;
@@ -919,16 +919,17 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
   };
 
   // Uploads the scope HTML and returns the file_url (used by Send Quote / Send Contract)
-  const generateAndUploadScopeHTML = async () => {
-    const html = buildScopeHTML(undefined, {}, frenchMode ? frenchData : {});
+  const generateAndUploadScopeHTML = async (opts = {}) => {
+    const html = buildScopeHTML(undefined, opts, frenchMode ? frenchData : {});
     const htmlFile = new File([new Blob([html], { type: 'text/html' })], `quote-${quote.quote_number}.html`, { type: 'text/html' });
     const { file_url } = await base44.integrations.Core.UploadFile({ file: htmlFile });
     return file_url;
   };
 
-  const sendQuote = async (recipients, verbiage, _attachments = [], cc = [], sms = {}) => {
+  const sendQuote = async (recipients, verbiage, _attachments = [], cc = [], sms = {}, options = {}) => {
     setSending(true);
     setShowQuoteDialog(false);
+    const hideMaterialPricing = options.hideMaterialPricing === true;
     const attachmentLinks = attachments.length > 0
       ? `<br/><br/><strong>Attachments:</strong><ul>${attachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
       : '';
@@ -939,10 +940,10 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
     `;
 
     try {
-      const scopeUrl = await generateAndUploadScopeHTML();
+      const scopeUrl = await generateAndUploadScopeHTML({ hideMaterialPricing });
       // Freeze this exact version and share its own link — the customer must
       // never see later unsent edits in the Quote Builder.
-      const { url: smsLink, token: versionToken } = await createSentVersionLink(quote.id, { channel: 'email', recipients });
+      const { url: smsLink, token: versionToken } = await createSentVersionLink(quote.id, { channel: 'email', recipients, hideMaterialPricing });
       const sendRes = await base44.functions.invoke('sendQuoteEmail', {
         recipients,
         subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
@@ -957,6 +958,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
         sms_phones: sms.smsPhones,
         sms_link: smsLink,
         version_token: versionToken,
+        hide_material_pricing: hideMaterialPricing,
       });
       const sendData = sendRes?.data || {};
       surfaceSmsResults(sendData.sms_results);
@@ -1138,11 +1140,12 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
     toast({ title: 'Download started' });
   };
 
-  const handleSendPDFEmail = async (recipients, verbiage, selectedAttachments = [], cc = [], sms = {}) => {
+  const handleSendPDFEmail = async (recipients, verbiage, selectedAttachments = [], cc = [], sms = {}, options = {}) => {
     setSendingPDFLink(true);
     setShowQuoteLinkDialog(false);
 
-    const { url: publicQuotesUrl, token: versionToken } = await createSentVersionLink(quote.id, { channel: 'email', recipients });
+    const hideMaterialPricing = options.hideMaterialPricing === true;
+    const { url: publicQuotesUrl, token: versionToken } = await createSentVersionLink(quote.id, { channel: 'email', recipients, hideMaterialPricing });
     const formattedVerbiage = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#333;margin-bottom:24px;">${verbiage.replace(/\n/g, '<br/>')}</div>`;
     const attachmentLinksHtml = selectedAttachments.length > 0
       ? `<br/><br/><strong>Attachments:</strong><ul style="margin:8px 0 0 0;padding-left:20px;">${selectedAttachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
@@ -1169,6 +1172,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
         sms_phones: sms.smsPhones,
         sms_link: publicQuotesUrl,
         version_token: versionToken,
+        hide_material_pricing: hideMaterialPricing,
       });
       const sendData = sendRes?.data || {};
       surfaceSmsResults(sendData.sms_results);
@@ -1193,11 +1197,11 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
 
   // Open a draft in the shared Outlook mailbox (same path as POs) so the rep can
   // review/tweak the message before the customer receives the View Your Quote email.
-  const handleOpenInOutlookQuote = async (recipients, verbiage, selectedAttachments = [], cc = []) => {
+  const handleOpenInOutlookQuote = async (recipients, verbiage, selectedAttachments = [], cc = [], options = {}) => {
     setOpeningQuoteInOutlook(true);
     setShowQuoteLinkDialog(false);
     try {
-      const { url: publicQuotesUrl } = await createSentVersionLink(quote.id, { channel: 'outlook_draft', recipients });
+      const { url: publicQuotesUrl } = await createSentVersionLink(quote.id, { channel: 'outlook_draft', recipients, hideMaterialPricing: options.hideMaterialPricing === true });
       const formattedVerbiage = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#333;margin-bottom:24px;">${verbiage.replace(/\n/g, '<br/>')}</div>`;
       const attachmentLinksHtml = selectedAttachments.length > 0
         ? `<br/><br/><strong>Attachments:</strong><ul style="margin:8px 0 0 0;padding-left:20px;">${selectedAttachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
@@ -2070,6 +2074,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
         primaryEmail={quote.customer_email}
         type="quote"
         quoteData={quote}
+        materials={frenchMode ? frenchData.materials : materials}
       />
       <RepSignatureDialog
         open={showRepSigDialog}
@@ -2087,6 +2092,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
         primaryEmail={quote.customer_email}
         type="quote"
         quoteData={quote}
+        materials={frenchMode ? frenchData.materials : materials}
         attachments={attachments}
         onOpenInOutlook={handleOpenInOutlookQuote}
         openingInOutlook={openingQuoteInOutlook}

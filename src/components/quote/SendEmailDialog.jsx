@@ -12,6 +12,7 @@ import { base44 } from '@/api/base44Client';
 import SignatureManagerDialog from '@/components/settings/SignatureManagerDialog';
 import EmailToInput from '@/components/ui/EmailToInput';
 import { useRecentToEmails } from '@/lib/useRecentToEmails';
+import HideMaterialPricingToggle from '@/components/quote/HideMaterialPricingToggle';
 
 // Auto-attached to quote-link emails by default; recipients can uncheck it in the Attachments tab.
 const BRAND_GUIDE_ATTACHMENT = {
@@ -129,7 +130,7 @@ Tri Coast Renovations`,
   },
 };
 
-export default function SendEmailDialog({ open, onClose, onSend, sending, title, primaryEmail, type = 'quote', quoteData = {}, attachments = [], onOpenInOutlook, openingInOutlook, onPreviewContract }) {
+export default function SendEmailDialog({ open, onClose, onSend, sending, title, primaryEmail, type = 'quote', quoteData = {}, attachments = [], materials = [], onOpenInOutlook, openingInOutlook, onPreviewContract }) {
   const { user } = useAuth();
   const { recent: recentTo, record: recordTo } = useRecentToEmails();
   const [editablePrimaryEmail, setEditablePrimaryEmail] = useState(primaryEmail || '');
@@ -145,6 +146,8 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
   const [smsPhone, setSmsPhone] = useState('');
   const [extraSmsPhones, setExtraSmsPhones] = useState([]);
   const [newSmsPhone, setNewSmsPhone] = useState('');
+  // Quote sends only: hide material allowance / unit prices from the customer.
+  const [hideMaterialPricing, setHideMaterialPricing] = useState(false);
 
   useEffect(() => {
     setEditablePrimaryEmail(primaryEmail || '');
@@ -261,14 +264,14 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
   const handleSend = () => {
     const allRecipients = [editablePrimaryEmail, ...extraEmails].filter(Boolean);
     recordTo(allRecipients);
-    onSend(allRecipients, message, selectedAttachments, ccEmails.filter(Boolean), { sendSms, smsPhones: [smsPhone.trim(), ...extraSmsPhones].filter(Boolean) });
+    onSend(allRecipients, message, selectedAttachments, ccEmails.filter(Boolean), { sendSms, smsPhones: [smsPhone.trim(), ...extraSmsPhones].filter(Boolean) }, { hideMaterialPricing: type === 'quote' && hideMaterialPricing });
   };
 
   const handleOpenInOutlook = () => {
     if (onOpenInOutlook) {
       const allRecipients = [editablePrimaryEmail, ...extraEmails].filter(Boolean);
       recordTo(allRecipients);
-      onOpenInOutlook(allRecipients, message, selectedAttachments, ccEmails.filter(Boolean));
+      onOpenInOutlook(allRecipients, message, selectedAttachments, ccEmails.filter(Boolean), { hideMaterialPricing: type === 'quote' && hideMaterialPricing });
     }
   };
 
@@ -283,6 +286,7 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
     setSmsPhone('');
     setExtraSmsPhones([]);
     setNewSmsPhone('');
+    setHideMaterialPricing(false);
     onClose();
   };
 
@@ -299,6 +303,16 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
             <TabsTrigger value="verbiage">Message</TabsTrigger>
             <TabsTrigger value="attachments">Attachments {selectedAttachments.length > 0 && `(${selectedAttachments.length})`}</TabsTrigger>
           </TabsList>
+
+          {type === 'quote' && (
+            <div className="pt-3">
+              <HideMaterialPricingToggle
+                hideMaterialPricing={hideMaterialPricing}
+                onChange={setHideMaterialPricing}
+                materials={materials}
+              />
+            </div>
+          )}
 
           <TabsContent value="recipients" className="space-y-4 py-2">
             <div>
