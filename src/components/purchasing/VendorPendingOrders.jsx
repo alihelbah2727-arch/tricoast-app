@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { usePurchasingLineItems } from '@/lib/purchasingData';
 import { base44 } from '@/api/base44Client';
+import { fetchAllVendors } from '@/lib/vendorList';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
@@ -26,7 +27,7 @@ export default function VendorPendingOrders() {
 
   const { data: vendors = [] } = useQuery({
     queryKey: ['purchasing-vendors'],
-    queryFn: () => base44.entities.Vendor.list(),
+    queryFn: fetchAllVendors,
     enabled: !!user,
     staleTime: 60000,
   });

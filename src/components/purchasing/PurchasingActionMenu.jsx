@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
+import { fetchAllVendors } from '@/lib/vendorList';
 import { useAuth } from '@/lib/AuthContext';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -65,7 +66,7 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
     setLoadingMaterials(true);
     Promise.all([
       base44.entities.MaterialLineItem.filter({ quote_id: quote.id }),
-      base44.entities.Vendor.list(),
+      fetchAllVendors(),
       base44.entities.StoreCatalog.list('store_number', 500),
     ]).then(([items, vends, stores]) => {
       setAllMaterials(items.filter(m => m.material && !m.is_optional));

@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
+import { fetchAllVendors } from '@/lib/vendorList';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -273,7 +274,7 @@ export default function StandalonePOsTab() {
 
   const { data: vendors = [] } = useQuery({
     queryKey: ['vendors'],
-    queryFn: () => base44.entities.Vendor.list('name', 1000),
+    queryFn: fetchAllVendors,
   });
 
   const vendorMap = useMemo(() => {

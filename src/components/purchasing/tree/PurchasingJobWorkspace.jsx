@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, ExternalLink, CheckCircle2, Circle, AlertTriangle, ShieldCheck, Truck, Clock, Plus, Send, FileText, Loader2, X } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import { fetchAllVendors } from '@/lib/vendorList';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { readinessColor, daysUntilStart, getJobStartDate } from '@/lib/purchasingChecklist';
@@ -104,7 +105,7 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
 
   const { data: vendors = [] } = useQuery({
     queryKey: ['vendors'],
-    queryFn: () => base44.entities.Vendor.list('name', 500),
+    queryFn: fetchAllVendors,
   });
   const { data: storeCatalog = [] } = useQuery({
     queryKey: ['storeCatalog'],
