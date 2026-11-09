@@ -13,6 +13,9 @@ import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/comp
 import { buildPOHtml, resolvePOVendor } from '@/lib/buildPOHtml';
 import JobMaterialOrdersChecklist from './JobMaterialOrdersChecklist';
 import JobOrdersPanel from './JobOrdersPanel';
+import JobMaterialsList from './JobMaterialsList';
+import { useAfsChanges } from '@/lib/useAfsChanges';
+import { splitChildOrders } from '@/lib/purchasingAfsMaterials';
 import JobAttachmentsPanel from './JobAttachmentsPanel';
 import PoIframeModal from './PoIframeModal';
 import JobDiscussionPanel from '@/components/shared/JobDiscussionPanel';
@@ -107,6 +110,11 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
     queryKey: ['storeCatalog'],
     queryFn: () => base44.entities.StoreCatalog.list('store_number', 500),
   });
+
+  // AFS changes made after signing — their materials are listed with the
+  // parent job's materials instead of on an AFS purchase order of their own.
+  const { rows: afsRows } = useAfsChanges(job?.quote?.id);
+  const { otherChildOrders } = splitChildOrders(childOrders, childQuoteByOrder);
 
   const vendorMap = useMemo(() => {
     const map = {};
@@ -211,9 +219,14 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
             </div>
             <div className="text-xs text-muted-foreground mt-0.5">
               {q.renovation_type}{q.customer_address ? ` · ${q.customer_address}` : ''}
-              {childOrders.length > 0 && (
+              {otherChildOrders.length > 0 && (
                 <span className="ml-2 inline-flex items-center gap-1 text-primary/80 font-medium">
-                  +{childOrders.length} add-on PO{childOrders.length !== 1 ? 's' : ''}
+                  +{otherChildOrders.length} add-on PO{otherChildOrders.length !== 1 ? 's' : ''}
+                </span>
+              )}
+              {childOrders.length > otherChildOrders.length && (
+                <span className="ml-2 inline-flex items-center gap-1 text-purple-700 font-medium">
+                  {childOrders.length - otherChildOrders.length} AFS folded in
                 </span>
               )}
             </div>
@@ -324,6 +337,7 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
           roughMaterialLists={job.roughLists}
           canEdit={canEdit}
         />
+        <JobMaterialsList lineItems={job.lineItems} afsRows={afsRows} />
         <JobOrdersPanel
           orders={orders}
           childOrders={childOrders}

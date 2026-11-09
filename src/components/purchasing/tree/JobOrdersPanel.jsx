@@ -1,7 +1,8 @@
 import React from 'react';
-import { Package, ExternalLink, CheckCircle2, Clock, Truck, Store } from 'lucide-react';
+import { Package, ExternalLink, CheckCircle2, Clock, Truck, Store, GitBranch } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
+import { splitChildOrders } from '@/lib/purchasingAfsMaterials';
 
 const PO_STATUS = {
   Pending: { label: 'Pending', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
@@ -100,21 +101,40 @@ function OrderCard({ order, onEdit, indent = false, badgeQuote }) {
 }
 
 export default function JobOrdersPanel({ orders, onEdit, childOrders = [], childQuoteByOrder = {} }) {
+  // AFS add-on POs are not purchase orders of their own any more: their
+  // materials live in the parent job's material list, so only the other add-on
+  // POs are listed here.
+  const { afsOrders, otherChildOrders } = splitChildOrders(childOrders, childQuoteByOrder);
+  childOrders = otherChildOrders;
   const hasParent = orders && orders.length > 0;
   const hasChildren = childOrders && childOrders.length > 0;
 
+  const afsNote = afsOrders.length > 0 && (
+    <div className="flex items-start gap-2 border border-purple-200 bg-purple-50/60 rounded-lg px-3 py-2">
+      <GitBranch className="w-3.5 h-3.5 text-purple-600 shrink-0 mt-0.5" />
+      <span className="text-[11px] text-purple-800">
+        {afsOrders.length} AFS change order{afsOrders.length !== 1 ? 's' : ''} folded into this job — the materials are
+        listed in Job Materials, not as a separate purchase order.
+      </span>
+    </div>
+  );
+
   if (!hasParent && !hasChildren) {
     return (
-      <div className="border border-dashed border-border rounded-lg p-3 text-center text-xs text-muted-foreground">
-        No purchase order yet — create one from the PO Page.
+      <div className="space-y-2">
+        {afsNote}
+        <div className="border border-dashed border-border rounded-lg p-3 text-center text-xs text-muted-foreground">
+          No purchase order yet — create one from the PO Page.
+        </div>
       </div>
     );
   }
   return (
     <div className="space-y-2">
+      {afsNote}
       <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
         <Package className="w-3.5 h-3.5" /> Purchase Orders ({(orders?.length || 0) + (childOrders?.length || 0)})
-        {hasChildren > 0 && childOrders.length > 0 && (
+        {childOrders.length > 0 && (
           <span className="text-[10px] normal-case tracking-normal text-muted-foreground/80">
             · {childOrders.length} add-on
           </span>
