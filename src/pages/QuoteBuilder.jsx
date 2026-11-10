@@ -33,7 +33,7 @@ import ReportingPanel from '@/components/quote/ReportingPanel';
 import AttachmentsPanel from '@/components/quote/AttachmentsPanel';
 import SalesRepQuoteSummary from '@/components/quote/SalesRepQuoteSummary';
 import StatusPill from '@/components/StatusPill';
-import { generateQuoteNumber, calculateQuoteTotals, getCommission, getCommissionForQuote, REGION_TAX_RATES, CONSTRUCTION_ORDER, generateQuoteHTML, effectiveRenoType, resolveQuoteTotal, resolveQuoteTax, adjustedUnitPrice, formatCurrency } from '@/lib/quoteUtils';
+import { generateQuoteNumber, calculateQuoteTotals, getCommission, getCommissionForQuote, REGION_TAX_RATES, CONSTRUCTION_ORDER, generateQuoteHTML, effectiveRenoType, resolveQuoteTotal, resolveQuoteTax, adjustedUnitPrice } from '@/lib/quoteUtils';
 import { pickMergedTotals } from '@/lib/mergedQuoteTotals';
 import { useAuth } from '@/lib/AuthContext';
 import { useServiceDescriptionPreferences, serviceKeyFor } from '@/lib/useServiceDescriptionPreferences';
@@ -71,8 +71,6 @@ import SendMaterialListButton from '@/components/quote/SendMaterialListButton';
 import HighMaterialCostBanner from '@/components/quote/HighMaterialCostBanner';
 import QuoteEmailChain from '@/components/quote/QuoteEmailChain';
 import ContractValueLockPanel from '@/components/quote/ContractValueLockPanel';
-import CollapsibleCard from '@/components/quote/builder/CollapsibleCard';
-import QuoteBuilderSecondarySections from '@/components/quote/builder/QuoteBuilderSecondarySections';
 
 
 import { DEFAULT_RENO_TYPES, STATUSES, VALID_STATUSES, CANADIAN_REGIONS, PAYMENT_MILESTONE_FIELDS } from '@/lib/quoteBuilderConstants';
@@ -1464,7 +1462,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
   }
 
   return (
-    <div className="-mx-4 -mt-4 bg-[#f5f2ec] px-4 pb-10 text-[#26364a] sm:-mx-6 sm:-mt-6 sm:px-6 lg:-mx-8 lg:-mt-8 lg:px-8">
+    <div className="space-y-6">
       <CalculatorDialog open={calcOpen} onOpenChange={setCalcOpen} />
 
       {!isNew && !(existingServicesReady && existingMaterialsRawReady && existingReportReady && scopeLineItemsReady && existingAttachmentsReady) && (
@@ -1473,29 +1471,18 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
         </div>
       )}
 
-      {/* Hero */}
-      <div className="relative -mx-4 flex flex-col gap-3 overflow-hidden bg-[#26364a] px-5 py-4 sm:-mx-6 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-8 sm:py-5 lg:-mx-8">
-        <img
-          src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/172d631f4_generated_612db322.jpg"
-          alt=""
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#26364a]/[0.94] via-[#26364a]/[0.88] to-[#26364a]/[0.72]" />
-        <div className="relative z-10 flex min-w-0 items-center gap-3">
-          <button
-            type="button"
-            onClick={() => safeNavigate('/quotes')}
-            title={t('quotes.backToQuotes')}
-            className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-md border border-[#f5f2ec]/60 text-[#f5f2ec] transition-colors hover:bg-[#f5f2ec] hover:text-[#26364a] active:opacity-85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#dc673d]"
-          >
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Button variant="outline" size="icon" onClick={() => safeNavigate('/quotes')} title={t('quotes.backToQuotes')} className="shrink-0">
             <ArrowLeft className="w-4 h-4" />
-          </button>
-          <div className="min-w-0">
+          </Button>
+          <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="truncate text-[22px] font-bold leading-tight tracking-[-0.01em] text-[#f5f2ec] sm:text-[26px]">{isNew ? t('quotes.newQuote') : `${quote.customer_name ? quote.customer_name + ' — ' : ''}${t('quotes.quote')} ${quote.quote_number}`}</h1>
+              <h1 className="text-xl font-bold">{isNew ? t('quotes.newQuote') : `${quote.customer_name ? quote.customer_name + ' — ' : ''}${t('quotes.quote')} ${quote.quote_number}`}</h1>
               {!isNew && <QuoteLabelEditor quoteId={id} label={quote.quote_label} onSaved={(label) => setQuote_raw(prev => ({ ...prev, quote_label: label }))} />}
             </div>
-            <div className="flex items-center gap-2 mt-1 flex-wrap">
+            <div className="flex items-center gap-2 mt-1">
               {quote.status === 'Cancelled' ? (
                 <div className="px-2 py-1 rounded-md bg-red-100 text-red-800 text-xs font-semibold border border-red-200">
                   {t('builder.cancelledBadge')}
@@ -1531,12 +1518,12 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
             </div>
           </div>
         </div>
-        <div className="relative z-10 flex flex-wrap items-center gap-2 [&_button:not([role=switch])]:h-[34px] [&_button:not([role=switch])]:rounded-md [&_button:not([role=switch])]:border [&_button:not([role=switch])]:border-[#f5f2ec]/60 [&_button:not([role=switch])]:bg-transparent [&_button:not([role=switch])]:px-3 [&_button:not([role=switch])]:text-[12px] [&_button:not([role=switch])]:font-semibold [&_button:not([role=switch])]:text-[#f5f2ec] [&_button:not([role=switch])]:shadow-none hover:[&_button:not([role=switch])]:bg-[#f5f2ec] hover:[&_button:not([role=switch])]:text-[#26364a]">
+        <div className="flex gap-2 items-center flex-wrap">
 
           {/* Client View toggle */}
-          <div className="flex items-center gap-2 rounded-md border border-[#f5f2ec]/40 px-2.5 py-1.5">
-            <EyeOff className="h-3.5 w-3.5 text-[#f5f2ec]/70" />
-            <span className="text-[12px] font-semibold text-[#f5f2ec]/90">{t('builder.clientView')}</span>
+          <div className="flex items-center gap-2 border rounded-lg px-3 py-1.5 bg-muted/50">
+            <EyeOff className="w-4 h-4 text-muted-foreground" />
+            <span className="text-sm text-muted-foreground">{t('builder.clientView')}</span>
             <Switch checked={hideprices} onCheckedChange={setHideprices} />
           </div>
 
@@ -1682,7 +1669,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
 
           {/* Save Quote — primary CTA */}
           {!isPOOrderer && (
-            <Button data-tour="save-quote-btn" onClick={() => saveQuote()} disabled={saving} className="gap-2 !border-[#dc673d] !bg-[#dc673d] !text-white hover:!bg-[#c85a31] hover:!text-white">
+            <Button data-tour="save-quote-btn" onClick={() => saveQuote()} disabled={saving} className="gap-2">
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               {saving ? t('common.saving') : t('quotes.saveQuote')}
             </Button>
@@ -1707,7 +1694,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
 
       {/* Section Tab Bar */}
       {!isNew && (
-        <div className="sticky top-0 z-20 isolate flex h-[42px] items-end gap-1 overflow-x-auto border-b border-[#e3ddd1] bg-white -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+        <div className="sticky top-0 z-20 isolate bg-background border-b -mx-6 px-6 pb-0 pt-1 flex gap-1 overflow-x-auto">
           {[
             { id: 'details', label: t('builder.tab.details'), icon: <FileText className="w-3.5 h-3.5" /> },
             { id: 'services', label: t('builder.tab.services'), icon: <Wrench className="w-3.5 h-3.5" /> },
@@ -1722,10 +1709,10 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
             <button
               key={tab.id}
               onClick={() => scrollToSection(tab.id)}
-              className={`shrink-0 flex h-[38px] items-center gap-1.5 border-b-2 px-3.5 text-[12px] font-semibold transition-colors whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#dc673d] ${
+              className={`shrink-0 flex items-center gap-1.5 px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
                 activeSection === tab.id
-                  ? 'border-[#dc673d] text-[#26364a]'
-                  : 'border-transparent text-[#6b7788] hover:text-[#26364a]'
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
               {tab.icon}
@@ -1906,211 +1893,361 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
         </div>
       )}
 
-      {/* Two-column workspace */}
-      <div className="mt-4 grid grid-cols-1 items-start gap-4 xl:grid-cols-[640px_minmax(0,1fr)]">
+      {/* Single-column scrolling layout */}
+      <div className="space-y-4">
 
-        {/* ── LEFT: customer, quote details, summary ── */}
-        <div className="flex min-w-0 flex-col gap-4">
+      {/* Quote Details */}
+      <div id="section-details" className="scroll-mt-16" />
+      <Card className="overflow-hidden" data-tour="quote-details">
+        <Collapsible open={detailsOpen} onOpenChange={setDetailsOpen}>
+          <CollapsibleTrigger className="w-full p-6 flex items-center justify-between hover:bg-muted/30 transition-colors">
+            <h3 className="text-sm font-semibold text-foreground">{t('builder.section.quoteDetails')}</h3>
+            {detailsOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className="px-6 pb-6 space-y-6">
+              <QuoteDetailsFields
+                quote={quote}
+                setQuote={setQuote}
+                report={report}
+                setReport={setReport}
+                isSold={isSold}
+                isAdmin={isAdmin}
+                isSalesRep={isSalesRep}
+                canEditRep={canEditRep}
+                effectiveTaxRates={effectiveTaxRates}
+                hasPendingCustomItems={hasPendingCustomItems}
+                hasImages={canMarkSoldWithImages(existingAttachments, quote)}
+                handleTopCondoToggle={handleTopCondoToggle}
+                renoTypes={RENO_TYPES}
+                canadianRegions={CANADIAN_REGIONS}
+                missingFields={missingFields}
+              />
 
-          {/* Customer */}
-          <section className="overflow-hidden rounded-[10px] border border-[#e3ddd1] bg-white shadow-[0_1px_3px_rgba(38,54,74,0.08)]" data-tour="customer-section">
-            <h2 className="border-b border-[#eee8dc] border-t-[3px] border-t-[#26364a] px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#26364a]">{t('builder.section.customerInfo')}</h2>
-            <div className="px-4 py-3 [&_input]:h-8 [&_input]:text-[13px]">
-              <CustomerSection quote={quote} setQuote={setQuote} lead={lead} setLead={setLead} readOnly={isSold && !isAdmin} missingFields={missingFields} />
+              <div className="border-t pt-6" data-tour="customer-section">
+                <h4 className="text-sm font-semibold text-foreground mb-4">{t('builder.section.customerInfo')}</h4>
+                <CustomerSection quote={quote} setQuote={setQuote} lead={lead} setLead={setLead} readOnly={isSold && !isAdmin} missingFields={missingFields} />
+              </div>
             </div>
-          </section>
+          </CollapsibleContent>
+        </Collapsible>
+      </Card>
 
-          {/* Quote details */}
-          <section id="section-details" className="scroll-mt-24 overflow-hidden rounded-[10px] border border-[#e3ddd1] bg-white shadow-[0_1px_3px_rgba(38,54,74,0.08)]" data-tour="quote-details">
-            <Collapsible open={detailsOpen} onOpenChange={setDetailsOpen}>
-              <CollapsibleTrigger className="flex w-full items-center justify-between border-b border-[#eee8dc] border-t-[3px] border-t-[#26364a] px-4 py-2.5 transition-colors hover:bg-[#faf8f3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#dc673d]">
-                <h2 className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#26364a]">{t('builder.section.quoteDetails')}</h2>
-                <ChevronDown className={`h-4 w-4 text-[#6b7788] transition-transform ${detailsOpen ? 'rotate-180' : ''}`} />
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <div className="px-4 py-3 [&_input]:h-8 [&_input]:text-[13px]">
-                  <QuoteDetailsFields
-                    quote={quote}
-                    setQuote={setQuote}
-                    report={report}
-                    setReport={setReport}
-                    isSold={isSold}
-                    isAdmin={isAdmin}
-                    isSalesRep={isSalesRep}
-                    canEditRep={canEditRep}
-                    effectiveTaxRates={effectiveTaxRates}
-                    hasPendingCustomItems={hasPendingCustomItems}
-                    hasImages={canMarkSoldWithImages(existingAttachments, quote)}
-                    handleTopCondoToggle={handleTopCondoToggle}
-                    renoTypes={RENO_TYPES}
-                    canadianRegions={CANADIAN_REGIONS}
-                    missingFields={missingFields}
-                  />
-                </div>
-              </CollapsibleContent>
-            </Collapsible>
-          </section>
-
-          {/* Summary */}
-          {!isSalesRep && !isPOOrderer && (
-            <section className="overflow-hidden rounded-[10px] border border-[#e3ddd1] bg-white shadow-[0_1px_3px_rgba(38,54,74,0.08)]">
-              <h2 className="border-b border-[#eee8dc] border-t-[3px] border-t-[#26364a] px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#26364a]">{t('builder.section.summary')}</h2>
-              <div className="px-4 py-3 [&_input]:h-8">
-                <CalculationsPanel totals={totals} quote={quote} setQuote={setQuote} report={report} serviceItems={serviceItems} setServiceItems={setServiceItems} readOnly={isSold && !isAdmin} hidePrices={hideprices} isAdmin={isAdmin} />
+      <div id="section-services" className="scroll-mt-16" />
+      {/* Services Section */}
+      <Card className={`overflow-hidden ${missingFields.has('services') ? 'ring-2 ring-destructive' : ''}`} data-tour="services-section">
+        <Collapsible open={servicesOpen} onOpenChange={setServicesOpen}>
+          <CollapsibleTrigger className="w-full p-6 flex items-center justify-between hover:bg-muted/30 transition-colors">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <Wrench className="w-4 h-4 text-primary" />
               </div>
-            </section>
-          )}
-          {isSalesRep && (
-            <section className="overflow-hidden rounded-[10px] border border-[#e3ddd1] bg-white shadow-[0_1px_3px_rgba(38,54,74,0.08)]">
-              <h2 className="border-b border-[#eee8dc] border-t-[3px] border-t-[#26364a] px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#26364a]">{t('builder.section.quoteSummary')}</h2>
-              <div className="px-4 py-3 [&_input]:h-8">
-                <SalesRepQuoteSummary totals={totals} commission={commission} quote={quote} setQuote={setQuote} setServiceItems={setServiceItems} readOnly={isSold && !isAdmin} hidePrices={hideprices} />
-                {!isNew && (
-                  <div className="mt-3">
-                    <QuoteEngagementWidget quoteId={id} quote={quote} quoteStatus={quote.status} quoteSentDate={quote.updated_date} />
-                  </div>
-                )}
+              <div className="text-left">
+                <h3 className="text-sm font-semibold">{t('builder.section.services')}</h3>
+                <p className="text-xs text-muted-foreground">{t('builder.section.servicesCount', { n: serviceItems.length })}{missingFields.has('services') ? t('builder.section.servicesRequired') : ''}</p>
               </div>
-            </section>
-          )}
-
-          {/* Sticky totals + save */}
-          {!isPOOrderer && (
-            <div className="sticky top-3 z-10 flex flex-col gap-2.5 rounded-[10px] bg-[#26364a] px-4 py-3.5 text-[#f5f2ec] shadow-[0_6px_18px_rgba(38,54,74,0.25)]">
-              <div className="flex items-center justify-between gap-2 text-[13px]">
-                <span className="text-[#c9d0da]">{t('builder.section.summary')}</span>
-                <b className="text-base tabular-nums">{formatCurrency(totals.total)}</b>
-              </div>
-              <div className="flex items-center justify-between gap-2 text-[11px]">
-                <span className="text-[#c9d0da]">{hasUnsavedChanges ? t('builder.unsavedChanges') : t('builder.allSaved')}</span>
-                {contractLocked && <span className="font-bold uppercase tracking-wider text-[#f0a687]">{t('builder.contractLocked')}</span>}
-              </div>
-              <button
-                type="button"
-                onClick={() => saveQuote()}
-                disabled={saving}
-                className="h-[34px] w-full rounded-md bg-[#dc673d] text-[12px] font-semibold text-white transition-colors hover:bg-[#c85a31] active:opacity-85 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f5f2ec]"
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-1.5 text-xs h-7"
+                onClick={e => { e.stopPropagation(); setShowCatalogPanel(true); }}
               >
-                {saving ? t('common.saving') : t('quotes.saveQuote')}
-              </button>
+                <Eye className="w-3.5 h-3.5" /> {t('builder.viewCatalog')}
+              </Button>
+              {servicesOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            </div>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className="px-6 pb-6 max-h-[60vh] overflow-y-auto">
+              <RenovationMismatchBanner {...catalog.bannerProps} />
+              <ServiceLines serviceItems={serviceItems} setServiceItems={setServiceItems} renovationType={quote.renovation_type} region={quote.region} isSalesRep={isSalesRep} isPOOrderer={isPOOrderer} hidePrices={hideprices} salesRepPriceAdjustment={salesRepUser?.service_price_adjustment_pct || 0} readOnly={isSold && !isAdmin} canBypassApproval={isAdmin || !!salesRepUser?.can_bypass_custom_approval || !!user?.can_bypass_custom_approval} showPriceAdjBadge={user?.role === 'admin' || user?.role === 'finance'} quoteId={quote.id} quoteNumber={quote.quote_number} descriptionPreferences={descriptionPreferences} onOpenCatalog={() => setShowCatalogPanel(true)} />
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+      </Card>
+
+      <div id="section-materials" className="scroll-mt-16" />
+      {/* Materials Section */}
+      <Card className="overflow-hidden" data-tour="materials-section">
+        <Collapsible open={materialsOpen} onOpenChange={setMaterialsOpen}>
+          <CollapsibleTrigger className="w-full p-6 flex items-center justify-between hover:bg-muted/30 transition-colors">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-secondary/10">
+                <Hammer className="w-4 h-4 text-secondary" />
+              </div>
+              <div className="text-left">
+                <h3 className="text-sm font-semibold">{t('builder.section.materials')}</h3>
+                <p className="text-xs text-muted-foreground">{t('builder.section.materialsCount', { n: materialItems.length })}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              {!isNew && (
+                <SendMaterialListButton quoteId={id} quote={quote} hidePrices={hideprices} />
+              )}
+              {materialsOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            </div>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className="px-6 pb-6 max-h-[50vh] overflow-y-auto">
+              <HighMaterialCostBanner totals={totals} />
+              {isSalesRep ? (
+                <MaterialLines materialItems={materialItems} setMaterialItems={setMaterialItems} hidePrices={hideprices} quoteId={id} readOnly={false} parentQuote={quote} />
+              ) : (
+                <Tabs defaultValue="finished">
+                  <TabsList className="mb-4">
+                    <TabsTrigger value="finished" className="gap-2">
+                      <Hammer className="w-3.5 h-3.5" /> {t('quotes.finishedMaterials')}
+                    </TabsTrigger>
+                    <TabsTrigger value="rough" className="gap-2">
+                      <Wrench className="w-3.5 h-3.5" /> {t('quotes.roughMaterials')}
+                    </TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="finished" className="mt-0">
+                    <MaterialLines materialItems={materialItems} setMaterialItems={setMaterialItems} hidePrices={hideprices} quoteId={id} readOnly={false} parentQuote={quote} />
+                  </TabsContent>
+                  <TabsContent value="rough" className="mt-0">
+                    {!isNew && <RoughMaterialsTab quoteNumber={quote.quote_number} quoteId={id} customerName={quote.customer_name} />}
+                  </TabsContent>
+                </Tabs>
+              )}
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+      </Card>
+
+      <div id="section-reporting" className="scroll-mt-16" />
+      {/* Reporting Section — hidden from sales reps and po orderers */}
+      {!isSalesRep && !isPOOrderer && <Card className="overflow-hidden">
+        <Collapsible open={reportingOpen} onOpenChange={setReportingOpen}>
+          <CollapsibleTrigger className="w-full p-6 flex items-center justify-between hover:bg-muted/30 transition-colors">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-blue-500/10">
+                <ClipboardList className="w-4 h-4 text-blue-600" />
+              </div>
+              <div className="text-left">
+                <h3 className="text-sm font-semibold">{t('builder.section.reporting')}</h3>
+                <p className="text-xs text-muted-foreground">{t('builder.section.reportingSub')}</p>
+              </div>
+            </div>
+            {reportingOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className="px-6 pb-6">
+              <ReportingPanel report={report} setReport={setReport} readOnly={isSold && !isAdmin} bookingId={lead?.booking_id || ''} />
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+      </Card>}
+
+      <div id="section-attachments" className="scroll-mt-16" />
+      {/* Attachments */}
+      <Card className="p-6">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-2 rounded-lg bg-muted">
+            <Paperclip className="w-4 h-4 text-muted-foreground" />
+          </div>
+          <h3 className="text-sm font-semibold">{t('builder.section.attachments')}</h3>
+        </div>
+        <AttachmentsPanel quoteId={id} tempKey={tempKey} />
+      </Card>
+
+      {/* Renovation Visualizer — admin only */}
+      {!isNew && isAdmin && (
+        <Card className="p-6">
+          <div className="flex items-center gap-3 mb-5">
+            <div className="p-2 rounded-lg bg-muted">
+              <Wand2 className="w-4 h-4 text-muted-foreground" />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold">{t('builder.section.visualizer')}</h3>
+              <p className="text-xs text-muted-foreground">{t('builder.section.visualizerSub')}</p>
+            </div>
+          </div>
+          <RenovationVisualizer quoteId={id} customerEmail={quote.customer_email} customerName={quote.customer_name} salesRepName={quote.sales_rep_name} />
+        </Card>
+      )}
+
+      {/* Drawing Pad */}
+      {!isNew && (isAdmin || isConsultant) && (
+        <Card className="p-6">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-muted">
+                <PenLine className="w-4 h-4 text-muted-foreground" />
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold">{t('builder.section.designSketch')}</h3>
+                <p className="text-xs text-muted-foreground">
+                      {existingAttachments.find(a => a.attachment_type === 'Drawing')
+                        ? t('builder.section.sketchSaved')
+                        : t('builder.section.sketchNew')}
+                      </p>
+              </div>
+            </div>
+            <Button variant="outline" onClick={() => setDrawingPadOpen(true)} className="gap-2">
+              <PenLine className="w-4 h-4" />
+              {existingAttachments.find(a => a.attachment_type === 'Drawing') ? t('builder.section.sketchViewEdit') : t('builder.section.sketchOpen')}
+            </Button>
+          </div>
+          {existingAttachments.find(a => a.attachment_type === 'Drawing') && (
+            <div className="mt-4">
+              <img
+                src={existingAttachments.find(a => a.attachment_type === 'Drawing').file_url}
+                alt="Saved sketch"
+                className="rounded-lg border border-slate-200 max-h-48 object-contain cursor-pointer hover:opacity-90 transition-opacity"
+                onClick={() => setDrawingPadOpen(true)}
+              />
             </div>
           )}
-        </div>
+        </Card>
+      )}
 
-        {/* ── RIGHT: services and materials ── */}
-        <div className="flex min-w-0 flex-col gap-4">
+      <div id="section-notes" className="scroll-mt-16" />
+      {/* Notes */}
+      <Card className="p-6">
+        <h3 className="text-sm font-semibold text-foreground mb-4">{t('builder.section.notes')}</h3>
+        <Textarea value={quote.notes || ''} onChange={e => setQuote(p => ({ ...p, notes: e.target.value }))} placeholder="Additional notes..." rows={5} className="whitespace-pre-wrap resize-y" readOnly={isSold && !isAdmin} disabled={isSold && !isAdmin} />
+      </Card>
 
-          {/* Services */}
-          <section id="section-services" className="scroll-mt-24 overflow-hidden rounded-[10px] border border-[#e3ddd1] bg-white shadow-[0_1px_3px_rgba(38,54,74,0.08)]" data-tour="services-section">
-            <Collapsible open={servicesOpen} onOpenChange={setServicesOpen}>
-              <CollapsibleTrigger className={`flex w-full items-center justify-between border-b border-[#eee8dc] border-t-[3px] border-t-[#dc673d] px-4 py-2.5 transition-colors hover:bg-[#faf8f3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#dc673d] ${missingFields.has('services') ? 'bg-destructive/5' : ''}`}>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#26364a]">{t('builder.section.services')}</h2>
-                  <span className="inline-flex h-[22px] items-center rounded-full bg-[#fdf1ec] px-2.5 text-[11px] font-bold text-[#dc673d]">{serviceItems.length}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-7 gap-1.5 rounded-md border-[#d9d2c4] px-2 text-[11px] text-[#26364a] hover:border-[#dc673d] hover:bg-[#fdf1ec]"
-                    onClick={e => { e.stopPropagation(); setShowCatalogPanel(true); }}
-                  >
-                    <Eye className="w-3.5 h-3.5" /> {t('builder.viewCatalog')}
-                  </Button>
-                  <ChevronDown className={`h-4 w-4 text-[#6b7788] transition-transform ${servicesOpen ? 'rotate-180' : ''}`} />
-                </div>
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <div className="px-3 py-2">
-                  <RenovationMismatchBanner {...catalog.bannerProps} />
-                  <ServiceLines serviceItems={serviceItems} setServiceItems={setServiceItems} renovationType={quote.renovation_type} region={quote.region} isSalesRep={isSalesRep} isPOOrderer={isPOOrderer} hidePrices={hideprices} salesRepPriceAdjustment={salesRepUser?.service_price_adjustment_pct || 0} readOnly={isSold && !isAdmin} canBypassApproval={isAdmin || !!salesRepUser?.can_bypass_custom_approval || !!user?.can_bypass_custom_approval} showPriceAdjBadge={user?.role === 'admin' || user?.role === 'finance'} quoteId={quote.id} quoteNumber={quote.quote_number} descriptionPreferences={descriptionPreferences} onOpenCatalog={() => setShowCatalogPanel(true)} />
-                </div>
-              </CollapsibleContent>
-            </Collapsible>
-          </section>
+      {/* Approvals & Dependencies */}
+      {!isNew && (
+        <>
+          <div id="section-approvals" className="scroll-mt-16" />
+          <Card className="p-6">
+            <div className="flex items-center gap-3 mb-5">
+              <div className="p-2 rounded-lg bg-emerald-500/10">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold">{t('builder.section.approvals')}</h3>
+                <p className="text-xs text-muted-foreground">{t('builder.section.approvalsSub')}</p>
+              </div>
+            </div>
+            <ApprovalsPanel
+              quote={quote}
+              serviceItems={serviceItems}
+              existingAttachments={existingAttachments}
+              isAdmin={isAdmin}
+            />
+          </Card>
+        </>
+      )}
 
-          {/* Materials */}
-          <section id="section-materials" className="scroll-mt-24 overflow-hidden rounded-[10px] border border-[#e3ddd1] bg-white shadow-[0_1px_3px_rgba(38,54,74,0.08)]" data-tour="materials-section">
-            <Collapsible open={materialsOpen} onOpenChange={setMaterialsOpen}>
-              <CollapsibleTrigger className="flex w-full items-center justify-between border-b border-[#eee8dc] border-t-[3px] border-t-[#26364a] px-4 py-2.5 transition-colors hover:bg-[#faf8f3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#dc673d]">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#26364a]">{t('builder.section.materials')}</h2>
-                  <span className="inline-flex h-[22px] items-center rounded-full bg-[#fdf1ec] px-2.5 text-[11px] font-bold text-[#dc673d]">{materialItems.length}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  {!isNew && (
-                    <SendMaterialListButton quoteId={id} quote={quote} hidePrices={hideprices} />
-                  )}
-                  <ChevronDown className={`h-4 w-4 text-[#6b7788] transition-transform ${materialsOpen ? 'rotate-180' : ''}`} />
-                </div>
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <div className="px-3 py-2">
-                  <HighMaterialCostBanner totals={totals} />
-                  {isSalesRep ? (
-                    <MaterialLines materialItems={materialItems} setMaterialItems={setMaterialItems} hidePrices={hideprices} quoteId={id} readOnly={false} parentQuote={quote} />
-                  ) : (
-                    <Tabs defaultValue="finished">
-                      <TabsList className="mb-2 h-8 p-0.5">
-                        <TabsTrigger value="finished" className="gap-1.5 px-2.5 text-xs">
-                          <Hammer className="w-3.5 h-3.5" /> {t('quotes.finishedMaterials')}
-                        </TabsTrigger>
-                        <TabsTrigger value="rough" className="gap-1.5 px-2.5 text-xs">
-                          <Wrench className="w-3.5 h-3.5" /> {t('quotes.roughMaterials')}
-                        </TabsTrigger>
-                      </TabsList>
-                      <TabsContent value="finished" className="mt-0">
-                        <MaterialLines materialItems={materialItems} setMaterialItems={setMaterialItems} hidePrices={hideprices} quoteId={id} readOnly={false} parentQuote={quote} />
-                      </TabsContent>
-                      <TabsContent value="rough" className="mt-0">
-                        {!isNew && <RoughMaterialsTab quoteNumber={quote.quote_number} quoteId={id} customerName={quote.customer_name} />}
-                      </TabsContent>
-                    </Tabs>
-                  )}
-                </div>
-              </CollapsibleContent>
-            </Collapsible>
-          </section>
-        </div>
-      </div>
+      {/* Email Communication Chain */}
+      {!isNew && (
+        <>
+          <div id="section-communication" className="scroll-mt-16" />
+          {activeSection === 'communication' ? <QuoteEmailChain quoteId={id} quoteNumber={quote.quote_number} quoteRecord={quoteRecord} /> : <Button variant="outline" onClick={() => scrollToSection('communication')}>{t('builder.openCommunication')}</Button>}
+        </>
+      )}
 
-      {/* Secondary sections */}
-      <QuoteBuilderSecondarySections
-        isNew={isNew}
-        isAdmin={isAdmin}
-        isSalesRep={isSalesRep}
-        isPOOrderer={isPOOrderer}
-        isEstimator={isEstimator}
-        isConsultant={isConsultant}
-        isSold={isSold}
-        id={id}
-        tempKey={tempKey}
-        quote={quote}
-        setQuote={setQuote}
-        report={report}
-        setReport={setReport}
-        serviceItems={serviceItems}
-        materialItems={materialItems}
-        totals={totals}
-        lead={lead}
-        quoteRecord={quoteRecord}
-        existingAttachments={existingAttachments}
-        childAddOnQuotes={childAddOnQuotes}
-        contractLock={contractLock}
-        userRole={user?.role}
-        reportingOpen={reportingOpen}
-        setReportingOpen={setReportingOpen}
-        activeSection={activeSection}
-        scrollToSection={scrollToSection}
-        setDrawingPadOpen={setDrawingPadOpen}
-        setShowVersionLabelDialog={setShowVersionLabelDialog}
-        savingVersion={savingVersion}
-        handleRestore={handleRestore}
-        onContractLockChanged={() => {
-          queryClient.invalidateQueries({ queryKey: ['contractValueLock', id] });
-          queryClient.invalidateQueries({ queryKey: ['quote', id] });
-        }}
-      />
+      {/* After Sold Notes — only visible once quote is Sold */}
+      {isSold && (
+        <Card className="p-6 border-amber-200 bg-amber-50/30">
+          <h3 className="text-sm font-semibold text-foreground mb-1">{t('builder.section.afterSold')}</h3>
+          <p className="text-xs text-muted-foreground mb-3">{t('builder.section.afterSoldSub')}</p>
+          <Textarea
+            value={quote.after_sold_notes || ''}
+            onChange={e => setQuote(p => ({ ...p, after_sold_notes: e.target.value }))}
+            placeholder={t('builder.section.afterSoldPlaceholder')}
+            rows={4}
+            className="whitespace-pre-wrap resize-y"
+          />
+        </Card>
+      )}
+
+      {/* Version History — admin and sales reps */}
+      {(isAdmin || isSalesRep) && !isNew && (
+        <>
+        <div id="section-version-history" className="scroll-mt-16" />
+        <Card className="p-6">
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-muted">
+                <GitBranch className="w-4 h-4 text-muted-foreground" />
+              </div>
+              <h3 className="text-sm font-semibold">{t('builder.section.versions')}</h3>
+            </div>
+            <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => setShowVersionLabelDialog(true)} disabled={savingVersion}>
+              <GitBranch className="w-3.5 h-3.5" /> {label('Save Version')}
+            </Button>
+          </div>
+          {activeSection === 'version-history' ? <QuoteVersionHistory quoteId={id} quote={quote} onRestore={handleRestore} /> : <Button variant="outline" onClick={() => scrollToSection('version-history')}>{t('builder.openVersions')}</Button>}
+        </Card>
+        </>
+      )}
+
+      {/* Activity & History Tabs */}
+      {!isNew && (
+        <Card className="p-6">
+          <Tabs defaultValue="closed">
+            <TabsList className="mb-4">
+              <TabsTrigger value="custom-history" className="gap-2">
+                <ClipboardList className="w-3.5 h-3.5" /> {t('builder.section.customHistory')}
+              </TabsTrigger>
+              {isAdmin && (
+                <TabsTrigger value="activity-log" className="gap-2">
+                  <History className="w-3.5 h-3.5" /> {t('builder.section.activityLog')}
+                </TabsTrigger>
+              )}
+            </TabsList>
+            <TabsContent value="custom-history" className="mt-0">
+              <QuoteActivityPanel quoteId={id} />
+            </TabsContent>
+            {isAdmin && (
+              <TabsContent value="activity-log" className="mt-0">
+                <QuoteActivityLog quoteId={id} />
+              </TabsContent>
+            )}
+          </Tabs>
+        </Card>
+      )}
+
+      {/* Contract Value Lock — original / approved changes / credits / revised */}
+      {!isNew && (
+        <ContractValueLockPanel
+          quote={quote}
+          lock={contractLock}
+          childAddOnQuotes={childAddOnQuotes}
+          canManage={isAdmin}
+          isAdmin={user?.role === 'admin'}
+          onChanged={() => {
+            queryClient.invalidateQueries({ queryKey: ['contractValueLock', id] });
+            queryClient.invalidateQueries({ queryKey: ['quote', id] });
+          }}
+        />
+      )}
+
+      {/* Summary & Calculations */}
+      {!isSalesRep && !isPOOrderer && (
+        <>
+          <Card className="p-5">
+            <h3 className="text-sm font-semibold text-foreground mb-3">{t('builder.section.summary')}</h3>
+            <CalculationsPanel totals={totals} quote={quote} setQuote={setQuote} report={report} serviceItems={serviceItems} setServiceItems={setServiceItems} readOnly={isSold && !isAdmin} hidePrices={hideprices} isAdmin={isAdmin} />
+          </Card>
+          {!isEstimator && (
+          <Card className="p-5">
+            <h3 className="text-sm font-semibold text-foreground mb-3">{t('builder.section.commission')}</h3>
+            <CommissionPanel quote={{ ...quote, subtotal: totals.subtotal, total: totals.total }} serviceItems={serviceItems} materialItems={materialItems} />
+          </Card>
+          )}
+        </>
+      )}
+      {isSalesRep && (
+        <Card className="p-5">
+          <h3 className="text-sm font-semibold text-foreground mb-3">{t('builder.section.quoteSummary')}</h3>
+          <SalesRepQuoteSummary totals={totals} commission={commission} quote={quote} setQuote={setQuote} setServiceItems={setServiceItems} readOnly={isSold && !isAdmin} hidePrices={hideprices} />
+          {!isNew && (
+            <div className="mt-4">
+              <QuoteEngagementWidget quoteId={id} quote={quote} quoteStatus={quote.status} quoteSentDate={quote.updated_date} />
+            </div>
+          )}
+        </Card>
+      )}
+
+      </div>{/* end single-column layout */}
 
       {/* Template Dialogs */}
       <SaveTemplateDialog

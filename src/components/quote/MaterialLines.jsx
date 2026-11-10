@@ -197,7 +197,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
       {/* Required materials */}
       {regularItems.length > 0 && (
         <>
-          <div className={`hidden lg:grid h-[30px] items-center gap-x-2 bg-[#f5f2ec] px-2 text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#6b7788] border-b border-[#e3ddd1] ${gridCols}`}>
+          <div className={`hidden lg:grid gap-x-2 text-xs font-medium text-muted-foreground uppercase tracking-wide px-2 pb-1 border-b ${gridCols}`}>
             <span>Material</span>
             <span>SKU</span>
             <span className="text-center">Qty</span>

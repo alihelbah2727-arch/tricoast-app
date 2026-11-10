@@ -186,9 +186,9 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-x-3 gap-y-2.5 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         <div>
-          <Label className="text-[11px] font-semibold text-[#6b7788] mb-1 block">{t('builder.field.customer')}</Label>
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">{t('builder.field.customer')}</Label>
           <div className="flex gap-2">
              {readOnly ? (
                <Input value={quote.customer_name || ''} readOnly className="bg-muted/50 flex-1" />
@@ -214,17 +214,17 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
         </div>
 
         <div>
-          <Label className="text-[11px] font-semibold text-[#6b7788] mb-1 block">{t('builder.field.email')}</Label>
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">{t('builder.field.email')}</Label>
           <Input type="email" value={quote.customer_email || ''} onChange={e => setQuote(p => ({ ...p, customer_email: e.target.value }))} placeholder="customer@email.com" readOnly={readOnly} disabled={readOnly} />
         </div>
 
         <div>
-          <Label className="text-[11px] font-semibold text-[#6b7788] mb-1 block">{t('builder.field.phone')}</Label>
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">{t('builder.field.phone')}</Label>
           <Input value={quote.customer_phone || ''} onChange={e => setQuote(p => ({ ...p, customer_phone: e.target.value }))} placeholder="(555) 555-5555" readOnly={readOnly} disabled={readOnly} />
         </div>
 
         <div className="md:col-span-2 lg:col-span-3">
-          <Label className="text-[11px] font-semibold text-[#6b7788] mb-1 block">{t('builder.field.address')}</Label>
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">{t('builder.field.address')}</Label>
           <AddressAutocompleteInput
             value={quote.customer_address || ''}
             onChange={(v) => setQuote(p => ({ ...p, customer_address: v }))}
@@ -236,7 +236,7 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
 
         {!quote.is_private_lead && (
         <div>
-          <Label className="text-[11px] font-semibold text-[#6b7788] mb-1 block">{t('builder.field.store')} <span className="text-destructive">*</span></Label>
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">{t('builder.field.store')} <span className="text-destructive">*</span></Label>
           {readOnly ? (
             <Input value={quote.store_number ? `${quote.store_number} – ${quote.store_name}` : ''} readOnly className="bg-muted/50" />
           ) : (
@@ -263,17 +263,17 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
         )}
 
         <div>
-          <Label className="text-[11px] font-semibold text-[#6b7788] mb-1 block">{t('builder.field.storeName')}</Label>
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">{t('builder.field.storeName')}</Label>
           <Input value={quote.store_name || ''} readOnly className="bg-muted/50" placeholder="Auto-filled from store" />
         </div>
 
         <div>
-          <Label className="text-[11px] font-semibold text-[#6b7788] mb-1 block">{t('builder.field.district')}</Label>
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">{t('builder.field.district')}</Label>
           <Input value={quote.district || ''} readOnly className="bg-muted/50" placeholder="Auto-filled from store" />
         </div>
 
         <div>
-          <Label className="text-[11px] font-semibold text-[#6b7788] mb-1 block">{canEditBookingId ? t('builder.field.bookingIdEditable') : t('builder.field.bookingId')}</Label>
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">{canEditBookingId ? t('builder.field.bookingIdEditable') : t('builder.field.bookingId')}</Label>
           {canEditBookingId ? (
             <Input
               value={bookingIdDraft}
