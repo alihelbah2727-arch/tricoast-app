@@ -1,14 +1,15 @@
 # Playwright Regression Coverage Tracker
 
-## Status: last VERIFIED GREEN run 129/129 — 75 tests since then are UNRUN
+## Status: last VERIFIED GREEN run 129/129 — 339 tests since then are UNRUN
 
 > **Read this before quoting a number.** The only browser verdict that exists is
-> CI run `41872254338`: **129 passed / 0 failed**, collected from 21 of today's
-> spec files. Since then **75 tests were added** — 13 Quotes/AFS/Contracts
-> (`afs-configurator`, `afs-contract-preview`, `contract-value-lock`), 24 quote
-> pricing (P1), 13 quote duplication (P2) and 25 line-save + merge (P3). All are
-> **collected and NOT RUN**. Chromium cannot be installed in the builder sandbox,
-> so the first verdict on them comes from the CI regression workflow.
+> CI run `41872254338`: **129 passed / 0 failed**, collected from 21 spec files.
+> Since then **339 tests were added** across batches P1–P8 (quotes/AFS/contracts
+> 13, pricing 24, duplication 13, line-save + merge 25, AFS adjustments 17,
+> trade credits 15, AFS cancellation 20, Finance 60, Purchasing 39, scheduling +
+> reporting 48, portal + permissions 43, approvals 22). All are **collected and
+> NOT RUN**. Chromium cannot be installed in the builder sandbox, so the first
+> verdict on them comes from the CI regression workflow.
 > Collection ≠ passing. See `docs/regression/PLAYWRIGHT_COVERAGE_MATRIX.md` for
 > the full domain-by-domain audit and the batch plan to 500+.
 
@@ -22,14 +23,22 @@
 | P4 — AFS adjustment direction, original baseline, credits, save payload | `afs-adjustments.e2e.js` | 17 | collected, **not run** |
 | P4b — AFS trade-scope credit routed to the original trade price | `afs-trade-credits.e2e.js` | 15 | collected, **not run** |
 | P4c — AFS cancellation gate/payload/refusal + AFS change alert card | `afs-cancellation-alerts.e2e.js` | 20 | collected, **not run** |
+| F1 — Finance Hub tabs, contract-list maths, pulse metrics, compliance | `finance-hub-tabs.e2e.js` | 30 | collected, **not run** |
+| F2 — credits applied, subcontractor payables, cost balance | `finance-credits-payables.e2e.js` | 30 | collected, **not run** |
+| P5 — Purchasing Hub worklists, PM material requests, returns | `purchasing-hub.e2e.js` | 39 | collected, **not run** |
+| P6 — scheduling templates + reporting dashboard | `scheduling-templates.e2e.js`, `reporting-dashboard.e2e.js` | 48 | collected, **not run** |
+| P7 — customer portal + ownership/role permission matrix | `portal-customer.e2e.js`, `permissions-matrix.e2e.js` | 43 | collected, **not run** |
+| P8 — approvals queues, KPIs, role-gated tabs, reactivation decisions | `approvals-queue.e2e.js` | 22 | collected, **not run** |
 
 Baseline before the programme: 142 tests / 24 files (129 verified + 13 unrun).
-Now: **256 tests / 31 files** (`--list`). Next: P3b (line ordering, templates,
-duplicate guard, CSV export), then P5 contracts and signature gates.
+Now: **468 tests / 39 files** (`--list`). Remaining gap to the 500-test target:
+**32 tests**. Next candidates, in business-risk order: HR portal + staff/compliance,
+the QA dashboard (test manager / regression / releases), and profile & settings
+(updateMyProfile, notification rules, signature editor).
 
-- **Mocked regression suite:** **256 tests across 31 spec files**, confirmed by
+- **Mocked regression suite:** **468 tests across 39 spec files**, confirmed by
   discovery (`npx playwright test --config playwright.traffic.config.js --list`).
-  The default config collects the same 142 in 24 files.
+  The default config collects the same tests in 39 files.
 - **Live integration suite:** **4 tests in 1 file** (`tests/integration`,
   `playwright.integration.config.js`). Operator-run only; not collected by CI.
 - **Browser execution: VERIFIED GREEN.** GitHub Actions run `41872254338`
@@ -59,14 +68,14 @@ Both numbers come from `--list`; neither implies anything about pass/fail.
 
 | Suite | Config | Files | Tests | In CI? |
 |-------|--------|-------|-------|--------|
-| Mocked regression | `playwright.traffic.config.js` | 24 | **142** | Yes (reports separately; deployment is **not** gated on it) |
-| Mocked regression (default config) | `playwright.config.js` | 24 | 142 | — same set |
+| Mocked regression | `playwright.traffic.config.js` | 39 | **468** | Yes (reports separately; deployment is **not** gated on it) |
+| Mocked regression (default config) | `playwright.config.js` | 39 | 468 | — same set |
 | Live integration | `playwright.integration.config.js` | 1 | **4** | **No** — operator-run only |
 
 | Metric | Count |
 |--------|-------|
-| Tests collected (mocked) | 142 in 24 files |
-| Tests executed to a pass/fail verdict | **129 — all passed** (CI run `41872254338`); the 13 AFS / contracts tests are collected only |
+| Tests collected (mocked) | 468 in 39 files |
+| Tests executed to a pass/fail verdict | **129 — all passed** (CI run `41872254338`); the other 339 are collected only |
 | Tests failed on a test-body assertion | **0** |
 | Tests started then blocked by the environment | 0 in CI; the 129 are still blocked **locally** only (`Executable doesn't exist`) |
 | Integration suite | 4 — **skipped** when guarded (runner printed `4 skipped`), **NOT RUN** otherwise |
@@ -591,6 +600,30 @@ issued. This strengthens, not weakens, the assertion.
   status: when set, Quote PUTs return that status and skip the in-memory
   mutation (gated, off by default; existing tests unaffected).
 
+## Static verification performed (P4c, F1–F2, P5–P8)
+
+Each spec below was written against the real page/function source; no selector was
+guessed. Nothing here has been executed in a browser — the sandbox still cannot
+install Chromium (`Executable doesn't exist`), so every one of them is
+**collected and NOT RUN**.
+
+| File | Tests | Pinned behaviour |
+|------|-------|------------------|
+| `afs-cancellation-alerts.e2e.js` | 20 | Cancel gate and payload, refusal for a disallowed role, the AFS change alert card (created / updated / cancelled) |
+| `finance-hub-tabs.e2e.js` | 30 | Role tab gating, contract filter counts, unsigned/signed/add-on/archived views, search, pulse revenue and at-risk maths, compliance badge |
+| `finance-credits-payables.e2e.js` | 30 | CREDIT— detection, absolute amounts, unit × qty, excluded inactive/parentless add-ons, payables summary + row detail |
+| `purchasing-hub.e2e.js` | 39 | Hub shell, admin / po_orderer write gating, sold-quote P1 filters and footer counts, PM request status pills + `updateMaterialRequestStatus` payloads, returns COGS maths |
+| `scheduling-templates.e2e.js` | 23 | Admin-only gate, task add / move / delete, day grouping, create-vs-update payloads with renumbered sequences |
+| `reporting-dashboard.e2e.js` | 25 | Access resolution (incl. manager with/without regions), eight tabs, per-tab panels, export gate |
+| `portal-customer.e2e.js` | 25 | Only the signed-in customer's active quotes, `recordQuoteView` start/end pairing, deferred attachment reads, payment schedule, document requests |
+| `permissions-matrix.e2e.js` | 18 | Customer read scope per role, admin-only column/filter/reassign, delete limited to admin or creator |
+| `approvals-queue.e2e.js` | 22 | Queue summary counts, pending/approved value and rejection-rate maths, per-role tab visibility, `decideQuoteReactivation` approve/decline payloads + requester notification |
+
+**Harness fix carried by this batch.** `tests/e2e/lib/mockApp.mjs` now resolves
+`$and` and Mongo-style `$in: [null]` correctly (a missing field matches `null`).
+Before that, finance counts silently disagreed with the fixtures. The change is
+additive — no existing assertion depended on the old behaviour.
+
 ## Roadmap (priority by business risk, not count)
 
 | Batch | Module | Focus | Status |
@@ -606,6 +639,12 @@ issued. This strengthens, not weakens, the assertion.
 | 9 | Failure handling | 429 on writes, network errors, partial saves, concurrency | done (static) |
 | 10 | Customer portal / public quote / contract signing | public-facing flows | done (static) |
 | 11 | Admin Dashboard & Analytics | KPI tiles, charts, role-gated admin controls | done (static) |
+| 12 | AFS adjustments / trade credits / cancellation | delta credits against original prices, cancel gate + alerts | done (static) |
+| 13 | Finance Hub + subcontractor payables | credits applied, payables, cost balance, compliance badge | done (static) |
+| 14 | Purchasing Hub | sold-quote worklists, PM requests, material returns, PO actions | done (static) |
+| 15 | Scheduling templates + Reporting | template editor, tab/panel gating, export gate | done (static) |
+| 16 | Customer portal + permissions matrix | own-quote scope, engagement records, per-role customer actions | done (static) |
+| 17 | Approvals queues | KPI maths, role-gated tabs, reactivation approve/decline | done (static) |
 
 **Principle:** every batch is statically verified against real source selectors
 before being marked done. Count is a side effect of covering real workflows, not

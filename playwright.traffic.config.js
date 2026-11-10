@@ -50,6 +50,16 @@ export default defineConfig({
     // the subcontractor payables view.
     'finance-hub-tabs.e2e.js',
     'finance-credits-payables.e2e.js',
+    // Batch P5/P6 — Purchasing Hub worklists, scheduling templates and the
+    // reporting dashboard.
+    'purchasing-hub.e2e.js',
+    'scheduling-templates.e2e.js',
+    'reporting-dashboard.e2e.js',
+    // Batch P7 — the customer portal and the ownership/role permission matrix.
+    'portal-customer.e2e.js',
+    'permissions-matrix.e2e.js',
+    // Batch P8 — the approvals queues (KPIs, role-gated tabs, reactivation decisions).
+    'approvals-queue.e2e.js',
   ],
   // Specs are fully hermetic (every /api/ call is answered in-memory and any
   // non-localhost request is aborted), so they can run in parallel across

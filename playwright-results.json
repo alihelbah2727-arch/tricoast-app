@@ -4,9 +4,9 @@
       "/usr/bin/node",
       "/app/node_modules/.bin/playwright",
       "test",
+      "--list",
       "--config",
-      "playwright.traffic.config.js",
-      "--list"
+      "playwright.traffic.config.js"
     ],
     "configFile": "/app/playwright.traffic.config.js",
     "rootDir": "/app/tests/e2e",
@@ -64,7 +64,13 @@
           "afs-trade-credits.e2e.js",
           "afs-cancellation-alerts.e2e.js",
           "finance-hub-tabs.e2e.js",
-          "finance-credits-payables.e2e.js"
+          "finance-credits-payables.e2e.js",
+          "purchasing-hub.e2e.js",
+          "scheduling-templates.e2e.js",
+          "reporting-dashboard.e2e.js",
+          "portal-customer.e2e.js",
+          "permissions-matrix.e2e.js",
+          "approvals-queue.e2e.js"
         ],
         "timeout": 45000
       }
@@ -114,7 +120,13 @@
           "afs-trade-credits.e2e.js",
           "afs-cancellation-alerts.e2e.js",
           "finance-hub-tabs.e2e.js",
-          "finance-credits-payables.e2e.js"
+          "finance-credits-payables.e2e.js",
+          "purchasing-hub.e2e.js",
+          "scheduling-templates.e2e.js",
+          "reporting-dashboard.e2e.js",
+          "portal-customer.e2e.js",
+          "permissions-matrix.e2e.js",
+          "approvals-queue.e2e.js"
         ],
         "timeout": 45000,
         "use": {
@@ -1979,6 +1991,487 @@
               "id": "19083c578c146d3a1542-47734897e80432297a4a",
               "file": "ai-calling.e2e.js",
               "line": 233,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "approvals-queue.e2e.js",
+      "file": "approvals-queue.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Approvals — summary and KPIs",
+          "file": "approvals-queue.e2e.js",
+          "line": 80,
+          "column": 6,
+          "specs": [
+            {
+              "title": "summarises every pending queue in the header",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "fd6cbf564a53c4b18a36-9d83f6a9edebc6b6b21c",
+              "file": "approvals-queue.e2e.js",
+              "line": 81,
+              "column": 3
+            },
+            {
+              "title": "counts the pending custom lines",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "fd6cbf564a53c4b18a36-594b100d250e83f84542",
+              "file": "approvals-queue.e2e.js",
+              "line": 90,
+              "column": 3
+            },
+            {
+              "title": "values the approved lines at their approved price",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "fd6cbf564a53c4b18a36-1e848f5f153b5234b816",
+              "file": "approvals-queue.e2e.js",
+              "line": 96,
+              "column": 3
+            },
+            {
+              "title": "reports the 30-day rejection rate",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "fd6cbf564a53c4b18a36-e9a3d0eaab985c2ea287",
+              "file": "approvals-queue.e2e.js",
+              "line": 102,
+              "column": 3
+            },
+            {
+              "title": "lists pending work per sales rep",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "fd6cbf564a53c4b18a36-43a598100a09000d83a4",
+              "file": "approvals-queue.e2e.js",
+              "line": 108,
+              "column": 3
+            },
+            {
+              "title": "shows the all-clear when nothing is pending",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "fd6cbf564a53c4b18a36-88a38387371fe3198853",
+              "file": "approvals-queue.e2e.js",
+              "line": 115,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Approvals — tab visibility by role",
+          "file": "approvals-queue.e2e.js",
+          "line": 121,
+          "column": 6,
+          "specs": [
+            {
+              "title": "an admin sees all six queues",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "fd6cbf564a53c4b18a36-2bb039fce4ebc9206070",
+              "file": "approvals-queue.e2e.js",
+              "line": 122,
+              "column": 3
+            },
+            {
+              "title": "a sales manager loses Scope Reviews and Catalog Suggestions",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "fd6cbf564a53c4b18a36-ddd07c50cc69a5d26933",
+              "file": "approvals-queue.e2e.js",
+              "line": 129,
+              "column": 3
+            },
+            {
+              "title": "a consultant keeps Scope Reviews but not the admin queues",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "fd6cbf564a53c4b18a36-bb87a6475b097464deab",
+              "file": "approvals-queue.e2e.js",
+              "line": 136,
+              "column": 3
+            },
+            {
+              "title": "every role reaches the PO queue",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "fd6cbf564a53c4b18a36-c53871af5fb3e7e5eeec",
+              "file": "approvals-queue.e2e.js",
+              "line": 143,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Approvals — custom line items",
+          "file": "approvals-queue.e2e.js",
+          "line": 149,
+          "column": 6,
+          "specs": [
+            {
+              "title": "lists a pending custom line",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "fd6cbf564a53c4b18a36-8812cfa361402b73d275",
+              "file": "approvals-queue.e2e.js",
+              "line": 150,
+              "column": 3
+            },
+            {
+              "title": "shows the empty state when no custom lines exist",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "fd6cbf564a53c4b18a36-9f829522405765fa4817",
+              "file": "approvals-queue.e2e.js",
+              "line": 156,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Approvals — reactivation requests",
+          "file": "approvals-queue.e2e.js",
+          "line": 163,
+          "column": 6,
+          "specs": [
+            {
+              "title": "lists a pending request with its quote and customer",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "fd6cbf564a53c4b18a36-c6ba703affff1dd67119",
+              "file": "approvals-queue.e2e.js",
+              "line": 170,
+              "column": 3
+            },
+            {
+              "title": "shows who asked and why",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "fd6cbf564a53c4b18a36-0ec69da23308ca16c650",
+              "file": "approvals-queue.e2e.js",
+              "line": 176,
+              "column": 3
+            },
+            {
+              "title": "shows the quote total on the request",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "fd6cbf564a53c4b18a36-c95fd6e926a1fc449b28",
+              "file": "approvals-queue.e2e.js",
+              "line": 182,
+              "column": 3
+            },
+            {
+              "title": "approving invokes the decision function",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "fd6cbf564a53c4b18a36-f79d98e5f41e0c32c154",
+              "file": "approvals-queue.e2e.js",
+              "line": 187,
+              "column": 3
+            },
+            {
+              "title": "declining invokes the decision function as closed",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "fd6cbf564a53c4b18a36-709149138710b1e2b942",
+              "file": "approvals-queue.e2e.js",
+              "line": 195,
+              "column": 3
+            },
+            {
+              "title": "the requester is notified of the decision",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "fd6cbf564a53c4b18a36-e5c9c07d9577915573cf",
+              "file": "approvals-queue.e2e.js",
+              "line": 203,
+              "column": 3
+            },
+            {
+              "title": "a decided request has no decision buttons",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "fd6cbf564a53c4b18a36-875e9501c33354ac7d7d",
+              "file": "approvals-queue.e2e.js",
+              "line": 213,
+              "column": 3
+            },
+            {
+              "title": "search narrows the request list",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "fd6cbf564a53c4b18a36-0868bd902da1f9705305",
+              "file": "approvals-queue.e2e.js",
+              "line": 221,
+              "column": 3
+            },
+            {
+              "title": "the Approved filter hides pending requests",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "fd6cbf564a53c4b18a36-d538184e9e35a5ff670f",
+              "file": "approvals-queue.e2e.js",
+              "line": 229,
+              "column": 3
+            },
+            {
+              "title": "shows the empty state with no requests",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "fd6cbf564a53c4b18a36-e94a3121780347a9cc95",
+              "file": "approvals-queue.e2e.js",
+              "line": 237,
               "column": 3
             }
           ]
@@ -4588,6 +5081,940 @@
       ]
     },
     {
+      "title": "permissions-matrix.e2e.js",
+      "file": "permissions-matrix.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Permissions — customer read scope",
+          "file": "permissions-matrix.e2e.js",
+          "line": 40,
+          "column": 6,
+          "specs": [
+            {
+              "title": "an admin reads the whole customer collection",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6968abf07bdf46431260-1ffa9b7c72ed84ce530c",
+              "file": "permissions-matrix.e2e.js",
+              "line": 41,
+              "column": 3
+            },
+            {
+              "title": "a sales rep reads only the customers they created",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6968abf07bdf46431260-1273cd48859dd02e7304",
+              "file": "permissions-matrix.e2e.js",
+              "line": 47,
+              "column": 3
+            },
+            {
+              "title": "a sales manager reads the whole collection too",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6968abf07bdf46431260-172aadf9c331cbc1d213",
+              "file": "permissions-matrix.e2e.js",
+              "line": 53,
+              "column": 3
+            },
+            {
+              "title": "scheduling reads the whole collection",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6968abf07bdf46431260-8180b4622e9085d80a6f",
+              "file": "permissions-matrix.e2e.js",
+              "line": 58,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Permissions — admin surface",
+          "file": "permissions-matrix.e2e.js",
+          "line": 64,
+          "column": 6,
+          "specs": [
+            {
+              "title": "the header counts every customer as total",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6968abf07bdf46431260-248522ea012971652ada",
+              "file": "permissions-matrix.e2e.js",
+              "line": 65,
+              "column": 3
+            },
+            {
+              "title": "the Assigned To column is admin-only",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6968abf07bdf46431260-2c8a55f10215e62bf3df",
+              "file": "permissions-matrix.e2e.js",
+              "line": 70,
+              "column": 3
+            },
+            {
+              "title": "the rep filter is admin-only",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6968abf07bdf46431260-e29e6ed575834c5f3919",
+              "file": "permissions-matrix.e2e.js",
+              "line": 75,
+              "column": 3
+            },
+            {
+              "title": "every row offers edit, reassign and delete",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6968abf07bdf46431260-2acfc18658bf27f37fc0",
+              "file": "permissions-matrix.e2e.js",
+              "line": 80,
+              "column": 3
+            },
+            {
+              "title": "deleting a customer sends the delete for that record",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6968abf07bdf46431260-717519128ff46994b967",
+              "file": "permissions-matrix.e2e.js",
+              "line": 86,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Permissions — consultant surface",
+          "file": "permissions-matrix.e2e.js",
+          "line": 95,
+          "column": 6,
+          "specs": [
+            {
+              "title": "the header describes the list as the rep’s own",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6968abf07bdf46431260-f8e506d394fe3742b68e",
+              "file": "permissions-matrix.e2e.js",
+              "line": 96,
+              "column": 3
+            },
+            {
+              "title": "the Assigned To column is not rendered",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6968abf07bdf46431260-ab060b3ab947034f2c54",
+              "file": "permissions-matrix.e2e.js",
+              "line": 101,
+              "column": 3
+            },
+            {
+              "title": "the rep filter is not offered",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6968abf07bdf46431260-5cfbd05d35e9a9f01107",
+              "file": "permissions-matrix.e2e.js",
+              "line": 106,
+              "column": 3
+            },
+            {
+              "title": "a rep’s own customer offers edit and delete only",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6968abf07bdf46431260-68f4fc6880a97a2707c9",
+              "file": "permissions-matrix.e2e.js",
+              "line": 111,
+              "column": 3
+            },
+            {
+              "title": "another rep’s customer offers no delete",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6968abf07bdf46431260-4af8a9e07923f97e4c03",
+              "file": "permissions-matrix.e2e.js",
+              "line": 116,
+              "column": 3
+            },
+            {
+              "title": "a rep can delete the customer they created",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6968abf07bdf46431260-304a555bb882956415eb",
+              "file": "permissions-matrix.e2e.js",
+              "line": 121,
+              "column": 3
+            },
+            {
+              "title": "a rep sees only their own records even when others exist",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6968abf07bdf46431260-faf75642836860ea15bc",
+              "file": "permissions-matrix.e2e.js",
+              "line": 129,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Permissions — shared surface",
+          "file": "permissions-matrix.e2e.js",
+          "line": 136,
+          "column": 6,
+          "specs": [
+            {
+              "title": "both roles may start a new customer",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6968abf07bdf46431260-6a6dd33a2aa57f53b94d",
+              "file": "permissions-matrix.e2e.js",
+              "line": 137,
+              "column": 3
+            },
+            {
+              "title": "the count follows the active search",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "6968abf07bdf46431260-0b481d72921d62b1e304",
+              "file": "permissions-matrix.e2e.js",
+              "line": 142,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "portal-customer.e2e.js",
+      "file": "portal-customer.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Customer portal — quote list",
+          "file": "portal-customer.e2e.js",
+          "line": 91,
+          "column": 6,
+          "specs": [
+            {
+              "title": "greets the signed-in customer by name",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "febe1f0493ae50a8cbae-bdd9140ddffc306b2533",
+              "file": "portal-customer.e2e.js",
+              "line": 92,
+              "column": 3
+            },
+            {
+              "title": "renders the quotes and comparison sections",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "febe1f0493ae50a8cbae-b5ca1d758ac239297f35",
+              "file": "portal-customer.e2e.js",
+              "line": 97,
+              "column": 3
+            },
+            {
+              "title": "shows the quote number, status and renovation type",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "febe1f0493ae50a8cbae-46ed88c8828047edf2ac",
+              "file": "portal-customer.e2e.js",
+              "line": 103,
+              "column": 3
+            },
+            {
+              "title": "shows the quote total in en-CA currency",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "febe1f0493ae50a8cbae-ef35e7fd6a751423d156",
+              "file": "portal-customer.e2e.js",
+              "line": 110,
+              "column": 3
+            },
+            {
+              "title": "a withdrawn quote is hidden from the customer",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "febe1f0493ae50a8cbae-ca545954b69021169fae",
+              "file": "portal-customer.e2e.js",
+              "line": 115,
+              "column": 3
+            },
+            {
+              "title": "another customer’s quote is never shown",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "febe1f0493ae50a8cbae-da05488519d406c36a46",
+              "file": "portal-customer.e2e.js",
+              "line": 120,
+              "column": 3
+            },
+            {
+              "title": "reads only the signed-in customer’s quotes",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "febe1f0493ae50a8cbae-1178f9c76341edc5e282",
+              "file": "portal-customer.e2e.js",
+              "line": 126,
+              "column": 3
+            },
+            {
+              "title": "a customer with no quotes sees the empty state",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "febe1f0493ae50a8cbae-52628d24beafc86cfbe3",
+              "file": "portal-customer.e2e.js",
+              "line": 134,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Customer portal — engagement tracking",
+          "file": "portal-customer.e2e.js",
+          "line": 140,
+          "column": 6,
+          "specs": [
+            {
+              "title": "opening a quote records the start of a view",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "febe1f0493ae50a8cbae-f66982c062ed6350e3a2",
+              "file": "portal-customer.e2e.js",
+              "line": 141,
+              "column": 3
+            },
+            {
+              "title": "closing a quote records the end of the same session",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "febe1f0493ae50a8cbae-74002ce6beb5bc6b43f4",
+              "file": "portal-customer.e2e.js",
+              "line": 150,
+              "column": 3
+            },
+            {
+              "title": "nothing about the quote is read before the customer opens it",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "febe1f0493ae50a8cbae-0e1dbc534c96a276fb4e",
+              "file": "portal-customer.e2e.js",
+              "line": 159,
+              "column": 3
+            },
+            {
+              "title": "opening the quote loads its attachments",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "febe1f0493ae50a8cbae-744fac83bcfd87e87045",
+              "file": "portal-customer.e2e.js",
+              "line": 165,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Customer portal — expanded detail",
+          "file": "portal-customer.e2e.js",
+          "line": 172,
+          "column": 6,
+          "specs": [
+            {
+              "title": "shows the project address",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "febe1f0493ae50a8cbae-789bda8c51acb09696a6",
+              "file": "portal-customer.e2e.js",
+              "line": 178,
+              "column": 3
+            },
+            {
+              "title": "shows the payment schedule with only non-zero payments",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "febe1f0493ae50a8cbae-ea82b205ed082be9bc55",
+              "file": "portal-customer.e2e.js",
+              "line": 183,
+              "column": 3
+            },
+            {
+              "title": "prints each payment amount",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "febe1f0493ae50a8cbae-d587cd83a296ad992e09",
+              "file": "portal-customer.e2e.js",
+              "line": 190,
+              "column": 3
+            },
+            {
+              "title": "shows the project notes",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "febe1f0493ae50a8cbae-80f465bf877c3775c4de",
+              "file": "portal-customer.e2e.js",
+              "line": 196,
+              "column": 3
+            },
+            {
+              "title": "shows the signature state of both parties",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "febe1f0493ae50a8cbae-8a6c34c0f9c74d776a8e",
+              "file": "portal-customer.e2e.js",
+              "line": 201,
+              "column": 3
+            },
+            {
+              "title": "an unsigned contract reads as awaiting the customer",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "febe1f0493ae50a8cbae-2538238e0a4b8f4a27d2",
+              "file": "portal-customer.e2e.js",
+              "line": 207,
+              "column": 3
+            },
+            {
+              "title": "services included list only the billable, non-optional lines",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "febe1f0493ae50a8cbae-3a36e6fd9904fcce987e",
+              "file": "portal-customer.e2e.js",
+              "line": 215,
+              "column": 3
+            },
+            {
+              "title": "a zero-priced service prints a dash instead of 0.00",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "febe1f0493ae50a8cbae-036cb347393a7b18538f",
+              "file": "portal-customer.e2e.js",
+              "line": 222,
+              "column": 3
+            },
+            {
+              "title": "materials show their allowance and SKU",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "febe1f0493ae50a8cbae-cad187c1d33ded1e3472",
+              "file": "portal-customer.e2e.js",
+              "line": 228,
+              "column": 3
+            },
+            {
+              "title": "attachments are listed as documents and photos",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "febe1f0493ae50a8cbae-8677011df57014f2fb7b",
+              "file": "portal-customer.e2e.js",
+              "line": 235,
+              "column": 3
+            },
+            {
+              "title": "the Quote PDF button asks the backend for the document",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "febe1f0493ae50a8cbae-0b1df917ed79cc5218b8",
+              "file": "portal-customer.e2e.js",
+              "line": 242,
+              "column": 3
+            },
+            {
+              "title": "the Contract PDF button asks the backend for the contract",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "febe1f0493ae50a8cbae-08fa016d002cf3bbbe04",
+              "file": "portal-customer.e2e.js",
+              "line": 250,
+              "column": 3
+            },
+            {
+              "title": "a quote with no attachments shows no documents block",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "febe1f0493ae50a8cbae-7b10a340868f9e930211",
+              "file": "portal-customer.e2e.js",
+              "line": 258,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
       "title": "public-flows.e2e.js",
       "file": "public-flows.e2e.js",
       "column": 0,
@@ -4794,6 +6221,827 @@
               "id": "4714dd40c450e1e854f7-2dc4dfb8b4dfbeaa9d1c",
               "file": "public-flows.e2e.js",
               "line": 206,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "purchasing-hub.e2e.js",
+      "file": "purchasing-hub.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Purchasing Hub — shell",
+          "file": "purchasing-hub.e2e.js",
+          "line": 74,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders the hub title and subtitle",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-529f7e73394b8e0f8a73",
+              "file": "purchasing-hub.e2e.js",
+              "line": 75,
+              "column": 3
+            },
+            {
+              "title": "renders every primary tab",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-e3376b7851a977079bc9",
+              "file": "purchasing-hub.e2e.js",
+              "line": 80,
+              "column": 3
+            },
+            {
+              "title": "renders the secondary tabs",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-1177da2021a12db67ef2",
+              "file": "purchasing-hub.e2e.js",
+              "line": 87,
+              "column": 3
+            },
+            {
+              "title": "an admin gets the Merge POs and Create PO actions",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-d5b21fefb7b5c2574cf3",
+              "file": "purchasing-hub.e2e.js",
+              "line": 93,
+              "column": 3
+            },
+            {
+              "title": "a po_orderer also gets the purchasing actions",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-9c6d96da636649d5bf85",
+              "file": "purchasing-hub.e2e.js",
+              "line": 99,
+              "column": 3
+            },
+            {
+              "title": "a finance user gets no purchasing write actions",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-a78bd5f88cc993ce3053",
+              "file": "purchasing-hub.e2e.js",
+              "line": 104,
+              "column": 3
+            },
+            {
+              "title": "switching tabs swaps the rendered workspace",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-5a2d680f9b91b90835f0",
+              "file": "purchasing-hub.e2e.js",
+              "line": 110,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Purchasing Hub — sold quotes worklist",
+          "file": "purchasing-hub.e2e.js",
+          "line": 120,
+          "column": 6,
+          "specs": [
+            {
+              "title": "lists the sold jobs with their P1 state",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-722c71b5bb0b44ee110d",
+              "file": "purchasing-hub.e2e.js",
+              "line": 127,
+              "column": 3
+            },
+            {
+              "title": "an unverified job reads Pending in the P1 column",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-56e869d05beeea38964d",
+              "file": "purchasing-hub.e2e.js",
+              "line": 134,
+              "column": 3
+            },
+            {
+              "title": "the footer counts the visible rows against the full sold set",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-7e0c52748fd3088625db",
+              "file": "purchasing-hub.e2e.js",
+              "line": 140,
+              "column": 3
+            },
+            {
+              "title": "the P1 Verified filter keeps only verified jobs",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-d59854bd758ba081c830",
+              "file": "purchasing-hub.e2e.js",
+              "line": 145,
+              "column": 3
+            },
+            {
+              "title": "the Sold filter keeps only jobs still awaiting P1",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-6644bf3e7cae03d9933a",
+              "file": "purchasing-hub.e2e.js",
+              "line": 152,
+              "column": 3
+            },
+            {
+              "title": "the Add-on filter keeps only add-on contracts",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-dab081f9ce8767bcc5d3",
+              "file": "purchasing-hub.e2e.js",
+              "line": 159,
+              "column": 3
+            },
+            {
+              "title": "search matches the customer name",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-23f4fb85ebb71709ce13",
+              "file": "purchasing-hub.e2e.js",
+              "line": 166,
+              "column": 3
+            },
+            {
+              "title": "search matches the quote number",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-4e91a91a6e610262b736",
+              "file": "purchasing-hub.e2e.js",
+              "line": 172,
+              "column": 3
+            },
+            {
+              "title": "search matches the sales rep",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-31d689e11e65cd696fe0",
+              "file": "purchasing-hub.e2e.js",
+              "line": 179,
+              "column": 3
+            },
+            {
+              "title": "search matches the job address",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-e6cbc6d80accf3d4581e",
+              "file": "purchasing-hub.e2e.js",
+              "line": 185,
+              "column": 3
+            },
+            {
+              "title": "the row prints the sold total and the table has its column headers",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-340df05cddd156630c78",
+              "file": "purchasing-hub.e2e.js",
+              "line": 191,
+              "column": 3
+            },
+            {
+              "title": "no sold jobs shows the empty state with a zero footer",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-a214dd77a8cadb9ae210",
+              "file": "purchasing-hub.e2e.js",
+              "line": 199,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Purchasing Hub — PM material requests",
+          "file": "purchasing-hub.e2e.js",
+          "line": 206,
+          "column": 6,
+          "specs": [
+            {
+              "title": "the status pills count each request status plus the total",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-792ff709fc848a331e08",
+              "file": "purchasing-hub.e2e.js",
+              "line": 213,
+              "column": 3
+            },
+            {
+              "title": "the default filter is Pending",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-7c06a5be464a324049e9",
+              "file": "purchasing-hub.e2e.js",
+              "line": 221,
+              "column": 3
+            },
+            {
+              "title": "a request shows its quantity and unit",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-b2bc49186420cdaa66ad",
+              "file": "purchasing-hub.e2e.js",
+              "line": 227,
+              "column": 3
+            },
+            {
+              "title": "a request shows the job it belongs to",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-0d8f716419971d0ade21",
+              "file": "purchasing-hub.e2e.js",
+              "line": 232,
+              "column": 3
+            },
+            {
+              "title": "a request records who asked for it",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-17297eed52c2cb4ec9e7",
+              "file": "purchasing-hub.e2e.js",
+              "line": 237,
+              "column": 3
+            },
+            {
+              "title": "notes are quoted on the request card",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-dae069b56aed36a873a1",
+              "file": "purchasing-hub.e2e.js",
+              "line": 242,
+              "column": 3
+            },
+            {
+              "title": "a pending request offers fulfilment and cancellation",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-da7f7a605b61f002b81b",
+              "file": "purchasing-hub.e2e.js",
+              "line": 247,
+              "column": 3
+            },
+            {
+              "title": "a fulfilled request offers no status actions",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-c61cc94a8652e8fefab5",
+              "file": "purchasing-hub.e2e.js",
+              "line": 253,
+              "column": 3
+            },
+            {
+              "title": "Mark Fulfilled posts the request id and the fulfilled status",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-359c2a00428f8138e439",
+              "file": "purchasing-hub.e2e.js",
+              "line": 260,
+              "column": 3
+            },
+            {
+              "title": "Cancel posts the cancelled status rather than deleting the row",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-164e543b7d32c6cb85e2",
+              "file": "purchasing-hub.e2e.js",
+              "line": 268,
+              "column": 3
+            },
+            {
+              "title": "search matches the material name",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-d910229f46857f2583ef",
+              "file": "purchasing-hub.e2e.js",
+              "line": 277,
+              "column": 3
+            },
+            {
+              "title": "search matches the requesting PM",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-1caf665897adcccd1a3c",
+              "file": "purchasing-hub.e2e.js",
+              "line": 285,
+              "column": 3
+            },
+            {
+              "title": "a filter with no matches says so",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-34b9952e64b5875f22e1",
+              "file": "purchasing-hub.e2e.js",
+              "line": 293,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Purchasing Hub — material returns",
+          "file": "purchasing-hub.e2e.js",
+          "line": 300,
+          "column": 6,
+          "specs": [
+            {
+              "title": "the KPI cards total returns and COGS credits by status",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-a82705b20a2f4ef6a340",
+              "file": "purchasing-hub.e2e.js",
+              "line": 307,
+              "column": 3
+            },
+            {
+              "title": "the status filters carry their own counts",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-e6d05294f60823772365",
+              "file": "purchasing-hub.e2e.js",
+              "line": 314,
+              "column": 3
+            },
+            {
+              "title": "a return row prints the PO, customer, quantity and COGS credit",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-79763ead8fac79f88b33",
+              "file": "purchasing-hub.e2e.js",
+              "line": 321,
+              "column": 3
+            },
+            {
+              "title": "a pending return can be marked credited by finance",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-bd950029059c972d3109",
+              "file": "purchasing-hub.e2e.js",
+              "line": 328,
+              "column": 3
+            },
+            {
+              "title": "a pending return can be rejected without crediting it",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-77b2e5146854fe809895",
+              "file": "purchasing-hub.e2e.js",
+              "line": 336,
+              "column": 3
+            },
+            {
+              "title": "a credited return records who credited it",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-fdfb322d888a4bd81ffe",
+              "file": "purchasing-hub.e2e.js",
+              "line": 343,
+              "column": 3
+            },
+            {
+              "title": "no returns shows the empty state",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "74d77c194a9891c9148f-b9a28c86f9178278fe8d",
+              "file": "purchasing-hub.e2e.js",
+              "line": 349,
               "column": 3
             }
           ]
@@ -6978,6 +9226,539 @@
       ]
     },
     {
+      "title": "reporting-dashboard.e2e.js",
+      "file": "reporting-dashboard.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Reporting — access control",
+          "file": "reporting-dashboard.e2e.js",
+          "line": 51,
+          "column": 6,
+          "specs": [
+            {
+              "title": "an admin opens the dashboard",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "9202af8a4e1f2c9758e9-755e856cc5f31f9f769f",
+              "file": "reporting-dashboard.e2e.js",
+              "line": 52,
+              "column": 3
+            },
+            {
+              "title": "finance is authorized too",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "9202af8a4e1f2c9758e9-b8d2208d565d711e37df",
+              "file": "reporting-dashboard.e2e.js",
+              "line": 57,
+              "column": 3
+            },
+            {
+              "title": "a sales manager with managed regions is limited to them",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "9202af8a4e1f2c9758e9-1e34f47d7ecd090e7d5d",
+              "file": "reporting-dashboard.e2e.js",
+              "line": 62,
+              "column": 3
+            },
+            {
+              "title": "a sales manager with no managed regions is told so",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "9202af8a4e1f2c9758e9-364df27bd18b64885c28",
+              "file": "reporting-dashboard.e2e.js",
+              "line": 67,
+              "column": 3
+            },
+            {
+              "title": "a consultant is refused with the admin-only notice",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "9202af8a4e1f2c9758e9-11fea01bd53d15f1d09f",
+              "file": "reporting-dashboard.e2e.js",
+              "line": 72,
+              "column": 3
+            },
+            {
+              "title": "a refused role never reads the reporting collections",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "9202af8a4e1f2c9758e9-233a51502eae62f030e0",
+              "file": "reporting-dashboard.e2e.js",
+              "line": 77,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Reporting — shell and filters",
+          "file": "reporting-dashboard.e2e.js",
+          "line": 83,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders all eight tabs",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "9202af8a4e1f2c9758e9-b7a92866760e67485e6f",
+              "file": "reporting-dashboard.e2e.js",
+              "line": 84,
+              "column": 3
+            },
+            {
+              "title": "the overview leads with the four headline KPIs",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "9202af8a4e1f2c9758e9-91a484a33157c8b58935",
+              "file": "reporting-dashboard.e2e.js",
+              "line": 91,
+              "column": 3
+            },
+            {
+              "title": "the overview summarises Sales, Leads, Finance and Operations",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "9202af8a4e1f2c9758e9-b8dff1ec232cc3a296a5",
+              "file": "reporting-dashboard.e2e.js",
+              "line": 98,
+              "column": 3
+            },
+            {
+              "title": "the region selector offers all regions to an admin",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "9202af8a4e1f2c9758e9-f6aaad94b6ac8da5eec3",
+              "file": "reporting-dashboard.e2e.js",
+              "line": 106,
+              "column": 3
+            },
+            {
+              "title": "a restricted manager only sees their own region in the selector",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "9202af8a4e1f2c9758e9-33339a2c436e45187653",
+              "file": "reporting-dashboard.e2e.js",
+              "line": 113,
+              "column": 3
+            },
+            {
+              "title": "the consultant filter is present",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "9202af8a4e1f2c9758e9-f1d8bddbd0e35d768a8f",
+              "file": "reporting-dashboard.e2e.js",
+              "line": 120,
+              "column": 3
+            },
+            {
+              "title": "the renovation-type filter is present",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "9202af8a4e1f2c9758e9-cb4778131d367ccbaf32",
+              "file": "reporting-dashboard.e2e.js",
+              "line": 125,
+              "column": 3
+            },
+            {
+              "title": "the lead-type filter is present",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "9202af8a4e1f2c9758e9-67ac14f1d570cc4868c5",
+              "file": "reporting-dashboard.e2e.js",
+              "line": 130,
+              "column": 3
+            },
+            {
+              "title": "the project summary export opens a picker that requires a quote",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "9202af8a4e1f2c9758e9-0e172fbb25270d7c2402",
+              "file": "reporting-dashboard.e2e.js",
+              "line": 135,
+              "column": 3
+            },
+            {
+              "title": "switching back to Overview restores the summary cards",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "9202af8a4e1f2c9758e9-9e298be31c82bb2eb40a",
+              "file": "reporting-dashboard.e2e.js",
+              "line": 146,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Reporting — tab content",
+          "file": "reporting-dashboard.e2e.js",
+          "line": 154,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Sales shows the four revenue and commission KPIs",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "9202af8a4e1f2c9758e9-8632c2b2db27bcd1b2ba",
+              "file": "reporting-dashboard.e2e.js",
+              "line": 155,
+              "column": 3
+            },
+            {
+              "title": "Sales shows the margin trend and the status mix",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "9202af8a4e1f2c9758e9-fdfd23855a5e4505731e",
+              "file": "reporting-dashboard.e2e.js",
+              "line": 163,
+              "column": 3
+            },
+            {
+              "title": "Finance shows the renovation-type cost comparison",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "9202af8a4e1f2c9758e9-09a07267129ea3b16132",
+              "file": "reporting-dashboard.e2e.js",
+              "line": 170,
+              "column": 3
+            },
+            {
+              "title": "Commissions names the year it summarises",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "9202af8a4e1f2c9758e9-c4cf715a96bb31b3a3ce",
+              "file": "reporting-dashboard.e2e.js",
+              "line": 176,
+              "column": 3
+            },
+            {
+              "title": "Leads reports the HD vs organic ratio",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "9202af8a4e1f2c9758e9-3fad03f6453c2a6bb263",
+              "file": "reporting-dashboard.e2e.js",
+              "line": 182,
+              "column": 3
+            },
+            {
+              "title": "Waste Mgmt reports the monthly disposal spend",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "9202af8a4e1f2c9758e9-733ba087537ea989f44c",
+              "file": "reporting-dashboard.e2e.js",
+              "line": 189,
+              "column": 3
+            },
+            {
+              "title": "Scheduling reports activity by person",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "9202af8a4e1f2c9758e9-56959b21592b9e29ce4f",
+              "file": "reporting-dashboard.e2e.js",
+              "line": 196,
+              "column": 3
+            },
+            {
+              "title": "Purchasing reports activity and PO volume",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "9202af8a4e1f2c9758e9-938446cbb49442b3ca08",
+              "file": "reporting-dashboard.e2e.js",
+              "line": 202,
+              "column": 3
+            },
+            {
+              "title": "only one tab renders at a time",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "9202af8a4e1f2c9758e9-cf7f1a9986995c163bb6",
+              "file": "reporting-dashboard.e2e.js",
+              "line": 210,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
       "title": "role-access.e2e.js",
       "file": "role-access.e2e.js",
       "column": 0,
@@ -7256,6 +10037,507 @@
       ]
     },
     {
+      "title": "scheduling-templates.e2e.js",
+      "file": "scheduling-templates.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Scheduling templates — access gating",
+          "file": "scheduling-templates.e2e.js",
+          "line": 58,
+          "column": 6,
+          "specs": [
+            {
+              "title": "an admin gets the template editor",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c725d3deddc4fa6509ac-fb6df52bec86d09c637b",
+              "file": "scheduling-templates.e2e.js",
+              "line": 59,
+              "column": 3
+            },
+            {
+              "title": "a non-admin is told editing is admin-only",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c725d3deddc4fa6509ac-afa9c5f2d68a50250329",
+              "file": "scheduling-templates.e2e.js",
+              "line": 65,
+              "column": 3
+            },
+            {
+              "title": "a non-admin never reads the template collection",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c725d3deddc4fa6509ac-346ad35f5eb15ee018db",
+              "file": "scheduling-templates.e2e.js",
+              "line": 71,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Scheduling templates — list",
+          "file": "scheduling-templates.e2e.js",
+          "line": 77,
+          "column": 6,
+          "specs": [
+            {
+              "title": "lists each template with its renovation type and task count",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c725d3deddc4fa6509ac-ce776735dc3dbc0a3ea4",
+              "file": "scheduling-templates.e2e.js",
+              "line": 78,
+              "column": 3
+            },
+            {
+              "title": "the empty editor invites a selection",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c725d3deddc4fa6509ac-6a166df257587d84abe7",
+              "file": "scheduling-templates.e2e.js",
+              "line": 86,
+              "column": 3
+            },
+            {
+              "title": "selecting a template loads its tasks into the editor",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c725d3deddc4fa6509ac-5763f6d2b1bb5aa38c1e",
+              "file": "scheduling-templates.e2e.js",
+              "line": 91,
+              "column": 3
+            },
+            {
+              "title": "the editor button reads Save Template for an existing draft",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c725d3deddc4fa6509ac-b15fe68fad5c893ba828",
+              "file": "scheduling-templates.e2e.js",
+              "line": 99,
+              "column": 3
+            },
+            {
+              "title": "Duplicate copies the template into the editor unsaved",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c725d3deddc4fa6509ac-49b3d44b866c12c24fd4",
+              "file": "scheduling-templates.e2e.js",
+              "line": 105,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Scheduling templates — editing tasks",
+          "file": "scheduling-templates.e2e.js",
+          "line": 113,
+          "column": 6,
+          "specs": [
+            {
+              "title": "New Template starts empty with the default renovation type",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c725d3deddc4fa6509ac-83a6f01f700caaea262c",
+              "file": "scheduling-templates.e2e.js",
+              "line": 114,
+              "column": 3
+            },
+            {
+              "title": "Add Task appends a one-day General task",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c725d3deddc4fa6509ac-a55644debefdafbcd8c1",
+              "file": "scheduling-templates.e2e.js",
+              "line": 122,
+              "column": 3
+            },
+            {
+              "title": "a second task depends on the first and lands on the next day",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c725d3deddc4fa6509ac-ac15f35123e038e83800",
+              "file": "scheduling-templates.e2e.js",
+              "line": 131,
+              "column": 3
+            },
+            {
+              "title": "Same day keeps the second task on the first workday",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c725d3deddc4fa6509ac-c410db88fbb8b05841c6",
+              "file": "scheduling-templates.e2e.js",
+              "line": 140,
+              "column": 3
+            },
+            {
+              "title": "Move up reorders the tasks",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c725d3deddc4fa6509ac-ec61d533b6c1c959d730",
+              "file": "scheduling-templates.e2e.js",
+              "line": 149,
+              "column": 3
+            },
+            {
+              "title": "Move down is a no-op on the last task",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c725d3deddc4fa6509ac-5bec6d48e6e26de4a6fd",
+              "file": "scheduling-templates.e2e.js",
+              "line": 158,
+              "column": 3
+            },
+            {
+              "title": "deleting a task renumbers the rest and strips the dependency",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c725d3deddc4fa6509ac-0d176abf81ceb37495d6",
+              "file": "scheduling-templates.e2e.js",
+              "line": 166,
+              "column": 3
+            },
+            {
+              "title": "a task name edit is carried into the draft",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c725d3deddc4fa6509ac-e84d5a32e8868d8460a4",
+              "file": "scheduling-templates.e2e.js",
+              "line": 175,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Scheduling templates — saving",
+          "file": "scheduling-templates.e2e.js",
+          "line": 183,
+          "column": 6,
+          "specs": [
+            {
+              "title": "a new template is created with renumbered tasks",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c725d3deddc4fa6509ac-15e69047debafeba049e",
+              "file": "scheduling-templates.e2e.js",
+              "line": 184,
+              "column": 3
+            },
+            {
+              "title": "the saved task keeps its trade and numeric duration",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c725d3deddc4fa6509ac-c92c6fc505a8dd6035f3",
+              "file": "scheduling-templates.e2e.js",
+              "line": 197,
+              "column": 3
+            },
+            {
+              "title": "an existing template is updated in place, not duplicated",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c725d3deddc4fa6509ac-1860d6ce7069d5abc1d7",
+              "file": "scheduling-templates.e2e.js",
+              "line": 208,
+              "column": 3
+            },
+            {
+              "title": "the saved payload preserves the template identity and description",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c725d3deddc4fa6509ac-cb0cc75d0f57f85195ed",
+              "file": "scheduling-templates.e2e.js",
+              "line": 217,
+              "column": 3
+            },
+            {
+              "title": "an inactive template is saved back as inactive",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c725d3deddc4fa6509ac-80ba51a6541110cbaf8e",
+              "file": "scheduling-templates.e2e.js",
+              "line": 227,
+              "column": 3
+            },
+            {
+              "title": "a duplicated template creates a new record instead of overwriting the original",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c725d3deddc4fa6509ac-ad241efbe51f5a93ad29",
+              "file": "scheduling-templates.e2e.js",
+              "line": 236,
+              "column": 3
+            },
+            {
+              "title": "editing a task dependency is saved on the task",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c725d3deddc4fa6509ac-6b3e7c7005b237576b3d",
+              "file": "scheduling-templates.e2e.js",
+              "line": 246,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
       "title": "subcontractor-portal.e2e.js",
       "file": "subcontractor-portal.e2e.js",
       "column": 0,
@@ -7454,10 +10736,10 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-11-10T03:59:54.492Z",
-    "duration": 466.65600000000006,
+    "startTime": "2026-11-10T04:06:39.333Z",
+    "duration": 234.05299999999994,
     "expected": 0,
-    "skipped": 316,
+    "skipped": 468,
     "unexpected": 0,
     "flaky": 0
   }
