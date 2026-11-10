@@ -19,7 +19,7 @@ const generatePONumber = () => `PO-${Date.now().toString().slice(-6)}`;
 function MaterialRow({ m, idx, updateMaterial, removeMaterial, onPickHd }) {
   return (
     <div className={`rounded-xl p-3 border ${m.material_type === 'Rough' ? 'bg-blue-50/40 border-blue-200' : 'bg-muted/30 border-border/50'}`}>
-      <div className="grid grid-cols-2 lg:grid-cols-7 gap-2">
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-[96px_minmax(0,2.8fr)_minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
         <div>
           <label className="text-[10px] text-muted-foreground mb-0.5 block">Type</label>
           <Select value={m.material_type || 'Finished'} onValueChange={v => updateMaterial(idx, 'material_type', v)}>
