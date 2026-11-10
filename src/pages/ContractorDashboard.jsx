@@ -23,7 +23,6 @@ import DailyWorkLog from '@/components/contractors/DailyWorkLog';
 import JobIssueReporter from '@/components/contractors/JobIssueReporter';
 import JobTimeline from '@/components/contractors/JobTimeline';
 import DocumentExpiryBanner from '@/components/contractors/DocumentExpiryBanner';
-import AfsAlertPanel from '@/components/notifications/AfsAlertPanel';
 import InvoiceSubmission from '@/components/contractors/InvoiceSubmission';
 import JobRoughMaterials from '@/components/contractors/JobRoughMaterials';
 import ContractorJobDetail from '@/components/contractors/ContractorJobDetail';
@@ -451,9 +450,6 @@ export default function ContractorDashboard() {
 
       {/* Document Expiry Warnings */}
       <DocumentExpiryBanner subcontractor={resolvedSubcontractor} />
-
-      {/* AFS change orders on this subcontractor's jobs */}
-      <AfsAlertPanel />
 
       {/* Header */}
       <div className="flex items-center justify-between">
