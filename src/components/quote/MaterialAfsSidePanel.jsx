@@ -38,7 +38,14 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const [afsConfigOpen, setAfsConfigOpen] = useState(true);
+  // Landing state follows the layout documented above: the panel opens on the
+  // AFS Summary / Add-Ons view, and the configurator opens on demand. Only an
+  // explicit add-on target (the "Edit AFS Add-on" action and the add-on quote's
+  // "Update AFS" button, which both pass addonId) skips straight to the
+  // configurator — previously the configurator always opened first, which left
+  // the AFS Summary, Current AFS total, add-on quote link and the Add-Ons
+  // list (with its cancel action) unreachable from the parent quote.
+  const [afsConfigOpen, setAfsConfigOpen] = useState(!!addonId);
   const [addonsExpanded, setAddonsExpanded] = useState(true);
   // When the existing AFS is sold & locked, a rep can still start a NEW AFS
   // add-on against the original contract. forceCreate re-opens the configurator

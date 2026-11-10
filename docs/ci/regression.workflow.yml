@@ -74,9 +74,12 @@ permissions:
 
 jobs:
   regression:
-    name: Playwright regression (129 tests, not a deploy gate)
+    name: Playwright regression (mocked suite)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # 503 tests / 41 spec files. At 15 minutes every run was cancelled mid-suite
+    # (~15m35s) with no verdict and an empty JSON report; 45 minutes covers the
+    # whole suite plus genuine 45s per-test timeouts.
+    timeout-minutes: 45
 
     steps:
       - name: Checkout

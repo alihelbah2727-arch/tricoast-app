@@ -5,7 +5,7 @@
       "/app/node_modules/.bin/playwright",
       "test",
       "--list",
-      "--config",
+      "-c",
       "playwright.traffic.config.js"
     ],
     "configFile": "/app/playwright.traffic.config.js",
@@ -11514,8 +11514,8 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-11-10T04:10:18.573Z",
-    "duration": 242.54299999999995,
+    "startTime": "2026-11-10T14:55:28.370Z",
+    "duration": 332.106,
     "expected": 0,
     "skipped": 503,
     "unexpected": 0,

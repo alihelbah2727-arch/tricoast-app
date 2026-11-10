@@ -67,6 +67,7 @@ export default function AfsUpdateFromAddon({ addOnQuote }) {
         quoteId={parentId}
         parentQuote={parentQuote}
         sourceMaterialItems={sourceMaterialItems}
+        addonId={addOnQuote?.id}
       />
     </>
   );

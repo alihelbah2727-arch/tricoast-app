@@ -1,6 +1,43 @@
 # Playwright Regression Coverage Tracker
 
-## Status: last VERIFIED GREEN run 129/129 — 374 tests since then are UNRUN
+## Status: 503 collected; NO verdict for the 247 newest tests; CI cancels before finishing
+
+> **Read this before quoting a number.** Three different things are true at once
+> and must not be blurred:
+>
+> 1. **Verified baseline (real browser, green):** run
+>    [`41872254338`](https://github.com/tritech647/tri-coast-os/actions/runs/41872254338)
+>    on commit `a87095a` — **129 passed / 0 failed / 0 flaky / 0 skipped**, 21 files.
+> 2. **Newest tests awaiting a first verdict:** the batches listed below
+>    (**247 tests**: P3 tail → P9) have **never produced a browser result**.
+> 3. **Last run that reached completion:** run
+>    [`42747820005`](https://github.com/tritech647/tri-coast-os/actions/runs/42747820005)
+>    on commit `fe8a006` — that commit only carried **256 tests**:
+>    **187 passed / 69 failed / 0 flaky / 0 skipped** in 13.6 min.
+>
+> **Latest run** — [`42825329294`](https://github.com/tritech647/tri-coast-os/actions/runs/42825329294),
+> commit `1b38dbb917743cef221b0f8402c9251f7d229d54`, 2026-11-10 13:31Z:
+> Playwright logged **`Running 503 tests using 3 workers`** (so the committed CI
+> config does collect all 503 across 41 files — confirmed), then the job was
+> **CANCELLED at 15m35s by its own `timeout-minutes: 15`**. Result:
+> **0 passed / 0 failed / 0 flaky / 0 skipped — 503 blocked (timed out)**.
+> The cancelled run's JSON report carries no results, so the QA Dashboard import
+> correctly recorded all 503 as `skipped`.
+>
+> **Blockers (exact, current):**
+> - `.github/workflows/regression.yml` **cannot be edited from the builder**:
+>   *"Files under .github/workflows/ cannot be created or edited — the GitHub app
+>   that syncs this app to a repository does not have permission to modify
+>   GitHub Actions workflows."* The 15 → 45 minute timeout fix therefore has to
+>   be committed on GitHub. A corrected copy is in
+>   `docs/ci/regression.workflow.yml`.
+> - The builder sandbox still **cannot execute browsers** (Chromium not
+>   installed; `npx playwright install` is unavailable), so no local verdict is
+>   possible — `--list` collection is the only local signal.
+>
+> **Do not describe this suite as passing.** 503 tests are collected, 0 of them
+> currently has a browser verdict on the newest code.
+
 
 > **Read this before quoting a number.** The only browser verdict that exists is
 > CI run `41872254338`: **129 passed / 0 failed**, collected from 21 spec files.
@@ -42,16 +79,54 @@ tracker, and the QA release gate decisions.
   The default config collects the same tests in 41 files.
 - **Live integration suite:** **4 tests in 1 file** (`tests/integration`,
   `playwright.integration.config.js`). Operator-run only; not collected by CI.
-- **Browser execution: VERIFIED GREEN.** GitHub Actions run `41872254338`
-  (commit `a87095a`, 2026-11-04) completed with **129 passed / 0 failed /
-  0 skipped** in a real browser, and the QA Dashboard import accepted all 129.
-  The Vitest job in the same run reported **353 passed / 0 failed**.
+- **Browser execution: green only for the 129-test baseline.** GitHub Actions run
+  `41872254338` (commit `a87095a`, 2026-11-04) completed with **129 passed /
+  0 failed / 0 skipped** in a real browser, and the QA Dashboard import accepted
+  all 129. That is the last green verdict; it covers 129 of today's 503 tests.
+- **Unit suite (local, 2026-11-10):** `npx vitest run` → **472 passed / 0 failed**
+  in 44 files. **Build (local, 2026-11-10):** `npx vite build` → clean.
 - Before that run the builder sandbox could not execute the suite at all
   (Chromium cannot be installed there; tests start and fail with
   `Executable doesn't exist`). That limitation is environmental and still
   applies **locally** — it has nothing to do with the suite's correctness.
 - The suite is **fully mocked** (every `/api/` call answered in memory, any
   non-localhost host aborted), so it can never read or write a production record.
+
+## Validation pass — 2026-11-10 (pause expansion)
+
+Actual counts, each with the evidence behind it. Nothing in this table is an
+estimate.
+
+| Suite | Collected | Passed | Failed | Flaky | Skipped | Blocked | Evidence |
+|-------|-----------|--------|--------|-------|---------|---------|----------|
+| Playwright (mocked), latest run `42825329294` @ `1b38dbb` | 503 / 41 files | 0 | 0 | 0 | 0 | **503** | job cancelled by its own 15-minute timeout at 15m35s; no verdicts written |
+| Playwright (mocked), last completed run `42747820005` @ `fe8a006` | 256 (that commit) | 187 | 69 | 0 | 0 | 0 | 13.6 min, real browsers |
+| Vitest unit suite (local) | 472 / 44 files | **472** | 0 | 0 | 0 | 0 | `npx vitest run`, 2026-11-10 |
+| Production build (local) | — | **pass** | 0 | — | — | 0 | `npx vite build`, clean |
+
+Triage of the 69 failures in `42747820005` (from the job log):
+
+- **Largest cluster — AFS (`afs-adjustments`, `afs-trade-credits`,
+  `afs-cancellation-alerts`, `afs-configurator`).** Every one timed out waiting
+  for `AFS Summary`, `Current AFS`, or a `Cancel` control. Root cause is in the
+  application, not the specs: `MaterialAfsSidePanel` mounted with
+  `afsConfigOpen = true`, so the panel opened *inside* the inline configurator
+  and the AFS Summary, the Current AFS total, the add-on quote-number link and
+  the Add-Ons list (which carries the cancel action) were unreachable from a
+  parent quote — dead UI contradicting the panel's own documented layout and the
+  `QuoteBuilder` comment that the configurator auto-opens only for
+  `?afs=1&addonId=…`. Fixed: the panel now lands on the summary/Add-Ons view and
+  the configurator opens directly only when an add-on id is supplied
+  (`AfsUpdateFromAddon` now passes it, so "Update AFS" keeps its behaviour).
+- **Finance (`finance-credits-payables`, `finance-hub-tabs`)** — 47s timeouts,
+  not yet diagnosed. They need a run on the fixed commit: that run predates 247
+  of today's tests, so its failure set is not the current one.
+- No assertion was relaxed, no test skipped, no known bug recorded as correct.
+
+Status of the fix: **unverified.** It changes app code, so it is only proven by
+a browser run of the 503-test suite — which needs the job timeout raised on
+GitHub first (builder cannot write `.github/workflows/`). See the blockers at
+the top of this file.
 
 ## How to describe a result (do not blur these)
 
