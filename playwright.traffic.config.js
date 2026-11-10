@@ -46,6 +46,10 @@ export default defineConfig({
     'afs-trade-credits.e2e.js',
     // Batch P4c — AFS cancellation and the persistent AFS change alerts.
     'afs-cancellation-alerts.e2e.js',
+    // Batch F1/F2 — Finance Hub tabs, contract list maths, credits applied and
+    // the subcontractor payables view.
+    'finance-hub-tabs.e2e.js',
+    'finance-credits-payables.e2e.js',
   ],
   // Specs are fully hermetic (every /api/ call is answered in-memory and any
   // non-localhost request is aborted), so they can run in parallel across

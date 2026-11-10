@@ -61,7 +61,10 @@
           "quote-line-save.e2e.js",
           "quote-merge.e2e.js",
           "afs-adjustments.e2e.js",
-          "afs-trade-credits.e2e.js"
+          "afs-trade-credits.e2e.js",
+          "afs-cancellation-alerts.e2e.js",
+          "finance-hub-tabs.e2e.js",
+          "finance-credits-payables.e2e.js"
         ],
         "timeout": 45000
       }
@@ -108,7 +111,10 @@
           "quote-line-save.e2e.js",
           "quote-merge.e2e.js",
           "afs-adjustments.e2e.js",
-          "afs-trade-credits.e2e.js"
+          "afs-trade-credits.e2e.js",
+          "afs-cancellation-alerts.e2e.js",
+          "finance-hub-tabs.e2e.js",
+          "finance-credits-payables.e2e.js"
         ],
         "timeout": 45000,
         "use": {
@@ -720,6 +726,455 @@
               "id": "cd0d0eb6c4d0fda62dc4-5e1e637549788b31c08a",
               "file": "afs-adjustments.e2e.js",
               "line": 294,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "afs-cancellation-alerts.e2e.js",
+      "file": "afs-cancellation-alerts.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "AFS cancellation — who is offered the action",
+          "file": "afs-cancellation-alerts.e2e.js",
+          "line": 150,
+          "column": 6,
+          "specs": [
+            {
+              "title": "an admin can cancel an AFS change order",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "15ec87a4baaea65324ad-2c5042aba5be8d868bd0",
+              "file": "afs-cancellation-alerts.e2e.js",
+              "line": 151,
+              "column": 3
+            },
+            {
+              "title": "finance can cancel an AFS change order",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "15ec87a4baaea65324ad-1f856803a73635c6f9db",
+              "file": "afs-cancellation-alerts.e2e.js",
+              "line": 157,
+              "column": 3
+            },
+            {
+              "title": "a contract admin can cancel an AFS change order",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "15ec87a4baaea65324ad-09359bf0859a6bcb88cd",
+              "file": "afs-cancellation-alerts.e2e.js",
+              "line": 163,
+              "column": 3
+            },
+            {
+              "title": "a consultant is not offered the action at all",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "15ec87a4baaea65324ad-720d8fadc762c750feba",
+              "file": "afs-cancellation-alerts.e2e.js",
+              "line": 169,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "AFS cancellation — the confirmation gate",
+          "file": "afs-cancellation-alerts.e2e.js",
+          "line": 176,
+          "column": 6,
+          "specs": [
+            {
+              "title": "the destructive button stays disabled until a reason is typed",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "15ec87a4baaea65324ad-53295f2a29da40df603c",
+              "file": "afs-cancellation-alerts.e2e.js",
+              "line": 177,
+              "column": 3
+            },
+            {
+              "title": "a reason without a category is refused and nothing is sent",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "15ec87a4baaea65324ad-88780f5100e0d7b36d4c",
+              "file": "afs-cancellation-alerts.e2e.js",
+              "line": 187,
+              "column": 3
+            },
+            {
+              "title": "the request carries the change order id, the reason and the category",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "15ec87a4baaea65324ad-57d90df1e206639870a4",
+              "file": "afs-cancellation-alerts.e2e.js",
+              "line": 199,
+              "column": 3
+            },
+            {
+              "title": "Keep Quote closes the dialog and sends nothing",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "15ec87a4baaea65324ad-ca15c2ae69ac050e99f8",
+              "file": "afs-cancellation-alerts.e2e.js",
+              "line": 216,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "AFS cancellation — the outcome",
+          "file": "afs-cancellation-alerts.e2e.js",
+          "line": 228,
+          "column": 6,
+          "specs": [
+            {
+              "title": "a successful cancellation closes the dialog and confirms it",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "15ec87a4baaea65324ad-fb6d51460af5265b0a15",
+              "file": "afs-cancellation-alerts.e2e.js",
+              "line": 229,
+              "column": 3
+            },
+            {
+              "title": "a refused cancellation keeps the dialog open and reports the error",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "15ec87a4baaea65324ad-6a371ef9e9f98096d212",
+              "file": "afs-cancellation-alerts.e2e.js",
+              "line": 241,
+              "column": 3
+            },
+            {
+              "title": "the action is gone once the change order is cancelled",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "15ec87a4baaea65324ad-98df32ef5ca7d9f88a22",
+              "file": "afs-cancellation-alerts.e2e.js",
+              "line": 256,
+              "column": 3
+            },
+            {
+              "title": "a retry after a refusal resends the same, unchanged payload",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "15ec87a4baaea65324ad-832f3b69d4e075fb1783",
+              "file": "afs-cancellation-alerts.e2e.js",
+              "line": 269,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "AFS change alerts — what the dashboard shows",
+          "file": "afs-cancellation-alerts.e2e.js",
+          "line": 302,
+          "column": 6,
+          "specs": [
+            {
+              "title": "a cancelled change order is announced as an AFS cancellation",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "15ec87a4baaea65324ad-706ae8a33fbe051c63c1",
+              "file": "afs-cancellation-alerts.e2e.js",
+              "line": 303,
+              "column": 3
+            },
+            {
+              "title": "created and updated alerts carry their own labels",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "15ec87a4baaea65324ad-25d0111e3b3716aebf37",
+              "file": "afs-cancellation-alerts.e2e.js",
+              "line": 313,
+              "column": 3
+            },
+            {
+              "title": "only the signed-in person’s alerts are shown",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "15ec87a4baaea65324ad-ff12869c7f21d56b6224",
+              "file": "afs-cancellation-alerts.e2e.js",
+              "line": 325,
+              "column": 3
+            },
+            {
+              "title": "with no alerts the card is not rendered at all",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "15ec87a4baaea65324ad-ce1936c4bcbab8a13ca8",
+              "file": "afs-cancellation-alerts.e2e.js",
+              "line": 337,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "AFS change alerts — acting on them",
+          "file": "afs-cancellation-alerts.e2e.js",
+          "line": 343,
+          "column": 6,
+          "specs": [
+            {
+              "title": "acknowledging marks only that alert read",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "15ec87a4baaea65324ad-8bda985b28fd585d0ecf",
+              "file": "afs-cancellation-alerts.e2e.js",
+              "line": 344,
+              "column": 3
+            },
+            {
+              "title": "dismissing deletes the alert row",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "15ec87a4baaea65324ad-47a956e34d2e259c1924",
+              "file": "afs-cancellation-alerts.e2e.js",
+              "line": 362,
+              "column": 3
+            },
+            {
+              "title": "the Job action opens the parent job, not the change order",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "15ec87a4baaea65324ad-3d3f13774b6f66ae8e48",
+              "file": "afs-cancellation-alerts.e2e.js",
+              "line": 380,
+              "column": 3
+            },
+            {
+              "title": "acknowledge all clears every unread alert in one request",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "15ec87a4baaea65324ad-604219f794f03836998f",
+              "file": "afs-cancellation-alerts.e2e.js",
+              "line": 388,
               "column": 3
             }
           ]
@@ -1915,6 +2370,1264 @@
               "id": "a3ad84a03f05b547d7a9-ab9b982d9401d44945fe",
               "file": "failure-handling.e2e.js",
               "line": 238,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "finance-credits-payables.e2e.js",
+      "file": "finance-credits-payables.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Credits applied — sold add-on contracts",
+          "file": "finance-credits-payables.e2e.js",
+          "line": 68,
+          "column": 6,
+          "specs": [
+            {
+              "title": "the card totals one add-on’s service and material credits",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-647b95c5353ca9d7644a",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 69,
+              "column": 3
+            },
+            {
+              "title": "a service credit contributes its absolute amount, never its sign",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-4fc39b53826d5aabe136",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 76,
+              "column": 3
+            },
+            {
+              "title": "a material credit is priced at unit price times quantity",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-e07500f7c8652ff1c52f",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 84,
+              "column": 3
+            },
+            {
+              "title": "a credit line that is not prefixed CREDIT — is not counted",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-f9f754e622d709248a53",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 92,
+              "column": 3
+            },
+            {
+              "title": "a service CREDIT — prefix is required verbatim (em dash and space)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-8e2fb23bfc222945ae3e",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 100,
+              "column": 3
+            },
+            {
+              "title": "credits on a quote without a parent are ignored",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-85344f058e446054050a",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 108,
+              "column": 3
+            },
+            {
+              "title": "credits on an inactive add-on are ignored",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-02e4d29a20d0fc21bd53",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 116,
+              "column": 3
+            },
+            {
+              "title": "the row counts the credit items and shows the negated amount",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-ae811ee8bbef6c66f9bf",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 124,
+              "column": 3
+            },
+            {
+              "title": "a single credit item is labelled in the singular",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-a462392436717aeb4a39",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 131,
+              "column": 3
+            },
+            {
+              "title": "add-ons are ordered by credited amount, largest first",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-deada4fd17eb15928846",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 139,
+              "column": 3
+            },
+            {
+              "title": "a credit row links to the add-on contract it credits",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-42b4bc6f0e05ebac23af",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 152,
+              "column": 3
+            },
+            {
+              "title": "two add-ons with credits both count in the badge",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-080018eaea7be4cc0ab0",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 157,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Subcontractor payables — summary and rows",
+          "file": "finance-credits-payables.e2e.js",
+          "line": 203,
+          "column": 6,
+          "specs": [
+            {
+              "title": "the page presents the assigned-jobs card",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-e4f1b5bea7526d2b64f6",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 204,
+              "column": 3
+            },
+            {
+              "title": "Total Owed sums the owed balances of every row",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-a124743b49b5b76d1996",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 209,
+              "column": 3
+            },
+            {
+              "title": "Total Paid sums what was already released",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-4f51934a6564167c16f0",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 214,
+              "column": 3
+            },
+            {
+              "title": "Pending counts only rows still awaiting payment",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-6de434ccb66ec9d83e7a",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 219,
+              "column": 3
+            },
+            {
+              "title": "a row shows the subcontractor, its trade and its status",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-08ba3683d5f7fe0a9c68",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 224,
+              "column": 3
+            },
+            {
+              "title": "a row pluralises its job count",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-21d86f812d05c67bdaf6",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 231,
+              "column": 3
+            },
+            {
+              "title": "a row prints its owed and paid amounts",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-de0d846df5878a72430b",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 237,
+              "column": 3
+            },
+            {
+              "title": "an Extras line appears only when extras were charged",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-446a1b36dd3a5cb0fe48",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 244,
+              "column": 3
+            },
+            {
+              "title": "the row carries the subcontractor email",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-12c00c8babbabfb1cb17",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 250,
+              "column": 3
+            },
+            {
+              "title": "search matches the subcontractor name",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-f87f4da4ed3611431b19",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 255,
+              "column": 3
+            },
+            {
+              "title": "search also matches a customer on one of the assigned jobs",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-3461c17f8d1aa95be798",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 262,
+              "column": 3
+            },
+            {
+              "title": "the trade filter narrows to one trade",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-6fc9326856de20fcabc8",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 269,
+              "column": 3
+            },
+            {
+              "title": "the status filter narrows to pending subcontractors",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-6fd4b84d9db6a0283bb7",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 277,
+              "column": 3
+            },
+            {
+              "title": "the summary follows the active filters",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-4719088c8c38d1f9ecc4",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 285,
+              "column": 3
+            },
+            {
+              "title": "expanding a row reveals the per-job balance table",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-bdbe5989c3668ed61027",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 294,
+              "column": 3
+            },
+            {
+              "title": "collapsing the row hides the job table again",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-a3adcaa9b89e75920604",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 302,
+              "column": 3
+            },
+            {
+              "title": "no assigned subcontractors renders the empty state",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-968bbe98d06b90cffdfe",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 310,
+              "column": 3
+            },
+            {
+              "title": "a filter that matches nothing says so",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8d6dd9f130f1f24266ba-8adb3b96fc27c8d13988",
+              "file": "finance-credits-payables.e2e.js",
+              "line": 315,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "finance-hub-tabs.e2e.js",
+      "file": "finance-hub-tabs.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Finance Hub — tabs and role gating",
+          "file": "finance-hub-tabs.e2e.js",
+          "line": 69,
+          "column": 6,
+          "specs": [
+            {
+              "title": "an admin sees every finance tab",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-2f8e5097002d27c36528",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 70,
+              "column": 3
+            },
+            {
+              "title": "a contract admin is limited to overview, contracts, payments and subcontractors",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-cc3dbe33d3b7be37a1e0",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 77,
+              "column": 3
+            },
+            {
+              "title": "a finance user sees the unrestricted tab set",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-9dd18beb3c576b3eed1d",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 88,
+              "column": 3
+            },
+            {
+              "title": "a remembered tab this role cannot see falls back to the overview",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-fe6532992aaa75ac1b40",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 94,
+              "column": 3
+            },
+            {
+              "title": "the open tab survives a reload",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-b346991a59132bc9ac74",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 101,
+              "column": 3
+            },
+            {
+              "title": "the subcontractors tab badge shows the compliance issue count",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-b9328a6a91dc8dae1dea",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 109,
+              "column": 3
+            },
+            {
+              "title": "the payments tab badge shows the overdue sold-job count",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-01e422435c87dfd76d27",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 120,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Finance Hub — contract list",
+          "file": "finance-hub-tabs.e2e.js",
+          "line": 127,
+          "column": 6,
+          "specs": [
+            {
+              "title": "the filter chips count each contract group from the sold-quote dataset",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-888536b74078929ba0bd",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 134,
+              "column": 3
+            },
+            {
+              "title": "an unsigned contract is labelled ○ Unsigned and a signed one ✓ Signed",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-494ee4b7d2ad18c69f7f",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 143,
+              "column": 3
+            },
+            {
+              "title": "the Unsigned filter leaves only unsigned contracts",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-2a8286e4f113817b8b2b",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 151,
+              "column": 3
+            },
+            {
+              "title": "the Signed filter leaves only signed contracts",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-58229bef31ee77f01961",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 159,
+              "column": 3
+            },
+            {
+              "title": "the Add-On filter carries the Add-On chip",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-0673ce7b098f1d2b945b",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 166,
+              "column": 3
+            },
+            {
+              "title": "the Archived filter lists paid-in-full jobs with the Archived chip",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-598fe9b505f9a9d053ec",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 174,
+              "column": 3
+            },
+            {
+              "title": "a paid-in-full job is not in the active All list",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-349319dc5ea7d07bca71",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 181,
+              "column": 3
+            },
+            {
+              "title": "the row shows the contract total with the en-CA currency separator",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-3e2dd88b725fe4333eba",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 187,
+              "column": 3
+            },
+            {
+              "title": "search narrows by customer name",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-f2c6900ac8da18758326",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 193,
+              "column": 3
+            },
+            {
+              "title": "search narrows by quote number",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-caad25acc0dba2cf1ba0",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 200,
+              "column": 3
+            },
+            {
+              "title": "search narrows by consultant name",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-004abc7df9d8829dcdef",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 207,
+              "column": 3
+            },
+            {
+              "title": "a search with no match says so instead of showing a blank list",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-cdc2bef36326d35ff388",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 214,
+              "column": 3
+            },
+            {
+              "title": "the unsigned banner counts the sold jobs still missing a signature",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-075c9e2f8a7e3cd1c81c",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 220,
+              "column": 3
+            },
+            {
+              "title": "no sold jobs renders the empty filter state, not a broken list",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-06319bd0490e9e31768b",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 227,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Finance Hub — pulse, compliance and other tabs",
+          "file": "finance-hub-tabs.e2e.js",
+          "line": 234,
+          "column": 6,
+          "specs": [
+            {
+              "title": "the overview renders the four finance pulse metrics",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-4e0985e9ae0b3320a464",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 235,
+              "column": 3
+            },
+            {
+              "title": "sold revenue is the sum of the in-range sold subtotals",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-680244c1cd0ae6ec0b18",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 242,
+              "column": 3
+            },
+            {
+              "title": "a sold job whose quote date is over 60 days old counts as at risk",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-2885fc11e03ac34ee078",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 248,
+              "column": 3
+            },
+            {
+              "title": "the unsigned contracts counter uses the server-side unsigned query",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-fcaf911a3867cc17aea8",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 254,
+              "column": 3
+            },
+            {
+              "title": "all-compliant contractors show the green all-clear banner",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-a1eb5aca05e6ac19b00f",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 261,
+              "column": 3
+            },
+            {
+              "title": "compliance issues are broken down into restricted installers and expired credentials",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-bfdd1b855b906e91118c",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 267,
+              "column": 3
+            },
+            {
+              "title": "the payments tab states what it settles",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-aa2c56f388be727bd41f",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 281,
+              "column": 3
+            },
+            {
+              "title": "the reports tab names the material-cost threshold it reviews",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-ea217b272e95411163fa",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 288,
+              "column": 3
+            },
+            {
+              "title": "flagged material-cost jobs are counted on the reports tab",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "81babe544bb6b1313445-4e7296c3137a4b63731c",
+              "file": "finance-hub-tabs.e2e.js",
+              "line": 295,
               "column": 3
             }
           ]
@@ -5741,10 +7454,10 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-11-08T00:15:15.842Z",
-    "duration": 210.312,
+    "startTime": "2026-11-10T03:59:54.492Z",
+    "duration": 466.65600000000006,
     "expected": 0,
-    "skipped": 236,
+    "skipped": 316,
     "unexpected": 0,
     "flaky": 0
   }

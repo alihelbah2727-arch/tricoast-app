@@ -52,10 +52,22 @@ export function matchRow(row, q) {
       if (!Array.isArray(v) || !v.some((sub) => matchRow(row, sub))) return false;
       continue;
     }
+    // $and: every sub-query must match. financeReadQueries builds its
+    // UNSIGNED_SOLD_QUERY this way (three "field is empty" clauses), so without
+    // this the unsigned-contract counter silently read 0 in the harness.
+    if (k === '$and') {
+      if (!Array.isArray(v) || !v.every((sub) => matchRow(row, sub))) return false;
+      continue;
+    }
     const rv = row ? row[k] : undefined;
     if (v !== null && typeof v === 'object' && !Array.isArray(v)) {
       for (const [op, ov] of Object.entries(v)) {
-        if (op === '$in') { if (!Array.isArray(ov) || !ov.includes(rv)) return false; }
+        // Mongo semantics: `$in: [null]` matches a missing/empty field too, which
+        // is how the "unsigned contract" clauses express "no signature yet".
+        if (op === '$in') {
+          if (!Array.isArray(ov)) return false;
+          if (!ov.includes(rv) && !(rv == null && ov.includes(null))) return false;
+        }
         else if (op === '$nin') { if (!Array.isArray(ov) || ov.includes(rv)) return false; }
         else if (op === '$ne') { if (rv === ov) return false; }
         else if (op === '$exists') { if (ov && rv == null) return false; if (!ov && rv != null) return false; }
@@ -375,6 +387,16 @@ export async function mockApp(page, fixtures = {}) {
       }
       if (fn === 'getQuotePdfUrl' || fn === 'getContractPdfUrl') {
         return json(route, { file_url: 'https://example.invalid/' + fn + '.pdf' });
+      }
+      // Finance surfaces (Batch F1/F2). Each reads its own payload shape:
+      // getSubcontractorPayables -> { rows }, getHighMaterialCostQuotes ->
+      // { flagged, threshold_pct }. Defaults are the empty states the pages
+      // already render, so unseeded tests are unaffected.
+      if (fn === 'getSubcontractorPayables') {
+        return json(route, fixtures.subcontractorPayables || { rows: [] });
+      }
+      if (fn === 'getHighMaterialCostQuotes') {
+        return json(route, fixtures.highMaterialCost || { flagged: [], threshold_pct: 30 });
       }
       if (fn === 'getQuoteStats' || fn === 'getSystemOverview' || fn === 'getQAOverview') return json(route, {});
       return json(route, {});
