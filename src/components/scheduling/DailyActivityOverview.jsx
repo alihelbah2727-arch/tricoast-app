@@ -196,7 +196,9 @@ function CallCustomerDialog({ quote, onClose, onConfirm, saving }) {
 }
 
 export default function DailyActivityOverview({ quotes: allQuotes, quoteReports, materialLineItems, payment1VerifiedByQuote, materialEtaByQuote, schedulerLabelByQuoteId = {}, onScopeOpen, onScheduleOpen, onFilterNeedsAction }) {
-  const [open, setOpen] = useState(true);
+  // Collapsed by default so the job detail is visible immediately; the header
+  // still shows the pending / done counts at a glance.
+  const [open, setOpen] = useState(false);
   const [tab, setTab] = useState('pending');
   const [markingActioned, setMarkingActioned] = useState(null);
   const [callingCustomer, setCallingCustomer] = useState(null);
@@ -346,7 +348,7 @@ export default function DailyActivityOverview({ quotes: allQuotes, quoteReports,
             </button>
           </div>
 
-          <div className="px-2 py-2 max-h-64 overflow-y-auto">
+          <div className="px-2 py-2 max-h-44 overflow-y-auto">
             {tab === 'pending' && (
               pending.length === 0
                 ? <p className="text-xs text-muted-foreground text-center py-6">🎉 All caught up — no pending actions!</p>
