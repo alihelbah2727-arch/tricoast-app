@@ -33,6 +33,7 @@ export const ServiceTypeGroupedGrid = memo(function ServiceTypeGroupedGrid({
   onCustomChange,
   useCustom,
   onToggleCustom,
+  lockedTitles = [],
 }) {
   const allRenoTypes = useMemo(() => {
     const set = new Set(RENOVATION_TYPES);
@@ -64,11 +65,16 @@ export const ServiceTypeGroupedGrid = memo(function ServiceTypeGroupedGrid({
               <div className="text-xs font-semibold px-1 text-foreground/80">{rt}</div>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 mt-1">
                 {list.map(t => (
-                  <label key={t} className="flex items-center gap-2 text-sm cursor-pointer hover:text-foreground">
+                  <label
+                    key={t}
+                    className={`flex items-center gap-2 text-sm ${lockedTitles.includes(t) ? 'opacity-70 cursor-default' : 'cursor-pointer hover:text-foreground'}`}
+                    title={lockedTitles.includes(t) ? 'This item stays on this service' : undefined}
+                  >
                     <input
                       type="checkbox"
                       className="rounded"
                       checked={titles.includes(t)}
+                      disabled={lockedTitles.includes(t)}
                       onChange={() => onToggleService(t, rt)}
                     />
                     {t}
@@ -129,7 +135,7 @@ const REGION_GROUPS = [
   { label: 'Quebec', regions: ['Quebec', 'Montreal', 'Quebec City'] },
 ];
 
-export const RegionsGrid = memo(function RegionsGrid({ value, onToggle, onSetRegions, editing }) {
+export const RegionsGrid = memo(function RegionsGrid({ value, onToggle, onSetRegions, editing, lockedRegions = [] }) {
   const selected = value || [];
 
   const bulkToggle = (regions) => {
@@ -138,19 +144,20 @@ export const RegionsGrid = memo(function RegionsGrid({ value, onToggle, onSetReg
     const next = allSelected
       ? selected.filter(r => !regions.includes(r))
       : [...new Set([...selected, ...regions])];
-    onSetRegions(next);
+    // The row's own region always stays selected in edit mode.
+    onSetRegions([...new Set([...lockedRegions, ...next])]);
   };
 
   return (
     <div className="col-span-2">
       <div className="flex items-center justify-between mb-1">
         <Label className="text-xs text-muted-foreground block">
-          Regions <span className="text-primary font-normal">(select one or more{editing ? ' — changes apply to all selected' : ''})</span>
+          Regions <span className="text-primary font-normal">(select one or more{editing ? ' — extra regions get this item added' : ''})</span>
         </Label>
         <div className="flex gap-1.5 flex-wrap">
           <button
             type="button"
-            onClick={() => onSetRegions?.(ALL_REGIONS)}
+            onClick={() => onSetRegions?.([...new Set([...lockedRegions, ...ALL_REGIONS])])}
             className="text-xs px-2 py-0.5 rounded border bg-background hover:bg-accent hover:text-accent-foreground"
           >
             Select All
@@ -169,7 +176,7 @@ export const RegionsGrid = memo(function RegionsGrid({ value, onToggle, onSetReg
           ))}
           <button
             type="button"
-            onClick={() => onSetRegions?.([])}
+            onClick={() => onSetRegions?.([...lockedRegions])}
             disabled={selected.length === 0}
             className="text-xs px-2 py-0.5 rounded border bg-background hover:bg-accent hover:text-accent-foreground disabled:opacity-40"
           >
@@ -179,11 +186,16 @@ export const RegionsGrid = memo(function RegionsGrid({ value, onToggle, onSetReg
       </div>
       <div className="flex gap-3 flex-wrap border rounded-md p-2 bg-muted/20">
         {ALL_REGIONS.map(r => (
-          <label key={r} className="flex items-center gap-2 text-sm cursor-pointer hover:text-foreground">
+          <label
+            key={r}
+            className={`flex items-center gap-2 text-sm ${lockedRegions.includes(r) ? 'opacity-70 cursor-default' : 'cursor-pointer hover:text-foreground'}`}
+            title={lockedRegions.includes(r) ? 'This row stays in this region' : undefined}
+          >
             <input
               type="checkbox"
               className="rounded"
               checked={selected.includes(r)}
+              disabled={lockedRegions.includes(r)}
               onChange={() => onToggle(r)}
             />
             {r}

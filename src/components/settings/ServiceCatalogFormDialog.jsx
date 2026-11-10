@@ -54,6 +54,7 @@ export default function ServiceCatalogFormDialog({ open, onOpenChange, editing, 
     } else if (editing) {
       setForm({
         title: editing.title || '',
+        titles: editing.title ? [editing.title] : [],
         line_item: editing.line_item || '',
         renovation_types: editing.renovation_type ? [editing.renovation_type] : [],
         regions: editing.region ? [editing.region] : [],
@@ -199,39 +200,72 @@ export default function ServiceCatalogFormDialog({ open, onOpenChange, editing, 
 
       if (editing) {
         const baseUpdate = { ...formData };
-        delete baseUpdate.renovation_types;
-        delete baseUpdate.regions;
+        ['renovation_types', 'regions', 'titles', '_customTitle', '_useCustom'].forEach(k => delete baseUpdate[k]);
 
-        const regionsToUpdate = formData.regions.length > 0 ? formData.regions : [editing.region || ''];
-        const renoType = editing.renovation_type || formData.renovation_types[0] || '';
+        const lineItem = String(formData.line_item || '').trim();
+        const oldLineItem = String(editing.line_item || '').trim();
+        const customTitle = (formData._useCustom && String(formData._customTitle || '').trim()) ? String(formData._customTitle).trim() : '';
+        const titlesToUse = [...new Set([
+          ...(formData.titles && formData.titles.length ? formData.titles : [editing.title]),
+          ...(customTitle ? [customTitle] : []),
+        ].filter(Boolean))];
+        const regionsToUse = formData.regions.length > 0 ? formData.regions : [editing.region || ''].filter(Boolean);
 
-        await base44.entities.Services.update(editing.id, {
-          ...baseUpdate,
-          region: editing.region || '',
-          renovation_type: renoType,
-        });
+        // Every added service keeps the renovation type it belongs to; a custom
+        // service type falls back to the renovation type picked in the form.
+        const renoForTitle = (title) => (
+          Object.keys(renovationToServiceTypes || {}).find(key => (renovationToServiceTypes[key] || []).includes(title))
+          || formData.renovation_types[0]
+          || editing.renovation_type
+          || ''
+        );
 
-        const otherRegions = regionsToUpdate.filter(r => r !== editing.region);
-        if (otherRegions.length > 0) {
-          await Promise.all(otherRegions.map(async (region) => {
-            const match = catalog.find(c =>
-              c.region === region &&
-              c.line_item === editing.line_item &&
-              c.renovation_type === renoType &&
-              c.id !== editing.id
-            );
-            if (match) {
-              await base44.entities.Services.update(match.id, {
-                ...baseUpdate,
-                region,
-                renovation_type: renoType,
-              });
-            }
-          }));
+        // Read the current server rows for this line item so re-saving can never
+        // add a combination that already exists elsewhere in the catalog.
+        let related = [];
+        try {
+          const res = await base44.entities.Services.filter(
+            { line_item: { $in: [...new Set([lineItem, oldLineItem].filter(Boolean))] } },
+            { limit: 5000 }
+          );
+          related = res.items || [];
+        } catch {
+          related = (catalog || []).filter(c => c.line_item === lineItem || c.line_item === oldLineItem);
         }
 
-        const totalUpdated = 1 + otherRegions.filter(r => catalog.some(c => c.region === r && c.line_item === editing.line_item && c.renovation_type === renoType && c.id !== editing.id)).length;
-        toast.success(`Service updated across ${totalUpdated} region${totalUpdated !== 1 ? 's' : ''}`);
+        // The row being edited keeps its own service / renovation / region.
+        await base44.entities.Services.update(editing.id, {
+          ...baseUpdate,
+          title: editing.title || baseUpdate.title,
+          region: editing.region || '',
+          renovation_type: editing.renovation_type || '',
+        });
+
+        let added = 0;
+        let updated = 0;
+        for (const title of titlesToUse) {
+          const reno = renoForTitle(title);
+          for (const region of regionsToUse) {
+            if (title === editing.title && reno === editing.renovation_type && region === editing.region) continue;
+            const match = related.find(c =>
+              c.id !== editing.id &&
+              c.title === title &&
+              c.renovation_type === reno &&
+              c.region === region &&
+              (c.line_item === lineItem || c.line_item === oldLineItem)
+            );
+            if (match) {
+              await base44.entities.Services.update(match.id, { ...baseUpdate, title, renovation_type: reno, region });
+              updated += 1;
+            } else {
+              await base44.entities.Services.create({ ...baseUpdate, title, renovation_type: reno, region });
+              added += 1;
+            }
+          }
+        }
+
+        const summary = [added ? `${added} added` : '', updated ? `${updated} updated` : ''].filter(Boolean).join(' · ');
+        toast.success(summary ? `Service saved — ${summary}` : 'Service saved');
 
         const diffFields = ['title','line_item','unit_price','description','labour','plumbing','electrical','hvac',
           'labour_description','plumbing_description','electrical_description','hvac_description','service_number',
@@ -357,29 +391,17 @@ export default function ServiceCatalogFormDialog({ open, onOpenChange, editing, 
             </div>
           )}
           <div className="grid grid-cols-2 gap-3">
-            {editing ? (
-              <ServiceTypeGroupedGrid
-                renovationToServiceTypes={renovationToServiceTypes}
-                selectedTitles={form.title ? [form.title] : []}
-                selectedRenoTypes={form.renovation_types}
-                onToggleService={(t) => set('title', t)}
-                customValue={form._customTitle}
-                onCustomChange={onCustomTitleChange}
-                useCustom={form._useCustom || form.title === '__custom__'}
-                onToggleCustom={onToggleCustom}
-              />
-            ) : (
-              <ServiceTypeGroupedGrid
-                renovationToServiceTypes={renovationToServiceTypes}
-                selectedTitles={form.titles || []}
-                selectedRenoTypes={form.renovation_types}
-                onToggleService={onToggleService}
-                customValue={form._customTitle}
-                onCustomChange={onCustomTitleChange}
-                useCustom={form._useCustom}
-                onToggleCustom={onToggleCustom}
-              />
-            )}
+            <ServiceTypeGroupedGrid
+              renovationToServiceTypes={renovationToServiceTypes}
+              selectedTitles={form.titles || []}
+              selectedRenoTypes={form.renovation_types}
+              onToggleService={onToggleService}
+              customValue={form._customTitle}
+              onCustomChange={onCustomTitleChange}
+              useCustom={form._useCustom || form.title === '__custom__'}
+              onToggleCustom={onToggleCustom}
+              lockedTitles={editing?.title ? [editing.title] : []}
+            />
             <div className="col-span-2">
               <Label className="text-xs text-muted-foreground mb-1 block">Line Item *</Label>
               <Input value={form.line_item} onChange={e => set('line_item', e.target.value)} placeholder="e.g. Rough-in shower valve" />
@@ -398,6 +420,7 @@ export default function ServiceCatalogFormDialog({ open, onOpenChange, editing, 
               onToggle={toggleRegion}
               onSetRegions={(regions) => set('regions', regions)}
               editing={!!editing}
+              lockedRegions={editing?.region ? [editing.region] : []}
             />
             <div>
               <Label className="text-xs text-muted-foreground mb-1 block">Service Number</Label>
