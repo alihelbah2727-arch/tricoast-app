@@ -5,8 +5,8 @@ import AfsAlertPanel from '@/components/notifications/AfsAlertPanel';
 export default function SchedulingDashboard() {
   return (
     <div className="space-y-6">
-      <AfsAlertPanel />
       <SchedulingTreeHub />
+      <AfsAlertPanel />
     </div>
   );
 }
