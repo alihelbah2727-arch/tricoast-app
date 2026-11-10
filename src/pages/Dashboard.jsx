@@ -734,7 +734,7 @@ export default function Dashboard() {
 
       {/* KPI scope bar hidden per request */}
 
-      <div className="space-y-5 px-4 pb-6 pt-4 sm:px-8 lg:px-12">
+      <div className="space-y-10 px-4 pb-6 pt-10 sm:px-8 lg:px-12">
       {view === 'today' && (<>
       {/* Executive KPIs — Admin only (not scheduling) */}
       {isAdmin && !isEstimator && (

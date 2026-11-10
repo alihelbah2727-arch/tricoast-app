@@ -11,7 +11,21 @@ const VIEWS = [
   { id: 'calendar', label: 'Calendar' },
 ];
 
+const INSPIRATIONS = [
+  'Every great renovation starts with a single conversation.',
+  'Today is a perfect day to turn a customer\'s vision into reality.',
+  'Small progress today builds tomorrow\'s pipeline.',
+  'Kind words open doors — go make someone\'s day.',
+  'Discipline is doing the boring follow-up so the dream can happen.',
+  'A clean quote today is a signed contract tomorrow.',
+  'Lead with empathy, close with confidence.',
+  'Excellence is the next 5 minutes. Show up for them.',
+  'Be the rep your customers tell their friends about.',
+  'Progress beats perfection — take the next step.',
+];
+
 export default function DashboardHero({ user, showFilter, dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, managerRegion, view = 'today', setView, pendingCount = 0, notificationsCount = 0, onNotificationClick }) {
+  const inspiration = INSPIRATIONS[new Date().getDate() % INSPIRATIONS.length];
   const totalAlerts = pendingCount + notificationsCount;
   const activeView = VIEWS.find(v => v.id === view)?.label || 'Today';
   const firstName = (() => {
@@ -27,32 +41,31 @@ export default function DashboardHero({ user, showFilter, dateRange, setDateRang
   })();
 
   return (
-    <div className="relative mx-4 mt-4 mb-3 overflow-hidden border-t-4 border-[#17243a] bg-[#17243a] sm:mx-8 lg:mx-12">
-      <img src={HERO_IMAGE} alt="" className="absolute inset-0 h-full w-full object-cover opacity-45" />
+    <div className="relative mx-4 mt-8 overflow-hidden border-b border-t-4 border-[#17243a] bg-[#17243a] sm:mx-8 lg:mx-12">
+      <img src={HERO_IMAGE} alt="" className="absolute inset-0 h-full w-full object-cover opacity-55" />
       <div className="exec-hero-tint absolute inset-0" />
-      <div className="exec-rise relative flex flex-col gap-3 px-4 py-3.5 text-[#f7f4ed] sm:px-5 lg:flex-row lg:items-center lg:justify-between">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="exec-label text-[10px] text-[#f7f4ed]/75">
-              {activeView} · {format(new Date(), 'EEE, MMM d')}
-            </span>
-            {managerRegion && (
-              <span className="exec-label border border-[#f7f4ed]/40 px-1.5 py-0.5 text-[10px] text-[#f7f4ed]">{managerRegion} Region</span>
-            )}
-          </div>
-          <h1 className="exec-head mt-1 text-[22px] leading-none tracking-[-0.01em] sm:text-[26px]">
+      <div className="exec-rise relative flex min-h-[360px] flex-col justify-between gap-8 p-6 text-[#f7f4ed] sm:p-10 lg:min-h-[420px] lg:p-12">
+        <div>
+          <span className="exec-label text-[#f7f4ed]/80">
+            {activeView} · {format(new Date(), 'EEEE, MMMM d, yyyy')}
+          </span>
+          <h1 className="exec-head mt-5 max-w-[900px] text-[38px] leading-[0.95] tracking-[-0.01em] sm:text-[54px] lg:text-[72px]">
             {greeting}, {firstName}
           </h1>
+          <p className="mt-5 max-w-xl text-[13px] italic leading-relaxed text-[#f7f4ed]/75">✨ {inspiration}</p>
+          {managerRegion && (
+            <span className="exec-label mt-4 inline-block border border-[#f7f4ed]/40 px-2.5 py-1 text-[#f7f4ed]">{managerRegion} Region</span>
+          )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-          <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
+          <div className="flex flex-wrap gap-3">
             {VIEWS.map(v => (
               <button
                 key={v.id}
                 type="button"
                 onClick={() => setView?.(v.id)}
-                className={`exec-btn px-3 py-1.5 text-[11px] ${view === v.id ? 'exec-btn-on' : ''}`}
+                className={`exec-btn ${view === v.id ? 'exec-btn-on' : ''}`}
               >
                 {v.label}
               </button>
@@ -64,9 +77,9 @@ export default function DashboardHero({ user, showFilter, dateRange, setDateRang
               type="button"
               onClick={onNotificationClick}
               title={`${pendingCount} pending approval(s) · ${notificationsCount} unread mention(s)`}
-              className="exec-btn flex items-center gap-1.5 px-3 py-1.5 text-[11px]"
+              className="exec-btn flex items-center gap-2 lg:ml-auto"
             >
-              <BellRing className="h-3.5 w-3.5" />
+              <BellRing className="h-4 w-4" />
               <span>{totalAlerts}</span>
               {pendingCount > 0 && <span className="hidden md:inline">· {pendingCount} approvals</span>}
               {notificationsCount > 0 && <span className="hidden md:inline">· {notificationsCount} mentions</span>}
@@ -74,7 +87,7 @@ export default function DashboardHero({ user, showFilter, dateRange, setDateRang
           ) : null}
 
           {showFilter && (
-            <div className="bg-[#f7f4ed] px-2 py-1 text-[#17243a]">
+            <div className={`bg-[#f7f4ed] px-3 py-2 text-[#17243a] ${onNotificationClick && totalAlerts > 0 ? '' : 'lg:ml-auto'}`}>
               <DateRangeFilter
                 dateRange={dateRange}
                 setDateRange={setDateRange}
