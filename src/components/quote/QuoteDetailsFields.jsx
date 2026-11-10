@@ -30,7 +30,7 @@ export default function QuoteDetailsFields({
   return (
     <>
       {/* Property Type & Condo Toggle */}
-      <div className="flex flex-wrap items-center gap-6 pb-4 border-b">
+      <div className="mb-3 flex flex-wrap items-center gap-5 border-b border-[#eee8dc] pb-3">
         <div className="flex items-center gap-3">
           <Label className="text-xs text-muted-foreground whitespace-nowrap">{t('builder.field.propertyType')}</Label>
           <Select value={quote.property_type || 'Home'} onValueChange={v => setQuote(p => ({ ...p, property_type: v }))}>
@@ -81,17 +81,17 @@ export default function QuoteDetailsFields({
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 gap-x-3 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-5">
         <div>
-          <Label className="text-xs text-muted-foreground mb-1.5 block">{t('builder.field.quoteNumber')}</Label>
+          <Label className="text-[11px] font-semibold text-[#6b7788] mb-1 block">{t('builder.field.quoteNumber')}</Label>
           <Input value={quote.quote_number} readOnly className="bg-muted/50 font-mono" />
         </div>
         <div>
-          <Label className="text-xs text-muted-foreground mb-1.5 block">{t('builder.field.quoteDate')}</Label>
+          <Label className="text-[11px] font-semibold text-[#6b7788] mb-1 block">{t('builder.field.quoteDate')}</Label>
           <Input type="date" value={quote.quote_date} onChange={e => setQuote(p => ({ ...p, quote_date: e.target.value }))} readOnly={isSold && !isAdmin} disabled={isSold && !isAdmin} className={miss('quote_date') || undefined} />
         </div>
         <div>
-          <Label className="text-xs text-muted-foreground mb-1.5 block">{t('builder.field.renovationType')}</Label>
+          <Label className="text-[11px] font-semibold text-[#6b7788] mb-1 block">{t('builder.field.renovationType')}</Label>
           {isAfsAddon || (isSold && !isAdmin) ? (
             <Input value={quote.renovation_type} readOnly className="bg-muted/50" />
           ) : (
@@ -104,7 +104,7 @@ export default function QuoteDetailsFields({
           )}
         </div>
         <div>
-          <Label className="text-xs text-muted-foreground mb-1.5 block">{t('builder.field.status')}</Label>
+          <Label className="text-[11px] font-semibold text-[#6b7788] mb-1 block">{t('builder.field.status')}</Label>
           <QuoteStatusSelect
             quote={quote}
             hasPendingCustomItems={hasPendingCustomItems}
@@ -115,7 +115,7 @@ export default function QuoteDetailsFields({
           />
         </div>
         <div>
-          <Label className="text-xs text-muted-foreground mb-1.5 block">{t('builder.field.region')}</Label>
+          <Label className="text-[11px] font-semibold text-[#6b7788] mb-1 block">{t('builder.field.region')}</Label>
           {isSalesRep || (isSold && !isAdmin) ? (
             <Input value={quote.region || '—'} readOnly className="bg-muted/50" />
           ) : (
@@ -129,9 +129,9 @@ export default function QuoteDetailsFields({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 gap-x-3 gap-y-2.5 sm:grid-cols-3">
         <div>
-          <Label className="text-xs text-muted-foreground mb-1.5 block">{t('builder.field.salesRepName')}</Label>
+          <Label className="text-[11px] font-semibold text-[#6b7788] mb-1 block">{t('builder.field.salesRepName')}</Label>
           {canEditRep ? (
             <RepAssignPicker
               className={miss('sales_rep_name') || undefined}
@@ -144,11 +144,11 @@ export default function QuoteDetailsFields({
           )}
         </div>
         <div>
-          <Label className="text-xs text-muted-foreground mb-1.5 block">{t('builder.field.salesRepEmail')}</Label>
+          <Label className="text-[11px] font-semibold text-[#6b7788] mb-1 block">{t('builder.field.salesRepEmail')}</Label>
           <Input value={quote.sales_rep_email} readOnly={!canEditRep} disabled={!canEditRep} className={!canEditRep ? 'bg-muted/50' : ''} />
         </div>
         <div>
-          <Label className="text-xs text-muted-foreground mb-1.5 block">{t('builder.field.siteVisitDate')} <span className="text-destructive">*</span></Label>
+          <Label className="text-[11px] font-semibold text-[#6b7788] mb-1 block">{t('builder.field.siteVisitDate')} <span className="text-destructive">*</span></Label>
           <Input
             type="date"
             value={report.site_visit_date || ''}
