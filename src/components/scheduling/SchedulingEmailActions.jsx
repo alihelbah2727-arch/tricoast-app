@@ -1127,6 +1127,7 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
         onOpenChange={(open) => { setSendScopeOpen(open); if (!open) { setScopeEmail(''); setScopeMessage(''); } }}
         trade={scopeTrade}
         quoteId={quote.id}
+        quoteNumber={quote.quote_number}
         contractors={contractors}
         priceMode={activeScopeOption.priceMode}
         hideMgmtFeeFromItems={activeScopeOption.hideMgmtFee ?? false}

@@ -29,6 +29,7 @@ import TradeScheduleDialog from '@/components/quote/TradeScheduleDialog';
 import ScheduleAllTradesDialog from '@/components/quote/ScheduleAllTradesDialog';
 import AllOptionsDialog from '@/components/quote/AllOptionsDialog';
 import ScopePreviewSendDialog from '@/components/quote/ScopePreviewSendDialog';
+import { fetchPoAttachments, isImageFile } from '@/lib/jobAttachments';
 import { toast } from 'sonner';
 
 
@@ -249,6 +250,19 @@ export default function ScopePanel({ quote, services, afsServices = [], onQuoteU
   const [selectedPhotos, setSelectedPhotos] = useState({}); // trade -> Set of attachment ids
   const [downloadingPhotos, setDownloadingPhotos] = useState(null); // trade
 
+  // Purchasing uploads PO documents (HD order confirmations) onto the job's
+  // MaterialOrder records, so they never reached the scope view. Pull them in
+  // so scheduling can bulk-select them next to the site photos.
+  const { data: poAttachments = [] } = useQuery({
+    queryKey: ['po-scope-attachments', quote?.id, quote?.quote_number],
+    queryFn: () => fetchPoAttachments(quote.id, quote.quote_number),
+    enabled: !!quote?.id,
+  });
+  const scopeAttachments = useMemo(
+    () => [...attachments, ...poAttachments],
+    [attachments, poAttachments],
+  );
+
   const togglePhotoSelect = (trade, id) => {
     setSelectedPhotos(prev => {
       const set = new Set(prev[trade] || []);
@@ -257,13 +271,32 @@ export default function ScopePanel({ quote, services, afsServices = [], onQuoteU
     });
   };
 
-  const downloadSelectedAsPdf = async (trade, allPhotos) => {
+  const downloadSelectedAsPdf = async (trade, allFiles) => {
     const ids = selectedPhotos[trade] || new Set();
-    const imgs = allPhotos.filter(f => {
-      const isImg = f.file_type?.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(f.file_name);
-      return isImg && ids.has(f.id);
+    const selected = allFiles.filter(f => ids.has(f.id));
+    if (selected.length === 0) { toast.error('No files selected'); return; }
+    const imgs = selected.filter(isImageFile);
+    const docs = selected.filter(f => !isImageFile(f));
+
+    // Documents (PDFs, PO uploads) are downloaded as-is; pictures are compiled
+    // into a single PDF exactly as before.
+    docs.forEach(f => {
+      const a = document.createElement('a');
+      a.href = f.file_url;
+      a.download = f.file_name || '';
+      a.target = '_blank';
+      a.rel = 'noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
     });
-    if (imgs.length === 0) { toast.error('No images selected'); return; }
+
+    if (imgs.length === 0) {
+      setPhotoSelectMode(prev => ({ ...prev, [trade]: false }));
+      setSelectedPhotos(prev => ({ ...prev, [trade]: new Set() }));
+      return;
+    }
+
     setDownloadingPhotos(trade);
     try {
       const { jsPDF } = await import('jspdf');
@@ -766,7 +799,7 @@ export default function ScopePanel({ quote, services, afsServices = [], onQuoteU
             const afsItems = items.filter(s => s._afsChange);
             const colors = TRADE_COLORS[trade];
             const isExpanded = expandedTrade === trade;
-            const tradeAttachments = attachments.filter(a => a.trade === trade);
+            const tradeAttachments = scopeAttachments.filter(a => a.trade === trade);
             const contractor = selectedContractors[trade];
             // Use live edit state for total when expanded so new/edited items reflect immediately
             const displayItems = isExpanded && edits.length > 0 ? [...edits, ...afsItems] : items;
@@ -1258,8 +1291,8 @@ export default function ScopePanel({ quote, services, afsServices = [], onQuoteU
                   </div>
 
                   {(() => {
-                    const allPhotos = [...tradeAttachments, ...attachments.filter(a => a.trade !== trade)];
-                    const imageFiles = allPhotos.filter(f => f.file_type?.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(f.file_name));
+                    const allPhotos = [...tradeAttachments, ...scopeAttachments.filter(a => a.trade !== trade)];
+                    const imageFiles = allPhotos.filter(isImageFile);
                     const isSelecting = !!photoSelectMode[trade];
                     const selectedSet = selectedPhotos[trade] || new Set();
                     return (
@@ -1268,7 +1301,7 @@ export default function ScopePanel({ quote, services, afsServices = [], onQuoteU
                           <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                             <ImageIcon className="w-3.5 h-3.5" /> Site Photos &amp; Documents
                           </label>
-                          {imageFiles.length > 0 && (
+                          {allPhotos.length > 0 && (
                             isSelecting ? (
                               <div className="flex items-center gap-1.5">
                                 <span className="text-xs text-muted-foreground">{selectedSet.size} selected</span>
@@ -1277,7 +1310,7 @@ export default function ScopePanel({ quote, services, afsServices = [], onQuoteU
                                   disabled={selectedSet.size === 0 || downloadingPhotos === trade}
                                 >
                                   {downloadingPhotos === trade ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />}
-                                  Download PDF
+                                  Download Selected
                                 </Button>
                                 <Button size="sm" variant="ghost" className="h-6 text-xs px-2"
                                   onClick={() => { setPhotoSelectMode(prev => ({ ...prev, [trade]: false })); setSelectedPhotos(prev => ({ ...prev, [trade]: new Set() })); }}
@@ -1323,10 +1356,10 @@ export default function ScopePanel({ quote, services, afsServices = [], onQuoteU
                                 const isPdf = file.file_type === 'application/pdf' || /\.pdf$/i.test(file.file_name);
                                 const isSelected = selectedSet.has(file.id);
                                 return (
-                                  <div key={file.id} className={`relative group rounded-lg overflow-hidden border transition-colors ${isSelecting && isImg ? (isSelected ? 'border-primary ring-2 ring-primary/40' : 'border-border/50 hover:border-primary/50') : 'border-border/50 hover:border-primary/50'}`}>
+                                  <div key={file.id} className={`relative group rounded-lg overflow-hidden border transition-colors ${isSelecting && isImageFile(file) ? (isSelected ? 'border-primary ring-2 ring-primary/40' : 'border-border/50 hover:border-primary/50') : 'border-border/50 hover:border-primary/50'}`}>
                                     <button
                                       className="w-full text-left"
-                                      onClick={() => isSelecting && isImg ? togglePhotoSelect(trade, file.id) : setLightboxImages({ images: tradeAttachments, index: fileIdx })}
+                                      onClick={() => isSelecting ? togglePhotoSelect(trade, file.id) : setLightboxImages({ images: tradeAttachments, index: fileIdx })}
                                     >
                                       {isImg ? (
                                         <img src={file.file_url} alt={file.file_name} className="w-full h-16 object-cover group-hover:opacity-90 transition-opacity" />
@@ -1337,7 +1370,7 @@ export default function ScopePanel({ quote, services, afsServices = [], onQuoteU
                                         </div>
                                       )}
                                     </button>
-                                    {isSelecting && isImg && (
+                                    {isSelecting && (
                                       <div className={`absolute top-1 left-1 w-4 h-4 rounded border-2 flex items-center justify-center ${isSelected ? 'bg-primary border-primary' : 'bg-white/80 border-gray-400'}`}>
                                         {isSelected && <span className="text-white text-[9px] font-bold">✓</span>}
                                       </div>
@@ -1365,7 +1398,7 @@ export default function ScopePanel({ quote, services, afsServices = [], onQuoteU
 
                         {/* All other quote attachments (not tagged to this trade) */}
                         {(() => {
-                          const otherAttachments = attachments.filter(a => a.trade !== trade);
+                          const otherAttachments = scopeAttachments.filter(a => a.trade !== trade);
                           if (otherAttachments.length === 0) return tradeAttachments.length === 0 ? <p className="text-xs text-muted-foreground italic">No files attached yet.</p> : null;
                           return (
                             <div>
@@ -1376,10 +1409,10 @@ export default function ScopePanel({ quote, services, afsServices = [], onQuoteU
                                   const isPdf = file.file_type === 'application/pdf' || /\.pdf$/i.test(file.file_name);
                                   const isSelected = selectedSet.has(file.id);
                                   return (
-                                    <div key={file.id} className={`relative group rounded-lg overflow-hidden border border-dashed transition-colors ${isSelecting && isImg ? (isSelected ? 'border-primary ring-2 ring-primary/40' : 'border-border/50 hover:border-primary/50') : 'border-border/50 hover:border-primary/30'}`}>
+                                    <div key={file.id} className={`relative group rounded-lg overflow-hidden border border-dashed transition-colors ${isSelecting && isImageFile(file) ? (isSelected ? 'border-primary ring-2 ring-primary/40' : 'border-border/50 hover:border-primary/50') : 'border-border/50 hover:border-primary/30'}`}>
                                       <button
                                         className="w-full text-left"
-                                        onClick={() => isSelecting && isImg ? togglePhotoSelect(trade, file.id) : setLightboxImages({ images: otherAttachments, index: fileIdx })}
+                                        onClick={() => isSelecting ? togglePhotoSelect(trade, file.id) : setLightboxImages({ images: otherAttachments, index: fileIdx })}
                                       >
                                         {isImg ? (
                                           <img src={file.file_url} alt={file.file_name} className="w-full h-16 object-cover opacity-80 group-hover:opacity-100 transition-opacity" />
@@ -1390,7 +1423,7 @@ export default function ScopePanel({ quote, services, afsServices = [], onQuoteU
                                           </div>
                                         )}
                                       </button>
-                                      {isSelecting && isImg && (
+                                      {isSelecting && (
                                         <div className={`absolute top-1 left-1 w-4 h-4 rounded border-2 flex items-center justify-center ${isSelected ? 'bg-primary border-primary' : 'bg-white/80 border-gray-400'}`}>
                                           {isSelected && <span className="text-white text-[9px] font-bold">✓</span>}
                                         </div>
@@ -1456,6 +1489,7 @@ export default function ScopePanel({ quote, services, afsServices = [], onQuoteU
           onOpenChange={setSendScopeOpen}
           trade={sendScopeTrade}
           quoteId={quote.id}
+          quoteNumber={quote.quote_number}
           contractors={contractors}
           priceMode={sendScopeConfig.priceMode}
           hideMgmtFeeFromItems={hideMgmtFeeFromItems}
@@ -1500,6 +1534,7 @@ export default function ScopePanel({ quote, services, afsServices = [], onQuoteU
           onOpenChange={setSendGenLabourOpen}
           trade="Labour"
           quoteId={quote.id}
+          quoteNumber={quote.quote_number}
           contractors={contractors}
           priceMode={sendGenLabourConfig.priceMode}
           hideMgmtFeeFromItems={sendGenLabourConfig.hideMgmtFee ?? false}
@@ -1572,7 +1607,7 @@ export default function ScopePanel({ quote, services, afsServices = [], onQuoteU
           items={(editItems[previewSendTrade] && editItems[previewSendTrade].length > 0) ? editItems[previewSendTrade] : getTradeItems(previewSendTrade)}
           allServiceLineItems={scopeServices}
           contractors={contractors}
-          attachments={attachments}
+          attachments={scopeAttachments}
           getTradeItems={getTradeItems}
           defaultContractorName={selectedContractors[previewSendTrade]?.name || ''}
           onSent={({ toEmail, versionLabel }) => {

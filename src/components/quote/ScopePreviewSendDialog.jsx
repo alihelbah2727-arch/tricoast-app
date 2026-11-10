@@ -463,9 +463,9 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
                       <div className="absolute top-1.5 left-1.5">
                         <Checkbox checked={checked} onCheckedChange={() => toggleAttachment(att.id)} onClick={e => e.stopPropagation()} />
                       </div>
-                      {att.trade && (
+                      {(att.trade || att.source === 'purchase_order') && (
                         <span className="absolute top-1.5 right-1.5 text-[9px] bg-black/50 text-white px-1 py-0.5 rounded font-medium">
-                          {att.trade}
+                          {att.trade || 'PO'}
                         </span>
                       )}
                       <div className="px-2 py-1 bg-background/90 text-xs truncate">{att.file_name}</div>

@@ -1178,6 +1178,7 @@ export default function SchedulingTreeHub() {
           onOpenChange={(open) => { if (!open) setGeneralLabourSendQuote(null); }}
           trade="General Labour"
           quoteId={generalLabourSendQuote.id}
+          quoteNumber={generalLabourSendQuote.quote_number}
           contractors={labourContractors}
           showAllContractors
           getScopeHtml={() => buildGeneralLabourScopeHtml(generalLabourSendQuote, generalLabourServices, [])}

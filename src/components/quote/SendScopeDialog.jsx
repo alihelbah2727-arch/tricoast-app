@@ -15,6 +15,7 @@ import SignatureManagerDialog from '@/components/settings/SignatureManagerDialog
 import EmailToInput from '@/components/ui/EmailToInput';
 import { useRecentToEmails } from '@/lib/useRecentToEmails';
 import { getSubcontractorEmail } from '@/lib/subcontractorContact';
+import { fetchPoAttachments } from '@/lib/jobAttachments';
 
 const OTHER_TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
@@ -26,7 +27,7 @@ const EXTRA_TRADE_MODES = [
   { label: 'All Options',       all: true },
 ];
 
-export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, contractors, showAllContractors, getScopeHtml, getExtraScopeHtml, priceMode, hideMgmtFeeFromItems, attachQuotePdf, showLineAmounts, onShowLineAmountsChange, showTotals, onSent, versionOptions, selectedVersion, onVersionChange, autoPreview = false }) {
+export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, quoteNumber, contractors, showAllContractors, getScopeHtml, getExtraScopeHtml, priceMode, hideMgmtFeeFromItems, attachQuotePdf, showLineAmounts, onShowLineAmountsChange, showTotals, onSent, versionOptions, selectedVersion, onVersionChange, autoPreview = false }) {
   const [sending, setSending] = useState(false);
   const [step, setStep] = useState(autoPreview ? 'preview' : 'form'); // 'form' | 'preview'
   const [previewHtml, setPreviewHtml] = useState(() => autoPreview && getScopeHtml ? getScopeHtml() : '');
@@ -46,7 +47,16 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
     enabled: !!quoteId && open,
   });
 
-  const photoAttachments = attachments; // all attachments across the quote
+  // Documents purchasing uploaded against the job's purchase orders live on the
+  // MaterialOrder records, so they are pulled in here and offered next to the
+  // photos — scheduling can select them and send them with the scope.
+  const { data: poAttachments = [] } = useQuery({
+    queryKey: ['po-scope-attachments', quoteId, quoteNumber],
+    queryFn: () => fetchPoAttachments(quoteId, quoteNumber),
+    enabled: !!quoteId && open,
+  });
+
+  const photoAttachments = [...attachments, ...poAttachments]; // photos + PO documents across the quote
 
   const toggleAttachment = (id) => {
     setSelectedAttachmentIds(prev => {
@@ -428,9 +438,9 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
                       <div className="absolute top-1.5 left-1.5">
                         <Checkbox checked={checked} onCheckedChange={() => toggleAttachment(att.id)} onClick={e => e.stopPropagation()} />
                       </div>
-                      {att.trade && (
+                      {(att.trade || att.source === 'purchase_order') && (
                         <span className="absolute top-1.5 right-1.5 text-[9px] bg-black/50 text-white px-1 py-0.5 rounded font-medium">
-                          {att.trade}
+                          {att.trade || 'PO'}
                         </span>
                       )}
                       <div className="px-2 py-1 bg-background/90 text-xs truncate">{att.file_name}</div>
