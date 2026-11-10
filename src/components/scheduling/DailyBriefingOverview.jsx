@@ -149,87 +149,87 @@ function DailyBriefingOverview({ quotes, quoteReports, materialLineItems, materi
 
   return (
     <>
-      <Card className="p-5 mb-6 border-primary/20 bg-gradient-to-r from-primary/5 to-secondary/5">
-        <div className="flex items-center gap-2 mb-4">
-          <CalendarClock className="w-5 h-5 text-primary" />
-          <h3 className="text-base font-bold text-foreground">Daily Operations Briefing</h3>
+      <Card className="p-3 border-primary/20 bg-gradient-to-r from-primary/5 to-secondary/5">
+        <div className="flex items-center gap-1.5 mb-2">
+          <CalendarClock className="w-4 h-4 text-primary" />
+          <h3 className="text-sm font-bold text-foreground">Daily Operations Briefing</h3>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
-          <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('All Sold Jobs', 'needsAction', 'quote')}>
-            <div className="flex items-center gap-2 mb-1">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-2">
+          <div className="px-2.5 py-2 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('All Sold Jobs', 'needsAction', 'quote')}>
+            <div className="flex items-center gap-1.5 mb-0.5">
               <CalendarClock className="w-4 h-4 text-blue-600" />
               <span className="text-xs font-medium text-muted-foreground">Total Jobs</span>
             </div>
-            <p className="text-xl font-bold text-foreground">{stats.totalSold}</p>
+            <p className="text-lg font-bold text-foreground">{stats.totalSold}</p>
             <p className="text-[10px] text-muted-foreground mt-0.5">Total sold jobs</p>
           </div>
 
-          <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Needs Action', 'needsAction', 'quote')}>
-            <div className="flex items-center gap-2 mb-1">
+          <div className="px-2.5 py-2 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Needs Action', 'needsAction', 'quote')}>
+            <div className="flex items-center gap-1.5 mb-0.5">
               <Clock className="w-4 h-4 text-amber-600" />
               <span className="text-xs font-medium text-muted-foreground">Needs Action</span>
             </div>
-            <p className={`text-xl font-bold ${stats.needsAction > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>{stats.needsAction}</p>
+            <p className={`text-lg font-bold ${stats.needsAction > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>{stats.needsAction}</p>
             <p className="text-[10px] text-muted-foreground mt-0.5">Sold, not yet ready to schedule</p>
           </div>
 
-          <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Ready to Schedule', 'readyToSchedule', 'quote')}>
-            <div className="flex items-center gap-2 mb-1">
+          <div className="px-2.5 py-2 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Ready to Schedule', 'readyToSchedule', 'quote')}>
+            <div className="flex items-center gap-1.5 mb-0.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-600" />
               <span className="text-xs font-medium text-muted-foreground">Ready to Schedule</span>
             </div>
-            <p className="text-xl font-bold text-emerald-600">{stats.readyToSchedule}</p>
+            <p className="text-lg font-bold text-emerald-600">{stats.readyToSchedule}</p>
             <p className="text-[10px] text-muted-foreground mt-0.5">Docs complete and online ETAs entered</p>
           </div>
 
         </div>
 
         {/* Scheduling Focus — new filter dimensions */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-          <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Starting Within 6 Weeks', 'startingNext6Weeks', 'quote')}>
-            <div className="flex items-center gap-2 mb-1">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+          <div className="px-2.5 py-2 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Starting Within 6 Weeks', 'startingNext6Weeks', 'quote')}>
+            <div className="flex items-center gap-1.5 mb-0.5">
               <CalendarDays className="w-4 h-4 text-blue-600" />
               <span className="text-xs font-medium text-muted-foreground">Starting ≤6w</span>
             </div>
-            <p className="text-xl font-bold text-foreground">{stats.startingNext6Weeks}</p>
+            <p className="text-lg font-bold text-foreground">{stats.startingNext6Weeks}</p>
             <p className="text-[10px] text-muted-foreground mt-0.5">Jobs starting within the next 6 weeks</p>
           </div>
-          <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Overdue / Already Started', 'overdueStart', 'quote')}>
-            <div className="flex items-center gap-2 mb-1">
+          <div className="px-2.5 py-2 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Overdue / Already Started', 'overdueStart', 'quote')}>
+            <div className="flex items-center gap-1.5 mb-0.5">
               <AlertTriangle className="w-4 h-4 text-red-600" />
               <span className="text-xs font-medium text-muted-foreground">Overdue Start</span>
             </div>
-            <p className={`text-xl font-bold ${stats.overdueStart > 0 ? 'text-red-600' : 'text-emerald-600'}`}>{stats.overdueStart}</p>
+            <p className={`text-lg font-bold ${stats.overdueStart > 0 ? 'text-red-600' : 'text-emerald-600'}`}>{stats.overdueStart}</p>
             <p className="text-[10px] text-muted-foreground mt-0.5">Start date already passed</p>
           </div>
-          <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Scheduling Conflicts', 'conflicts', 'quote')}>
-            <div className="flex items-center gap-2 mb-1">
+          <div className="px-2.5 py-2 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Scheduling Conflicts', 'conflicts', 'quote')}>
+            <div className="flex items-center gap-1.5 mb-0.5">
               <AlertTriangle className="w-4 h-4 text-orange-600" />
               <span className="text-xs font-medium text-muted-foreground">Conflicts</span>
             </div>
-            <p className={`text-xl font-bold ${stats.conflicts > 0 ? 'text-orange-600' : 'text-emerald-600'}`}>{stats.conflicts}</p>
+            <p className={`text-lg font-bold ${stats.conflicts > 0 ? 'text-orange-600' : 'text-emerald-600'}`}>{stats.conflicts}</p>
             <p className="text-[10px] text-muted-foreground mt-0.5">Scope change or unverified acceptance</p>
           </div>
-          <div className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Unassigned Trades', 'unassignedTrades', 'quote')}>
-            <div className="flex items-center gap-2 mb-1">
+          <div className="px-2.5 py-2 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Unassigned Trades', 'unassignedTrades', 'quote')}>
+            <div className="flex items-center gap-1.5 mb-0.5">
               <Users className="w-4 h-4 text-amber-600" />
               <span className="text-xs font-medium text-muted-foreground">Unassigned Trades</span>
             </div>
-            <p className={`text-xl font-bold ${stats.unassignedTrades > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>{stats.unassignedTrades}</p>
+            <p className={`text-lg font-bold ${stats.unassignedTrades > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>{stats.unassignedTrades}</p>
             <p className="text-[10px] text-muted-foreground mt-0.5">No contractor on any trade yet</p>
           </div>
 
           <div
-            className={`p-3 rounded-lg bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-300 shadow-sm cursor-pointer hover:shadow-md transition-shadow ${flashScope ? 'animate-kpi-flash' : ''} ${scopeFilterActive ? 'ring-2 ring-amber-500 ring-offset-1' : ''}`}
+            className={`px-2.5 py-2 rounded-lg bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-300 shadow-sm cursor-pointer hover:shadow-md transition-shadow ${flashScope ? 'animate-kpi-flash' : ''} ${scopeFilterActive ? 'ring-2 ring-amber-500 ring-offset-1' : ''}`}
             onClick={() => onScopeChanged ? onScopeChanged() : openSheet('Scope Changed', 'scopeChanges', 'scopeChanges')}
             title="Filter the job tree to jobs with a scope change"
           >
-            <div className="flex items-center gap-2 mb-1">
+            <div className="flex items-center gap-1.5 mb-0.5">
               <RefreshCw className="w-4 h-4 text-amber-600" />
               <span className="text-xs font-semibold text-amber-800">Scope Changed</span>
             </div>
-            <p className={`text-xl font-bold ${stats.scopeChanges > 0 ? 'text-amber-700' : 'text-emerald-600'}`}>{stats.scopeChanges}</p>
+            <p className={`text-lg font-bold ${stats.scopeChanges > 0 ? 'text-amber-700' : 'text-emerald-600'}`}>{stats.scopeChanges}</p>
             <p className="text-[10px] text-amber-700/80 mt-0.5">{scopeFilterActive ? 'Filtering the job tree — click to clear' : 'After Sold Notes, new photo or AFS change'}</p>
           </div>
         </div>

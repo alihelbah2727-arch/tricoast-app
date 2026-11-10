@@ -19,45 +19,27 @@ export default function PurchasingTreeFilters({
   activeQuickView, setActiveQuickView,
 }) {
   const set = (k, v) => setFilters(f => ({ ...f, [k]: v }));
-  const selectCls = 'h-8 text-xs rounded-md border border-input bg-transparent px-2 py-1 text-sm shadow-sm focus:ring-1 focus:ring-ring max-w-[150px]';
+  const selectCls = 'h-8 text-xs rounded-md border border-input bg-transparent px-2 shadow-sm focus:ring-1 focus:ring-ring max-w-[150px]';
+  const boxCls = 'flex items-center gap-1 text-[11px] text-muted-foreground px-1';
 
   return (
-    <div className="space-y-2.5">
-      {/* Search + quick views */}
-      <div className="flex flex-col gap-2.5">
-        <div className="relative w-full">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+    <div className="rounded-lg border border-border bg-card px-2 py-1.5 flex flex-col gap-1.5">
+      {/* One horizontal toolbar — search, every dropdown and the toggles side by side */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
           <Input
             placeholder="Search job #, customer, address, PO #, vendor…"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="pl-10 h-9 text-sm"
+            className="pl-8 h-8 text-xs"
           />
           {search && (
             <button onClick={() => setSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
-              <X className="w-4 h-4" />
+              <X className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
-        <div className="flex gap-1.5 flex-wrap">
-          {QUICK_VIEWS.map(qv => (
-            <button
-              key={qv.id}
-              onClick={() => setActiveQuickView(activeQuickView === qv.id ? null : qv.id)}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                activeQuickView === qv.id
-                  ? 'bg-secondary text-secondary-foreground shadow-sm'
-                  : 'bg-muted text-muted-foreground hover:bg-muted/80'
-              }`}
-            >
-              {qv.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Filter dropdowns */}
-      <div className="flex flex-wrap gap-2">
         <select className={selectCls} value={filters.stage} onChange={e => set('stage', e.target.value)}>
           <option value="">All Stages</option>
           {['New','Tentative','Confirmed','Purchasing Complete'].map(s => <option key={s} value={s}>{s}</option>)}
@@ -99,26 +81,42 @@ export default function PurchasingTreeFilters({
           <option value="mid">40–74%</option>
           <option value="low">Below 40%</option>
         </select>
-        <label className="flex items-center gap-1.5 text-xs text-muted-foreground px-2">
+        <label className={boxCls}>
           <input type="checkbox" checked={filters.exceptionsOnly} onChange={e => set('exceptionsOnly', e.target.checked)} className="accent-primary" />
-          Exceptions only
+          Exceptions
         </label>
-        <label className="flex items-center gap-1.5 text-xs text-muted-foreground px-2">
+        <label className={boxCls}>
           <input type="checkbox" checked={filters.needsApproval} onChange={e => set('needsApproval', e.target.checked)} className="accent-primary" />
           Needs approval
         </label>
-        <label className="flex items-center gap-1.5 text-xs text-muted-foreground px-2">
+        <label className={boxCls}>
           <input type="checkbox" checked={filters.overdueTasks} onChange={e => set('overdueTasks', e.target.checked)} className="accent-primary" />
           Overdue tasks
         </label>
         {(Object.values(filters).some(Boolean) || search || activeQuickView) && (
           <button
             onClick={() => { setFilters({}); setSearch(''); setActiveQuickView(null); }}
-            className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary/80 font-medium px-2 py-1 rounded-md hover:bg-primary/5 border border-primary/20"
+            className="inline-flex items-center gap-1 text-[11px] text-primary hover:text-primary/80 font-medium px-1.5 py-1 rounded-md hover:bg-primary/5 border border-primary/20"
           >
-            <X className="w-3 h-3" /> Clear all filters
+            <X className="w-3 h-3" /> Clear all
           </button>
         )}
+      </div>
+
+      <div className="flex gap-1.5 flex-wrap">
+        {QUICK_VIEWS.map(qv => (
+          <button
+            key={qv.id}
+            onClick={() => setActiveQuickView(activeQuickView === qv.id ? null : qv.id)}
+            className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-all ${
+              activeQuickView === qv.id
+                ? 'bg-secondary text-secondary-foreground shadow-sm'
+                : 'bg-muted text-muted-foreground hover:bg-muted/80'
+            }`}
+          >
+            {qv.label}
+          </button>
+        ))}
       </div>
     </div>
   );

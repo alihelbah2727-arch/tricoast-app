@@ -888,7 +888,7 @@ export default function SchedulingTreeHub() {
 
       {/* Daily briefing */}
       {!isLoading && quotes.length > 0 && (
-        <div className="mt-4">
+        <div className="mt-2.5">
           <DailyBriefingOverview
             quotes={briefingQuotes}
             quoteReports={quoteReports}
@@ -902,8 +902,8 @@ export default function SchedulingTreeHub() {
       )}
 
       {/* Active / Archived toggle, with the P1 sub-scope inside Active */}
-      <div className="flex flex-wrap items-center gap-2 justify-between mt-4">
-        <div className="flex items-center gap-2 flex-wrap">
+      <div className="flex flex-wrap items-center gap-1.5 justify-between mt-2.5">
+        <div className="flex items-center gap-1.5 flex-wrap">
           {viewMode === 'active' && (
             <div className="flex items-center gap-1 p-1 rounded-lg bg-muted/40 border border-border">
               <button
@@ -924,13 +924,13 @@ export default function SchedulingTreeHub() {
           )}
           <button
             onClick={() => setViewMode(viewMode === 'archived' ? 'active' : 'archived')}
-            className={`px-3.5 py-1.5 rounded-lg text-sm font-medium border transition-all ${viewMode === 'archived' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
+            className={`px-3 py-1 rounded-lg text-[13px] font-medium border transition-all ${viewMode === 'archived' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
           >
             Archived ({archivedQuotes.length})
           </button>
           <button
             onClick={() => setViewMode(viewMode === 'tracker' ? 'active' : 'tracker')}
-            className={`px-3.5 py-1.5 rounded-lg text-sm font-medium border transition-all ${viewMode === 'tracker' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
+            className={`px-3 py-1 rounded-lg text-[13px] font-medium border transition-all ${viewMode === 'tracker' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
             title="Track every online material ETA and which POs have been sent"
           >
             Materials ETAs &amp; POs
@@ -952,9 +952,9 @@ export default function SchedulingTreeHub() {
           onOpenJob={(q) => { setDetailAutoSchedule(false); setDetailQuote(q); }}
         />
       ) : viewMode === 'archived' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-3 mt-3">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-2 mt-2">
         <div className="border border-border rounded-lg bg-card overflow-hidden self-start">
-          <div className="px-3 py-2 border-b bg-muted/30">
+          <div className="px-2.5 py-1.5 border-b bg-muted/30">
             <span className="text-sm font-semibold">Archived Jobs</span>
             <span className="text-xs text-muted-foreground ml-2">P3 verified / Sold Paid in Full, or hidden from scheduling — read only</span>
             <input
@@ -962,7 +962,7 @@ export default function SchedulingTreeHub() {
               value={archivedSearch}
               onChange={(e) => setArchivedSearch(e.target.value)}
               placeholder="Search archived jobs by quote #, customer, address..."
-              className="mt-2 w-full h-8 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="mt-1.5 w-full h-7 rounded-md border border-input bg-background px-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             />
           </div>
           {filteredArchivedQuotes.length === 0 ? (
@@ -970,7 +970,7 @@ export default function SchedulingTreeHub() {
           ) : (
             <div className="divide-y max-h-[60vh] overflow-y-auto">
               {filteredArchivedQuotes.map(q => (
-                <div key={q.id} className={`flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-muted/40 transition-colors ${selectedArchivedId === q.id ? 'bg-primary/5' : ''}`}>
+                <div key={q.id} className={`flex items-center justify-between gap-3 px-2.5 py-2 hover:bg-muted/40 transition-colors ${selectedArchivedId === q.id ? 'bg-primary/5' : ''}`}>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-mono text-xs font-bold text-primary">{q.quote_number}</span>
@@ -993,7 +993,7 @@ export default function SchedulingTreeHub() {
             </div>
           )}
         </div>
-        <div className="border border-border rounded-lg bg-card p-3 overflow-y-auto" style={{ maxHeight: 'calc(100vh - 320px)' }}>
+        <div className="border border-border rounded-lg bg-card p-2.5 overflow-y-auto" style={{ maxHeight: 'calc(100vh - 260px)' }}>
           <SchedulingJobWorkspace
             job={workspaceJob}
             view={workspaceView} setView={setWorkspaceView}
@@ -1021,8 +1021,8 @@ export default function SchedulingTreeHub() {
         <>
           {/* District selector (scheduling users) */}
           {isScheduling && assignedDistricts.length > 0 && (
-            <div className="mt-3">
-              <div className="flex items-center justify-between mb-2">
+            <div className="mt-2">
+              <div className="flex items-center justify-between mb-1">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Your Districts</p>
                 <button onClick={() => setShowDistrictFilter(s => !s)} className="text-xs text-muted-foreground hover:text-foreground">{showDistrictFilter ? 'Hide' : 'Select'} Districts</button>
               </div>
@@ -1055,7 +1055,7 @@ export default function SchedulingTreeHub() {
             </div>
           )}
 
-          <div className="mt-3 flex items-center justify-between gap-2 flex-wrap">
+          <div className="mt-2 flex items-center justify-between gap-2 flex-wrap">
             <SavedViewsBar
               scope="scheduling"
               snapshot={savedViewSnapshot}
@@ -1064,7 +1064,7 @@ export default function SchedulingTreeHub() {
             />
           </div>
 
-          <div className="mt-3">
+          <div className="mt-2">
             <SchedulingTreeFilters
               filters={filters} setFilters={setFilters} search={search} setSearch={setSearch}
               territories={allTerritories}
@@ -1074,10 +1074,10 @@ export default function SchedulingTreeHub() {
             />
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-3 mt-3">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-2 mt-2">
             {/* Tree (left) */}
-            <div className="border border-border rounded-lg bg-card overflow-hidden flex flex-col" style={{ maxHeight: 'calc(100vh - 320px)' }}>
-              <div className="flex items-center justify-between px-3 py-2 border-b bg-muted/30">
+            <div className="border border-border rounded-lg bg-card overflow-hidden flex flex-col" style={{ maxHeight: 'calc(100vh - 260px)' }}>
+              <div className="flex items-center justify-between px-2.5 py-1.5 border-b bg-muted/30">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-semibold">Scheduling Job Tree</span>
                   <div className="flex items-center gap-1">
@@ -1126,7 +1126,7 @@ export default function SchedulingTreeHub() {
               </div>
             </div>
             {/* Workspace (right) */}
-            <div className="border border-border rounded-lg bg-card p-3 overflow-y-auto" style={{ maxHeight: 'calc(100vh - 320px)' }}>
+            <div className="border border-border rounded-lg bg-card p-2.5 overflow-y-auto" style={{ maxHeight: 'calc(100vh - 260px)' }}>
               <SchedulingJobWorkspace
                 job={selectedJob}
                 view={workspaceView} setView={setWorkspaceView}

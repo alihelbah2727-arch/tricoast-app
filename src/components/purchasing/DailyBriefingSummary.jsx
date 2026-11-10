@@ -137,58 +137,58 @@ export default function DailyBriefingSummary({ onGoToRequests }) {
 
   return (
     <>
-      <Card className="p-5 mb-6 border-primary/20 bg-gradient-to-r from-primary/5 to-secondary/5">
-        <div className="flex items-center gap-2 mb-4">
-          <ClipboardList className="w-5 h-5 text-primary" />
-          <h3 className="text-base font-bold text-foreground">Daily Purchasing Briefing</h3>
+      <Card className="p-3 border-primary/20 bg-gradient-to-r from-primary/5 to-secondary/5">
+        <div className="flex items-center gap-1.5 mb-2">
+          <ClipboardList className="w-4 h-4 text-primary" />
+          <h3 className="text-sm font-bold text-foreground">Daily Purchasing Briefing</h3>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2">
           <div
-            className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:border-blue-300 hover:shadow-md transition-all"
+            className="px-2.5 py-2 rounded-lg bg-white border shadow-sm cursor-pointer hover:border-blue-300 hover:shadow-md transition-all"
             onClick={() => openSheet('Active Sold Orders', 'allSoldQuotes', 'quote')}
           >
-            <div className="flex items-center gap-2 mb-1">
+            <div className="flex items-center gap-1.5 mb-0.5">
               <Package className="w-4 h-4 text-blue-600" />
               <span className="text-xs font-medium text-muted-foreground">Active Orders</span>
             </div>
-            <p className="text-xl font-bold text-foreground">{stats.totalOrders}</p>
+            <p className="text-lg font-bold text-foreground">{stats.totalOrders}</p>
           </div>
 
           <div
-            className={`p-3 rounded-lg bg-white border shadow-sm cursor-pointer transition-all ${stats.pendingRequests > 0 ? 'border-orange-200 hover:border-orange-400 hover:shadow-md' : 'hover:border-muted-foreground/30'}`}
+            className={`px-2.5 py-2 rounded-lg bg-white border shadow-sm cursor-pointer transition-all ${stats.pendingRequests > 0 ? 'border-orange-200 hover:border-orange-400 hover:shadow-md' : 'hover:border-muted-foreground/30'}`}
             onClick={() => onGoToRequests ? onGoToRequests('pmreq') : openSheet('Pending PM Material Requests', 'pendingRequests', 'materialRequest')}
           >
-            <div className="flex items-center gap-2 mb-1">
+            <div className="flex items-center gap-1.5 mb-0.5">
               <PackagePlus className={`w-4 h-4 ${stats.pendingRequests > 0 ? 'text-orange-600' : 'text-muted-foreground'}`} />
               <span className="text-xs font-medium text-muted-foreground">PM Requests</span>
             </div>
-            <p className={`text-xl font-bold ${stats.pendingRequests > 0 ? 'text-orange-700' : 'text-foreground'}`}>
+            <p className={`text-lg font-bold ${stats.pendingRequests > 0 ? 'text-orange-700' : 'text-foreground'}`}>
               {stats.pendingRequests} pending
             </p>
           </div>
 
           <div
-            className={`p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-all ${stats.overduePOs > 0 ? 'border-red-200 hover:border-red-300' : 'hover:border-emerald-300'}`}
+            className={`px-2.5 py-2 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-all ${stats.overduePOs > 0 ? 'border-red-200 hover:border-red-300' : 'hover:border-emerald-300'}`}
             onClick={() => openSheet('Overdue POs (Past Delivery)', 'overduePOs', 'materialOrder')}
           >
-            <div className="flex items-center gap-2 mb-1">
+            <div className="flex items-center gap-1.5 mb-0.5">
               <AlertTriangle className="w-4 h-4 text-red-500" />
               <span className="text-xs font-medium text-muted-foreground">Overdue</span>
             </div>
-            <p className={`text-xl font-bold ${stats.overduePOs > 0 ? 'text-red-600' : 'text-emerald-600'}`}>{stats.overduePOs}</p>
+            <p className={`text-lg font-bold ${stats.overduePOs > 0 ? 'text-red-600' : 'text-emerald-600'}`}>{stats.overduePOs}</p>
             <p className="text-[11px] mt-0.5 text-muted-foreground">past delivery, not arrived</p>
           </div>
 
           <div
-            className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:border-blue-300 hover:shadow-md transition-all"
+            className="px-2.5 py-2 rounded-lg bg-white border shadow-sm cursor-pointer hover:border-blue-300 hover:shadow-md transition-all"
             onClick={() => openSheet('POs Sent to Vendor', 'sentPOs', 'materialOrder')}
           >
-            <div className="flex items-center gap-2 mb-1">
+            <div className="flex items-center gap-1.5 mb-0.5">
               <Send className="w-4 h-4 text-blue-600" />
               <span className="text-xs font-medium text-muted-foreground">POs Sent</span>
             </div>
-            <p className="text-xl font-bold text-blue-600">{stats.sentPOs}</p>
+            <p className="text-lg font-bold text-blue-600">{stats.sentPOs}</p>
             <p className="text-[11px] mt-0.5">
               <span className="text-emerald-600 font-medium">{stats.deliveredPOs} delivered</span>
               <span className="text-muted-foreground/50"> · </span>
@@ -197,48 +197,48 @@ export default function DailyBriefingSummary({ onGoToRequests }) {
           </div>
 
           <div
-            className={`p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-all ${stats.editedJobs > 0 ? 'hover:border-purple-400 border-purple-200' : 'hover:border-muted-foreground/30'}`}
+            className={`px-2.5 py-2 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-all ${stats.editedJobs > 0 ? 'hover:border-purple-400 border-purple-200' : 'hover:border-muted-foreground/30'}`}
             onClick={() => openSheet('Materials Edited Since Sold', 'editedSoldQuotes', 'editedQuotes')}
           >
-            <div className="flex items-center gap-2 mb-1">
+            <div className="flex items-center gap-1.5 mb-0.5">
               <PencilLine className={`w-4 h-4 ${stats.editedJobs > 0 ? 'text-purple-700' : 'text-muted-foreground'}`} />
               <span className="text-xs font-medium text-muted-foreground">Materials Edited</span>
             </div>
-            <p className={`text-xl font-bold ${stats.editedJobs > 0 ? 'text-purple-700' : 'text-foreground'}`}>
+            <p className={`text-lg font-bold ${stats.editedJobs > 0 ? 'text-purple-700' : 'text-foreground'}`}>
               {stats.editedJobs} job{stats.editedJobs !== 1 ? 's' : ''}
             </p>
           </div>
 
           <div
-            className={`p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-all ${stats.upcomingDelivery > 0 ? 'border-amber-200 hover:border-amber-300' : 'hover:border-muted-foreground/30'}`}
+            className={`px-2.5 py-2 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-all ${stats.upcomingDelivery > 0 ? 'border-amber-200 hover:border-amber-300' : 'hover:border-muted-foreground/30'}`}
             onClick={() => openSheet('Upcoming Customer Delivery Dates', 'upcomingDelivery', 'upcomingDates')}
           >
-            <div className="flex items-center gap-2 mb-1">
+            <div className="flex items-center gap-1.5 mb-0.5">
               <CalendarClock className={`w-4 h-4 ${stats.upcomingDelivery > 0 ? 'text-amber-600' : 'text-muted-foreground'}`} />
               <span className="text-xs font-medium text-muted-foreground">Upcoming Delivery</span>
             </div>
-            <p className={`text-xl font-bold ${stats.upcomingDelivery > 0 ? 'text-amber-700' : 'text-foreground'}`}>
+            <p className={`text-lg font-bold ${stats.upcomingDelivery > 0 ? 'text-amber-700' : 'text-foreground'}`}>
               {stats.upcomingDelivery} job{stats.upcomingDelivery !== 1 ? 's' : ''}
             </p>
           </div>
 
           <div
-            className={`p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-all ${stats.upcomingStart > 0 ? 'border-teal-200 hover:border-teal-300' : 'hover:border-muted-foreground/30'}`}
+            className={`px-2.5 py-2 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-all ${stats.upcomingStart > 0 ? 'border-teal-200 hover:border-teal-300' : 'hover:border-muted-foreground/30'}`}
             onClick={() => openSheet('Upcoming Job Start Dates', 'upcomingStart', 'upcomingDates')}
           >
-            <div className="flex items-center gap-2 mb-1">
+            <div className="flex items-center gap-1.5 mb-0.5">
               <CalendarClock className={`w-4 h-4 ${stats.upcomingStart > 0 ? 'text-teal-600' : 'text-muted-foreground'}`} />
               <span className="text-xs font-medium text-muted-foreground">Upcoming Start</span>
             </div>
-            <p className={`text-xl font-bold ${stats.upcomingStart > 0 ? 'text-teal-700' : 'text-foreground'}`}>
+            <p className={`text-lg font-bold ${stats.upcomingStart > 0 ? 'text-teal-700' : 'text-foreground'}`}>
               {stats.upcomingStart} job{stats.upcomingStart !== 1 ? 's' : ''}
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="p-3 rounded-lg bg-muted/30">
-            <p className="text-xs font-semibold text-muted-foreground mb-2">Today's Activity</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div className="px-2.5 py-2 rounded-lg bg-muted/30">
+            <p className="text-xs font-semibold text-muted-foreground mb-1">Today's Activity</p>
             <div className="space-y-1">
               <div className="flex justify-between text-sm cursor-pointer hover:opacity-70" onClick={() => openSheet('Arrived Today', 'arrivedToday', 'materialOrder')}>
                 <span className="text-foreground">Arrived</span>
@@ -255,8 +255,8 @@ export default function DailyBriefingSummary({ onGoToRequests }) {
             </div>
           </div>
 
-          <div className="p-3 rounded-lg bg-muted/30">
-            <p className="text-xs font-semibold text-muted-foreground mb-2">Top Stores by Value</p>
+          <div className="px-2.5 py-2 rounded-lg bg-muted/30">
+            <p className="text-xs font-semibold text-muted-foreground mb-1">Top Stores by Value</p>
             <div className="space-y-1">
               {stats.topStores.length > 0 ? (
                 stats.topStores.map((s, i) => (

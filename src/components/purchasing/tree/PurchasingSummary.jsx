@@ -21,7 +21,7 @@ export default function PurchasingSummary({ metrics, onMetric }) {
     teal: 'bg-teal-50 text-teal-700 border-teal-200',
   };
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
       {items.map(it => {
         const Icon = it.icon;
         const active = metrics.activeMetric === it.filter;
@@ -29,12 +29,12 @@ export default function PurchasingSummary({ metrics, onMetric }) {
           <button
             key={it.key}
             onClick={() => onMetric(active ? null : it.filter)}
-            className={`flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-all ${toneClasses[it.tone]} ${active ? 'ring-2 ring-offset-1 ring-primary' : 'hover:shadow-sm'}`}
+            className={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left transition-all ${toneClasses[it.tone]} ${active ? 'ring-2 ring-offset-1 ring-primary' : 'hover:shadow-sm'}`}
           >
-            <Icon className="w-4 h-4 shrink-0 opacity-80" />
+            <Icon className="w-3.5 h-3.5 shrink-0 opacity-80" />
             <div className="min-w-0">
-              <div className="text-xl font-bold leading-none">{it.value}</div>
-              <div className="text-[11px] opacity-80 leading-tight mt-0.5 truncate">{it.label}</div>
+              <div className="text-base font-bold leading-none">{it.value}</div>
+              <div className="text-[10px] opacity-80 leading-tight truncate">{it.label}</div>
             </div>
           </button>
         );

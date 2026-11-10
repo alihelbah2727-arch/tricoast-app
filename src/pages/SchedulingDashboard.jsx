@@ -3,7 +3,7 @@ import SchedulingTreeHub from '@/components/scheduling/tree/SchedulingTreeHub';
 
 export default function SchedulingDashboard() {
   return (
-    <div className="space-y-6">
+    <div>
       <SchedulingTreeHub />
     </div>
   );

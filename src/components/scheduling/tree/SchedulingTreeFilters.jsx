@@ -16,6 +16,8 @@ const STAGE_OPTIONS = [
   'New', 'Tentative', 'Confirmed',
 ];
 
+const SELECT_CLS = 'h-8 rounded-md border border-input bg-transparent px-2 text-xs';
+
 export default function SchedulingTreeFilters({
   filters, setFilters, search, setSearch,
   territories, pmOptions = [], consultantOptions = [], subcontractorOptions = [],
@@ -30,21 +32,22 @@ export default function SchedulingTreeFilters({
   const hasActive = (filters.startWeek && filters.startWeek !== 'next_6_weeks') || filters.territory || filters.stage || filters.projectManager || filters.consultant || filters.subcontractor || search || activeQuickView;
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-col sm:flex-row gap-2">
-        <div className="relative flex-1 min-w-0">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+    <div className="rounded-lg border border-border bg-card px-2 py-1.5 flex flex-col gap-1.5">
+      {/* One horizontal toolbar — search + every dropdown side by side */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
           <Input
             placeholder="Search customer, quote #, address, type…"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="pl-9"
+            className="pl-8 h-8 text-xs"
           />
         </div>
         <select
           value={filters.stage || ''}
           onChange={e => update({ stage: e.target.value })}
-          className="h-9 rounded-md border px-2 text-sm bg-transparent"
+          className={SELECT_CLS}
           style={{ borderColor: 'rgb(247 142 59)' }}
         >
           <option value="">All Stages</option>
@@ -53,7 +56,7 @@ export default function SchedulingTreeFilters({
         <select
           value={filters.territory || ''}
           onChange={e => update({ territory: e.target.value })}
-          className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
+          className={SELECT_CLS}
         >
           <option value="">All Territories</option>
           <option value="unassigned">Unassigned Territory</option>
@@ -64,7 +67,7 @@ export default function SchedulingTreeFilters({
         <select
           value={filters.startWeek || ''}
           onChange={e => update({ startWeek: e.target.value })}
-          className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
+          className={SELECT_CLS}
         >
           <option value="">All Start Dates</option>
           <option value="next_6_weeks">Within Next 6 Weeks</option>
@@ -79,10 +82,7 @@ export default function SchedulingTreeFilters({
           <option value="more_6">More Than 6 Weeks Out</option>
           <option value="none">No Start Date</option>
         </select>
-      </div>
-
-      <div className="flex flex-col sm:flex-row gap-2">
-        <div className="flex-1 min-w-[160px]">
+        <div className="flex-1 min-w-[150px]">
           <Combobox
             options={pmOptions}
             value={filters.projectManager || ''}
@@ -90,9 +90,10 @@ export default function SchedulingTreeFilters({
             placeholder="All Project Managers"
             searchPlaceholder="Search project managers…"
             emptyText="No project managers assigned."
+            className="h-8 text-xs"
           />
         </div>
-        <div className="flex-1 min-w-[160px]">
+        <div className="flex-1 min-w-[150px]">
           <Combobox
             options={consultantOptions}
             value={filters.consultant || ''}
@@ -100,9 +101,10 @@ export default function SchedulingTreeFilters({
             placeholder="All Consultants"
             searchPlaceholder="Search consultants…"
             emptyText="No consultants assigned."
+            className="h-8 text-xs"
           />
         </div>
-        <div className="flex-1 min-w-[160px]">
+        <div className="flex-1 min-w-[150px]">
           <Combobox
             options={subcontractorOptions}
             value={filters.subcontractor || ''}
@@ -110,6 +112,7 @@ export default function SchedulingTreeFilters({
             placeholder="All Subcontractors"
             searchPlaceholder="Search subcontractors…"
             emptyText="No subcontractors assigned."
+            className="h-8 text-xs"
           />
         </div>
       </div>
@@ -119,14 +122,14 @@ export default function SchedulingTreeFilters({
           <button
             key={qv.id}
             onClick={() => setActiveQuickView(activeQuickView === qv.id ? null : qv.id)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${activeQuickView === qv.id ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
+            className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition-all ${activeQuickView === qv.id ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
           >
             {qv.label}
           </button>
         ))}
-        <span className="text-xs text-muted-foreground ml-auto">{matchCount} job{matchCount !== 1 ? 's' : ''}</span>
+        <span className="text-[11px] text-muted-foreground ml-auto">{matchCount} job{matchCount !== 1 ? 's' : ''}</span>
         {hasActive && (
-          <button onClick={clearAll} className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs text-muted-foreground hover:text-foreground hover:bg-muted">
+          <button onClick={clearAll} className="inline-flex items-center gap-1 px-1.5 py-1 rounded-md text-[11px] text-muted-foreground hover:text-foreground hover:bg-muted">
             <X className="w-3 h-3" /> Clear all
           </button>
         )}

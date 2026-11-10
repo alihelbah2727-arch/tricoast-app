@@ -29,9 +29,9 @@ const nowIso = () => new Date().toISOString();
 
 function ActionRow({ icon: Icon, iconBg, iconColor, label, sub, badge, badgeColor, actions = [], expandable }) {
   return (
-    <div className="px-3 py-2 rounded-lg hover:bg-muted/40 transition-colors">
+    <div className="px-2.5 py-1.5 rounded-lg hover:bg-muted/40 transition-colors">
       <div className="flex items-center gap-2">
-        <div className={`p-1.5 rounded-md ${iconBg} shrink-0`}>
+        <div className={`p-1 rounded-md ${iconBg} shrink-0`}>
           <Icon className={`w-3.5 h-3.5 ${iconColor}`} />
         </div>
         <div className="flex-1 min-w-0">
@@ -386,13 +386,13 @@ export default function PurchasingActionItems({ onTabChange }) {
   const activeTab = tabs.find(t => t.id === tab) || tabs[0];
 
   return (
-    <div className="border rounded-xl bg-card shadow-sm mb-6">
-      <button className="w-full flex items-center justify-between px-4 py-3 text-left" onClick={() => setOpen(o => !o)}>
-        <div className="flex items-center gap-2.5">
-          <div className="p-1.5 rounded-lg bg-primary/10"><Zap className="w-4 h-4 text-primary" /></div>
+    <div className="border rounded-xl bg-card shadow-sm">
+      <button className="w-full flex items-center justify-between px-3 py-2 text-left" onClick={() => setOpen(o => !o)}>
+        <div className="flex items-center gap-2">
+          <div className="p-1 rounded-lg bg-primary/10"><Zap className="w-3.5 h-3.5 text-primary" /></div>
           <div>
-            <p className="text-sm font-semibold text-foreground">Purchasing Action Items</p>
-            <p className="text-xs text-muted-foreground">Inline actions — complete items without leaving the hub</p>
+            <p className="text-[13px] font-semibold text-foreground">Purchasing Action Items</p>
+            <p className="text-[11px] text-muted-foreground">Inline actions — complete items without leaving the hub</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -405,17 +405,17 @@ export default function PurchasingActionItems({ onTabChange }) {
 
       {open && (
         <div className="border-t">
-          <div className="flex gap-0 border-b px-4 overflow-x-auto">
+          <div className="flex gap-0 border-b px-2 overflow-x-auto">
             {tabs.map(t => (
               <button key={t.id} onClick={() => setTab(t.id)}
-                className={`px-4 py-2 text-xs font-medium border-b-2 transition-all -mb-px whitespace-nowrap ${tab === t.id ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+                className={`px-3 py-1.5 text-xs font-medium border-b-2 transition-all -mb-px whitespace-nowrap ${tab === t.id ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
                 {t.label} ({t.items.length})
               </button>
             ))}
           </div>
-          <div className="px-2 py-2 max-h-80 overflow-y-auto">
+          <div className="px-1.5 py-1.5 max-h-72 overflow-y-auto">
             {activeTab.items.length === 0
-              ? <p className="text-xs text-muted-foreground text-center py-6">🎉 All caught up — nothing here right now.</p>
+              ? <p className="text-xs text-muted-foreground text-center py-5">🎉 All caught up — nothing here right now.</p>
               : activeTab.items.map(it => <ActionRow key={it.key} {...it} />)}
           </div>
         </div>

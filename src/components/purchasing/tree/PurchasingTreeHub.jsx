@@ -516,10 +516,10 @@ export default function PurchasingTreeHub() {
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-3">
-        <div className="p-2.5 rounded-xl bg-teal-500/10"><Package className="w-5 h-5 text-teal-600" /></div>
-        <p className="text-sm text-muted-foreground">Materials · POs · Delivery</p>
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        <div className="p-1.5 rounded-lg bg-teal-500/10"><Package className="w-4 h-4 text-teal-600" /></div>
+        <p className="text-[13px] text-muted-foreground">Materials · POs · Delivery</p>
         <button
           onClick={() => setManualOpen(true)}
           className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border border-border bg-card text-muted-foreground hover:border-teal-400 hover:text-foreground transition-colors"
@@ -531,23 +531,23 @@ export default function PurchasingTreeHub() {
       <PurchasingSummary metrics={metrics} onMetric={handleMetric} />
 
       {/* Active / Archived view toggle */}
-      <div className="flex flex-wrap items-center gap-2 justify-between">
-        <div className="flex gap-2">
+      <div className="flex flex-wrap items-center gap-1.5 justify-between">
+        <div className="flex gap-1.5">
           <button
             onClick={() => setViewMode('active')}
-            className={`px-3.5 py-1.5 rounded-lg text-sm font-medium border transition-all ${viewMode === 'active' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
+            className={`px-3 py-1 rounded-lg text-[13px] font-medium border transition-all ${viewMode === 'active' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
           >
             Active ({jobsFinal.length})
           </button>
           <button
             onClick={() => setViewMode('p1_verified')}
-            className={`px-3.5 py-1.5 rounded-lg text-sm font-medium border transition-all ${viewMode === 'p1_verified' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
+            className={`px-3 py-1 rounded-lg text-[13px] font-medium border transition-all ${viewMode === 'p1_verified' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
           >
             P1 Verified ({p1VerifiedJobs.length})
           </button>
           <button
             onClick={() => setViewMode('archived')}
-            className={`px-3.5 py-1.5 rounded-lg text-sm font-medium border transition-all ${viewMode === 'archived' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
+            className={`px-3 py-1 rounded-lg text-[13px] font-medium border transition-all ${viewMode === 'archived' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
           >
             Archived ({archivedJobs.length})
           </button>
@@ -586,7 +586,7 @@ export default function PurchasingTreeHub() {
 
       {viewMode === 'archived' ? (
         <div className="border border-border rounded-lg bg-card overflow-hidden">
-          <div className="px-3 py-2 border-b bg-muted/30">
+          <div className="px-2.5 py-1.5 border-b bg-muted/30">
             <span className="text-sm font-semibold">Archived Jobs</span>
             <span className="text-xs text-muted-foreground ml-2">P3 verified / Sold Paid in Full — read only</span>
           </div>
@@ -595,7 +595,7 @@ export default function PurchasingTreeHub() {
           ) : (
             <div className="divide-y">
               {archivedJobs.map(j => (
-                <div key={j.quote.id} className="flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-muted/40 transition-colors">
+                <div key={j.quote.id} className="flex items-center justify-between gap-3 px-2.5 py-2 hover:bg-muted/40 transition-colors">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-mono text-xs font-bold text-primary">{j.quote.quote_number}</span>
@@ -618,10 +618,10 @@ export default function PurchasingTreeHub() {
         vendors={vendors} territories={territories}
         activeQuickView={activeQuickView} setActiveQuickView={(v) => { setActiveQuickView(v); setActiveMetric(null); }}
       />
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-3">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-2">
         {/* Tree (left) */}
-        <div className="border border-border rounded-lg bg-card overflow-hidden flex flex-col" style={{ maxHeight: 'calc(100vh - 230px)' }}>
-          <div className="flex items-center justify-between px-3 py-2 border-b bg-muted/30">
+        <div className="border border-border rounded-lg bg-card overflow-hidden flex flex-col" style={{ maxHeight: 'calc(100vh - 190px)' }}>
+          <div className="flex items-center justify-between px-2.5 py-1.5 border-b bg-muted/30">
             <div className="flex items-center gap-2">
               <span className="text-sm font-semibold">Purchasing Tree</span>
               <div className="flex items-center gap-1">
@@ -657,7 +657,7 @@ export default function PurchasingTreeHub() {
           </div>
         </div>
         {/* Workspace (right) */}
-        <div className="border border-border rounded-lg bg-card p-3 overflow-hidden" style={{ maxHeight: 'calc(100vh - 230px)' }}>
+        <div className="border border-border rounded-lg bg-card p-2.5 overflow-hidden" style={{ maxHeight: 'calc(100vh - 190px)' }}>
           <PurchasingJobWorkspace
             job={selectedJob}
             canEdit={canEdit}
