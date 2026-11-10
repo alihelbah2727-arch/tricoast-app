@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { sendAddonPoAlert } from '../../shared/poOrdererAlert.ts';
 import { retryWithBackoff } from '../../shared/retryWithBackoff.ts';
 import { notifyAfsChange } from '../../shared/afsAlerts.ts';
+import { reconcileAfsMissingSku } from '../../shared/afsMissingSkuReconcile.ts';
 
 // Roles that may create/update an AFS add-on. Mirrors the Quote entity's
 // update RLS for the sales/finance/contract-management roles that genuinely
@@ -620,6 +621,24 @@ export default async function(req) {
       createdQuote.tax_amount = taxAmount;
       createdQuote.total = total;
       createdQuote.notes = `AFS Add-on:\n${notesLines.join('\n')}`;
+    }
+
+    // ---- Missing-SKU reconciliation ----
+    // If this AFS supplied the SKU for a material the parent job still carries
+    // without one, write it onto the parent line: the weekly "missing SKU"
+    // report and the documentation flag stop re-raising a job that this AFS
+    // already fixed. Best effort — an AFS save must never fail over it.
+    try {
+      const reconciled = await reconcileAfsMissingSku(base44, {
+        parentQuote: parent,
+        addonId,
+        addonNumber: existing?.quote_number || createdQuote?.quote_number || '',
+      });
+      if (reconciled?.resolved?.length) {
+        console.log(`AFS reconciled ${reconciled.resolved.length} missing SKU(s) on ${parent.quote_number || parent.id}`);
+      }
+    } catch (e) {
+      console.error('reconcileAfsMissingSku failed:', e?.message || e);
     }
 
     // Alert PO orderers the first time an AFS Add-on is created (updates are
