@@ -398,7 +398,11 @@ export async function mockApp(page, fixtures = {}) {
       if (fn === 'getHighMaterialCostQuotes') {
         return json(route, fixtures.highMaterialCost || { flagged: [], threshold_pct: 30 });
       }
-      if (fn === 'getQuoteStats' || fn === 'getSystemOverview' || fn === 'getQAOverview') return json(route, {});
+      if (fn === 'getQuoteStats' || fn === 'getSystemOverview') return json(route, {});
+      // QA Dashboard (Batch P9): the overview payload is served raw, matching
+      // what getQAOverview returns, so QAOverviewTab reads its counts from the
+      // fixture instead of rendering every metric as zero.
+      if (fn === 'getQAOverview') return json(route, fixtures.qaOverview || {});
       return json(route, {});
     }
     return json(route, {});

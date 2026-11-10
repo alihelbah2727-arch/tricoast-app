@@ -1,14 +1,14 @@
 # Playwright Regression Coverage Tracker
 
-## Status: last VERIFIED GREEN run 129/129 — 339 tests since then are UNRUN
+## Status: last VERIFIED GREEN run 129/129 — 374 tests since then are UNRUN
 
 > **Read this before quoting a number.** The only browser verdict that exists is
 > CI run `41872254338`: **129 passed / 0 failed**, collected from 21 spec files.
-> Since then **339 tests were added** across batches P1–P8 (quotes/AFS/contracts
+> Since then **374 tests were added** across batches P1–P9 (quotes/AFS/contracts
 > 13, pricing 24, duplication 13, line-save + merge 25, AFS adjustments 17,
 > trade credits 15, AFS cancellation 20, Finance 60, Purchasing 39, scheduling +
-> reporting 48, portal + permissions 43, approvals 22). All are **collected and
-> NOT RUN**. Chromium cannot be installed in the builder sandbox, so the first
+> reporting 48, portal + permissions 43, approvals 22, HR + QA 35). All are
+> **collected and NOT RUN**. Chromium cannot be installed in the builder sandbox, so the first
 > verdict on them comes from the CI regression workflow.
 > Collection ≠ passing. See `docs/regression/PLAYWRIGHT_COVERAGE_MATRIX.md` for
 > the full domain-by-domain audit and the batch plan to 500+.
@@ -29,16 +29,17 @@
 | P6 — scheduling templates + reporting dashboard | `scheduling-templates.e2e.js`, `reporting-dashboard.e2e.js` | 48 | collected, **not run** |
 | P7 — customer portal + ownership/role permission matrix | `portal-customer.e2e.js`, `permissions-matrix.e2e.js` | 43 | collected, **not run** |
 | P8 — approvals queues, KPIs, role-gated tabs, reactivation decisions | `approvals-queue.e2e.js` | 22 | collected, **not run** |
+| P9 — HR portal (headcount, leave, compliance triage) + QA dashboard (shell, KPIs, queues) | `hr-portal.e2e.js`, `qa-dashboard.e2e.js` | 35 | collected, **not run** |
 
 Baseline before the programme: 142 tests / 24 files (129 verified + 13 unrun).
-Now: **468 tests / 39 files** (`--list`). Remaining gap to the 500-test target:
-**32 tests**. Next candidates, in business-risk order: HR portal + staff/compliance,
-the QA dashboard (test manager / regression / releases), and profile & settings
-(updateMyProfile, notification rules, signature editor).
+Now: **503 tests / 41 files** (`--list`) — the 500-test target is met. Next
+candidates, in business-risk order: profile & settings (updateMyProfile,
+notification rules, signature editor), the HR staff directory + onboarding
+tracker, and the QA release gate decisions.
 
-- **Mocked regression suite:** **468 tests across 39 spec files**, confirmed by
+- **Mocked regression suite:** **503 tests across 41 spec files**, confirmed by
   discovery (`npx playwright test --config playwright.traffic.config.js --list`).
-  The default config collects the same tests in 39 files.
+  The default config collects the same tests in 41 files.
 - **Live integration suite:** **4 tests in 1 file** (`tests/integration`,
   `playwright.integration.config.js`). Operator-run only; not collected by CI.
 - **Browser execution: VERIFIED GREEN.** GitHub Actions run `41872254338`
@@ -68,14 +69,14 @@ Both numbers come from `--list`; neither implies anything about pass/fail.
 
 | Suite | Config | Files | Tests | In CI? |
 |-------|--------|-------|-------|--------|
-| Mocked regression | `playwright.traffic.config.js` | 39 | **468** | Yes (reports separately; deployment is **not** gated on it) |
-| Mocked regression (default config) | `playwright.config.js` | 39 | 468 | — same set |
+| Mocked regression | `playwright.traffic.config.js` | 41 | **503** | Yes (reports separately; deployment is **not** gated on it) |
+| Mocked regression (default config) | `playwright.config.js` | 41 | 503 | — same set |
 | Live integration | `playwright.integration.config.js` | 1 | **4** | **No** — operator-run only |
 
 | Metric | Count |
 |--------|-------|
-| Tests collected (mocked) | 468 in 39 files |
-| Tests executed to a pass/fail verdict | **129 — all passed** (CI run `41872254338`); the other 339 are collected only |
+| Tests collected (mocked) | 503 in 41 files |
+| Tests executed to a pass/fail verdict | **129 — all passed** (CI run `41872254338`); the other 374 are collected only |
 | Tests failed on a test-body assertion | **0** |
 | Tests started then blocked by the environment | 0 in CI; the 129 are still blocked **locally** only (`Executable doesn't exist`) |
 | Integration suite | 4 — **skipped** when guarded (runner printed `4 skipped`), **NOT RUN** otherwise |
@@ -618,6 +619,12 @@ install Chromium (`Executable doesn't exist`), so every one of them is
 | `portal-customer.e2e.js` | 25 | Only the signed-in customer's active quotes, `recordQuoteView` start/end pairing, deferred attachment reads, payment schedule, document requests |
 | `permissions-matrix.e2e.js` | 18 | Customer read scope per role, admin-only column/filter/reassign, delete limited to admin or creator |
 | `approvals-queue.e2e.js` | 22 | Queue summary counts, pending/approved value and rejection-rate maths, per-role tab visibility, `decideQuoteReactivation` approve/decline payloads + requester notification |
+| `hr-portal.e2e.js` | 17 | Hub cards and onboarding routes, signature builder swap-in, headcount/compliance stat maths (active only, restricted, root subcontractors, 30-day credential window), leave widget states, compliance tile filters and search empty state |
+| `qa-dashboard.e2e.js` | 18 | Environment/release banner from QASettings, six tabs, admin-only Settings, Refresh re-invoking `getQAOverview`, overview KPI hints and run summaries, open-bug list + all-clear, Test Manager / Bug Tracker lists, dialogs and empty states, regression import panel, release-gate sign-off note |
+
+**Harness additions in P9.** `getQAOverview` now serves `fixtures.qaOverview`
+instead of an empty body, so the QA overview renders real counts; without a
+fixture it still returns `{}` and the page keeps its zero/empty states.
 
 **Harness fix carried by this batch.** `tests/e2e/lib/mockApp.mjs` now resolves
 `$and` and Mongo-style `$in: [null]` correctly (a missing field matches `null`).
@@ -645,6 +652,8 @@ additive — no existing assertion depended on the old behaviour.
 | 15 | Scheduling templates + Reporting | template editor, tab/panel gating, export gate | done (static) |
 | 16 | Customer portal + permissions matrix | own-quote scope, engagement records, per-role customer actions | done (static) |
 | 17 | Approvals queues | KPI maths, role-gated tabs, reactivation approve/decline | done (static) |
+| 18 | HR portal | hub cards, headcount/compliance stats, who's out, compliance triage | done (static) |
+| 19 | QA dashboard | shell + environment banner, overview KPIs, queue lists and empty states | done (static) |
 
 **Principle:** every batch is statically verified against real source selectors
 before being marked done. Count is a side effect of covering real workflows, not

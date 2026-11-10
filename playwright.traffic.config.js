@@ -60,6 +60,10 @@ export default defineConfig({
     'permissions-matrix.e2e.js',
     // Batch P8 — the approvals queues (KPIs, role-gated tabs, reactivation decisions).
     'approvals-queue.e2e.js',
+    // Batch P9 — HR portal (headcount, leave, compliance triage) and the QA
+    // dashboard shell, overview KPIs and queues.
+    'hr-portal.e2e.js',
+    'qa-dashboard.e2e.js',
   ],
   // Specs are fully hermetic (every /api/ call is answered in-memory and any
   // non-localhost request is aborted), so they can run in parallel across

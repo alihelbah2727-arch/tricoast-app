@@ -70,7 +70,9 @@
           "reporting-dashboard.e2e.js",
           "portal-customer.e2e.js",
           "permissions-matrix.e2e.js",
-          "approvals-queue.e2e.js"
+          "approvals-queue.e2e.js",
+          "hr-portal.e2e.js",
+          "qa-dashboard.e2e.js"
         ],
         "timeout": 45000
       }
@@ -126,7 +128,9 @@
           "reporting-dashboard.e2e.js",
           "portal-customer.e2e.js",
           "permissions-matrix.e2e.js",
-          "approvals-queue.e2e.js"
+          "approvals-queue.e2e.js",
+          "hr-portal.e2e.js",
+          "qa-dashboard.e2e.js"
         ],
         "timeout": 45000,
         "use": {
@@ -4128,6 +4132,387 @@
       ]
     },
     {
+      "title": "hr-portal.e2e.js",
+      "file": "hr-portal.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "HR portal — hub",
+          "file": "hr-portal.e2e.js",
+          "line": 84,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders the portal heading and its remit",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "10f1fc8544fe5d0df2b7-520bd76a31ed18d01e2f",
+              "file": "hr-portal.e2e.js",
+              "line": 85,
+              "column": 3
+            },
+            {
+              "title": "offers all five HR modules",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "10f1fc8544fe5d0df2b7-9007fa568a8e309e8184",
+              "file": "hr-portal.e2e.js",
+              "line": 90,
+              "column": 3
+            },
+            {
+              "title": "offers the three onboarding routes",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "10f1fc8544fe5d0df2b7-359105cbfd9dc39c73ed",
+              "file": "hr-portal.e2e.js",
+              "line": 97,
+              "column": 3
+            },
+            {
+              "title": "the compliance card opens the compliance centre",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "10f1fc8544fe5d0df2b7-0c77a29f50a59f8dbe5f",
+              "file": "hr-portal.e2e.js",
+              "line": 104,
+              "column": 3
+            },
+            {
+              "title": "the signature builder opens in place",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "10f1fc8544fe5d0df2b7-efbae3a06bf38e16d503",
+              "file": "hr-portal.e2e.js",
+              "line": 110,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "HR portal — headcount and compliance stats",
+          "file": "hr-portal.e2e.js",
+          "line": 118,
+          "column": 6,
+          "specs": [
+            {
+              "title": "counts active employees",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "10f1fc8544fe5d0df2b7-c48e563b7ac832eceafa",
+              "file": "hr-portal.e2e.js",
+              "line": 119,
+              "column": 3
+            },
+            {
+              "title": "counts only active, unrestricted installers",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "10f1fc8544fe5d0df2b7-72780610eaa9a780d26e",
+              "file": "hr-portal.e2e.js",
+              "line": 124,
+              "column": 3
+            },
+            {
+              "title": "counts root subcontractors only",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "10f1fc8544fe5d0df2b7-d238d952cd473cd79f4c",
+              "file": "hr-portal.e2e.js",
+              "line": 129,
+              "column": 3
+            },
+            {
+              "title": "counts restricted installers",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "10f1fc8544fe5d0df2b7-f530ebfede1ac6f04a31",
+              "file": "hr-portal.e2e.js",
+              "line": 134,
+              "column": 3
+            },
+            {
+              "title": "counts credentials expiring within 30 days",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "10f1fc8544fe5d0df2b7-ef24bdf75d0394edb0f8",
+              "file": "hr-portal.e2e.js",
+              "line": 139,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "HR portal — who is out",
+          "file": "hr-portal.e2e.js",
+          "line": 145,
+          "column": 6,
+          "specs": [
+            {
+              "title": "shows who is on leave right now",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "10f1fc8544fe5d0df2b7-2e9924f6b0352df08ff1",
+              "file": "hr-portal.e2e.js",
+              "line": 146,
+              "column": 3
+            },
+            {
+              "title": "lists upcoming leave",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "10f1fc8544fe5d0df2b7-d04aa8ad420df6c32259",
+              "file": "hr-portal.e2e.js",
+              "line": 154,
+              "column": 3
+            },
+            {
+              "title": "a cancelled leave request is never shown",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "10f1fc8544fe5d0df2b7-a1a4a2eecf4c8d243c6d",
+              "file": "hr-portal.e2e.js",
+              "line": 160,
+              "column": 3
+            },
+            {
+              "title": "the all-clear shows when nobody is away",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "10f1fc8544fe5d0df2b7-466ad7cb79a6490f3788",
+              "file": "hr-portal.e2e.js",
+              "line": 165,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "HR portal — compliance centre",
+          "file": "hr-portal.e2e.js",
+          "line": 171,
+          "column": 6,
+          "specs": [
+            {
+              "title": "summarises expired, expiring and valid credentials",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "10f1fc8544fe5d0df2b7-b96f22dd6774cbc65da9",
+              "file": "hr-portal.e2e.js",
+              "line": 179,
+              "column": 3
+            },
+            {
+              "title": "the Expired tile filters the list to expired credentials",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "10f1fc8544fe5d0df2b7-c29f59abeedd9e354140",
+              "file": "hr-portal.e2e.js",
+              "line": 186,
+              "column": 3
+            },
+            {
+              "title": "searching for nothing shows the empty state",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "10f1fc8544fe5d0df2b7-52fe9b862cfa68652b49",
+              "file": "hr-portal.e2e.js",
+              "line": 193,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
       "title": "lead-automation.e2e.js",
       "file": "lead-automation.e2e.js",
       "column": 0,
@@ -7042,6 +7427,399 @@
               "id": "74d77c194a9891c9148f-b9a28c86f9178278fe8d",
               "file": "purchasing-hub.e2e.js",
               "line": 349,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "qa-dashboard.e2e.js",
+      "file": "qa-dashboard.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "QA dashboard — shell",
+          "file": "qa-dashboard.e2e.js",
+          "line": 78,
+          "column": 6,
+          "specs": [
+            {
+              "title": "states what the dashboard covers",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "ab5d3c4e5e75123e16b0-2f4c60e8917fd6b9023a",
+              "file": "qa-dashboard.e2e.js",
+              "line": 79,
+              "column": 3
+            },
+            {
+              "title": "names the environment, release and build under test",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "ab5d3c4e5e75123e16b0-321a8fa0680f08ce5a6c",
+              "file": "qa-dashboard.e2e.js",
+              "line": 84,
+              "column": 3
+            },
+            {
+              "title": "exposes the six QA queues",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "ab5d3c4e5e75123e16b0-b0336956eae54ffe5963",
+              "file": "qa-dashboard.e2e.js",
+              "line": 92,
+              "column": 3
+            },
+            {
+              "title": "an admin can open the QA settings",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "ab5d3c4e5e75123e16b0-4b50fb09de82d0363297",
+              "file": "qa-dashboard.e2e.js",
+              "line": 99,
+              "column": 3
+            },
+            {
+              "title": "a consultant gets no settings control",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "ab5d3c4e5e75123e16b0-b552bb6f7da5aa95cb9a",
+              "file": "qa-dashboard.e2e.js",
+              "line": 104,
+              "column": 3
+            },
+            {
+              "title": "refresh re-reads the overview from the backend",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "ab5d3c4e5e75123e16b0-229e0dea50f8a7451596",
+              "file": "qa-dashboard.e2e.js",
+              "line": 109,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "QA dashboard — overview",
+          "file": "qa-dashboard.e2e.js",
+          "line": 119,
+          "column": 6,
+          "specs": [
+            {
+              "title": "reports the suite size and pass rate",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "ab5d3c4e5e75123e16b0-1e40cc46ec56ed4e4551",
+              "file": "qa-dashboard.e2e.js",
+              "line": 120,
+              "column": 3
+            },
+            {
+              "title": "reports open and critical bugs",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "ab5d3c4e5e75123e16b0-4840e2e53914140edd13",
+              "file": "qa-dashboard.e2e.js",
+              "line": 126,
+              "column": 3
+            },
+            {
+              "title": "breaks the bug lifecycle down by state",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "ab5d3c4e5e75123e16b0-22b419f93e45562d1e58",
+              "file": "qa-dashboard.e2e.js",
+              "line": 132,
+              "column": 3
+            },
+            {
+              "title": "compares the latest automated and manual runs",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "ab5d3c4e5e75123e16b0-0f83b4cb57bb0aead8c5",
+              "file": "qa-dashboard.e2e.js",
+              "line": 139,
+              "column": 3
+            },
+            {
+              "title": "lists the open bugs needing attention",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "ab5d3c4e5e75123e16b0-0cf3c2488dbb29c35397",
+              "file": "qa-dashboard.e2e.js",
+              "line": 145,
+              "column": 3
+            },
+            {
+              "title": "the all-clear shows when nothing is open",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "ab5d3c4e5e75123e16b0-040836912b499ba3cab2",
+              "file": "qa-dashboard.e2e.js",
+              "line": 152,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "QA dashboard — queues",
+          "file": "qa-dashboard.e2e.js",
+          "line": 158,
+          "column": 6,
+          "specs": [
+            {
+              "title": "the test manager lists cases and opens a new one",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "ab5d3c4e5e75123e16b0-07d52be3ed3d6e30022a",
+              "file": "qa-dashboard.e2e.js",
+              "line": 159,
+              "column": 3
+            },
+            {
+              "title": "the test manager shows an empty state with no cases",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "ab5d3c4e5e75123e16b0-8175e87f6b70de36b5e2",
+              "file": "qa-dashboard.e2e.js",
+              "line": 167,
+              "column": 3
+            },
+            {
+              "title": "the bug tracker lists open bugs",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "ab5d3c4e5e75123e16b0-790e65460c1925c978c4",
+              "file": "qa-dashboard.e2e.js",
+              "line": 173,
+              "column": 3
+            },
+            {
+              "title": "the bug tracker has its own empty state",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "ab5d3c4e5e75123e16b0-c29d939d9f3a4252060b",
+              "file": "qa-dashboard.e2e.js",
+              "line": 180,
+              "column": 3
+            },
+            {
+              "title": "the regression tab accepts a manual report",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "ab5d3c4e5e75123e16b0-2cc78e908987ad615b47",
+              "file": "qa-dashboard.e2e.js",
+              "line": 186,
+              "column": 3
+            },
+            {
+              "title": "the release gate states that approval is not a deploy",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "ab5d3c4e5e75123e16b0-c858786b185547c23555",
+              "file": "qa-dashboard.e2e.js",
+              "line": 194,
               "column": 3
             }
           ]
@@ -10736,10 +11514,10 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-11-10T04:06:39.333Z",
-    "duration": 234.05299999999994,
+    "startTime": "2026-11-10T04:10:18.573Z",
+    "duration": 242.54299999999995,
     "expected": 0,
-    "skipped": 468,
+    "skipped": 503,
     "unexpected": 0,
     "flaky": 0
   }
