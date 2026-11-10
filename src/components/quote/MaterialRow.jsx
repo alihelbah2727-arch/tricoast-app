@@ -52,7 +52,7 @@ export default function MaterialRow({
   return (
     <div className={isOptional ? 'bg-amber-50/40' : (!item._complete ? 'bg-amber-50/30' : '')}>
       {/* Desktop row */}
-      <div className={`hidden lg:grid items-center gap-2 px-2 py-1.5 ${gridCols}`}>
+      <div className={`hidden lg:grid items-center gap-2 px-2 py-1 ${gridCols}`}>
         <div className="flex items-center gap-1 min-w-0">
           <MaterialSearch value={item.material} materials={finishedMaterials} onChange={(v, picked) => onUpdate(idx, 'material', v, picked)} disabled={readOnly || isSold} hdSearch={false} />
           {editable && (

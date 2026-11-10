@@ -188,7 +188,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   return (
     <div>
       {incompleteCount > 0 && (
-        <div className="flex items-center gap-2 mb-3 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg text-amber-700 text-sm">
+        <div className="flex items-center gap-2 mb-2 px-2 py-1 bg-amber-50 border border-amber-200 rounded-md text-amber-700 text-[11px]">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span><strong>{incompleteCount}</strong> material line{incompleteCount > 1 ? 's are' : ' is'} incomplete — requires material name, SKU, and unit price.</span>
         </div>
@@ -216,8 +216,8 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
 
       {/* Optional materials — separate amber section */}
       {optionalItems.length > 0 && (
-        <div className="mt-4">
-          <div className="flex items-center gap-2 mb-2 px-1">
+        <div className="mt-3">
+          <div className="flex items-center gap-2 mb-1.5 px-1">
             <Sparkles className="w-4 h-4 text-amber-600" />
             <h4 className="text-sm font-semibold text-amber-800">Optional Items</h4>
             <span className="text-xs text-amber-600/80">— not included in the quote total or purchasing</span>
@@ -242,9 +242,9 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
       )}
 
       {!readOnly && (
-        <div className="mt-4 flex items-center gap-3 flex-wrap">
+        <div className="mt-2 flex items-center gap-3 flex-wrap">
           {!isSold && (
-            <Button variant="outline" size="sm" onClick={addRow} className="gap-2">
+            <Button variant="outline" size="sm" onClick={addRow} className="gap-1.5 h-7 text-xs">
               <Plus className="w-4 h-4" /> {label('Add Material Line')}
             </Button>
           )}

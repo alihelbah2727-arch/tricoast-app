@@ -512,7 +512,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
   return (
     <div>
       {showPriceAdjBadge && salesRepPriceAdjustment ? (
-        <div className="mb-3 flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-1.5 text-sm">
+        <div className="mb-2 flex items-center gap-2 rounded-md border border-primary/30 bg-primary/5 px-2 py-1 text-[11px]">
           <span className="inline-flex items-center rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
             Price Adj.
           </span>
@@ -522,13 +522,13 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
         </div>
       ) : null}
       {showElectricalMinWarning && (
-        <div className="mb-3 flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+        <div className="mb-2 flex items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] text-amber-800">
           <span className="font-semibold">⚠ Electrical Minimum:</span>
           Electrical services total ${electricalTotal.toFixed(2)} — minimum is ${ELECTRICAL_MIN_AMOUNT}. A <strong>${(ELECTRICAL_MIN_AMOUNT - electricalTotal).toFixed(2)} minimum charge</strong> will apply.
         </div>
       )}
       {showPlumbingMinWarning && (
-        <div className="mb-3 flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+        <div className="mb-2 flex items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] text-amber-800">
           <span className="font-semibold">⚠ Plumbing Minimum:</span>
           {isSalesRep ? (
             <>Plumbing services total ${plumbingTotal.toFixed(2)} — minimum is ${PLUMBING_MIN_AMOUNT}. A <strong>${(PLUMBING_MIN_AMOUNT - plumbingTotal).toFixed(2)} minimum charge</strong> will apply.</>
@@ -607,7 +607,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
               )}
 
               {/* Desktop row */}
-              <div className={`hidden sm:flex items-center gap-2 px-2 py-1.5`}>
+              <div className={`hidden sm:flex items-center gap-2 px-2 py-1`}>
                 <div className="w-28 shrink-0">
                   {item.is_custom || readOnly
                     ? <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
@@ -691,7 +691,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
 
               {/* Expandable details */}
               {isExpanded && (
-                <div className="px-2 pb-3 pt-1 bg-muted/20 border-t border-border/30 space-y-2">
+                <div className="px-2 pb-2 pt-1 bg-muted/20 border-t border-border/30 space-y-1.5">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div>
                       <div className="flex items-center justify-between mb-1">
@@ -783,8 +783,8 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
         })}
       </div>
 
-      {!readOnly && <div className="mt-4 flex gap-2 flex-wrap">
-        <Button size="sm" className="gap-2 font-semibold shadow-sm" onClick={addRow}>
+      {!readOnly && <div className="mt-2 flex gap-1.5 flex-wrap">
+        <Button size="sm" className="gap-1.5 h-7 text-xs font-semibold shadow-sm" onClick={addRow}>
           <Plus className="w-4 h-4" /> {label('Add Service Line')}
         </Button>
         <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground" onClick={() => {
@@ -820,9 +820,9 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
 
       {/* Optional Items Section */}
       {optionalItems.length > 0 && (
-        <div className="mt-6">
+        <div className="mt-3">
           <div
-            className="flex items-center gap-2 cursor-pointer mb-2"
+            className="flex items-center gap-2 cursor-pointer mb-1.5"
             onClick={() => setOptionalExpanded(v => !v)}
           >
             {optionalExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
@@ -892,7 +892,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                     )}
 
                     {/* Optional item — desktop */}
-                    <div className="hidden sm:flex items-center gap-2 px-2 py-1.5">
+                    <div className="hidden sm:flex items-center gap-2 px-2 py-1">
                       <div className="w-28 shrink-0">
                         {item.is_custom || readOnly
                           ? <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
@@ -957,7 +957,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                           </div>
 
                           {isExpanded && (
-                      <div className="px-2 pb-3 pt-1 bg-muted/20 border-t border-border/30 space-y-2">
+                      <div className="px-2 pb-2 pt-1 bg-muted/20 border-t border-border/30 space-y-1.5">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           <div>
                             <div className="flex items-center justify-between mb-1">
