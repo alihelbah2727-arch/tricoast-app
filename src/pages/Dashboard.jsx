@@ -712,10 +712,6 @@ export default function Dashboard() {
 
   return (
     <div className="exec-shell -mx-4 -mt-4 pb-12 sm:-mx-6 sm:-mt-6 lg:-mx-8 lg:-mt-8">
-      <div className="flex h-14 items-center justify-between bg-[#17243a] px-4 text-[#f7f4ed] sm:px-8 lg:px-12">
-        <span className="exec-head text-[15px] tracking-[0.2em]">Tri Coast OS</span>
-        <span className="block h-1 w-[34px] bg-[#d95c2b]" />
-      </div>
       <DashboardHero
         user={user}
         showFilter={isAdmin || isSalesManager || isFinanceLike || isDataAdmin || isSalesRep || isPoOrderer}
