@@ -2,6 +2,7 @@ import React from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { formatCurrency } from '@/lib/quoteUtils';
+import HdMaterialNameField from '@/components/materials/HdMaterialNameField';
 
 /**
  * One row in the "Select Materials to Send" list for rough materials.
@@ -89,9 +90,14 @@ export default function SendRoughMaterialRow({
           </div>
           <div className="sm:col-span-2">
             <label className="text-xs text-muted-foreground mb-0.5 block">Description</label>
-            <Input
+            <HdMaterialNameField
               value={o.description || ''}
-              onChange={(e) => onOverrideChange('description', e.target.value)}
+              onChange={(v) => onOverrideChange('description', v)}
+              onPick={(product) => {
+                if (product.name) onOverrideChange('description', product.name);
+                if (product.sku) onOverrideChange('sku', product.sku);
+                if (typeof product.unit_price === 'number' && product.unit_price > 0) onOverrideChange('unit_price', product.unit_price);
+              }}
               placeholder="Description"
               className="h-8 text-sm"
             />

@@ -3,6 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import OnlineFieldsEditor from '@/components/materialorders/OnlineFieldsEditor';
+import HdMaterialNameField from '@/components/materials/HdMaterialNameField';
 
 /**
  * One row in the "Select Materials to Send" list.
@@ -131,10 +132,15 @@ export default function SendMaterialRow({
           </div>
           <div className="sm:col-span-4">
             <label className="text-xs text-muted-foreground mb-0.5 block">Material Name</label>
-            <Input
+            <HdMaterialNameField
               value={o.material || ''}
-              onChange={(e) => onOverrideChange('material', e.target.value)}
-              placeholder="Material name"
+              onChange={(v) => onOverrideChange('material', v)}
+              onPick={(product) => {
+                if (product.name) onOverrideChange('material', product.name);
+                if (product.sku) onOverrideChange('sku', product.sku);
+                if (typeof product.unit_price === 'number' && product.unit_price > 0) onOverrideChange('unit_price', product.unit_price);
+                if (product.description) onOverrideChange('description', product.description);
+              }}
               className="h-8 text-sm"
             />
           </div>
