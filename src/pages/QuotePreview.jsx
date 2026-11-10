@@ -20,6 +20,7 @@ import { evaluateDocumentationStatus, canMarkSoldWithImages, SOLD_REQUIRES_IMAGE
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import { scopeDocServices, scopeDocMaterials } from '@/lib/afsScope';
 import { getScopeDesc } from '@/lib/getScopeDesc';
+import { isHiddenFlooringAdditionalLine } from '@/lib/quotePreviewVisibility';
 import { translateQuoteToFrench, buildFrenchData } from '@/lib/quoteFrench';
 import { useToast } from '@/components/ui/use-toast';
 import { format } from 'date-fns';
@@ -694,6 +695,8 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
         if (!s.line_item_name || (s.line_item_name_en || s.line_item_name) === 'Plumbing Minimum Labour Fee' || s.is_optional) return false;
         if (!s.category && !s.service_type && !s.is_custom) return false;
         if (isDependentService(s)) return false;
+        // Flooring & Wall Install: "additional …" dependency wording never shows.
+        if (isHiddenFlooringAdditionalLine(s, tradeKeyOf(s))) return false;
         return true;
         })
         .sort((a, b) => {
@@ -1033,6 +1036,8 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
       if (!s.line_item_name || s.line_item_name === 'Plumbing Minimum Labour Fee' || s.is_optional) return false;
       if (!s.category && !s.service_type && !s.is_custom) return false;
       if (isDependentService(s)) return false;
+      // Flooring & Wall Install: "additional …" dependency wording never shows.
+      if (isHiddenFlooringAdditionalLine(s)) return false;
       return true;
       })
       .sort((a, b) => {
