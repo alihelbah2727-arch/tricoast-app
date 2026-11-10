@@ -6,7 +6,6 @@ import PMBriefing from '@/components/dashboard/PMBriefing';
 import PMTreeHub from '@/components/pm/tree/PMTreeHub';
 import PMHubHeader from '@/components/pm/tree/PMHubHeader';
 import PMHubManual from '@/components/pm/tree/PMHubManual';
-import AfsAlertPanel from '@/components/notifications/AfsAlertPanel';
 import { computeP1VerifiedMap } from '@/lib/p1Verified';
 import { isAfsQuote } from '@/lib/jobAfsRollup';
 
@@ -67,8 +66,6 @@ export default function ProjectManagerDashboard() {
         }
       />
       <PMHubManual open={manualOpen} onOpenChange={setManualOpen} />
-
-      <AfsAlertPanel />
 
       {loading ? (
         <div className="flex items-center justify-center py-20">
