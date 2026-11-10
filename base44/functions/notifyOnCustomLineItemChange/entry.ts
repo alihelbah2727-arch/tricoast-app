@@ -22,18 +22,25 @@ Deno.serve(async (req) => {
       return Response.json({ success: true });
     }
 
-    // Notify admins when custom line item is Pending (created or changed back to Pending)
+    // Notify admins when custom line item is Pending (created or changed back to Pending).
+    // 'pending_approval' is the Notification type defined in the entity schema — the old
+    // 'approval' value was rejected and silently broke this notification. Each write is
+    // isolated so one bad recipient cannot stop the rest.
     if (approvalStatus === 'Pending') {
       const admins = await base44.asServiceRole.entities.User.filter({ role: 'admin' });
       
       for (const admin of admins) {
-        await base44.asServiceRole.entities.Notification.create({
-          user_email: admin.email,
-          type: 'approval',
-          message: `Custom line item "${data.line_item_name}" on quote ${data.quote_id} requires your approval.`,
-          quote_id: data.quote_id,
-          read: false,
-        });
+        try {
+          await base44.asServiceRole.entities.Notification.create({
+            user_email: admin.email,
+            type: 'pending_approval',
+            message: `Custom line item "${data.line_item_name}" on quote ${data.quote_id} requires your approval.`,
+            quote_id: data.quote_id,
+            read: false,
+          });
+        } catch (e) {
+          console.warn('Pending approval notification failed for', admin.email, (e as Error)?.message);
+        }
       }
     } 
     // Notify creator when approved
@@ -44,13 +51,17 @@ Deno.serve(async (req) => {
         const quote = await base44.asServiceRole.entities.Quote.filter({ id: data.quote_id }).then(r => r[0]);
         
         for (const creator of creators) {
-          await base44.asServiceRole.entities.Notification.create({
-            user_email: creator.email,
-            type: 'approval',
-            message: `Your custom line item "${data.line_item_name}" has been approved${quote ? ` for quote ${quote.quote_number}` : ''}.`,
-            quote_id: data.quote_id,
-            read: false,
-          });
+          try {
+            await base44.asServiceRole.entities.Notification.create({
+              user_email: creator.email,
+              type: 'approved',
+              message: `Your custom line item "${data.line_item_name}" has been approved${quote ? ` for quote ${quote.quote_number}` : ''}.`,
+              quote_id: data.quote_id,
+              read: false,
+            });
+          } catch (e) {
+            console.warn('Approval notification failed for', creator.email, (e as Error)?.message);
+          }
         }
       }
     }

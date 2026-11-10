@@ -43,17 +43,20 @@ Deno.serve(async (req) => {
       return Response.json({ message: 'No admin emails found' });
     }
 
-    // Send in-app notifications
-    await Promise.all(recipients.map(u =>
+    // Send in-app notifications. 'pending_approval' is the Notification type that
+    // actually exists in the entity schema (the old 'approval' value was rejected,
+    // which used to abort the handler before any email went out). Delivery is
+    // best-effort per recipient so one failure can never stop the others or the email.
+    await Promise.allSettled(recipients.map(u =>
       base44.asServiceRole.entities.Notification.create({
         user_email: u.email,
-        type: 'approval',
+        type: 'pending_approval',
         message: `Custom line item "${data.line_item_name}" on quote ${quote.quote_number} (${quote.customer_name}) is pending your approval.`,
         quote_id: data.quote_id,
         quote_number: quote.quote_number,
         read: false,
       })
-    ));
+    ).map((p) => p.catch((e) => console.warn('Pending approval notification failed:', e?.message))));
 
     // Send email notification
     const subject = `Custom Line Item Pending Approval – ${quote.quote_number}`;

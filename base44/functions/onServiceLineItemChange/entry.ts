@@ -168,6 +168,9 @@ Deno.serve(async (req) => {
       const targets = allUsers.filter((u) => enabledRoles.includes(u.role));
 
       for (const u of targets) {
+        // The in-app alert and the email are separate deliveries: a rejected or
+        // rate-limited notification write must never stop the approver from getting
+        // the email, and one recipient's failure must not skip the remaining ones.
         try {
           await base44.asServiceRole.entities.Notification.create({
             user_email: u.email,
@@ -179,7 +182,11 @@ Deno.serve(async (req) => {
             message: `Custom item "${lineItemName}" on Quote #${quoteNumber} is awaiting your approval.`,
             read: false,
           });
+        } catch (e) {
+          console.warn('onServiceLineItemChange: pending alert failed for', u.email, (e as Error)?.message);
+        }
 
+        try {
           await base44.asServiceRole.integrations.Core.SendEmail({
             to: u.email,
             subject: `Custom Line Item Pending Approval – Quote #${quoteNumber}`,
@@ -192,12 +199,17 @@ Deno.serve(async (req) => {
             `,
           });
         } catch (e) {
-          if (isRateLimitError(e)) return Response.json({ ok: true, skipped: 'rate_limited' });
-          throw e;
+          if (isRateLimitError(e)) {
+            console.warn('onServiceLineItemChange: rate-limited sending pending approval email');
+            break;
+          }
+          console.warn('onServiceLineItemChange: pending approval email failed for', u.email, (e as Error)?.message);
         }
       }
     } else if (newStatus === 'Approved' || newStatus === 'Rejected') {
       if (salesRepEmail) {
+        // Same rule as above: the rep's alert and email are independent, so a failed
+        // alert write still lets the decision email reach the rep.
         try {
           await base44.asServiceRole.entities.Notification.create({
             user_email: salesRepEmail,
@@ -209,12 +221,16 @@ Deno.serve(async (req) => {
             message: `Custom item "${lineItemName}" on Quote #${quoteNumber} has been ${newStatus.toLowerCase()}.`,
             read: false,
           });
+        } catch (e) {
+          console.warn('onServiceLineItemChange: decision alert failed for', salesRepEmail, (e as Error)?.message);
+        }
 
-          const approvedPrice = data.approved_unit_price || data.unit_price || 0;
-          const priceNote = newStatus === 'Approved'
-            ? `<p><strong>Approved Unit Price:</strong> $${approvedPrice.toFixed(2)}</p>`
-            : '';
+        const approvedPrice = data.approved_unit_price || data.unit_price || 0;
+        const priceNote = newStatus === 'Approved'
+          ? `<p><strong>Approved Unit Price:</strong> $${approvedPrice.toFixed(2)}</p>`
+          : '';
 
+        try {
           await base44.asServiceRole.integrations.Core.SendEmail({
             to: salesRepEmail,
             subject: `Custom Line Item ${newStatus} – Quote #${quoteNumber}`,
@@ -227,8 +243,11 @@ Deno.serve(async (req) => {
             `,
           });
         } catch (e) {
-          if (isRateLimitError(e)) return Response.json({ ok: true, skipped: 'rate_limited' });
-          throw e;
+          if (isRateLimitError(e)) {
+            console.warn('onServiceLineItemChange: rate-limited sending decision email');
+          } else {
+            console.warn('onServiceLineItemChange: decision email failed for', salesRepEmail, (e as Error)?.message);
+          }
         }
       }
     }

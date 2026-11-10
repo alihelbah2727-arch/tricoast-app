@@ -31,6 +31,7 @@ const FILTERS = ['All', 'Pending', 'Approved', 'Rejected'];
 export default function Approvals() {
   const navigate = useNavigate();
   const [filter, setFilter] = useState('All');
+  const [activeTab, setActiveTab] = useState('quotes');
   const [search, setSearch] = useState('');
   const [approveDialog, setApproveDialog] = useState(null);
   const [approvePrice, setApprovePrice] = useState(0);
@@ -49,8 +50,12 @@ export default function Approvals() {
   const [attachmentIdx, setAttachmentIdx] = useState(0);
   const [approvingLine, setApprovingLine] = useState(false);
 
-  const { data: allLines = [], isLoading } = useQuery({
+  // Kept fresh: a custom line can be submitted, approved or rejected from the quote
+  // builder, another approver's session, or an automation while this page is open.
+  const { data: allLines = [], isLoading, refetch: refetchAllLines } = useQuery({
     queryKey: ['customLines'],
+    staleTime: 0,
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       const p = await base44.entities.ServiceLineItem.filter({ is_custom: true, approval_status: { $ne: 'N/A' } }, { sort: '-created_date', limit: 500, fields: ['id', 'created_date', 'updated_date', 'quote_id', 'line_item_name', 'description', 'contractor_notes', 'quantity', 'unit_price', 'is_custom', 'is_optional', 'approval_status', 'approved_by', 'approved_at', 'assigned_scopes', 'scope_labour_prices', 'scope_description', 'include_management_fee'] });
       return Array.isArray(p) ? p : (p.items || []);
@@ -396,6 +401,7 @@ export default function Approvals() {
         },
       });
       if (approveDialog?.quote_id) await recomputeQuoteTotals(approveDialog.quote_id);
+      await refetchAllLines();
       const qInfo = getQuoteInfo(approveDialog.quote_id);
       const requesterEmail = qInfo?.sales_rep_email || approveDialog.created_by;
       if (requesterEmail) {
@@ -429,6 +435,7 @@ export default function Approvals() {
         },
       });
       if (line?.quote_id) await recomputeQuoteTotals(line.quote_id);
+      await refetchAllLines();
       const qInfo = getQuoteInfo(line.quote_id);
       const requesterEmail = qInfo?.sales_rep_email || line.created_by;
       if (requesterEmail) {
@@ -479,6 +486,13 @@ export default function Approvals() {
   };
 
   const pendingLineCount = allLines.filter(l => l.approval_status === 'Pending').length;
+
+  // Opening the Custom Line Items tab re-reads the queue, so a decision made
+  // elsewhere is reflected in the rows and the pending count right away.
+  const handleTabChange = (value) => {
+    setActiveTab(value);
+    if (value === 'lines') refetchAllLines();
+  };
 
   const filteredScopeReviews = scopeReviews.filter(r => {
     const matchFilter = filter === 'All' || r.status === filter;
@@ -537,7 +551,7 @@ export default function Approvals() {
         </div>
       </div>
 
-      <Tabs defaultValue="quotes" className="mt-2">
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="mt-2">
         <TabsList className="mb-6">
           <TabsTrigger value="quotes" className="gap-2">
             <ClipboardList className="w-4 h-4" />
