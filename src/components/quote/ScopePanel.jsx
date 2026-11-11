@@ -25,6 +25,7 @@ import SendScopeDialog from '@/components/quote/SendScopeDialog';
 import { logScopeAudit } from '@/lib/scopeAuditLog';
 import { isHeicFile, heicFileToPdf } from '@/lib/heicToPdf';
 import ScopeAttachmentsSection from '@/components/quote/ScopeAttachmentsSection';
+import ContractorCombobox from '@/components/quote/ContractorCombobox';
 import TradeScheduleDialog from '@/components/quote/TradeScheduleDialog';
 import ScheduleAllTradesDialog from '@/components/quote/ScheduleAllTradesDialog';
 import AllOptionsDialog from '@/components/quote/AllOptionsDialog';
@@ -1134,11 +1135,12 @@ export default function ScopePanel({ quote, services, afsServices = [], onQuoteU
                       {savingContractor === trade && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
                     </label>
                     <div className="space-y-1">
-                    <select
-                      className="w-full text-xs border border-input rounded-md px-2 py-1.5 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
+                    <ContractorCombobox
+                      contractors={contractors}
                       value={selectedContractors[trade]?.name || ''}
-                      onChange={async e => {
-                        const chosen = contractors.find(c => c.name === e.target.value) || null;
+                      restrictedNames={restrictedNames}
+                      onValueChange={async name => {
+                        const chosen = contractors.find(c => c.name === name) || null;
                         setSelectedContractors(prev => ({ ...prev, [trade]: chosen }));
                         if (chosen) setContractorAssignedAt(prev => ({ ...prev, [trade]: new Date().toISOString() }));
                         else setContractorAssignedAt(prev => { const n = { ...prev }; delete n[trade]; return n; });
@@ -1179,21 +1181,11 @@ export default function ScopePanel({ quote, services, afsServices = [], onQuoteU
                           toast.success(chosen ? `${chosen.name} assigned to ${trade}` : `${trade} contractor removed`);
                         }
                       }}
-                    >
-                      <option value="">— Select contractor —</option>
-                      {contractors
-                        .filter(c => (c.trade === trade || c.trade === 'Multiple') && !restrictedNames.has(c.name))
-                        .map(c => (
-                           <option key={c.name} value={c.name}>{c.name}</option>
-                         ))}
-                        {contractors.filter(c => (c.trade === trade || c.trade === 'Multiple') && restrictedNames.has(c.name)).length > 0 && (
-                        <option disabled>— Non-compliant contractors hidden —</option>
-                        )}
-                        </select>
-                        {contractors.filter(c => (c.trade === trade || c.trade === 'Multiple') && restrictedNames.has(c.name)).length > 0 && (
+                    />
+                        {contractors.filter(c => restrictedNames.has(c.name)).length > 0 && (
                       <p className="text-xs text-red-600 flex items-center gap-1">
                         <AlertCircle className="w-3 h-3" />
-                        {contractors.filter(c => (c.trade === trade || c.trade === 'Multiple') && restrictedNames.has(c.name)).length} non-compliant subcontractor(s) cannot be assigned
+                        {contractors.filter(c => restrictedNames.has(c.name)).length} non-compliant subcontractor(s) cannot be assigned
                       </p>
                     )}
                     </div>
