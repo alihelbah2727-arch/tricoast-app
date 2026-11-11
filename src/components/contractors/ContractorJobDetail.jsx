@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
-import { Package, Camera, Loader2, ExternalLink, Trash2, ChevronDown } from 'lucide-react';
+import { Package, Camera, Loader2, ExternalLink, Trash2, ChevronDown, ClipboardList, MessageSquare } from 'lucide-react';
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
 import JobNotesThread from '@/components/contractors/JobNotesThread';
 import JobDocuments from '@/components/contractors/JobDocuments';
@@ -39,6 +39,13 @@ export default function ContractorJobDetail({
   handleToggleRequired,
 }) {
   const queryClient = useQueryClient();
+  const [messagesOpen, setMessagesOpen] = useState(false);
+  const messagesRef = useRef(null);
+
+  const openMessages = () => {
+    setMessagesOpen(true);
+    messagesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const assignedTrades = Object.entries(quote.trade_contractors || {})
     .filter(([, name]) => name && name.toLowerCase() === contractorLookupName?.toLowerCase())
@@ -55,6 +62,18 @@ export default function ContractorJobDetail({
 
   return (
     <div className="space-y-0">
+      {/* Sticky quick access to Job Messages */}
+      <div className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b bg-card/95 px-5 py-2 backdrop-blur">
+        <span className="text-[11px] text-muted-foreground">Sections are collapsed — tap a heading to open it</span>
+        <Button
+          size="sm"
+          className="h-8 gap-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shrink-0"
+          onClick={openMessages}
+        >
+          <MessageSquare className="w-3.5 h-3.5" /> Job Messages
+        </Button>
+      </div>
+
       {/* Header summary */}
       <div className="px-5 py-4 border-b bg-secondary/5">
         <div className="flex items-center gap-2 flex-wrap mb-1">
@@ -81,7 +100,17 @@ export default function ContractorJobDetail({
       </div>
 
       {/* Scope Items */}
-      <div className="px-5 pt-4 divide-y">
+      <Collapsible className="border-t">
+        <CollapsibleTrigger className="flex w-full items-center gap-2 px-5 py-3 text-left hover:bg-muted/20 transition-colors">
+          <ClipboardList className="w-4 h-4 text-primary" />
+          <span className="text-sm font-semibold text-slate-700">Scope of Work</span>
+          <span className="text-xs text-muted-foreground">
+            ({assignedTrades.length} trade{assignedTrades.length !== 1 ? 's' : ''})
+          </span>
+          <ChevronDown className="w-4 h-4 text-slate-500 ml-auto [[data-state=open]_&]:rotate-180 transition-transform" />
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+        <div className="px-5 pb-4 divide-y">
         {assignedTrades.length === 0 && (
           <p className="text-sm text-muted-foreground italic py-4">No trade assignments for this job yet.</p>
         )}
@@ -124,14 +153,16 @@ export default function ContractorJobDetail({
             </div>
           );
         })}
-      </div>
+        </div>
+        </CollapsibleContent>
+      </Collapsible>
 
-      {/* Materials & Rough Materials */}
+      {/* Finished Materials */}
       {quoteMaterials.length > 0 && (
-        <Collapsible defaultOpen className="px-5 py-4 border-t bg-slate-50/60">
+        <Collapsible className="px-5 py-4 border-t bg-slate-50/60">
           <CollapsibleTrigger className="flex items-center gap-2 mb-3 w-full text-left">
             <Package className="w-4 h-4 text-slate-500" />
-            <span className="text-sm font-semibold text-slate-700">Materials & Rough Materials</span>
+            <span className="text-sm font-semibold text-slate-700">Finished Materials</span>
             <span className="text-xs text-muted-foreground">({quoteMaterials.filter(m => m.received_on_site).length}/{quoteMaterials.length} received)</span>
             <ChevronDown className="w-4 h-4 text-slate-500 ml-auto [[data-state=open]_&]:rotate-180 transition-transform" />
           </CollapsibleTrigger>
@@ -171,7 +202,7 @@ export default function ContractorJobDetail({
       </div>
 
       {/* Photos */}
-      <Collapsible defaultOpen className="px-5 py-4 border-t">
+      <Collapsible className="px-5 py-4 border-t">
         <div className="flex items-center justify-between mb-3">
           <CollapsibleTrigger className="flex items-center gap-2 text-left">
             <Camera className="w-4 h-4 text-slate-500" />
@@ -237,7 +268,14 @@ export default function ContractorJobDetail({
       <JobDocuments quoteId={quote.id} quoteNumber={quote.quote_number} contractorEmail={contractorEmail} />
 
       {/* Job Messages Thread */}
-      <JobNotesThread quoteId={quote.id} quoteNumber={quote.quote_number} />
+      <div ref={messagesRef} className="scroll-mt-12">
+        <JobNotesThread
+          quoteId={quote.id}
+          quoteNumber={quote.quote_number}
+          open={messagesOpen}
+          onOpenChange={setMessagesOpen}
+        />
+      </div>
 
       {/* Footer */}
       <div className="px-5 py-3 bg-muted/20 border-t flex flex-wrap gap-4 text-xs text-muted-foreground">

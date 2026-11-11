@@ -15,10 +15,17 @@ function roleBadge(role) {
   return { label: 'Contractor', cls: 'bg-amber-100 text-amber-700' };
 }
 
-export default function JobNotesThread({ quoteId, quoteNumber, defaultOpen = false }) {
+export default function JobNotesThread({ quoteId, quoteNumber, defaultOpen = false, open: openProp, onOpenChange }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const [open, setOpen] = useState(defaultOpen);
+  const [internalOpen, setInternalOpen] = useState(defaultOpen);
+  const isControlled = openProp !== undefined;
+  const open = isControlled ? openProp : internalOpen;
+  const setOpen = (next) => {
+    const value = typeof next === 'function' ? next(open) : next;
+    if (isControlled) onOpenChange?.(value);
+    else setInternalOpen(value);
+  };
   const [text, setText] = useState('');
   const [saving, setSaving] = useState(false);
   const bottomRef = useRef(null);

@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   User, Mail, Phone, MapPin, Calendar, Wrench, ClipboardList,
-  HardHat, Crown, Clock, Package, FileText, KeyRound, Car
+  HardHat, Crown, Clock, Package, FileText, KeyRound, Car, ChevronDown
 } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -29,6 +29,7 @@ function Field({ icon: Icon, label, children }) {
 }
 
 export default function JobOverviewPanel({ quote, allMaterials = [] }) {
+  const [open, setOpen] = useState(false);
   const deliveryItems = allMaterials
     .filter(m => m.quote_id === quote.id && (m.eta || m.online_order_date))
     .sort((a, b) => {
@@ -40,11 +41,18 @@ export default function JobOverviewPanel({ quote, allMaterials = [] }) {
   const notes = quote.after_sold_notes || quote.notes;
 
   return (
-    <div className="px-5 py-4 border-b bg-muted/30 space-y-4">
-      <div className="flex items-center gap-2">
+    <div className="border-b bg-muted/30">
+      <button
+        type="button"
+        className="w-full px-5 py-3 flex items-center gap-2 text-left hover:bg-muted/40 transition-colors"
+        onClick={() => setOpen(o => !o)}
+      >
         <ClipboardList className="w-4 h-4 text-primary" />
         <h3 className="text-sm font-bold text-foreground">Job Overview</h3>
-      </div>
+        <ChevronDown className={`w-4 h-4 text-muted-foreground ml-auto transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+      <div className="px-5 pb-4 space-y-4">
 
       {/* Project management & timing */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -143,6 +151,8 @@ export default function JobOverviewPanel({ quote, allMaterials = [] }) {
             <span className="whitespace-pre-wrap">{notes}</span>
           </Field>
         </div>
+      )}
+      </div>
       )}
     </div>
   );
