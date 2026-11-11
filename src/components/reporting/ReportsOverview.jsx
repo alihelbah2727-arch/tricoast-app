@@ -71,7 +71,7 @@ export default function ReportsOverview({
   }
 
   const { sales, leads, finance, operations, purchasing } = data;
-  const money = (v) => formatCurrency(v || 0);
+  const money = (v) => `$${formatCurrency(v || 0)}`;
 
   const attention = [
     { label: 'Sold jobs not scheduling-ready', count: operations.not_ready, tab: 'scheduling' },
