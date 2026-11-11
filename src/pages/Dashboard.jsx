@@ -620,6 +620,32 @@ export default function Dashboard() {
     return pendingPipelineValue;
   }, [pipelineQuotes, pendingPipelineValue, isSalesRep]);
 
+  // The PIPELINE is jobs that are SOLD but not COMPLETE yet. A job is complete
+  // the moment it is Paid in Full — status 'Sold Paid in Full' or Payment 3
+  // verified — so completed jobs leave the pipeline and stop counting in its
+  // value. Sold AFS add-ons are folded into their parent job elsewhere.
+  const pipelineReportsById = useMemo(
+    () => new Map((quoteReports || []).map(r => [r.quote_id, r])),
+    [quoteReports]
+  );
+  const pipelineJobQuotes = useMemo(() => {
+    const scope = isSalesRep ? repSoldQuotes : regionFilter(soldQuotes);
+    return scope.filter(q =>
+      q.status !== 'Sold Paid in Full' && !pipelineReportsById.get(q.id)?.payment_3_verified
+    );
+  }, [soldQuotes, repSoldQuotes, isSalesRep, managerRegions, pipelineReportsById]);
+
+  const pipelineJobsValue = useMemo(
+    () => pipelineJobQuotes.reduce((s, q) => s + (q.subtotal || q.total || 0), 0),
+    [pipelineJobQuotes]
+  );
+
+  // Jobs already through Payment 2 — the last stretch before the job completes.
+  const pipelineAwaitingFinalPayment = useMemo(
+    () => pipelineJobQuotes.filter(q => pipelineReportsById.get(q.id)?.payment_2_verified).length,
+    [pipelineJobQuotes, pipelineReportsById]
+  );
+
   // Build a compact, role-specific context string for the AI briefing
   const briefingContext = useMemo(() => {
     const roleLabel = user?.role || 'user';
@@ -696,15 +722,6 @@ export default function Dashboard() {
     if (isAdmin || isSalesManager) setApprovalsDrilldownOpen(true);
     else navigate('/quotes');
   };
-  const pipelineProjected = useMemo(() => {
-    if (isSalesRep) {
-      const denom = repSoldQuotes.length + pipelineQuotes.length;
-      const closeRate = denom > 0 ? repSoldQuotes.length / denom : 0;
-      return Math.round(pipelineValue * closeRate);
-    }
-    return projectedRevenue;
-  }, [isSalesRep, repSoldQuotes, pipelineQuotes, pipelineValue, projectedRevenue]);
-
   // Subcontractors get a focused dashboard with only their jobs & schedule.
   // Placed after all hooks so the rules-of-hooks are not violated.
   if (isSubcontractor) return <SubcontractorDashboard />;
@@ -1088,9 +1105,9 @@ export default function Dashboard() {
 
       {view === 'pipeline' && (
         <DashboardPipelineView
-          quotes={pipelineQuotes}
-          projectedRevenue={pipelineProjected}
-          pipelineValue={pipelineValue}
+          quotes={pipelineJobQuotes}
+          pipelineValue={pipelineJobsValue}
+          awaitingFinalPayment={pipelineAwaitingFinalPayment}
           pendingApprovals={pendingApprovalsCount}
         />
       )}
