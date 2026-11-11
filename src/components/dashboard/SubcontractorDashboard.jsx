@@ -5,7 +5,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { Link } from 'react-router-dom';
 import {
   HardHat, CheckCircle2, CalendarClock, AlertCircle,
-  Wrench, MapPin, BookOpen,
+  Wrench, MapPin, BookOpen, ShieldAlert,
 } from 'lucide-react';
 import { format, isAfter, isBefore, addDays, parseISO } from 'date-fns';
 import SubcontractorBriefing from '@/components/dashboard/SubcontractorBriefing';
@@ -22,6 +22,7 @@ const JOB_KPIS = [
   { key: 'active', label: 'Active Jobs', sub: 'Accepted & in progress', icon: HardHat, color: 'bg-orange-100 text-orange-700' },
   { key: 'pending', label: 'Pending Acceptance', sub: 'Waiting on you', icon: AlertCircle, color: 'bg-amber-100 text-amber-700' },
   { key: 'completed', label: 'Completed Jobs', sub: 'All tasks completed', icon: CheckCircle2, color: 'bg-emerald-100 text-emerald-700' },
+  { key: 'scopeChanged', label: 'Scope Changed', sub: 'AFS or after-sold notes', icon: ShieldAlert, color: 'bg-rose-100 text-rose-700' },
 ];
 
 export default function SubcontractorDashboard() {
@@ -89,6 +90,19 @@ export default function SubcontractorDashboard() {
     });
   }, [allSoldQuotes, assignedQuoteIds, contractorNameNorm]);
 
+  // AFS change orders raised on this contractor's jobs — each one is a post-sale scope change
+  const myQuoteIds = useMemo(() => myQuotes.map(q => q.id), [myQuotes]);
+  const { data: afsChildQuotes = [] } = useQuery({
+    queryKey: ['subcontractor-dash-afs-changes', myQuoteIds.join(',')],
+    queryFn: () => base44.entities.Quote.filter({ parent_quote_id: { $in: myQuoteIds } }),
+    enabled: myQuoteIds.length > 0,
+    staleTime: 60000,
+  });
+  const afsChangeQuoteIds = useMemo(
+    () => new Set(afsChildQuotes.map(a => a.parent_quote_id).filter(Boolean)),
+    [afsChildQuotes]
+  );
+
   // Metrics
   const pendingAcceptance = useMemo(
     () => myQuotes.filter(q => !q.job_accepted_by_contractor),
@@ -97,8 +111,8 @@ export default function SubcontractorDashboard() {
 
   // KPI buckets for the job filters
   const jobBuckets = useMemo(
-    () => bucketJobs(myQuotes, contractorScheduleTasks),
-    [myQuotes, contractorScheduleTasks]
+    () => bucketJobs(myQuotes, contractorScheduleTasks, new Date(), afsChangeQuoteIds),
+    [myQuotes, contractorScheduleTasks, afsChangeQuoteIds]
   );
 
   const visibleJobs = useMemo(() => {
@@ -131,7 +145,7 @@ export default function SubcontractorDashboard() {
     [contractorScheduleTasks]
   );
 
-  const quoteIds = myQuotes.map(q => q.id);
+  const quoteIds = myQuoteIds;
   const { data: allMaterials = [] } = useQuery({
     queryKey: ['subcontractor-dash-materials', quoteIds.join(',')],
     queryFn: () => Promise.all(quoteIds.map(qid => base44.entities.MaterialLineItem.filter({ quote_id: qid }))).then(r => r.flat()),
@@ -183,7 +197,7 @@ export default function SubcontractorDashboard() {
           <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
           <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">My Jobs at a Glance</h2>
         </div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
           {JOB_KPIS.map(kpi => (
             <SubcontractorKpiCard
               key={kpi.key}
@@ -214,6 +228,7 @@ export default function SubcontractorDashboard() {
         jobs={visibleJobs}
         tasks={contractorScheduleTasks}
         contractorName={contractorLookupName}
+        afsChangeQuoteIds={afsChangeQuoteIds}
         filterLabel={activeFilterLabel}
         onClear={() => setJobFilter(null)}
       />

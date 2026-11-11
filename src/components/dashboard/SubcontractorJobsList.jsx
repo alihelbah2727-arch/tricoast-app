@@ -1,8 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
-import { MapPin, Wrench, X, Package } from 'lucide-react';
-import { getJobStartDate, isJobCompleted } from '@/lib/subcontractorJobBuckets';
+import { MapPin, Wrench, X, Package, ShieldAlert } from 'lucide-react';
+import { getJobStartDate, isJobCompleted, hasScopeChanged } from '@/lib/subcontractorJobBuckets';
 
 const STATE_STYLES = {
   completed: { label: 'Completed', className: 'bg-emerald-100 text-emerald-700' },
@@ -16,7 +16,7 @@ function jobState(quote, tasks) {
   return 'active';
 }
 
-export default function SubcontractorJobsList({ jobs = [], tasks = [], contractorName, filterLabel, onClear }) {
+export default function SubcontractorJobsList({ jobs = [], tasks = [], contractorName, afsChangeQuoteIds = new Set(), filterLabel, onClear }) {
   const nameNorm = contractorName?.toLowerCase();
 
   return (
@@ -85,6 +85,14 @@ export default function SubcontractorJobsList({ jobs = [], tasks = [], contracto
                     <span className="text-sm font-semibold text-slate-800 truncate">{q.customer_name}</span>
                     {q.renovation_type && (
                       <span className="text-xs text-slate-400 truncate hidden sm:inline">{q.renovation_type}</span>
+                    )}
+                    {hasScopeChanged(q, afsChangeQuoteIds) && (
+                      <span
+                        className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-700 border border-rose-200 shrink-0"
+                        title="Scope changed after the job was sold — after-sold notes were updated or an AFS change order was raised. Check the current scope before starting."
+                      >
+                        <ShieldAlert className="w-3 h-3" /> Scope Changed
+                      </span>
                     )}
                   </div>
                   <div className="flex items-center gap-3 mt-0.5 flex-wrap">

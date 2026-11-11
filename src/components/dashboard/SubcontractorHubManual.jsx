@@ -21,12 +21,13 @@ const SECTIONS = [
   {
     title: 'My Jobs at a Glance (KPI cards)',
     icon: '📊',
-    body: 'Four quick stats, each tappable to jump into My Work.',
+    body: 'Five quick stats, each tappable to filter the My Work list below.',
     points: [
-      'Active Jobs — every job currently assigned to you.',
+      'Upcoming Jobs — assigned work that hasn\'t started yet.',
+      'Active Jobs — accepted jobs still in progress.',
       'Pending Acceptance — jobs you haven\'t accepted yet. Tap to review and accept.',
-      'Upcoming Tasks — tasks scheduled in the next two weeks.',
-      'Completed Tasks — finished tasks, with an overdue count if any are slipping.',
+      'Completed Jobs — jobs where every assigned task is done.',
+      'Scope Changed — jobs whose scope was updated after the sale, or that have a new AFS change order. Check the current scope before starting.',
     ],
   },
   {

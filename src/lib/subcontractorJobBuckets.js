@@ -19,16 +19,24 @@ export function isJobCompleted(quote, tasks = []) {
   return jobTasks.every(t => t.status === 'Completed');
 }
 
+// A job's scope changed after it was sold: after-sold notes were updated, or an AFS
+// change order was raised on it (afsChangeIds holds the parent ids of those add-ons).
+export function hasScopeChanged(quote, afsChangeIds = new Set()) {
+  return !!(quote?.scope_change_for_scheduling || afsChangeIds.has(quote?.id));
+}
+
 // Buckets a contractor's jobs for the hub KPIs.
-// upcoming  — assigned work that has not started yet (start date today or later), not completed
-// pending   — not yet accepted by the contractor, not completed
-// active    — accepted by the contractor, not completed
-// completed — every assigned task is completed
-export function bucketJobs(quotes = [], tasks = [], now = new Date()) {
+// upcoming      — assigned work that has not started yet (start date today or later), not completed
+// pending       — not yet accepted by the contractor, not completed
+// active        — accepted by the contractor, not completed
+// completed     — every assigned task is completed
+// scopeChanged  — scope changed after the sale (after-sold notes updated or an AFS change order)
+export function bucketJobs(quotes = [], tasks = [], now = new Date(), afsChangeIds = new Set()) {
   const today = startOfDay(now);
-  const buckets = { upcoming: [], pending: [], active: [], completed: [] };
+  const buckets = { upcoming: [], pending: [], active: [], completed: [], scopeChanged: [] };
 
   quotes.forEach(q => {
+    if (hasScopeChanged(q, afsChangeIds)) buckets.scopeChanged.push(q);
     if (isJobCompleted(q, tasks)) {
       buckets.completed.push(q);
       return;
