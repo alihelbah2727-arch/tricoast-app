@@ -68,7 +68,8 @@ export default function SubcontractorJobsList({ jobs = [], tasks = [], contracto
             return (
               <Link
                 key={q.id}
-                to="/contractor-dashboard"
+                to={`/contractor-dashboard?job=${q.id}`}
+                title="Open job details"
                 className={`flex items-center gap-4 px-5 py-3.5 hover:bg-slate-50 transition-colors ${i !== 0 ? 'border-t border-slate-100' : ''}`}
               >
                 <div className="flex flex-col items-center justify-center w-14 shrink-0">

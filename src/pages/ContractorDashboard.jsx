@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -376,6 +376,12 @@ export default function ContractorDashboard() {
   const sharedCardProps = { assignedItems, allMaterials, allAttachments, scopeLogs, contractorLookupName, contractorEmail, resolvedSubcontractor, uploadingQuoteId, handlePhotoUpload, handleDeletePhoto, setPreviewScope, handleToggleRequired, onSelect: setSelectedQuoteId, afsChangeQuoteIds };
 
   const selectedQuote = quotes.find(q => q.id === selectedQuoteId) || null;
+
+  // Deep link from the hub dashboard's filtered job list: open that job's details
+  useEffect(() => {
+    const jobId = new URLSearchParams(window.location.search).get('job');
+    if (jobId) setSelectedQuoteId(jobId);
+  }, []);
 
   if (isLoading) {
     return (
