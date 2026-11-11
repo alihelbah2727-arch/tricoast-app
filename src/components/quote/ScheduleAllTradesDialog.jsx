@@ -18,6 +18,7 @@ import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import { getItemTrade } from '@/lib/getScopeDesc';
 import { buildScopePriceIndex, contractorScopePricePatch } from '@/lib/contractorScopePricing';
 import RichMessageEditor from '@/components/ui/RichMessageEditor';
+import { invokeErrorMessage } from '@/lib/invokeError';
 import { useAllUsers } from '@/lib/useAllUsers';
 
 const SCOPE_VERSIONS = [
@@ -556,7 +557,8 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       const hiddenNote = includeHidden[trade] && serviceLineItems.filter(s => { const cat = s.service_type || s.category || ''; const belongs = cat === trade || (trade === 'Labour' && !['Plumbing','Electrical','HVAC'].includes(cat)); return belongs && s.is_hidden_from_subcontractor; }).length > 0 ? ' • incl. hidden items' : '';
       toast.success(`Scope sent to ${toEmail} (${trade})${installerName ? ` • Installer: ${installerName}` : ''}${hiddenNote}${ccEmail ? ` • CC: ${ccEmail}` : ''}`);
     } catch (e) {
-      toast.error(`Failed to send scope for ${trade}`);
+      console.error('Failed to send scope', e);
+      toast.error(`Failed to send scope for ${trade}: ${invokeErrorMessage(e)}`);
     }
     setSendingScopeFor(null);
   };

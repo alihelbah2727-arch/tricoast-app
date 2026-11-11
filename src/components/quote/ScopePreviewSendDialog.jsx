@@ -12,6 +12,7 @@ import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import ScheduleScopePreview from '@/components/quote/ScheduleScopePreview';
 import { ChevronDown, ChevronRight, EyeOff } from 'lucide-react';
 import RichMessageEditor from '@/components/ui/RichMessageEditor';
+import { invokeErrorMessage } from '@/lib/invokeError';
 
 // Same scope-version configuration the Schedule Job/Scopes panel uses for its
 // per-trade Send Scopes section, so scheduling gets a consistent send flow from
@@ -197,7 +198,8 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
       onSent?.({ toEmail, versionLabel });
       onOpenChange(false);
     } catch (e) {
-      toast.error(`Failed to send scope for ${trade}`);
+      console.error('Failed to send scope', e);
+      toast.error(`Failed to send scope for ${trade}: ${invokeErrorMessage(e)}`);
     } finally {
       setSending(false);
     }

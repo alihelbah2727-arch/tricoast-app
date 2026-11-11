@@ -28,7 +28,14 @@ Deno.serve(async (req) => {
     const db = deferred ? base44.asServiceRole : base44;
 
     if (!quoteId || !trade || !toEmail || !htmlContent) {
-      return Response.json({ error: 'Missing required fields' }, { status: 400 });
+      // Name what is actually missing — a bare "Missing required fields" left the
+      // sender with no idea whether the job, recipient or generated scope failed.
+      const missing = [];
+      if (!quoteId) missing.push('job');
+      if (!trade) missing.push('trade');
+      if (!toEmail) missing.push('recipient email');
+      if (!htmlContent) missing.push('scope content (nothing was selected to send)');
+      return Response.json({ error: `Missing ${missing.join(', ')}` }, { status: 400 });
     }
 
     // Parse the "to" field: the scheduling UI and manual email input can pass
@@ -42,7 +49,28 @@ Deno.serve(async (req) => {
       .filter(e => e && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))
       .map(e => normalizeEmail(e));
 
+    // A rejected send must leave a trace: the caller only sees a short reason, so
+    // the raw attempt is recorded here rather than vanishing with the response.
+    const logRejectedAttempt = async (reason, extra = {}) => {
+      try {
+        await base44.asServiceRole.entities.EmailLog.create({
+          type: 'scope',
+          status: 'failed',
+          quote_id: quoteId || '',
+          recipient_email: String(toEmail || ''),
+          recipients: String(toEmail || ''),
+          subject: `${trade || ''} scope`,
+          sent_by_email: user.email,
+          error_details: reason,
+          details: JSON.stringify({ trade, versionLabel, ccEmails, ...extra }),
+        });
+      } catch (logError) {
+        console.error('Scope attempt log failed:', logError?.message || logError);
+      }
+    };
+
     if (toList.length === 0) {
+      await logRejectedAttempt(`No valid recipient email address (got: ${String(toEmail || '')})`);
       return Response.json({ error: 'No valid recipient email address' }, { status: 400 });
     }
 
@@ -65,7 +93,10 @@ Deno.serve(async (req) => {
       .map((v) => (v || '').toString().trim())
       .filter(Boolean)
       .join(', ');
-    if (!quote) return Response.json({ error: 'Quote not found' }, { status: 404 });
+    if (!quote) {
+      await logRejectedAttempt(`Quote ${quoteId} could not be read for this user`);
+      return Response.json({ error: 'Quote not found' }, { status: 404 });
+    }
 
     const signatureHtml = await getUserSignatureHtml(db, user.email, message);
     const tradeTitle = trade === 'Plumbing' ? 'Plumbing Scope'

@@ -15,7 +15,21 @@ export function buildSenderCc(
   existingCc?: string | string[]
 ): string[] | undefined {
   const toArr = (Array.isArray(toList) ? toList : [toList]).filter(Boolean).map((e) => e.toLowerCase());
-  const ccArr = (Array.isArray(existingCc) ? existingCc : [existingCc]).filter(Boolean) as string[];
+  const rawCc = (Array.isArray(existingCc) ? existingCc : [existingCc])
+    .filter((e): e is string => Boolean(e))
+    .map((e) => e.trim())
+    .filter(Boolean);
+
+  // A CC that repeats a "to" recipient (the same person, often typed in a
+  // different case) is not a meaningful CC, and Resend rejects the whole email
+  // for it. Drop it here so the send is not lost over a redundant address.
+  const seen = new Set<string>();
+  const ccArr = rawCc.filter((e) => {
+    const lower = e.toLowerCase();
+    if (toArr.includes(lower) || seen.has(lower)) return false;
+    seen.add(lower);
+    return true;
+  });
 
   if (!senderEmail) return ccArr.length ? ccArr : undefined;
 
