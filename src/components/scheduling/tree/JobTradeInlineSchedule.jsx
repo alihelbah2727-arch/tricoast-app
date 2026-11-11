@@ -34,7 +34,7 @@ function TradeRow({ trade, quote, onSaved }) {
 
   const invalidateAll = () => {
     queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
-    queryClient.invalidateQueries({ queryKey: ['scheduling-quote-reports', 'v2-3000'] });
+    queryClient.invalidateQueries({ queryKey: ['scheduling-quote-reports'] });
   };
 
   const save = async () => {

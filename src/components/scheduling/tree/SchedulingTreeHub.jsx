@@ -10,6 +10,7 @@ import { getAddOnType } from '@/lib/quoteUtils';
 import { quotesByIdMap, buildChildQuotesByParent } from '@/lib/purchasingAddOnLink';
 import { buildAfsQuotesByParent, isAfsQuote } from '@/lib/jobAfsRollup';
 import { computeP1VerifiedMap } from '@/lib/p1Verified';
+import { useSchedulingReports } from '@/lib/schedulingReports';
 import { computeArchivedSet } from '@/lib/jobArchived';
 import { getPurchasingStage, getJobTerritory } from '@/lib/purchasingChecklist';
 import {
@@ -74,11 +75,10 @@ export default function SchedulingTreeHub() {
     }
   }, [quotes.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { data: quoteReports = [] } = useQuery({
-    queryKey: ['scheduling-quote-reports', 'v2-3000'],
-    queryFn: () => base44.entities.QuoteReport.list(null, 3000),
-    enabled: fetchStage >= 1, staleTime: 120000, refetchOnWindowFocus: false,
-  });
+  // Reports are read for the Hub's own quote ids and paged to the end, so a
+  // report beyond a fixed page can no longer hide a verified Payment 1.
+  const schedulingQuoteIds = useMemo(() => quotes.map(q => q.id), [quotes]);
+  const { data: quoteReports = [] } = useSchedulingReports(schedulingQuoteIds, { enabled: fetchStage >= 1 });
   const { data: baseMaterialLineItems = [] } = useQuery({
     queryKey: ['scheduling-material-line-items'],
     queryFn: () => base44.entities.MaterialLineItem.list(null, 2000),
