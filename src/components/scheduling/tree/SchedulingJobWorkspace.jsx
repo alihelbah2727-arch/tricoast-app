@@ -1,18 +1,12 @@
 import React, { useState, useMemo } from 'react';
 import { format } from 'date-fns';
 import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import {
-  Send, Wrench, CalendarClock, HardHat, AlertTriangle,
-  CheckCircle2, Clock, MapPin, Package, ChevronRight, Hammer,
-} from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Package } from 'lucide-react';
 import StatusPill from '@/components/StatusPill';
 import DailyActivityOverview from '@/components/scheduling/DailyActivityOverview';
 import JobScheduleFields from '@/components/scheduling/tree/JobScheduleFields';
-import SchedulingEmailActions from '@/components/scheduling/SchedulingEmailActions';
+import JobActionRow from '@/components/scheduling/tree/JobActionRow';
 import SideBySideCompare from '@/components/scheduling/tree/SideBySideCompare';
-import { Combobox } from '@/components/ui/combobox';
-import { Pin, PinOff, Archive } from 'lucide-react';
 import { getConflictReasons, getAssignedContractors } from '@/lib/schedulingCascade';
 import ArchiveJobDialog from '@/components/scheduling/tree/ArchiveJobDialog';
 import AfsChangesCard from '@/components/scheduling/AfsChangesCard';
@@ -102,6 +96,23 @@ function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verif
         <JobScheduleFields quote={q} p1Verified={p1Verified} />
       </Card>
 
+      {/* The whole action row sits above the Materials ETA / Conflicts / Scheduling Status cards. */}
+      <JobActionRow
+        job={job}
+        quote={q}
+        allQuotes={allQuotes}
+        pinnedJob={pinnedJob}
+        onOpenScope={onOpenScope}
+        onSchedule={onSchedule}
+        onOpenFullDrawer={onOpenFullDrawer}
+        onSendScopes={onSendScopes}
+        onSendGeneralLabour={onSendGeneralLabour}
+        onPinCurrent={onPinCurrent}
+        onClearPin={onClearPin}
+        onScheduleOpen={onScheduleOpen}
+        onArchive={onArchive}
+      />
+
       <div className="grid sm:grid-cols-3 gap-3">
         <Card className="p-3">
           <div className="flex items-center gap-2"><Package className="w-4 h-4 text-blue-500" /><span className="text-xs font-semibold">Materials ETA</span></div>
@@ -155,42 +166,6 @@ function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verif
         </Card>
       )}
 
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="outline" onClick={() => onOpenScope(job)} className="gap-1.5"><Wrench className="w-3.5 h-3.5" /> Scope</Button>
-        <Button size="sm" variant="outline" onClick={() => onSchedule(job)} className="gap-1.5"><CalendarClock className="w-3.5 h-3.5" /> Schedule</Button>
-        <Button size="sm" variant="outline" onClick={() => onOpenFullDrawer(job)} className="gap-1.5"><HardHat className="w-3.5 h-3.5" /> Full Details</Button>
-        <Button size="sm" variant="outline" onClick={() => onSendScopes(job)} className="gap-1.5"><Send className="w-3.5 h-3.5" /> Send Scopes</Button>
-        {onSendGeneralLabour && (
-          <Button size="sm" variant="outline" onClick={() => onSendGeneralLabour(q)} className="gap-1.5"><Hammer className="w-3.5 h-3.5" /> General Labour</Button>
-        )}
-        {pinnedJob && pinnedJob.id !== q.id ? (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={onClearPin}
-            className="gap-1.5 border-primary/30 text-primary"
-            title={`Comparing with ${pinnedJob.quote_number}. Click to unpin.`}
-          >
-            <PinOff className="w-3.5 h-3.5" /> Unpin compare
-          </Button>
-        ) : (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={onPinCurrent}
-            className="gap-1.5"
-            title="Pin this job to compare against another"
-          >
-            <Pin className="w-3.5 h-3.5" /> Pin to compare
-          </Button>
-        )}
-        <SchedulingEmailActions quote={q} allQuotes={allQuotes} onScheduleOpen={onScheduleOpen} variant="stepper" readOnly />
-        {onArchive && (
-          <Button size="sm" variant="outline" onClick={() => onArchive(q)} className="gap-1.5 text-amber-700 border-amber-300 hover:bg-amber-50">
-            <Archive className="w-3.5 h-3.5" /> Archive
-          </Button>
-        )}
-      </div>
     </div>
   );
 }
