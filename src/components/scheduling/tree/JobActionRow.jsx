@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { Wrench, CalendarClock, HardHat, Send, Hammer, Pin, PinOff, Archive } from 'lucide-react';
+import { Wrench, CalendarClock, HardHat, Hammer, Pin, PinOff, Archive } from 'lucide-react';
 import SchedulingEmailActions from '@/components/scheduling/SchedulingEmailActions';
 
 /**
@@ -9,7 +9,7 @@ import SchedulingEmailActions from '@/components/scheduling/SchedulingEmailActio
  */
 export default function JobActionRow({
   job, quote, allQuotes, pinnedJob,
-  onOpenScope, onSchedule, onOpenFullDrawer, onSendScopes, onSendGeneralLabour,
+  onOpenScope, onSchedule, onOpenFullDrawer, onSendGeneralLabour,
   onPinCurrent, onClearPin, onScheduleOpen, onArchive,
 }) {
   const q = quote;
@@ -18,7 +18,6 @@ export default function JobActionRow({
       <Button size="sm" variant="outline" onClick={() => onOpenScope(job)} className="gap-1.5"><Wrench className="w-3.5 h-3.5" /> Scope</Button>
       <Button size="sm" variant="outline" onClick={() => onSchedule(job)} className="gap-1.5"><CalendarClock className="w-3.5 h-3.5" /> Schedule</Button>
       <Button size="sm" variant="outline" onClick={() => onOpenFullDrawer(job)} className="gap-1.5"><HardHat className="w-3.5 h-3.5" /> Full Details</Button>
-      <Button size="sm" variant="outline" onClick={() => onSendScopes(job)} className="gap-1.5"><Send className="w-3.5 h-3.5" /> Send Scopes</Button>
       {onSendGeneralLabour && (
         <Button size="sm" variant="outline" onClick={() => onSendGeneralLabour(q)} className="gap-1.5"><Hammer className="w-3.5 h-3.5" /> General Labour</Button>
       )}
