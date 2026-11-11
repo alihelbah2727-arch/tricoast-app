@@ -696,6 +696,28 @@ export default function Dashboard() {
     if (isAdmin || isSalesManager) setApprovalsDrilldownOpen(true);
     else navigate('/quotes');
   };
+  // Pipeline KPI shown in the Pipeline view — read from the SAME server call the
+  // Reporting overview uses, so the number is identical to Reporting for the same
+  // period. Reporting's pipeline is a sold job still in flight (Payment 1 and
+  // Payment 2 verified, Payment 3 not yet verified) with sold AFS change orders
+  // folded into the parent — not the untold open-quote book.
+  const reportingPipeline = useQuery({
+    queryKey: ['dashboard-pipeline-kpi', dateRange, startDate, endDate, isSalesRep ? user?.email : 'all'],
+    queryFn: async () => {
+      const res = await base44.functions.invoke('getReportingOverview', {
+        date_from: format(filterStart, 'yyyy-MM-dd'),
+        date_to: format(filterEnd, 'yyyy-MM-dd'),
+        ...(isSalesRep && user?.email ? { sales_rep_email: user.email } : {}),
+      });
+      if (res.data?.error) throw new Error(res.data.error);
+      return res.data;
+    },
+    enabled: !!user && view === 'pipeline',
+    staleTime: 60000,
+  });
+  const reportingPipelineValue = reportingPipeline.data?.sales?.pipeline_value ?? null;
+  const reportingPipelineCount = reportingPipeline.data?.sales?.pipeline_count ?? null;
+
   const pipelineProjected = useMemo(() => {
     if (isSalesRep) {
       const denom = repSoldQuotes.length + pipelineQuotes.length;
@@ -1090,7 +1112,8 @@ export default function Dashboard() {
         <DashboardPipelineView
           quotes={pipelineQuotes}
           projectedRevenue={pipelineProjected}
-          pipelineValue={pipelineValue}
+          pipelineValue={reportingPipelineValue}
+          pipelineCount={reportingPipelineCount}
           pendingApprovals={pendingApprovalsCount}
         />
       )}

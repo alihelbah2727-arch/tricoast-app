@@ -9,7 +9,7 @@ const STATUS_COLORS = {
   Sent: 'bg-[#f7f4ed] text-[#5b6577]',
 };
 
-function MiniStat({ icon: Icon, label, value, accent }) {
+function MiniStat({ icon: Icon, label, value, sub, accent }) {
   return (
     <div className="exec-panel p-5">
       <div className="flex items-center gap-3">
@@ -19,13 +19,14 @@ function MiniStat({ icon: Icon, label, value, accent }) {
         <div className="min-w-0">
           <p className="exec-label truncate text-[#5b6577]">{label}</p>
           <p className="exec-head mt-1.5 truncate text-[22px] leading-none text-[#17243a]">{value}</p>
+          {sub && <p className="mt-1.5 truncate text-[12px] text-[#5b6577]">{sub}</p>}
         </div>
       </div>
     </div>
   );
 }
 
-export default function DashboardPipelineView({ quotes = [], projectedRevenue = 0, pipelineValue = 0, pendingApprovals = 0 }) {
+export default function DashboardPipelineView({ quotes = [], projectedRevenue = 0, pipelineValue = null, pipelineCount = null, pendingApprovals = 0 }) {
   const sorted = [...quotes].sort(
     (a, b) => new Date(b.updated_date || b.created_date || 0) - new Date(a.updated_date || a.created_date || 0)
   );
@@ -34,7 +35,13 @@ export default function DashboardPipelineView({ quotes = [], projectedRevenue = 
     <div className="space-y-6">
       <div className="exec-kpi-grid grid grid-cols-2 gap-3 lg:grid-cols-4">
         <MiniStat icon={FileText} label="Open Quotes" value={quotes.length} accent="bg-blue-100 text-blue-700" />
-        <MiniStat icon={DollarSign} label="Pipeline Value" value={formatCurrency(pipelineValue)} accent="bg-emerald-100 text-emerald-700" />
+        <MiniStat
+          icon={DollarSign}
+          label="Pipeline (Sold)"
+          value={pipelineValue == null ? '—' : formatCurrency(pipelineValue)}
+          sub={pipelineCount != null ? `${pipelineCount} jobs in progress` : undefined}
+          accent="bg-emerald-100 text-emerald-700"
+        />
         <MiniStat icon={Activity} label="Projected Revenue" value={formatCurrency(projectedRevenue)} accent="bg-violet-100 text-violet-700" />
         <MiniStat
           icon={ShieldCheck}
