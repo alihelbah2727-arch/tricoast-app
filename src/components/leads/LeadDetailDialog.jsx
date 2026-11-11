@@ -27,6 +27,7 @@ import LeadProjectSummary from '@/components/leads/LeadProjectSummary';
 import MetaLeadAnswers from '@/components/leads/MetaLeadAnswers';
 import { metaLeadType } from '@/lib/metaLead';
 import LeadActivityLog from '@/components/leads/LeadActivityLog';
+import LeadOverviewActivityCard from '@/components/leads/LeadOverviewActivityCard';
 import NoOpportunityReasonDialog from '@/components/leads/NoOpportunityReasonDialog';
 import SiteVisitTimeWindowDialog, { formatSiteVisitWindow } from '@/components/quote/SiteVisitTimeWindowDialog';
 import AICallActions from '@/components/leads/AICallActions';
@@ -871,6 +872,15 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
           {/* Lead Overview */}
           {activeTab === 'overview' && (
             <div className="space-y-3">
+              {/* Quick activity logging right on the overview */}
+              <LeadOverviewActivityCard
+                lead={lead}
+                currentUser={currentUser}
+                activities={activities}
+                onLogged={() => queryClient.invalidateQueries({ queryKey: ['leadActivities', lead?.id, (allLeads || []).map(l => l.id).join(',')] })}
+                onViewAll={() => setActiveTab('activity')}
+              />
+
               {/* Win / Loss Reason — moved from header */}
               {(lead.status === 'Sold' || lead.status === 'Lost' || lead.status === 'No Opportunity') && (
                 <div className={`rounded-lg border p-3 ${lead.status === 'Sold' ? 'bg-emerald-50 border-emerald-200' : lead.status === 'No Opportunity' ? 'bg-slate-50 border-slate-200' : 'bg-red-50 border-red-200'}`}>
