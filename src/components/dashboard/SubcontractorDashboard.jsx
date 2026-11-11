@@ -4,58 +4,30 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Link } from 'react-router-dom';
 import {
-  HardHat, CheckCircle2, Clock, CalendarClock, Package, AlertCircle,
-  ArrowRight, Wrench, MapPin, Hammer, BookOpen,
+  HardHat, CheckCircle2, CalendarClock, AlertCircle,
+  Wrench, MapPin, BookOpen,
 } from 'lucide-react';
 import { format, isAfter, isBefore, addDays, parseISO } from 'date-fns';
 import SubcontractorBriefing from '@/components/dashboard/SubcontractorBriefing';
 import SubcontractorHubManual from '@/components/dashboard/SubcontractorHubManual';
+import SubcontractorKpiCard from '@/components/dashboard/SubcontractorKpiCard';
+import SubcontractorJobsList from '@/components/dashboard/SubcontractorJobsList';
+import { bucketJobs, getJobStartDate } from '@/lib/subcontractorJobBuckets';
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Tile', 'Carpentry', 'General'];
 
-function StatCard({ label, value, sub, icon: Icon, color, to }) {
-  return (
-    <Link to={to} className="block group">
-      <div className="group relative overflow-hidden rounded-2xl border border-slate-200/70 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-slate-200/60 hover:border-slate-300">
-        <span className="block h-1 w-10 rounded-full mb-4 bg-gradient-to-r from-orange-400 to-emerald-400" />
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex-1 min-w-0">
-            <p className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider truncate">{label}</p>
-            <p className="text-2xl font-bold mt-2 leading-tight tracking-tight text-slate-800">{value}</p>
-            {sub && <p className="text-xs text-slate-400 mt-2 truncate">{sub}</p>}
-          </div>
-          <div className={`p-2.5 rounded-xl ${color} shrink-0 ring-1 ring-inset ring-white/50`}>
-            <Icon className="w-5 h-5" />
-          </div>
-        </div>
-        <ArrowRight className="w-4 h-4 text-slate-300 absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
-      </div>
-    </Link>
-  );
-}
-
-function QuickLinkCard({ label, description, icon: Icon, to, color }) {
-  return (
-    <Link to={to} className="block group">
-      <div className="relative overflow-hidden rounded-2xl border border-slate-200/70 bg-white p-4 h-full transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-slate-200/60 hover:border-slate-300">
-        <div className="flex items-center gap-3">
-          <div className={`p-2.5 rounded-xl ${color} shrink-0 ring-1 ring-inset ring-white/50`}>
-            <Icon className="w-5 h-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-slate-800">{label}</p>
-            {description && <p className="text-xs text-slate-400 mt-0.5 truncate">{description}</p>}
-          </div>
-          <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-slate-500 group-hover:translate-x-0.5 transition-all shrink-0" />
-        </div>
-      </div>
-    </Link>
-  );
-}
+// KPI cards double as filters for the My Work list below the AI briefing
+const JOB_KPIS = [
+  { key: 'upcoming', label: 'Upcoming Jobs', sub: 'Assigned, not started', icon: CalendarClock, color: 'bg-blue-100 text-blue-700' },
+  { key: 'active', label: 'Active Jobs', sub: 'Accepted & in progress', icon: HardHat, color: 'bg-orange-100 text-orange-700' },
+  { key: 'pending', label: 'Pending Acceptance', sub: 'Waiting on you', icon: AlertCircle, color: 'bg-amber-100 text-amber-700' },
+  { key: 'completed', label: 'Completed Jobs', sub: 'All tasks completed', icon: CheckCircle2, color: 'bg-emerald-100 text-emerald-700' },
+];
 
 export default function SubcontractorDashboard() {
   const { user } = useAuth();
   const [manualOpen, setManualOpen] = useState(false);
+  const [jobFilter, setJobFilter] = useState(null);
 
   // Resolve the subcontractor record linked to this user (same logic as ContractorDashboard)
   const { data: resolvedSubcontractor } = useQuery({
@@ -122,6 +94,23 @@ export default function SubcontractorDashboard() {
     () => myQuotes.filter(q => !q.job_accepted_by_contractor),
     [myQuotes]
   );
+
+  // KPI buckets for the job filters
+  const jobBuckets = useMemo(
+    () => bucketJobs(myQuotes, contractorScheduleTasks),
+    [myQuotes, contractorScheduleTasks]
+  );
+
+  const visibleJobs = useMemo(() => {
+    const list = jobFilter ? jobBuckets[jobFilter] : myQuotes;
+    return [...list].sort((a, b) => {
+      const da = getJobStartDate(a)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+      const db = getJobStartDate(b)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+      return da - db;
+    });
+  }, [jobBuckets, jobFilter, myQuotes]);
+
+  const activeFilterLabel = jobFilter ? JOB_KPIS.find(k => k.key === jobFilter)?.label : null;
 
   const today = new Date();
   const upcomingTasks = useMemo(() => {
@@ -195,38 +184,18 @@ export default function SubcontractorDashboard() {
           <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">My Jobs at a Glance</h2>
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard
-            label="Active Jobs"
-            value={myQuotes.length}
-            sub={pendingAcceptance.length > 0 ? `${pendingAcceptance.length} need acceptance` : 'All accepted'}
-            icon={HardHat}
-            color="bg-orange-100 text-orange-700"
-            to="/contractor-dashboard"
-          />
-          <StatCard
-            label="Pending Acceptance"
-            value={pendingAcceptance.length}
-            sub={pendingAcceptance.length > 0 ? 'Tap to review' : 'Up to date'}
-            icon={AlertCircle}
-            color={pendingAcceptance.length > 0 ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}
-            to="/contractor-dashboard"
-          />
-          <StatCard
-            label="Upcoming Tasks"
-            value={upcomingTasks.length}
-            sub="Next 2 weeks"
-            icon={CalendarClock}
-            color="bg-blue-100 text-blue-700"
-            to="/contractor-dashboard"
-          />
-          <StatCard
-            label="Completed Tasks"
-            value={completedTasks.length}
-            sub={overdueTasks.length > 0 ? `${overdueTasks.length} overdue` : 'On track'}
-            icon={CheckCircle2}
-            color="bg-emerald-100 text-emerald-700"
-            to="/contractor-dashboard"
-          />
+          {JOB_KPIS.map(kpi => (
+            <SubcontractorKpiCard
+              key={kpi.key}
+              label={kpi.label}
+              value={jobBuckets[kpi.key].length}
+              sub={kpi.sub}
+              icon={kpi.icon}
+              color={kpi.color}
+              active={jobFilter === kpi.key}
+              onClick={() => setJobFilter(prev => (prev === kpi.key ? null : kpi.key))}
+            />
+          ))}
         </div>
       </section>
 
@@ -238,6 +207,15 @@ export default function SubcontractorDashboard() {
         overdueTasks={overdueTasks}
         completedTasks={completedTasks}
         materialsPending={materialsPending}
+      />
+
+      {/* My Work — filtered by the KPI card selected above */}
+      <SubcontractorJobsList
+        jobs={visibleJobs}
+        tasks={contractorScheduleTasks}
+        contractorName={contractorLookupName}
+        filterLabel={activeFilterLabel}
+        onClear={() => setJobFilter(null)}
       />
 
       {/* Overdue alert */}
@@ -313,49 +291,6 @@ export default function SubcontractorDashboard() {
         </section>
       )}
 
-      {/* Quick links */}
-      <section>
-        <div className="flex items-center gap-2 mb-4">
-          <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
-          <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">Quick Links</h2>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <QuickLinkCard
-            label="My Work"
-            description="Jobs, tasks, materials & photos"
-            icon={HardHat}
-            to="/contractor-dashboard"
-            color="bg-orange-100 text-orange-700"
-          />
-          <QuickLinkCard
-            label="Messages"
-            description="Job discussions & mentions"
-            icon={Clock}
-            to="/messages"
-            color="bg-blue-100 text-blue-700"
-          />
-          <QuickLinkCard
-            label="My Profile"
-            description="Contact info & documents"
-            icon={Hammer}
-            to="/profile"
-            color="bg-emerald-100 text-emerald-700"
-          />
-        </div>
-      </section>
-
-      {/* Empty state */}
-      {myQuotes.length === 0 && (
-        <section>
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center">
-            <Package className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-            <p className="text-sm font-semibold text-slate-600">No jobs assigned yet</p>
-            <p className="text-xs text-slate-400 mt-1">
-              Jobs assigned to you will appear here with schedule and material details.
-            </p>
-          </div>
-        </section>
-      )}
       <SubcontractorHubManual open={manualOpen} onOpenChange={setManualOpen} />
     </div>
   );

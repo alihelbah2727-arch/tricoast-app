@@ -1,0 +1,44 @@
+import { parseISO, startOfDay, isBefore } from 'date-fns';
+
+// Earliest known start date for a job (job start date, or the first trade start date)
+export function getJobStartDate(quote) {
+  const raw = [];
+  if (quote?.job_start_date) raw.push(quote.job_start_date);
+  Object.values(quote?.trade_start_dates || {}).forEach(d => { if (d) raw.push(d); });
+  const parsed = raw
+    .map(d => (typeof d === 'string' ? parseISO(d) : new Date(d)))
+    .filter(d => d instanceof Date && !isNaN(d));
+  if (!parsed.length) return null;
+  return new Date(Math.min(...parsed.map(d => d.getTime())));
+}
+
+// A job counts as completed when every schedule task assigned for it is Completed
+export function isJobCompleted(quote, tasks = []) {
+  const jobTasks = tasks.filter(t => t.quote_id === quote?.id);
+  if (!jobTasks.length) return false;
+  return jobTasks.every(t => t.status === 'Completed');
+}
+
+// Buckets a contractor's jobs for the hub KPIs.
+// upcoming  — assigned work that has not started yet (start date today or later), not completed
+// pending   — not yet accepted by the contractor, not completed
+// active    — accepted by the contractor, not completed
+// completed — every assigned task is completed
+export function bucketJobs(quotes = [], tasks = [], now = new Date()) {
+  const today = startOfDay(now);
+  const buckets = { upcoming: [], pending: [], active: [], completed: [] };
+
+  quotes.forEach(q => {
+    if (isJobCompleted(q, tasks)) {
+      buckets.completed.push(q);
+      return;
+    }
+    if (q.job_accepted_by_contractor) buckets.active.push(q);
+    else buckets.pending.push(q);
+
+    const start = getJobStartDate(q);
+    if (start && !isBefore(start, today)) buckets.upcoming.push(q);
+  });
+
+  return buckets;
+}
