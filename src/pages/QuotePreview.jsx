@@ -667,7 +667,11 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
   };
 
   const buildScopeHTML = (sourceQuotesOverride, opts = {}, data = {}) => {
-    const { hideTotals = false, hideMaterialPricing = false } = opts;
+    const { hideTotals = false, hideMaterialPricing = false, plainCurrency = false } = opts;
+    // The printed / downloaded copy shows amounts without a dollar sign.
+    const money = (n) => plainCurrency
+      ? Number(n || 0).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+      : `$${Number(n || 0).toFixed(2)}`;
     const Q = data.quote || quote;
     const SV = data.services || services;
     const MA = data.materials || materials;
@@ -812,16 +816,22 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
     const quoteDate = dateText(Q.quote_date);
 
     const optionalServiceItems = SV.filter(s => s.is_optional && s.line_item_name);
+    const optionalMaterialItems = MA.filter(m => m.is_optional && m.material);
     const optionalServicesListHtml = optionalServiceItems.length > 0
       ? optionalServiceItems.map(s => {
           const itemMonthly = s.unit_price > 0 ? s.unit_price * 0.00899 : 0;
-          return `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;background:white;border-radius:4px;border:1px solid #d9eeff;margin-top:4px;font-size:11px;"><div style="flex:1;"><div style="color:#555;">${s.description || s.line_item_name}</div>${itemMonthly > 0 ? `<div style="font-size:10px;color:#666;margin-top:2px;">~$${itemMonthly.toFixed(2)}/mo</div>` : ''}</div>${s.unit_price > 0 ? `<div style="text-align:right;margin-left:12px;white-space:nowrap;"><div style="font-weight:700;color:#1B2A4A;">$${(s.unit_price).toFixed(2)}</div></div>` : ''}</div>`;
+          return `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;background:white;border-radius:4px;border:1px solid #d9eeff;margin-top:4px;font-size:11px;"><div style="flex:1;"><div style="color:#555;">${s.description || s.line_item_name}</div>${itemMonthly > 0 ? `<div style="font-size:10px;color:#666;margin-top:2px;">~${money(itemMonthly)}/mo</div>` : ''}</div>${s.unit_price > 0 ? `<div style="text-align:right;margin-left:12px;white-space:nowrap;"><div style="font-weight:700;color:#1B2A4A;">${money(s.unit_price)}</div></div>` : ''}</div>`;
         }).join('')
       : '';
-    const optionalTotal = optionalServiceItems.reduce((sum, s) => sum + (s.unit_price || 0), 0);
+    const optionalMaterialsListHtml = optionalMaterialItems.map(m => {
+      const matTotal = (m.unit_price || 0) * (m.quantity || 1);
+      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;background:white;border-radius:4px;border:1px solid #d9eeff;margin-top:4px;font-size:11px;"><div style="flex:1;"><div style="color:#555;">${m.material}${m.description ? ' – ' + m.description : ''}</div><div style="font-size:10px;color:#666;margin-top:2px;">${t('Optional material — not included in total')}</div></div>${matTotal > 0 ? `<div style="text-align:right;margin-left:12px;white-space:nowrap;"><div style="font-weight:700;color:#1B2A4A;">${money(matTotal)}</div></div>` : ''}</div>`;
+    }).join('');
+    const optionalTotal = optionalServiceItems.reduce((sum, s) => sum + (s.unit_price || 0), 0)
+      + optionalMaterialItems.reduce((sum, m) => sum + (m.unit_price || 0) * (m.quantity || 1), 0);
     const optionalMonthly = optionalTotal > 0 ? optionalTotal * 0.00899 : 0;
-    const optionalHtml = (optionalServiceItems.length > 0 || Q.optional_line_items)
-      ? `<div style="margin:20px 0; padding:12px; border:1px solid #a0c8f0; background:#f0f8ff; font-size:14px; border-radius:6px;"><strong>${t('Optional Line Items')}</strong>${optionalServicesListHtml}${Q.optional_line_items ? `<br>${Q.optional_line_items.replace(/\n/g, '<br>')}` : ''}${optionalMonthly > 0 ? `<div style="margin-top:12px; padding-top:10px; border-top:1px solid #a0c8f0;"><div style="font-size:11px; color:#1B2A4A; font-weight:600; margin-bottom:4px;">${t('Project Monthly Loan Estimate')}</div><div style="font-size:12px; color:#1B2A4A; font-weight:700;">$${optionalMonthly.toFixed(2)} ${t('per month for 60 months at 8.99% APR')}</div></div>` : ''}</div>`
+    const optionalHtml = (optionalServiceItems.length > 0 || optionalMaterialItems.length > 0 || Q.optional_line_items)
+      ? `<div style="margin:20px 0; padding:12px; border:1px solid #a0c8f0; background:#f0f8ff; font-size:14px; border-radius:6px;"><strong>${t('Optional Line Items')}</strong>${optionalServicesListHtml}${optionalMaterialsListHtml}${Q.optional_line_items ? `<div style="margin-top:8px;">${Q.optional_line_items.replace(/\n/g, '<br>')}</div>` : ''}${optionalTotal > 0 ? `<div style="display:flex;justify-content:space-between;margin-top:12px; padding-top:10px; border-top:1px solid #a0c8f0; font-size:12px; font-weight:800; color:#1B2A4A;"><span>${t('Optional Items Subtotal')}</span><span>${money(optionalTotal)}</span></div>` : ''}${optionalMonthly > 0 ? `<div style="margin-top:12px; padding-top:10px; border-top:1px solid #a0c8f0;"><div style="font-size:11px; color:#1B2A4A; font-weight:600; margin-bottom:4px;">${t('Project Monthly Loan Estimate')}</div><div style="font-size:12px; color:#1B2A4A; font-weight:700;">${money(optionalMonthly)} ${t('per month for 60 months at 8.99% APR')}</div></div>` : ''}</div>`
       : '';
 
     const mergedBreakdownHtml = (() => {
@@ -841,11 +851,11 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
             <span style="font-family:monospace; color:#F26522; font-weight:600;">${sq.quote_number}</span>
             ${label ? `<span style="color:#6b7280; margin-left:6px;">· ${label}</span>` : ''}
           </div>
-          <span style="font-weight:700; color:#1B2A4A;">$${jobTotal.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+          <span style="font-weight:700; color:#1B2A4A;">${money(jobTotal)}</span>
         </div>`;
       }).join('');
       const grandTotal = mergedSources.reduce((sum, sq) => sum + (sq.total || 0), 0);
-      const grandTotalRow = `<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0 4px 0; font-size:13px; font-weight:800; color:#1B2A4A; margin-top:4px;"><span>Combined Total</span><span style="color:#F26522;">$${grandTotal.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>`;
+      const grandTotalRow = `<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0 4px 0; font-size:13px; font-weight:800; color:#1B2A4A; margin-top:4px;"><span>Combined Total</span><span style="color:#F26522;">${money(grandTotal)}</span></div>`;
       return `<div style="margin-top:16px; border:1px solid #e5e7eb; border-radius:8px; padding:12px; background:#f8f9fa;"><div style="font-size:10px; font-weight:700; text-transform:uppercase; color:#888; letter-spacing:0.5px; margin-bottom:8px;">Merged From</div>${rows}${grandTotalRow}</div>`;
     })();
 
@@ -907,11 +917,11 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
 
   <!-- Totals -->
   ${!hideTotals ? `<div style="margin-top:16px; border-top:1px solid #d9d9d9; padding-top:12px; max-width:300px; margin-left:auto;">
-    <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f0f0f0;font-size:12px;"><span style="color:#666;">${t('Subtotal (pre-tax)')}</span><span style="font-weight:600;">$${subtotal.toFixed(2)}</span></div>
-    <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f0f0f0;font-size:12px;"><span style="color:#666;">${taxLabel} (${taxRate}%)</span><span style="font-weight:600;">$${taxAmount.toFixed(2)}</span></div>
-    <div style="background:#F47920;color:white;padding:10px 14px;border-radius:6px;margin-top:8px;display:flex;justify-content:space-between;font-size:14px;font-weight:800;"><span>${t('TOTAL')} (${t('incl.')} ${t(taxLabel)})</span><span>$${total.toFixed(2)}</span></div>
+    <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f0f0f0;font-size:12px;"><span style="color:#666;">${t('Subtotal (pre-tax)')}</span><span style="font-weight:600;">${money(subtotal)}</span></div>
+    <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f0f0f0;font-size:12px;"><span style="color:#666;">${taxLabel} (${taxRate}%)</span><span style="font-weight:600;">${money(taxAmount)}</span></div>
+    <div style="background:#F47920;color:white;padding:10px 14px;border-radius:6px;margin-top:8px;display:flex;justify-content:space-between;font-size:14px;font-weight:800;"><span>${t('TOTAL')} (${t('incl.')} ${t(taxLabel)})</span><span>${money(total)}</span></div>
   </div>
-  <div style="margin-top:10px;padding:10px 14px;background:#f0f7ff;border:1px solid #b3d4f5;border-radius:6px;font-size:11px;color:#1B2A4A;">💳 ${t('Home Depot Project Loan')}: <strong>$${monthly.toFixed(2)} ${t('per month for 60 months at 8.99% APR')}</strong> — <a href="https://www.financeit.ca/s/2XdDYg" target="_blank" rel="noopener noreferrer" style="color:#F26522;">${t('Apply here')}</a></div>` : ''}
+  <div style="margin-top:10px;padding:10px 14px;background:#f0f7ff;border:1px solid #b3d4f5;border-radius:6px;font-size:11px;color:#1B2A4A;">💳 ${t('Home Depot Project Loan')}: <strong>${money(monthly)} ${t('per month for 60 months at 8.99% APR')}</strong> — <a href="https://www.financeit.ca/s/2XdDYg" target="_blank" rel="noopener noreferrer" style="color:#F26522;">${t('Apply here')}</a></div>` : ''}
 
   ${notesHtml}
   ${afterSoldNotesHtml}
@@ -1134,7 +1144,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
   };
 
   const handleDownloadPDF = () => {
-    const html = buildScopeHTML(undefined, {}, frenchMode ? frenchData : {});
+    const html = buildScopeHTML(undefined, { plainCurrency: true }, frenchMode ? frenchData : {});
     const blob = new Blob([html], { type: 'text/html' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -1350,7 +1360,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
             <ContractPDF quote={frenchMode ? frenchData.quote : quoteWithPhone} services={frenchMode ? frenchData.services : services} materials={frenchMode ? frenchData.materials : materials} report={report} sourceQuotes={(frenchMode ? frenchData.sourceQuotes : sourceQuotes).filter(Boolean)} onPreview={(html) => handleOpenContractPreview(html)} />
             <ScopeOfWorkPDF quote={frenchMode ? frenchData.quote : quote} services={frenchMode ? frenchData.services : services} materials={frenchMode ? frenchData.materials : materials} sourceQuotes={frenchMode ? frenchData.sourceQuotes : sourceQuotes} />
             <Button variant="outline" onClick={() => {
-               const html = buildScopeHTML(undefined, {}, frenchMode ? frenchData : {});
+               const html = buildScopeHTML(undefined, { plainCurrency: true }, frenchMode ? frenchData : {});
                const w = window.open('', '_blank');
                w.document.write(html);
                w.document.close();
