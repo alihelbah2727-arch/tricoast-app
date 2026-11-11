@@ -20,6 +20,17 @@ function tagItem(item, quotes) {
 }
 
 /**
+ * The reference shown under a job: the lead's booking ID when it is known,
+ * otherwise its lead number, otherwise the quote number. Never a truncated
+ * record id, which reads as a wrong booking number.
+ */
+function jobRef(q, lead) {
+  if (lead?.booking_id) return `Booking #${lead.booking_id}`;
+  if (lead?.lead_number) return `Lead #${lead.lead_number}`;
+  return `Job #${q.quote_number || ''}`;
+}
+
+/**
  * Builds a list of notable activity items across all quotes for "today's" overview.
  * Looks at: actioned today, scheduled today, P1 verified today, ETAs entered today, contracts signed today.
  */
@@ -30,7 +41,6 @@ function buildDailyActivity({ quotes, quoteReports, materialLineItems, leadByQuo
 
   quotes.forEach(q => {
     const lead = q.lead_id ? leadByQuoteId[q.lead_id] : null;
-    const leadIdDisplay = lead?.lead_number || q.lead_id?.slice(-6) || q.quote_number;
     // Actioned today (scheduling_notified set and updated today)
     if (q.scheduling_notified && q.updated_date && isToday(new Date(q.updated_date))) {
       activities.push({
@@ -40,7 +50,7 @@ function buildDailyActivity({ quotes, quoteReports, materialLineItems, leadByQuo
         color: 'text-emerald-600',
         bg: 'bg-emerald-50',
         label: `${q.customer_name} marked as actioned`,
-        sub: `Lead #${leadIdDisplay}`,
+        sub: jobRef(q, lead),
         linkTo: `/quote/${q.id}`,
         ts: q.updated_date,
       });
@@ -57,7 +67,7 @@ function buildDailyActivity({ quotes, quoteReports, materialLineItems, leadByQuo
             color: 'text-blue-600',
             bg: 'bg-blue-50',
             label: `${trade} start date set for ${q.customer_name}`,
-            sub: `Lead #${leadIdDisplay}`,
+            sub: jobRef(q, lead),
             linkTo: `/quote/${q.id}`,
             ts: date,
           });
@@ -74,7 +84,7 @@ function buildDailyActivity({ quotes, quoteReports, materialLineItems, leadByQuo
         color: 'text-purple-600',
         bg: 'bg-purple-50',
         label: `Contract signed — ${q.customer_name}`,
-        sub: `Lead #${leadIdDisplay}`,
+        sub: jobRef(q, lead),
         linkTo: `/quote/${q.id}`,
         ts: q.customer_signature_date,
       });
@@ -87,7 +97,6 @@ function buildDailyActivity({ quotes, quoteReports, materialLineItems, leadByQuo
       const q = quotes.find(q => q.id === r.quote_id);
       if (q) {
         const lead = q.lead_id ? leadByQuoteId[q.lead_id] : null;
-        const leadIdDisplay = lead?.lead_number || q.lead_id?.slice(-6) || q.quote_number;
         activities.push({
           id: `p1-${r.quote_id}`,
           type: 'p1',
@@ -95,7 +104,7 @@ function buildDailyActivity({ quotes, quoteReports, materialLineItems, leadByQuo
           color: 'text-teal-600',
           bg: 'bg-teal-50',
           label: `P1 verified — ${q.customer_name}`,
-          sub: `Lead #${leadIdDisplay}`,
+          sub: jobRef(q, lead),
           linkTo: `/quote/${q.id}`,
           ts: r.payment_1_email_sent_at,
         });
@@ -111,23 +120,25 @@ function buildDailyActivity({ quotes, quoteReports, materialLineItems, leadByQuo
 /**
  * Builds a "pending for today" list — critical items that still need action.
  */
-function buildPendingItems({ quotes, payment1VerifiedByQuote, materialEtaByQuote, leadByQuoteId }) {
+function buildPendingItems({ quotes, payment1VerifiedByQuote, materialEtaByQuote, leadByQuoteId, reportByQuoteId = {} }) {
   const pending = [];
 
   quotes.forEach(q => {
     const p1 = payment1VerifiedByQuote[q.id];
     const lead = q.lead_id ? leadByQuoteId[q.lead_id] : null;
-    const leadIdDisplay = lead?.lead_number || q.lead_id?.slice(-6) || q.quote_number;
 
     // P1 verified but tentative start not yet called
     if (p1 && !q.called_tentative_start && !q.called_customer) {
+      // The P1 verified date comes from the job's report (an add-on inherits its parent job's).
+      const report = reportByQuoteId[q.id] || (q.parent_quote_id ? reportByQuoteId[q.parent_quote_id] : null);
+      const p1Date = report?.payment_1_date || report?.payment_1_email_sent_at;
       pending.push({
         id: `schedule-${q.id}`,
         icon: CalendarDays,
         color: 'text-blue-600',
         bg: 'bg-blue-50',
         label: `Tentative Start Call needed — ${q.customer_name}`,
-        sub: `Lead #${leadIdDisplay}`,
+        sub: [jobRef(q, lead), p1Date ? `P1 verified ${format(new Date(p1Date), 'MMM d, yyyy')}` : null].filter(Boolean).join(' · '),
         linkTo: `/quote/${q.id}`,
       });
     }
@@ -141,7 +152,7 @@ function buildPendingItems({ quotes, payment1VerifiedByQuote, materialEtaByQuote
         color: 'text-red-600',
         bg: 'bg-red-50',
         label: `Missing ETAs (${matEta.withEta}/${matEta.total}) — ${q.customer_name}`,
-        sub: `Lead #${leadIdDisplay}`,
+        sub: jobRef(q, lead),
         linkTo: `/quote/${q.id}`,
       });
     }
@@ -218,9 +229,21 @@ export default function DailyActivityOverview({ quotes: allQuotes, quoteReports,
 
   const leadByQuoteId = useMemo(() => {
     const map = {};
-    leads.forEach(l => { if (l.id) map[l.id] = l; });
+    // A quote's lead_id holds the lead's id, lead_number or booking_id depending
+    // on how the job was created, so index all three to resolve the right lead.
+    leads.forEach(l => {
+      if (l.id) map[l.id] = l;
+      if (l.lead_number) map[l.lead_number] = l;
+      if (l.booking_id) map[l.booking_id] = l;
+    });
     return map;
   }, [leads]);
+
+  const reportByQuoteId = useMemo(() => {
+    const map = {};
+    (quoteReports || []).forEach(r => { if (r.quote_id) map[r.quote_id] = r; });
+    return map;
+  }, [quoteReports]);
 
   const markActioned = async (quoteId) => {
     setMarkingActioned(quoteId);
@@ -258,7 +281,7 @@ export default function DailyActivityOverview({ quotes: allQuotes, quoteReports,
   };
 
   const activity = buildDailyActivity({ quotes, quoteReports, materialLineItems, leadByQuoteId });
-  const rawPending = buildPendingItems({ quotes: quotes.filter(q => !calledIds.has(q.id)), payment1VerifiedByQuote, materialEtaByQuote, leadByQuoteId });
+  const rawPending = buildPendingItems({ quotes: quotes.filter(q => !calledIds.has(q.id)), payment1VerifiedByQuote, materialEtaByQuote, leadByQuoteId, reportByQuoteId });
 
   // Cap at 10 parent rows so the list stays compact; nested add-on rows ride along with their parent.
   const cappedPending = (() => {
