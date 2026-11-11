@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Link } from 'react-router-dom';
@@ -28,6 +28,7 @@ const JOB_KPIS = [
 
 export default function SubcontractorDashboard() {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [manualOpen, setManualOpen] = useState(false);
   const [jobFilter, setJobFilter] = useState(null);
   const [detailJob, setDetailJob] = useState(null);
@@ -246,6 +247,10 @@ export default function SubcontractorDashboard() {
         contractorLookupName={contractorLookupName}
         contractorEmail={user?.email}
         resolvedSubcontractor={resolvedSubcontractor}
+        onAccepted={(updated) => {
+          setDetailJob(updated);
+          queryClient.invalidateQueries({ queryKey: ['contractorAllQuotes'] });
+        }}
       />
 
       {/* Overdue alert */}
