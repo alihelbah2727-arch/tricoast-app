@@ -12,6 +12,7 @@ import SubcontractorBriefing from '@/components/dashboard/SubcontractorBriefing'
 import SubcontractorHubManual from '@/components/dashboard/SubcontractorHubManual';
 import SubcontractorKpiCard from '@/components/dashboard/SubcontractorKpiCard';
 import SubcontractorJobsList from '@/components/dashboard/SubcontractorJobsList';
+import ContractorJobDetailSheet from '@/components/contractors/ContractorJobDetailSheet';
 import { bucketJobs, getJobStartDate } from '@/lib/subcontractorJobBuckets';
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Tile', 'Carpentry', 'General'];
@@ -29,6 +30,7 @@ export default function SubcontractorDashboard() {
   const { user } = useAuth();
   const [manualOpen, setManualOpen] = useState(false);
   const [jobFilter, setJobFilter] = useState(null);
+  const [detailJob, setDetailJob] = useState(null);
 
   // Resolve the subcontractor record linked to this user (same logic as ContractorDashboard)
   const { data: resolvedSubcontractor } = useQuery({
@@ -231,6 +233,19 @@ export default function SubcontractorDashboard() {
         afsChangeQuoteIds={afsChangeQuoteIds}
         filterLabel={activeFilterLabel}
         onClear={() => setJobFilter(null)}
+        onSelectJob={setDetailJob}
+      />
+
+      {/* Job details open in a side panel, right here on the dashboard */}
+      <ContractorJobDetailSheet
+        quote={detailJob}
+        open={!!detailJob}
+        onOpenChange={(o) => !o && setDetailJob(null)}
+        assignedItems={contractorLineItems}
+        allMaterials={allMaterials}
+        contractorLookupName={contractorLookupName}
+        contractorEmail={user?.email}
+        resolvedSubcontractor={resolvedSubcontractor}
       />
 
       {/* Overdue alert */}

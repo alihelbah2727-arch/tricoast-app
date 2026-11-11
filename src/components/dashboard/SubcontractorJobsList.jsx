@@ -1,5 +1,4 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { MapPin, Wrench, X, Package, ShieldAlert } from 'lucide-react';
 import { getJobStartDate, isJobCompleted, hasScopeChanged } from '@/lib/subcontractorJobBuckets';
@@ -16,7 +15,7 @@ function jobState(quote, tasks) {
   return 'active';
 }
 
-export default function SubcontractorJobsList({ jobs = [], tasks = [], contractorName, afsChangeQuoteIds = new Set(), filterLabel, onClear }) {
+export default function SubcontractorJobsList({ jobs = [], tasks = [], contractorName, afsChangeQuoteIds = new Set(), filterLabel, onClear, onSelectJob }) {
   const nameNorm = contractorName?.toLowerCase();
 
   return (
@@ -66,11 +65,12 @@ export default function SubcontractorJobsList({ jobs = [], tasks = [], contracto
               .filter(([, name]) => name && name.toLowerCase() === nameNorm)
               .map(([trade]) => trade);
             return (
-              <Link
+              <button
+                type="button"
                 key={q.id}
-                to={`/contractor-dashboard?job=${q.id}`}
+                onClick={() => onSelectJob?.(q)}
                 title="Open job details"
-                className={`flex items-center gap-4 px-5 py-3.5 hover:bg-slate-50 transition-colors ${i !== 0 ? 'border-t border-slate-100' : ''}`}
+                className={`w-full text-left flex items-center gap-4 px-5 py-3.5 hover:bg-slate-50 transition-colors ${i !== 0 ? 'border-t border-slate-100' : ''}`}
               >
                 <div className="flex flex-col items-center justify-center w-14 shrink-0">
                   <span className="text-xs font-semibold text-slate-400 uppercase">
@@ -112,7 +112,7 @@ export default function SubcontractorJobsList({ jobs = [], tasks = [], contracto
                 <span className={`text-xs font-medium px-2.5 py-1 rounded-full shrink-0 ${state.className}`}>
                   {state.label}
                 </span>
-              </Link>
+              </button>
             );
           })}
         </div>
