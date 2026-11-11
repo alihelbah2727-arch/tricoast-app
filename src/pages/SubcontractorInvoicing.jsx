@@ -45,7 +45,7 @@ export default function SubcontractorInvoicing() {
   const payWeekAlert = getPayWeekAlert();
 
   return (
-    <div className="space-y-5 w-full max-w-5xl">
+    <div className="space-y-5 w-full min-w-0">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-lg bg-primary/10">
