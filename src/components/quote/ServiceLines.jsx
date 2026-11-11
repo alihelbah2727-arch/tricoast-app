@@ -106,6 +106,27 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
     }) || null;
   };
 
+  // Repair catalog rows still sitting at $0.00 from that missed lookup. A
+  // non-custom line takes its price from the catalog (the price is read-only on
+  // screen), so a zero there is always a stale value; custom rows and priced
+  // rows are left untouched.
+  useEffect(() => {
+    if (!safeCatalog.length || readOnly) return;
+    setServiceItems(prev => {
+      let changed = false;
+      const next = prev.map(row => {
+        if (row.is_custom || (row.unit_price || 0) > 0 || !row.line_item_name) return row;
+        const cat = resolveCatalogItem(row.line_item_name, row.service_type)
+          || resolveCatalogItem(row.line_item_name, '');
+        if (!cat || !(cat.unit_price > 0)) return row;
+        changed = true;
+        const price = adjustedUnitPrice(cat.unit_price, salesRepPriceAdjustment, cat.renovation_type);
+        return { ...row, unit_price: price, total_price: price * (row.quantity || 1) };
+      });
+      return changed ? next : prev;
+    });
+  }, [safeCatalog, readOnly, salesRepPriceAdjustment]);
+
   // Personal description preferences: when a catalog item is added, use the
   // signed-in user's saved wording for that service instead of the catalog
   // description. The preference applies to the main description and to the
