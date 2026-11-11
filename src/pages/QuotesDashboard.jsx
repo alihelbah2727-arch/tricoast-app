@@ -4,7 +4,7 @@ import { useQuery, useInfiniteQuery, useMutation, useQueryClient, keepPreviousDa
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, FileText, GitMerge, EyeOff, Eye, PenLine, Activity, Hammer, Wand2, MoreVertical, LayoutTemplate, ChevronDown, ChevronRight, ChevronsDownUp, Layers, Loader2, MinusCircle, Trash2, Archive } from 'lucide-react';
+import { Plus, Search, FileText, GitMerge, EyeOff, Eye, PenLine, Activity, Hammer, Wand2, MoreVertical, LayoutTemplate, ChevronDown, ChevronRight, ChevronsDownUp, Layers, Loader2, MinusCircle, Trash2, Archive, ClipboardList } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
@@ -19,6 +19,7 @@ import { Card } from '@/components/ui/card';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import QuotesFilterBar from '@/components/quote/QuotesFilterBar';
+import MyApprovalsPanel from '@/components/quote/MyApprovalsPanel';
 import DataLoadErrorNotice from '@/components/shared/DataLoadErrorNotice';
 import { formatCurrency, generateQuoteNumber, getAddOnType } from '@/lib/quoteUtils';
 import { buildChildQuotesByParent } from '@/lib/purchasingAddOnLink';
@@ -81,6 +82,7 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
   const [showLifecycleArchived, setShowLifecycleArchived] = useState(false);
   const [showLifecycleTrash, setShowLifecycleTrash] = useState(false);
   const [showAllQuotes, setShowAllQuotes] = useState(false);
+  const [showMyApprovals, setShowMyApprovals] = useState(false);
   const [groupByCustomer, setGroupByCustomer] = useState(false);
   const [expandedCustomers, setExpandedCustomers] = useState({});
   const [contractTypeFilter, setContractTypeFilter] = useState('All');
@@ -704,7 +706,7 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
 
   return (
     <div>
-      {showMainView && (
+      {showMainView && !showMyApprovals && (
         <>
           {/* Filters — moved to top */}
           <Card className="p-3 mb-3">
@@ -746,10 +748,14 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
             {/* How many quotes this view actually matches, read as ONE server-side
                 count — never the number of rows loaded so far, which a paged list
                 makes look like a total. */}
+            {showMyApprovals ? 'Your items sent for approval.' : (
+            <>
             {typeof matchCount === 'number'
               ? `${formatCount(matchCount)} ${showInactive ? t('quotes.inactiveQuotes') : t('quotes.activeQuotes')}`
               : `${formatCount(flatList.length)} ${showInactive ? t('quotes.inactiveQuotes') : t('quotes.activeQuotes')} — ${t('quotes.loadedSoFar', { n: formatCount(flatList.length) })}`}
             {typeof matchCount === 'number' && hasNextPage ? ` · ${t('quotes.loadedSoFar', { n: formatCount(flatList.length) })}` : ''}
+            </>
+            )}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -762,6 +768,15 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
           {!isDataAdmin && (
             <Button variant="outline" onClick={() => setMergeDialogOpen(true)} className="gap-2">
               <GitMerge className="w-4 h-4" /> {t('quotes.mergeQuotes')}
+            </Button>
+          )}
+          {(isConsultant || isSalesRep || isAdmin || isSalesManager) && (
+            <Button
+              variant="outline"
+              onClick={() => setShowMyApprovals(v => !v)}
+              className={`gap-2 ${showMyApprovals ? 'border-primary text-primary bg-primary/5' : ''}`}
+            >
+              <ClipboardList className="w-4 h-4" /> {showMyApprovals ? t('quotes.title') : 'My Approvals'}
             </Button>
           )}
           {!isDataAdmin && !isSalesRep && !isConsultant && (
@@ -849,6 +864,8 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
         <LifecycleArchiveTab state="archived" />
       ) : showLifecycleTrash ? (
         <LifecycleArchiveTab state="trashed" />
+      ) : showMyApprovals ? (
+        <MyApprovalsPanel user={user} />
       ) : (
         <React.Fragment>
 
