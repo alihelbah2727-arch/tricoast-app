@@ -92,6 +92,20 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
   }, [catalog]);
   const safeCatalog = catalog.length > 0 ? catalog : persistedCatalog;
 
+  // Resolve the catalog entry a row's line item refers to. Catalog wording often
+  // carries stray leading/trailing spaces, so compare the normalized label: an
+  // exact string compare silently misses the entry and the row stays at $0.00.
+  const resolveCatalogItem = (lineItemName, serviceType, catalogPool = safeCatalog) => {
+    const wanted = labelKey(lineItemName);
+    if (!wanted) return null;
+    return catalogPool.find(c => {
+      const matchItem = labelKey(c.line_item) === wanted || labelKey(c.name) === wanted;
+      const matchServiceType = !serviceType || labelKey(c.service_type) === labelKey(serviceType);
+      const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !effectiveReno || c.renovation_type === effectiveReno;
+      return matchItem && matchServiceType && matchRenovation && regionMatchesWithFallback(c.region, region);
+    }) || null;
+  };
+
   // Personal description preferences: when a catalog item is added, use the
   // signed-in user's saved wording for that service instead of the catalog
   // description. The preference applies to the main description and to the
@@ -275,12 +289,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
       // Picking a line item fills the row from its catalog entry: category,
       // number, wording and the rep-adjusted unit price.
       if (field === 'line_item_name') {
-        const catalogItem = safeCatalog.find(c => {
-          const matchItem = c.line_item === value || c.name === value;
-          const matchServiceType = !updated[idx].service_type || labelKey(c.service_type) === labelKey(updated[idx].service_type);
-          const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !effectiveReno || c.renovation_type === effectiveReno;
-          return matchItem && matchServiceType && matchRenovation && regionMatchesWithFallback(c.region, region);
-        });
+        const catalogItem = resolveCatalogItem(value, updated[idx].service_type);
         if (catalogItem) {
           const autoServiceType = catalogItem.service_type || updated[idx].service_type;
           updated[idx].service_type = autoServiceType;
