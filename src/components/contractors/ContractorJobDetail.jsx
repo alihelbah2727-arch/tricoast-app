@@ -8,6 +8,7 @@ import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/component
 import JobNotesThread from '@/components/contractors/JobNotesThread';
 import JobDocuments from '@/components/contractors/JobDocuments';
 import JobInstallerAssigner from '@/components/contractors/JobInstallerAssigner';
+import InstallerScopeLinkPanel from '@/components/contractors/InstallerScopeLinkPanel';
 import JobCompletionChecklist from '@/components/contractors/JobCompletionChecklist';
 import DailyWorkLog from '@/components/contractors/DailyWorkLog';
 import JobIssueReporter from '@/components/contractors/JobIssueReporter';
@@ -228,6 +229,9 @@ export default function ContractorJobDetail({
 
       {/* Installer Assignment */}
       <JobInstallerAssigner quote={quote} assignedTrades={assignedTrades} resolvedSubcontractor={resolvedSubcontractor} />
+
+      {/* Share a trade scope link with an installer (Totals Only / No Pricing) */}
+      <InstallerScopeLinkPanel quote={quote} assignedTrades={assignedTrades} resolvedSubcontractor={resolvedSubcontractor} />
 
       {/* Project Documents */}
       <JobDocuments quoteId={quote.id} quoteNumber={quote.quote_number} contractorEmail={contractorEmail} />

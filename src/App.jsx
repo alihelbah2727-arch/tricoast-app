@@ -109,6 +109,7 @@ const OSOverviewDeck = lazy(() => import('@/pages/OSOverviewDeck'));
 const RoleAccountability = lazy(() => import('@/pages/RoleAccountability'));
 const DatabaseBackup = lazy(() => import('@/pages/DatabaseBackup'));
 const QADashboard = lazy(() => import('@/pages/QADashboard'));
+const InstallerScopeView = lazy(() => import('@/pages/InstallerScopeView'));
 
 function PageLoader() {
   return (
@@ -236,6 +237,7 @@ function App() {
             <Route path="/voc-response/:id" element={<VocResponse />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/installer-scope/:token" element={<InstallerScopeView />} />
             <Route path="/passcode-gate" element={
               <AuthProvider>
                 <PasscodeGate />
