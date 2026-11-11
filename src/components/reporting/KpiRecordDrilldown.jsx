@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ArrowRight, X } from 'lucide-react';
-import { formatCurrency } from '@/lib/quoteUtils';
+import { formatCurrency } from '@/lib/reportingCurrency';
 
 const PREVIEW_ROWS = 12;
 

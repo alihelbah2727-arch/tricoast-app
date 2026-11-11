@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Card } from '@/components/ui/card';
-import { formatCurrency } from '@/lib/quoteUtils';
+import { formatCurrency } from '@/lib/reportingCurrency';
 
 const SCOPE_COLORS = [
   'bg-amber-400', 'bg-blue-400', 'bg-emerald-400', 'bg-purple-400',

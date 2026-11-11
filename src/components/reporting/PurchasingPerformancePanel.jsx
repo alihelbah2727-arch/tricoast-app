@@ -7,7 +7,7 @@ import { Package, Truck, CheckCircle2, Clock, AlertTriangle, DollarSign, FileTex
 import ExcelExportButton from '@/components/reporting/ExcelExportButton';
 import { exportToExcel } from '@/lib/exportExcel';
 import { formatDateISO } from '@/lib/dateUtils';
-import { formatCurrency } from '@/lib/quoteUtils';
+import { formatCurrency } from '@/lib/reportingCurrency';
 
 const fmtDate = (v) => (v ? formatDateISO(v) : '');
 const fmtDateTime = (v) => (v ? new Date(v).toLocaleString('en-CA', { dateStyle: 'short', timeStyle: 'short' }) : '');

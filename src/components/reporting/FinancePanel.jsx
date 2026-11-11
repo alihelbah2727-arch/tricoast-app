@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { formatCurrency } from '@/lib/quoteUtils';
+import { formatCurrency } from '@/lib/reportingCurrency';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, PieChart, Pie, Cell } from 'recharts';
 import { CheckCircle2, Clock, AlertCircle, X, Wrench, Users, TrendingUp, Search, ChevronRight } from 'lucide-react';
 import { Input } from '@/components/ui/input';

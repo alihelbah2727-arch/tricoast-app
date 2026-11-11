@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { formatCurrency } from '@/lib/quoteUtils';
+import { formatCurrency } from '@/lib/reportingCurrency';
 import { formatDateDisplay } from '@/lib/dateUtils';
 import { CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';

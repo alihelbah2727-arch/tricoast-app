@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { formatCurrency } from '@/lib/quoteUtils';
+import { formatCurrency } from '@/lib/reportingCurrency';
 
 export default function ProfitMarginTrendChart({ soldQuotes, scopeCostMap = {}, reportMap = {} }) {
   const [groupBy, setGroupBy] = React.useState('month'); // 'month' or 'rep'

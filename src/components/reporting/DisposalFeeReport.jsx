@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { format, parseISO, startOfMonth, endOfMonth } from 'date-fns';
 import { Card } from '@/components/ui/card';
-import { formatCurrency } from '@/lib/quoteUtils';
+import { formatCurrency } from '@/lib/reportingCurrency';
 import { Trash2 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { exportToExcel } from '@/lib/exportExcel';
