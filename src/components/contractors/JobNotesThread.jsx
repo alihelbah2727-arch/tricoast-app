@@ -7,6 +7,7 @@ import { MessageSquare, Send, Loader2, ChevronDown, ChevronUp, ExternalLink } fr
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
+import { RecipientPicker, RecipientChips } from '@/components/shared/JobMessageRecipients';
 
 const SCHEDULING_ROLES = ['admin', 'scheduling', 'project_manager'];
 
@@ -27,6 +28,7 @@ export default function JobNotesThread({ quoteId, quoteNumber, defaultOpen = fal
     else setInternalOpen(value);
   };
   const [text, setText] = useState('');
+  const [recipients, setRecipients] = useState(['Scheduling']);
   const [saving, setSaving] = useState(false);
   const bottomRef = useRef(null);
 
@@ -44,12 +46,13 @@ export default function JobNotesThread({ quoteId, quoteNumber, defaultOpen = fal
   }, [messages, open]);
 
   const handleSend = async () => {
-    if (!text.trim()) return;
+    if (!text.trim() || recipients.length === 0) return;
     setSaving(true);
     await base44.entities.JobMessage.create({
       quote_id: quoteId,
       quote_number: quoteNumber || '',
       text: text.trim(),
+      recipients,
       author_name: user?.full_name || user?.email || 'User',
       author_email: user?.email || '',
       author_role: user?.role || 'subcontractor',
@@ -75,7 +78,7 @@ export default function JobNotesThread({ quoteId, quoteNumber, defaultOpen = fal
               {unreadCount}
             </span>
           )}
-          <span className="text-xs text-muted-foreground">· Shared with Scheduling</span>
+          <span className="text-xs text-muted-foreground">· Send to Scheduling, Purchasing or Escalations</span>
           <Link
             to="/scheduling"
             onClick={e => e.stopPropagation()}
@@ -110,6 +113,7 @@ export default function JobNotesThread({ quoteId, quoteNumber, defaultOpen = fal
                         {msg.author_name || msg.author_email}
                         {msg.created_date ? ` · ${format(new Date(msg.created_date), 'MMM d, h:mm a')}` : ''}
                       </span>
+                      <RecipientChips recipients={msg.recipients} />
                     </div>
                   </div>
                 );
@@ -119,23 +123,29 @@ export default function JobNotesThread({ quoteId, quoteNumber, defaultOpen = fal
           </div>
 
           {/* Input */}
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={text}
-              onChange={e => setText(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && !e.shiftKey && handleSend()}
-              placeholder="Message scheduling team..."
-              className="flex-1 text-sm border border-input rounded-lg px-3 py-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
-            />
-            <Button
-              size="sm"
-              onClick={handleSend}
-              disabled={saving || !text.trim()}
-              className="bg-violet-600 hover:bg-violet-700 text-white shrink-0"
-            >
-              {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-            </Button>
+          <div className="space-y-2 rounded-xl border border-border bg-muted/20 p-2.5">
+            <RecipientPicker value={recipients} onChange={setRecipients} disabled={saving} />
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={text}
+                onChange={e => setText(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && !e.shiftKey && handleSend()}
+                placeholder={recipients.length === 0 ? 'Choose who to message...' : 'Write your message...'}
+                className="flex-1 text-sm border border-input rounded-lg px-3 py-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+              />
+              <Button
+                size="sm"
+                onClick={handleSend}
+                disabled={saving || !text.trim() || recipients.length === 0}
+                className="bg-violet-600 hover:bg-violet-700 text-white shrink-0"
+              >
+                {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+              </Button>
+            </div>
+            {recipients.length === 0 && (
+              <p className="text-[10px] text-amber-700">Pick at least one team to send this message.</p>
+            )}
           </div>
         </div>
       )}

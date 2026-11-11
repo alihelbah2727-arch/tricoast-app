@@ -13,6 +13,19 @@
       "type": "string",
       "description": "Message body"
     },
+    "recipients": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "Scheduling",
+          "Purchasing",
+          "Escalations"
+        ]
+      },
+      "default": [],
+      "description": "Teams the sender routed this message to: Scheduling, Purchasing, or Escalations (Anthony Bruni). Empty on older messages that were sent before routing existed."
+    },
     "author_name": {
       "type": "string"
     },

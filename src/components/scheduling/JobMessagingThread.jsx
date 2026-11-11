@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import { MessageSquare, Send, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
+import { RecipientChips } from '@/components/shared/JobMessageRecipients';
 
 const SCHEDULING_ROLES = ['admin', 'scheduling', 'project_manager'];
 
@@ -85,6 +86,7 @@ export default function JobMessagingThread({ quoteId, quoteNumber }) {
                     {msg.author_name || msg.author_email}
                     {msg.created_date ? ` · ${format(new Date(msg.created_date), 'MMM d, h:mm a')}` : ''}
                   </span>
+                  <RecipientChips recipients={msg.recipients} />
                 </div>
               </div>
             );
