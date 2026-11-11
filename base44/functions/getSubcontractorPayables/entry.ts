@@ -1,15 +1,11 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import {
+  TRADE_SCOPES, normalizeName, nameKey,
+  emptyTradeTotals, addLineCost, applyTradeMinimums, taxInfoForQuote, effectiveTotal, resolveRootJobId,
+} from '../../shared/subcontractorTradeCost.ts';
 
-// Trades that carry a stored subcontractor price on a service line item.
-const TRADE_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
-// Same $750 trade minimum the Scheduling scope editor and Reporting apply.
-const TRADE_MINIMUM = 750;
-const MINIMUM_TRADES = ['Plumbing', 'Electrical', 'HVAC'];
 // Roles that can open the Finance Hub / Subcontractor Payments views.
 const ALLOWED_ROLES = ['admin', 'finance', 'contract_admin', 'data_admin', 'operations_manager'];
-
-const normalizeName = (value) => String(value || '').replace(/\s+/g, ' ').trim();
-const nameKey = (value) => normalizeName(value).toLowerCase();
 
 async function readAll(entityApi, filter, sort, pageSize = 500, maxPages = 20) {
   const rows = [];
@@ -35,43 +31,6 @@ async function readLinesForQuotes(entityApi, quoteIds) {
   }
   return rows;
 }
-
-const emptyTradeTotals = () => TRADE_SCOPES.reduce((acc, trade) => { acc[trade] = 0; return acc; }, {});
-
-function addLineCost(tradeTotalsByJob, jobId, line, feeTotalsByJob) {
-  const prices = line.scope_labour_prices || {};
-  const quantity = Number(line.quantity) || 1;
-  const hasFee = line.include_management_fee === true;
-  if (!tradeTotalsByJob[jobId]) tradeTotalsByJob[jobId] = emptyTradeTotals();
-  const totals = tradeTotalsByJob[jobId];
-  if (feeTotalsByJob && !feeTotalsByJob[jobId]) feeTotalsByJob[jobId] = emptyTradeTotals();
-  const fees = feeTotalsByJob ? feeTotalsByJob[jobId] : null;
-  TRADE_SCOPES.forEach((trade) => {
-    const unit = Number(prices[trade]) || 0;
-    if (unit <= 0) return;
-    const base = unit * quantity;
-    const fee = hasFee ? base * 0.25 : 0;
-    totals[trade] += base + fee;
-    if (fees) fees[trade] += fee;
-  });
-}
-
-// Tax applied to a trade scope document, matching the scope PDF: GST in Alberta,
-// PST+GST in BC, otherwise the quote's own rate (13% HST by default).
-function taxInfoForQuote(quote) {
-  const region = quote?.region;
-  if (['Alberta', 'Calgary', 'Edmonton'].includes(region)) return { rate: 5, label: 'GST' };
-  if (region === 'British Columbia') return { rate: 12, label: 'PST+GST' };
-  const rate = Number(quote?.tax_rate);
-  return { rate: rate > 0 ? rate : 13, label: 'HST' };
-}
-
-// A quote's own customer-facing value (manual override wins, as everywhere else).
-const effectiveTotal = (quote) => {
-  const override = quote?.manual_total_override;
-  if (override !== null && override !== undefined && Number(override) !== 0) return Number(override);
-  return Number(quote?.total) || 0;
-};
 
 // Label an add-on the same way the Quotes dashboard does: AFS price-after-signing,
 // credit-back contract, or a regular add-on contract.
@@ -107,17 +66,8 @@ export default async function (req) {
     // were raised against, so every figure below is measured on the OVERALL job
     // (main contract + its add-ons, net of credit-backs) instead of per document.
     // Nested add-ons (an add-on raised against an add-on) walk up to the true main job.
-    const rootJobId = (quote) => {
-      let current = quote;
-      const seen = new Set([quote.id]);
-      while (current?.parent_quote_id && quoteById.has(current.parent_quote_id) && !seen.has(current.parent_quote_id)) {
-        seen.add(current.parent_quote_id);
-        current = quoteById.get(current.parent_quote_id);
-      }
-      return current?.id || quote.id;
-    };
     const jobIdByQuote = new Map();
-    quotes.forEach((q) => jobIdByQuote.set(q.id, rootJobId(q)));
+    quotes.forEach((q) => jobIdByQuote.set(q.id, resolveRootJobId(q, quoteById)));
 
     const jobQuotes = new Map();
     quotes.forEach((q) => {
@@ -168,11 +118,7 @@ export default async function (req) {
       addLineCost(tradeTotalsByJob, jobId, line, tradeFeesByJob);
       if (line.quote_id !== jobId) addLineCost(addOnTradeTotalsByJob, jobId, line);
     });
-    Object.values(tradeTotalsByJob).forEach((totals) => {
-      MINIMUM_TRADES.forEach((trade) => {
-        if (totals[trade] > 0 && totals[trade] < TRADE_MINIMUM) totals[trade] = TRADE_MINIMUM;
-      });
-    });
+    applyTradeMinimums(tradeTotalsByJob);
 
     const subByName = new Map();
     subcontractors.forEach((sub) => subByName.set(nameKey(sub.name), sub));
