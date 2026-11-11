@@ -1110,7 +1110,7 @@ export default function Dashboard() {
 
       {view === 'pipeline' && (
         <DashboardPipelineView
-          quotes={pipelineQuotes}
+          quotes={reportingPipeline.data?.drill?.pipeline_quotes || []}
           projectedRevenue={pipelineProjected}
           pipelineValue={reportingPipelineValue}
           pipelineCount={reportingPipelineCount}

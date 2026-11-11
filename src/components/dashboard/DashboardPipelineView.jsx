@@ -28,13 +28,13 @@ function MiniStat({ icon: Icon, label, value, sub, accent }) {
 
 export default function DashboardPipelineView({ quotes = [], projectedRevenue = 0, pipelineValue = null, pipelineCount = null, pendingApprovals = 0 }) {
   const sorted = [...quotes].sort(
-    (a, b) => new Date(b.updated_date || b.created_date || 0) - new Date(a.updated_date || a.created_date || 0)
+    (a, b) => new Date(b.updated_date || b.created_date || b.date || 0) - new Date(a.updated_date || a.created_date || a.date || 0)
   );
 
   return (
     <div className="space-y-6">
       <div className="exec-kpi-grid grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <MiniStat icon={FileText} label="Open Quotes" value={quotes.length} accent="bg-blue-100 text-blue-700" />
+        <MiniStat icon={FileText} label="Pipeline Jobs" value={quotes.length} accent="bg-blue-100 text-blue-700" />
         <MiniStat
           icon={DollarSign}
           label="Pipeline (Sold)"
@@ -54,10 +54,10 @@ export default function DashboardPipelineView({ quotes = [], projectedRevenue = 
       <div className="exec-panel overflow-hidden">
         <div className="flex items-center gap-3 border-b border-[#e7dfd1] px-6 py-4">
           <span className="block h-1 w-7 bg-[#d95c2b]" />
-          <h2 className="exec-head text-[20px] tracking-[0.06em] text-[#17243a]">Open Pipeline</h2>
+          <h2 className="exec-head text-[20px] tracking-[0.06em] text-[#17243a]">Pipeline — Payment 1 &amp; 2 Collected</h2>
         </div>
         {sorted.length === 0 ? (
-          <p className="px-6 py-10 text-center text-[13px] text-[#5b6577]">No open quotes in the pipeline.</p>
+          <p className="px-6 py-10 text-center text-[13px] text-[#5b6577]">No sold jobs in the pipeline (Payment 1 &amp; 2 collected, Payment 3 not yet collected).</p>
         ) : (
           <div>
             {sorted.map(q => (
@@ -77,7 +77,7 @@ export default function DashboardPipelineView({ quotes = [], projectedRevenue = 
                   <span className="exec-label border border-[#e7dfd1] bg-[#f7f4ed] px-2 py-1 text-[#5b6577]">
                     {q.status}
                   </span>
-                  <p className="exec-head text-[15px] text-[#17243a]">{formatCurrency(q.total || 0)}</p>
+                  <p className="exec-head text-[15px] text-[#17243a]">{formatCurrency(q.amount ?? q.total ?? 0)}</p>
                 </div>
               </Link>
             ))}
