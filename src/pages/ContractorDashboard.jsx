@@ -23,7 +23,6 @@ import DailyWorkLog from '@/components/contractors/DailyWorkLog';
 import JobIssueReporter from '@/components/contractors/JobIssueReporter';
 import JobTimeline from '@/components/contractors/JobTimeline';
 import DocumentExpiryBanner from '@/components/contractors/DocumentExpiryBanner';
-import InvoiceSubmission from '@/components/contractors/InvoiceSubmission';
 import JobRoughMaterials from '@/components/contractors/JobRoughMaterials';
 import ContractorJobDetail from '@/components/contractors/ContractorJobDetail';
 import ContractorCalendarDrawer from '@/components/contractors/ContractorCalendarDrawer';
@@ -548,11 +547,6 @@ export default function ContractorDashboard() {
         </Card>
       ) : (
         <>
-          {/* Invoice Submission */}
-          <Card className="overflow-hidden">
-            <InvoiceSubmission quotes={quotes} contractorEmail={contractorEmail} contractorName={contractorLookupName} />
-          </Card>
-
           {/* Search & Filters */}
           <div className="flex flex-col sm:flex-row gap-2">
             <div className="relative flex-1">

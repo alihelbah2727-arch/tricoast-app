@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { FileText, ChevronDown, ChevronUp, Plus, CheckCircle2, Clock, XCircle, Paperclip, Loader2, AlertTriangle } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { toast } from 'sonner';
@@ -15,9 +14,11 @@ const STATUS_STYLES = {
 
 const EMPTY = { quote_id: '', invoice_date: '', description: '', invoice_number: '', file_url: '', file_name: '' };
 
-export default function InvoiceSubmission({ quotes, contractorEmail, contractorName }) {
+export default function InvoiceSubmission({ quotes, contractorEmail, contractorName, standalone = false }) {
   const queryClient = useQueryClient();
-  const [open, setOpen] = useState(false);
+  // On its own Invoicing page the section is always expanded with a plain title;
+  // inside the dashboard it stays a collapsible panel.
+  const [open, setOpen] = useState(standalone);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
@@ -133,8 +134,6 @@ export default function InvoiceSubmission({ quotes, contractorEmail, contractorN
       customer_name: selectedQuote?.customer_name || null,
       invoice_number: form.invoice_number || `INV-${Date.now()}`,
       invoice_date: form.invoice_date,
-      hours: 0,
-      rate: 0,
       total_amount: extractedTotal,
       description: form.description,
       file_url: form.file_url || null,
@@ -173,20 +172,30 @@ export default function InvoiceSubmission({ quotes, contractorEmail, contractorN
   };
 
   return (
-    <div className="border-t">
-      <button
-        className="w-full flex items-center justify-between px-5 py-3 hover:bg-muted/20 transition-colors"
-        onClick={() => setOpen(o => !o)}
-      >
-        <div className="flex items-center gap-2">
+    <div className={standalone ? '' : 'border-t'}>
+      {standalone ? (
+        <div className="flex items-center gap-2 px-5 py-3 border-b">
           <FileText className="w-4 h-4 text-slate-500" />
-          <span className="text-sm font-semibold text-slate-700">Invoices & Timesheets</span>
+          <span className="text-sm font-semibold text-slate-700">Invoices</span>
           {invoices.length > 0 && (
             <span className="text-xs bg-muted text-muted-foreground px-1.5 py-0.5 rounded-full">{invoices.length}</span>
           )}
         </div>
-        {open ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
-      </button>
+      ) : (
+        <button
+          className="w-full flex items-center justify-between px-5 py-3 hover:bg-muted/20 transition-colors"
+          onClick={() => setOpen(o => !o)}
+        >
+          <div className="flex items-center gap-2">
+            <FileText className="w-4 h-4 text-slate-500" />
+            <span className="text-sm font-semibold text-slate-700">Invoices</span>
+            {invoices.length > 0 && (
+              <span className="text-xs bg-muted text-muted-foreground px-1.5 py-0.5 rounded-full">{invoices.length}</span>
+            )}
+          </div>
+          {open ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+        </button>
+      )}
 
       {open && (
         <div className="px-5 pb-5 space-y-3">
@@ -227,7 +236,6 @@ export default function InvoiceSubmission({ quotes, contractorEmail, contractorN
                       <p className="text-xs text-muted-foreground">
                         {inv.invoice_date ? format(parseISO(inv.invoice_date), 'MMM d, yyyy') : ''}
                         {inv.customer_name ? ` · ${inv.customer_name}` : ''}
-                        {inv.hours ? ` · ${inv.hours}h` : ''}
                       </p>
                       {inv.description && <p className="text-xs text-muted-foreground truncate">{inv.description}</p>}
                       {inv.file_url && (
@@ -251,7 +259,7 @@ export default function InvoiceSubmission({ quotes, contractorEmail, contractorN
           {/* New invoice form */}
           {showForm ? (
             <form onSubmit={handleSubmit} className="space-y-3 bg-slate-50 rounded-lg border p-4">
-              <p className="text-sm font-semibold">New Invoice / Timesheet</p>
+              <p className="text-sm font-semibold">New Invoice</p>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -316,7 +324,7 @@ export default function InvoiceSubmission({ quotes, contractorEmail, contractorN
             </form>
           ) : (
             <Button variant="outline" size="sm" className="gap-1.5 w-full" onClick={() => setShowForm(true)}>
-              <Plus className="w-4 h-4" /> Submit New Invoice / Timesheet
+              <Plus className="w-4 h-4" /> Submit New Invoice
             </Button>
           )}
         </div>
