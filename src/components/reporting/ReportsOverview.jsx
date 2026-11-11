@@ -86,7 +86,7 @@ export default function ReportsOverview({
   const tiles = [
     { key: 'kpi-revenue', records: 'sold_jobs', total: sales.sold_count, detailTab: 'sales', drillTitle: 'Sold jobs — revenue', label: 'Revenue (Sold)', value: money(sales.sold_revenue), sub: `${sales.sold_count} sold jobs · pre-tax`, icon: DollarSign, tone: 'text-emerald-600' },
     { key: 'kpi-avg', records: 'sold_jobs', total: sales.sold_count, detailTab: 'sales', drillTitle: 'Sold jobs behind the average ticket', label: 'Avg Ticket', value: money(sales.avg_ticket), sub: 'per sold job', icon: TrendingUp, tone: 'text-blue-600' },
-    { key: 'kpi-pipeline', records: 'pipeline_quotes', total: sales.pipeline_count, detailTab: 'sales', drillTitle: 'Open pipeline quotes', label: 'Open Pipeline', value: money(sales.pipeline_value), sub: `${sales.pipeline_count} quotes`, icon: Wallet, tone: 'text-purple-600' },
+    { key: 'kpi-pipeline', records: 'pipeline_quotes', total: sales.pipeline_count, detailTab: 'sales', drillTitle: 'Sold jobs in progress — P1 & P2 verified, not yet P3', label: 'Pipeline (Sold)', value: money(sales.pipeline_value), sub: `${sales.pipeline_count} jobs in progress`, icon: Wallet, tone: 'text-purple-600' },
     { key: 'kpi-conversion', records: 'leads', kind: 'lead', total: leads.total, detailTab: 'leads', drillTitle: 'Leads in period', label: 'Lead Conversion', value: `${leads.conversion_pct}%`, sub: `${leads.sold} of ${leads.total} leads`, icon: Target, tone: 'text-primary' },
   ];
 
@@ -101,7 +101,7 @@ export default function ReportsOverview({
         { label: 'Revenue (sold)', value: money(sales.sold_revenue), tone: 'text-emerald-600' },
         { label: 'Jobs sold', value: sales.sold_count },
         { label: 'Quotes sent', value: sales.sent_count },
-        { label: 'Pipeline value', value: money(sales.pipeline_value) },
+        { label: 'Pipeline value (P1 & P2 verified)', value: money(sales.pipeline_value) },
       ],
     },
     {

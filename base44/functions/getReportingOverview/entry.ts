@@ -89,14 +89,10 @@ export default async function (req) {
     // Sold-job counts and revenue come from the AFS fold below, never from raw
     // quote counts, so a sold change order is not reported as its own job.
     add('sales_sent_count', () => svc.Quote.count({ status: 'Sent', ...quotesInRange }));
-    add('sales_pipeline_count', () => svc.Quote.count({ status: { $in: ['New', 'Pending', 'Sent'] }, ...quotesInRange }));
-    add('sales_pipeline_value', async () => {
-      const res = await svc.Quote.aggregate({
-        query: { status: { $in: ['New', 'Pending', 'Sent'] }, ...quotesInRange },
-        sum: ['total'],
-      });
-      return (res && res.rows && res.rows[0] && res.rows[0].sum_total) || 0;
-    });
+    // The pipeline is a sold job still in flight: Payment 1 and Payment 2
+    // verified, Payment 3 not yet verified (P3 verified = the job is completed).
+    // It is derived from the sold fold below, where the payment reports and the
+    // AFS fold are already available.
 
     // --- Leads ---
     add('leads_total', () => svc.Lead.count(leadsInRange));
@@ -176,7 +172,7 @@ export default async function (req) {
       renovation_type: q.renovation_type || '',
     });
 
-    let soldFold = { count: 0, revenue: 0, outstanding: 0, paid_in_full: 0, active: 0, missing_start: 0, not_ready: 0, rows: [] };
+    let soldFold = { count: 0, revenue: 0, outstanding: 0, paid_in_full: 0, active: 0, missing_start: 0, not_ready: 0, pipeline_count: 0, pipeline_value: 0, pipeline_rows: [], rows: [] };
     try {
       const [allSold, afsChildren] = await Promise.all([
         loadAll(svc.Quote, { status: { $in: SOLD_STATUSES }, is_active: { $ne: false }, ...notDeleted, ...quoteFilters }),
@@ -207,6 +203,28 @@ export default async function (req) {
         .map((q) => toQuoteRow(q, soldJobRevenue(q) + (afsTotalByParent.get(q.id) || 0)))
         .sort((a, b) => String(b.date).localeCompare(String(a.date)))
         .slice(0, DRILL_LIMIT);
+
+      // Pipeline = sold jobs still in flight. Payment 1 and Payment 2 verified
+      // puts a job in the pipeline; Payment 3 verified means it is completed and
+      // leaves it. Only report rows that already satisfy P1 + P2 are read, so the
+      // check stays a small set regardless of how many quotes exist.
+      let pipelineIds = new Set();
+      try {
+        const pipelineReports = await loadAll(svc.QuoteReport, {
+          payment_1_verified: true,
+          payment_2_verified: true,
+          payment_3_verified: { $ne: true },
+        });
+        pipelineIds = new Set(pipelineReports.map((r) => r.quote_id).filter(Boolean));
+      } catch (error) {
+        warnings.push('pipeline_reports: ' + (error && error.message ? error.message : 'read failed'));
+      }
+      const pipelineJobs = inWindow.filter((q) => !isAfsChild(q) && pipelineIds.has(q.id));
+      const pipelineValueOf = (q) => soldJobRevenue(q) + (afsTotalByParent.get(q.id) || 0);
+      const pipelineRowsOut = pipelineJobs
+        .map((q) => toQuoteRow(q, pipelineValueOf(q)))
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)))
+        .slice(0, DRILL_LIMIT);
       soldFold = {
         count: inWindow.length,
         rows: soldRows,
@@ -216,6 +234,9 @@ export default async function (req) {
         active: parents.filter((q) => q.manually_archived !== true).length,
         missing_start: parents.filter((q) => q.manually_archived !== true && !q.job_start_date).length,
         not_ready: parents.filter((q) => q.manually_archived !== true && q.scheduling_ready === false).length,
+        pipeline_count: pipelineJobs.length,
+        pipeline_value: pipelineJobs.reduce((sum, q) => sum + pipelineValueOf(q), 0),
+        pipeline_rows: pipelineRowsOut,
       };
     } catch (error) {
       warnings.push('sold_fold: ' + (error && error.message ? error.message : 'read failed'));
@@ -268,18 +289,7 @@ export default async function (req) {
     // The KPI tiles open the actual jobs / leads a figure is made of, so a number
     // can be verified and followed up without leaving the overview. Same filters
     // and same definitions as the counts above; only the most recent slice is sent.
-    let pipelineRows = [];
     let leadRows = [];
-    try {
-      const res = await svc.Quote.filter(
-        { status: { $in: ['New', 'Pending', 'Sent'] }, ...quotesInRange },
-        { sort: '-quote_date', limit: DRILL_LIMIT }
-      );
-      const list = Array.isArray(res) ? res : res.items || [];
-      pipelineRows = list.map((q) => toQuoteRow(q, q.total || 0));
-    } catch (error) {
-      warnings.push('drill_pipeline: ' + (error && error.message ? error.message : 'read failed'));
-    }
     try {
       const res = await svc.Lead.filter(leadsInRange, { sort: '-created_date', limit: DRILL_LIMIT });
       const list = Array.isArray(res) ? res : res.items || [];
@@ -326,8 +336,8 @@ export default async function (req) {
         sold_revenue: Math.round(soldFold.revenue * 100) / 100,
         avg_ticket: Math.round(avgTicket * 100) / 100,
         sent_count: num('sales_sent_count'),
-        pipeline_count: num('sales_pipeline_count'),
-        pipeline_value: Math.round(num('sales_pipeline_value') * 100) / 100,
+        pipeline_count: soldFold.pipeline_count,
+        pipeline_value: Math.round(soldFold.pipeline_value * 100) / 100,
       },
       leads: {
         total: totalLeads,
@@ -360,7 +370,7 @@ export default async function (req) {
       drill: {
         limit: DRILL_LIMIT,
         sold_jobs: soldFold.rows || [],
-        pipeline_quotes: pipelineRows,
+        pipeline_quotes: soldFold.pipeline_rows,
         leads: leadRows,
       },
       warnings,
