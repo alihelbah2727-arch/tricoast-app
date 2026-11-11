@@ -27,6 +27,22 @@ Deno.serve(async (req) => {
     // The replay runs with no session, so its entity reads go through the service role.
     const db = deferred ? base44.asServiceRole : base44;
 
+    // A queued send keeps the scope document in private storage instead of in the
+    // queue record — the full scope HTML for a big job is far larger than an entity
+    // field allows. Read it back here so the replay builds the identical PDF.
+    if (!request.htmlContent && request.scope_html_uri) {
+      try {
+        const { signed_url } = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({
+          file_uri: request.scope_html_uri,
+          expires_in: 300,
+        });
+        const contentRes = await fetch(signed_url);
+        if (contentRes.ok) request.htmlContent = await contentRes.text();
+      } catch (error) {
+        console.error('Scope content could not be restored:', error?.message || error);
+      }
+    }
+
     if (!quoteId || !trade || !toEmail || !htmlContent) {
       // Name what is actually missing — a bare "Missing required fields" left the
       // sender with no idea whether the job, recipient or generated scope failed.
@@ -113,11 +129,18 @@ Deno.serve(async (req) => {
       : `${tradeTitle} – ${quote.quote_number || quoteId}`;
 
     if (!deferred) {
+      // The scope HTML is often too large for the queued record's replay payload,
+      // so it is uploaded once and the replay rebuilds the PDF from that file.
+      const scopeFile = new File([htmlContent], `scope-${trade}-${quote.quote_number || quoteId}.html`, { type: 'text/html' });
+      const { file_uri } = await base44.asServiceRole.integrations.Core.UploadPrivateFile({ file: scopeFile });
+      const queueBody = { ...request, scope_html_uri: file_uri };
+      delete queueBody.htmlContent;
+
       const queued = await queueDeferredSend(base44, {
         functionName: 'sendScopePDF',
         kind: 'scope',
         logType: 'scope',
-        body: request,
+        body: queueBody,
         user,
         toEmails: toList.join(', '),
         ccEmails: (buildSenderCc(user.email, toList, ccList) || []).join(', '),
@@ -128,7 +151,7 @@ Deno.serve(async (req) => {
         quoteId,
         quoteNumber: quote.quote_number || '',
         customerName: quote.customer_name || '',
-        logDetails: JSON.stringify({ trade, versionLabel, htmlContent }),
+        logDetails: JSON.stringify({ trade, versionLabel, scope_uri: file_uri }),
       });
       return Response.json(queued.body, { status: queued.status });
     }
