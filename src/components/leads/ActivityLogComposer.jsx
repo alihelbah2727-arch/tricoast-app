@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Loader2, PhoneCall, CalendarClock, MessageSquare, Plus, X, ChevronDown } from 'lucide-react';
+import { Loader2, PhoneCall, CalendarClock, MessageSquare, Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
 import MentionTextarea from '@/components/quote/MentionTextarea';
@@ -86,10 +86,7 @@ export default function ActivityLogComposer({ lead, currentUser, onLogged, defau
 
   return (
     <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 space-y-3">
-      <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold text-primary flex items-center gap-1.5">
-          <ChevronDown className="w-3.5 h-3.5" /> Log new activity
-        </p>
+      <div className="flex items-center justify-end">
         <button
           type="button"
           onClick={() => setOpen(false)}
