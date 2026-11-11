@@ -122,16 +122,6 @@ export default function ActivityLogComposer({ lead, currentUser, onLogged, defau
       </div>
 
       <div>
-        <Label className="text-xs text-muted-foreground mb-1.5 block">Title / Subject</Label>
-        <Input
-          value={actionForm.title}
-          onChange={e => setActionForm(p => ({ ...p, title: e.target.value }))}
-          placeholder={ACTIVITY_LABELS[actionForm.type]}
-          className="text-xs"
-        />
-      </div>
-
-      <div>
         <Label className="text-xs text-muted-foreground mb-1.5 block">Notes</Label>
         <MentionTextarea
           value={actionForm.notes}
