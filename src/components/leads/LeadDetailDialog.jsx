@@ -12,10 +12,9 @@ import { Badge } from '@/components/ui/badge';
 import {
   Phone, Mail, Calendar, MessageSquare, MapPin, UserCheck,
   Loader2, Send, PhoneCall, CalendarClock, Clock, ArrowRight, Pencil,
-  User, FileText, ExternalLink, Image, Upload, Trash2, Paperclip, Download, ArrowUpRight, Hammer, Inbox, Copy, Check, KeyRound, Eye, FilePlus2
+  User, FileText, ExternalLink, Image, Paperclip, Hammer, Inbox, Copy, Check, KeyRound, Eye, FilePlus2
 } from 'lucide-react';
 import QuoteEngagementWidget from '@/components/quote/QuoteEngagementWidget';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
 import { format, formatDistanceToNow } from 'date-fns';
 import { parseServerTimestamp } from '@/lib/dateUtils';
@@ -27,6 +26,7 @@ import LeadProjectSummary from '@/components/leads/LeadProjectSummary';
 import MetaLeadAnswers from '@/components/leads/MetaLeadAnswers';
 import { metaLeadType } from '@/lib/metaLead';
 import LeadOverviewActivityCard from '@/components/leads/LeadOverviewActivityCard';
+import LeadFilesTab from '@/components/leads/LeadFilesTab';
 import NoOpportunityReasonDialog from '@/components/leads/NoOpportunityReasonDialog';
 import SiteVisitTimeWindowDialog, { formatSiteVisitWindow } from '@/components/quote/SiteVisitTimeWindowDialog';
 import AICallActions from '@/components/leads/AICallActions';
@@ -63,20 +63,12 @@ const EMPTY_EMAIL = { subject: '', body: '' };
 
 export default function LeadDetailDialog({ lead, open, onClose, currentUser, onLeadUpdate, allLeads = [], initialTab = 'overview' }) {
   const [activeTab, setActiveTab] = useState(initialTab);
-  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [emailForm, setEmailForm] = useState(EMPTY_EMAIL);
   const [emailRecipient, setEmailRecipient] = useState('customer');
   const [sendingEmail, setSendingEmail] = useState(false);
-  const [selectedTransferAttachments, setSelectedTransferAttachments] = useState([]);
-  const [transferring, setTransferring] = useState(false);
   const [copied, setCopied] = useState(false);
   const [newMessage, setNewMessage] = useState('');
   const [sendingMessage, setSendingMessage] = useState(false);
-  const [uploadingDoc, setUploadingDoc] = useState(false);
-  const [newDocName, setNewDocName] = useState('');
-  const [newDocContent, setNewDocContent] = useState('');
-  const [creatingDoc, setCreatingDoc] = useState(false);
-  const [showNewDoc, setShowNewDoc] = useState(false);
   const [showSiteVisitTimePrompt, setShowSiteVisitTimePrompt] = useState(false);
   const [showNoOpportunityPrompt, setShowNoOpportunityPrompt] = useState(false);
   const [pendingStatusChange, setPendingStatusChange] = useState(null);
@@ -280,29 +272,6 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     enabled: quoteIds.length > 0 && open,
   });
 
-  const handlePhotoUpload = async (e) => {
-    const files = Array.from(e.target.files);
-    if (!files.length) return;
-    setUploadingPhoto(true);
-    const existing = lead.project_photos || [];
-    const newPhotos = [];
-    for (const file of files) {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      newPhotos.push({ url: file_url, name: file.name });
-    }
-    await base44.entities.Lead.update(lead.id, { project_photos: [...existing, ...newPhotos] });
-    onLeadUpdate();
-    setUploadingPhoto(false);
-    toast.success(`${newPhotos.length} photo(s) uploaded`);
-    e.target.value = '';
-  };
-
-  const handlePhotoDelete = async (idx) => {
-    const updated = (lead.project_photos || []).filter((_, i) => i !== idx);
-    await base44.entities.Lead.update(lead.id, { project_photos: updated });
-    onLeadUpdate();
-  };
-
   const logActivity = async (activityData) => {
     await base44.entities.LeadActivity.create({
       ...activityData,
@@ -358,33 +327,6 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     onLeadUpdate();
   };
 
-  const handleTransferAttachments = async () => {
-    if (!selectedTransferAttachments.length || !customerQuotes.length) return;
-    setTransferring(true);
-    // Find the most recent quote for this lead's customer
-    const targetQuote = customerQuotes[0];
-    for (const att of selectedTransferAttachments) {
-      await base44.entities.QuoteAttachment.create({
-        quote_id: targetQuote.id,
-        file_name: att.name,
-        file_url: att.url,
-        file_type: att.content_type || (att.url?.match(/\.(png|jpg|jpeg|gif|webp)/i) ? 'image/' + att.url.split('.').pop() : 'application/octet-stream'),
-        attachment_type: att.content_type?.startsWith('image') ? 'Photo' : 'Other',
-      });
-    }
-    setSelectedTransferAttachments([]);
-    setTransferring(false);
-    toast.success(`${selectedTransferAttachments.length} attachment(s) transferred to quote ${targetQuote.quote_number}`);
-  };
-
-  const toggleTransferAttachment = (att) => {
-    setSelectedTransferAttachments(prev =>
-      prev.some(a => a.url === att.url)
-        ? prev.filter(a => a.url !== att.url)
-        : [...prev, att]
-    );
-  };
-
   const handleCopyDiscussion = () => {
     const conversation = lead.conversation || [];
     const notes = lead.notes ? `Notes:\n${lead.notes}\n\n` : '';
@@ -413,43 +355,6 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     setNewMessage('');
     setSendingMessage(false);
     toast.success('Message added');
-  };
-
-  const handleDocUpload = async (e) => {
-    const files = Array.from(e.target.files);
-    if (!files.length) return;
-    setUploadingDoc(true);
-    const existing = lead.lead_documents || [];
-    const newDocs = [];
-    for (const file of files) {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      newDocs.push({ url: file_url, name: file.name, type: 'file', uploaded_at: new Date().toISOString() });
-    }
-    await base44.entities.Lead.update(lead.id, { lead_documents: [...existing, ...newDocs] });
-    onLeadUpdate();
-    setUploadingDoc(false);
-    toast.success(`${newDocs.length} document(s) uploaded`);
-    e.target.value = '';
-  };
-
-  const handleCreateDoc = async () => {
-    if (!newDocName.trim()) return;
-    setCreatingDoc(true);
-    const existing = lead.lead_documents || [];
-    const doc = { name: newDocName.trim(), content: newDocContent, type: 'note', created_at: new Date().toISOString() };
-    await base44.entities.Lead.update(lead.id, { lead_documents: [...existing, doc] });
-    onLeadUpdate();
-    setNewDocName('');
-    setNewDocContent('');
-    setShowNewDoc(false);
-    setCreatingDoc(false);
-    toast.success('Document created');
-  };
-
-  const handleDeleteDoc = async (idx) => {
-    const updated = (lead.lead_documents || []).filter((_, i) => i !== idx);
-    await base44.entities.Lead.update(lead.id, { lead_documents: updated });
-    onLeadUpdate();
   };
 
   const handleSiteVisitDateChange = async (date) => {
@@ -839,9 +744,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
             { key: 'ai_calls', label: 'AI Calls', icon: <PhoneCall className="w-3.5 h-3.5" /> },
             { key: 'customer', label: 'Customer', icon: <User className="w-3.5 h-3.5" /> },
             { key: 'email', label: 'Send Email', icon: <Mail className="w-3.5 h-3.5" /> },
-            { key: 'photos', label: 'Photos', icon: <Image className="w-3.5 h-3.5" /> },
-            { key: 'attachments', label: 'Attachments', icon: <Paperclip className="w-3.5 h-3.5" />, badge: (lead.email_attachments || []).length },
-            { key: 'documents', label: 'Documents', icon: <FileText className="w-3.5 h-3.5" />, badge: (lead.lead_documents || []).length },
+            { key: 'files', label: 'Files', icon: <Paperclip className="w-3.5 h-3.5" />, badge: (lead.project_photos || []).length + (lead.email_attachments || []).length + (lead.lead_documents || []).length },
             { key: 'emails', label: 'Email Thread', icon: <Inbox className="w-3.5 h-3.5" />, badge: allEmailLogs.length },
             { key: 'engagement', label: 'Quote Engagement', icon: <Eye className="w-3.5 h-3.5" />, badge: customerQuotes.filter(q => ['Sent', 'Sold', 'Sold Paid in Full'].includes(q.status)).length },
             { key: 'discussion', label: 'Discussion', icon: <MessageSquare className="w-3.5 h-3.5" />, badge: (lead.conversation || []).length, hidden: true },
@@ -1285,65 +1188,6 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
               )}
             </div>
           )}
-          {/* Attachments */}
-          {activeTab === 'attachments' && (
-            <div className="space-y-3">
-              {(lead.email_attachments || []).length === 0 ? (
-                <div className="text-center py-10 text-muted-foreground">
-                  <Paperclip className="w-8 h-8 mx-auto mb-2 opacity-30" />
-                  <p className="text-sm">No attachments from the lead email.</p>
-                </div>
-              ) : (
-                <>
-                  {customerQuotes.length > 0 && (
-                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-xs text-blue-700">
-                      Select attachments below to transfer them to quote <strong>{customerQuotes[0]?.quote_number}</strong>.
-                    </div>
-                  )}
-                  <div className="space-y-2">
-                    {(lead.email_attachments || []).map((att, i) => (
-                      <div key={i} className="flex items-center gap-3 p-3 bg-muted/30 rounded-lg border">
-                        {customerQuotes.length > 0 && (
-                          <Checkbox
-                            checked={selectedTransferAttachments.some(a => a.url === att.url)}
-                            onCheckedChange={() => toggleTransferAttachment({ ...att })}
-                          />
-                        )}
-                        <div className="p-2 bg-red-50 rounded-lg shrink-0">
-                          <FileText className="w-5 h-5 text-red-500" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium truncate">{att.name}</p>
-                          <p className="text-xs text-muted-foreground">{att.content_type}</p>
-                        </div>
-                        <a
-                          href={att.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          download={att.name}
-                          className="flex items-center gap-1.5 text-xs font-medium text-primary hover:underline shrink-0"
-                        >
-                          <Download className="w-3.5 h-3.5" /> Download
-                        </a>
-                      </div>
-                    ))}
-                  </div>
-                  {customerQuotes.length > 0 && (
-                    <Button
-                      onClick={handleTransferAttachments}
-                      disabled={transferring || selectedTransferAttachments.length === 0}
-                      size="sm"
-                      className="w-full gap-2"
-                    >
-                      {transferring ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowUpRight className="w-4 h-4" />}
-                      {transferring ? 'Transferring...' : `Transfer ${selectedTransferAttachments.length || ''} to Quote`.trim()}
-                    </Button>
-                  )}
-                </>
-              )}
-            </div>
-          )}
-
           {/* Email Thread — same Email Communication panel as the Quote Builder */}
           {activeTab === 'emails' && (
             <LeadEmailThread customerQuotes={customerQuotes} />
@@ -1502,169 +1346,11 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
             </div>
           )}
 
-          {/* Documents */}
-          {activeTab === 'documents' && (
-            <div className="space-y-4">
-              {/* Action buttons */}
-              <div className="flex gap-2">
-                <label className={`flex-1 flex items-center justify-center gap-2 border-2 border-dashed rounded-xl p-3 cursor-pointer transition-colors hover:border-primary/50 hover:bg-primary/5 text-sm text-muted-foreground ${uploadingDoc ? 'opacity-50 pointer-events-none' : ''}`}>
-                  <input type="file" multiple className="hidden" onChange={handleDocUpload} />
-                  {uploadingDoc ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-                  {uploadingDoc ? 'Uploading...' : 'Upload File'}
-                </label>
-                <button
-                  onClick={() => setShowNewDoc(v => !v)}
-                  className="flex-1 flex items-center justify-center gap-2 border-2 border-dashed rounded-xl p-3 text-sm text-muted-foreground hover:border-primary/50 hover:bg-primary/5 transition-colors"
-                >
-                  <FileText className="w-4 h-4" /> Create Document
-                </button>
-              </div>
-
-              {/* New doc form */}
-              {showNewDoc && (
-                <div className="border rounded-xl p-4 space-y-3 bg-muted/20">
-                  <p className="text-sm font-semibold">New Document</p>
-                  <Input
-                    placeholder="Document name..."
-                    value={newDocName}
-                    onChange={e => setNewDocName(e.target.value)}
-                  />
-                  <Textarea
-                    placeholder="Document content / notes..."
-                    value={newDocContent}
-                    onChange={e => setNewDocContent(e.target.value)}
-                    rows={5}
-                  />
-                  <div className="flex gap-2">
-                    <Button size="sm" variant="outline" onClick={() => setShowNewDoc(false)} className="flex-1">Cancel</Button>
-                    <Button size="sm" onClick={handleCreateDoc} disabled={creatingDoc || !newDocName.trim()} className="flex-1 gap-1">
-                      {creatingDoc ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
-                      Save
-                    </Button>
-                  </div>
-                </div>
-              )}
-
-              {/* Document list */}
-              {(lead.lead_documents || []).length === 0 ? (
-                <div className="text-center py-10 text-muted-foreground">
-                  <FileText className="w-8 h-8 mx-auto mb-2 opacity-30" />
-                  <p className="text-sm">No documents yet. Upload a file or create a new document.</p>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {(lead.lead_documents || []).map((doc, i) => (
-                    <div key={i} className="flex items-start gap-3 p-3 bg-muted/30 rounded-lg border">
-                      <div className={`p-2 rounded-lg shrink-0 ${doc.type === 'note' ? 'bg-amber-50' : 'bg-blue-50'}`}>
-                        <FileText className={`w-4 h-4 ${doc.type === 'note' ? 'text-amber-500' : 'text-blue-500'}`} />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">{doc.name}</p>
-                        <p className="text-xs text-muted-foreground">{doc.type === 'note' ? 'Text Document' : 'Uploaded File'} · {doc.uploaded_at || doc.created_at ? format(new Date(doc.uploaded_at || doc.created_at), 'MMM d, yyyy') : ''}</p>
-                        {doc.type === 'note' && doc.content && (
-                          <p className="text-xs text-muted-foreground mt-1 whitespace-pre-wrap line-clamp-3">{doc.content}</p>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-1 shrink-0">
-                        {doc.url && (
-                          <a href={doc.url} target="_blank" rel="noopener noreferrer" className="p-1.5 rounded hover:bg-muted transition-colors" title="Open">
-                            <ExternalLink className="w-3.5 h-3.5 text-muted-foreground" />
-                          </a>
-                        )}
-                        <button onClick={() => handleDeleteDoc(i)} className="p-1.5 rounded hover:bg-red-50 transition-colors" title="Delete">
-                          <Trash2 className="w-3.5 h-3.5 text-muted-foreground hover:text-red-500" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+          {/* Files — photos, email attachments and documents in one place */}
+          {activeTab === 'files' && (
+            <LeadFilesTab lead={lead} customerQuotes={customerQuotes} onLeadUpdate={onLeadUpdate} />
           )}
 
-          {/* Photos */}
-          {activeTab === 'photos' && (
-            <div className="space-y-4">
-              {/* Upload button */}
-              <label className={`flex items-center justify-center gap-2 w-full border-2 border-dashed rounded-xl p-5 cursor-pointer transition-colors hover:border-primary/50 hover:bg-primary/5 ${uploadingPhoto ? 'opacity-50 pointer-events-none' : ''}`}>
-                <input type="file" accept="image/*" multiple className="hidden" onChange={handlePhotoUpload} />
-                {uploadingPhoto
-                  ? <><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /><span className="text-sm text-muted-foreground">Uploading...</span></>
-                  : <><Upload className="w-5 h-5 text-muted-foreground" /><span className="text-sm text-muted-foreground">Click to upload project photos</span></>
-                }
-              </label>
-
-              {/* Uploaded photos grid */}
-              {(lead.project_photos || []).length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  <Image className="w-8 h-8 mx-auto mb-2 opacity-30" />
-                  <p className="text-sm">No photos uploaded yet.</p>
-                </div>
-              ) : (
-                <>
-                  {customerQuotes.length > 0 && (
-                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-xs text-blue-700">
-                      Click photos to select them, then transfer to quote <strong>{customerQuotes[0]?.quote_number}</strong>.
-                    </div>
-                  )}
-                  <div className="grid grid-cols-3 gap-3">
-                    {(lead.project_photos || []).map((photo, i) => {
-                      const isSelected = selectedTransferAttachments.some(a => a.url === photo.url);
-                      return (
-                        <div
-                          key={i}
-                          className={`relative group rounded-lg overflow-hidden border bg-muted aspect-square cursor-pointer transition-all ${isSelected ? 'ring-2 ring-primary ring-offset-1' : ''}`}
-                          onClick={() => customerQuotes.length > 0 && toggleTransferAttachment({ url: photo.url, name: photo.name, content_type: 'image/jpeg' })}
-                        >
-                          <img src={photo.url} alt={photo.name} className="w-full h-full object-cover" />
-                          {isSelected && (
-                            <div className="absolute top-1.5 right-1.5 w-5 h-5 bg-primary rounded-full flex items-center justify-center">
-                              <span className="text-white text-[10px] font-bold">✓</span>
-                            </div>
-                          )}
-                          <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2"
-                            onClick={e => e.stopPropagation()}>
-                            <a href={photo.url} target="_blank" rel="noopener noreferrer" className="p-1.5 bg-white/20 rounded-lg hover:bg-white/40 transition-colors">
-                              <ExternalLink className="w-4 h-4 text-white" />
-                            </a>
-                            <button onClick={() => handlePhotoDelete(i)} className="p-1.5 bg-white/20 rounded-lg hover:bg-red-500/70 transition-colors">
-                              <Trash2 className="w-4 h-4 text-white" />
-                            </button>
-                          </div>
-                          <p className="absolute bottom-0 left-0 right-0 px-2 py-1 text-xs text-white bg-black/40 truncate">{photo.name}</p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  {customerQuotes.length > 0 && selectedTransferAttachments.some(a => a.content_type?.startsWith('image')) && (
-                    <Button
-                      onClick={handleTransferAttachments}
-                      disabled={transferring}
-                      size="sm"
-                      className="w-full gap-2"
-                    >
-                      {transferring ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowUpRight className="w-4 h-4" />}
-                      {transferring ? 'Transferring...' : `Transfer ${selectedTransferAttachments.filter(a => a.content_type?.startsWith('image')).length} photo(s) to Quote`}
-                    </Button>
-                  )}
-                </>
-              )}
-
-              {/* Email photo links from parsed email */}
-              {(lead.project_photo_urls || []).length > 0 && (
-                <div>
-                  <p className="text-xs font-semibold text-muted-foreground mb-2">Links from Email</p>
-                  <div className="space-y-1">
-                    {lead.project_photo_urls.map((url, i) => (
-                      <a key={i} href={url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-xs text-primary hover:underline">
-                        <ExternalLink className="w-3.5 h-3.5 shrink-0" /> {url}
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
         </div>
       </DialogContent>
       <NoOpportunityReasonDialog
