@@ -13,6 +13,7 @@ import SubcontractorHubManual from '@/components/dashboard/SubcontractorHubManua
 import SubcontractorKpiCard from '@/components/dashboard/SubcontractorKpiCard';
 import SubcontractorJobsList from '@/components/dashboard/SubcontractorJobsList';
 import ContractorJobDetailSheet from '@/components/contractors/ContractorJobDetailSheet';
+import JobGanttSheet from '@/components/dashboard/JobGanttSheet';
 import { bucketJobs, getJobStartDate } from '@/lib/subcontractorJobBuckets';
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Tile', 'Carpentry', 'General'];
@@ -32,6 +33,7 @@ export default function SubcontractorDashboard() {
   const [manualOpen, setManualOpen] = useState(false);
   const [jobFilter, setJobFilter] = useState(null);
   const [detailJob, setDetailJob] = useState(null);
+  const [ganttJob, setGanttJob] = useState(null);
 
   // Resolve the subcontractor record linked to this user (same logic as ContractorDashboard)
   const { data: resolvedSubcontractor } = useQuery({
@@ -235,6 +237,14 @@ export default function SubcontractorDashboard() {
         filterLabel={activeFilterLabel}
         onClear={() => setJobFilter(null)}
         onSelectJob={setDetailJob}
+        onViewGantt={setGanttJob}
+      />
+
+      {/* Per-job Gantt schedule, scoped to the job you picked */}
+      <JobGanttSheet
+        job={ganttJob}
+        open={!!ganttJob}
+        onOpenChange={(o) => !o && setGanttJob(null)}
       />
 
       {/* Job details open in a side panel, right here on the dashboard */}

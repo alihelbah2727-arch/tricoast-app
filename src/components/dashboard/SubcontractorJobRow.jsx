@@ -1,6 +1,6 @@
 import React from 'react';
 import { format } from 'date-fns';
-import { MapPin, Wrench, ShieldAlert } from 'lucide-react';
+import { MapPin, Wrench, ShieldAlert, CalendarRange } from 'lucide-react';
 import { getJobStartDate, isJobCompleted, hasScopeChanged } from '@/lib/subcontractorJobBuckets';
 
 const STATE_STYLES = {
@@ -15,7 +15,7 @@ function jobState(quote, tasks) {
   return 'active';
 }
 
-export default function SubcontractorJobRow({ quote, tasks = [], contractorName, afsChangeQuoteIds, onSelect }) {
+export default function SubcontractorJobRow({ quote, tasks = [], contractorName, afsChangeQuoteIds, onSelect, onViewGantt }) {
   const state = STATE_STYLES[jobState(quote, tasks)];
   const start = getJobStartDate(quote);
   const nameNorm = contractorName?.toLowerCase();
@@ -24,11 +24,18 @@ export default function SubcontractorJobRow({ quote, tasks = [], contractorName,
     .map(([trade]) => trade);
 
   return (
-    <button
-      type="button"
+    <div
+      role="button"
+      tabIndex={0}
       onClick={() => onSelect?.(quote)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelect?.(quote);
+        }
+      }}
       title="Open job details"
-      className="w-full text-left flex items-center gap-4 px-5 py-3.5 hover:bg-slate-50 transition-colors"
+      className="w-full text-left flex items-center gap-4 px-5 py-3.5 hover:bg-slate-50 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-300"
     >
       <div className="flex flex-col items-center justify-center w-14 shrink-0">
         <span className="text-xs font-semibold text-slate-400 uppercase">
@@ -70,6 +77,14 @@ export default function SubcontractorJobRow({ quote, tasks = [], contractorName,
       <span className={`text-xs font-medium px-2.5 py-1 rounded-full shrink-0 ${state.className}`}>
         {state.label}
       </span>
-    </button>
+      <button
+        type="button"
+        onClick={(e) => { e.stopPropagation(); onViewGantt?.(quote); }}
+        title="View this job's Gantt schedule"
+        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:border-orange-300 hover:bg-orange-50 hover:text-orange-600 transition-colors shrink-0"
+      >
+        <CalendarRange className="w-3.5 h-3.5" /> Gantt
+      </button>
+    </div>
   );
 }
