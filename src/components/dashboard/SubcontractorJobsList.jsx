@@ -1,29 +1,22 @@
-import React from 'react';
-import { format } from 'date-fns';
-import { MapPin, Wrench, X, Package, ShieldAlert } from 'lucide-react';
-import { getJobStartDate, isJobCompleted, hasScopeChanged } from '@/lib/subcontractorJobBuckets';
-
-const STATE_STYLES = {
-  completed: { label: 'Completed', className: 'bg-emerald-100 text-emerald-700' },
-  pending: { label: 'Pending acceptance', className: 'bg-amber-100 text-amber-700' },
-  active: { label: 'Active', className: 'bg-orange-100 text-orange-700' },
-};
-
-function jobState(quote, tasks) {
-  if (isJobCompleted(quote, tasks)) return 'completed';
-  if (!quote.job_accepted_by_contractor) return 'pending';
-  return 'active';
-}
+import React, { useMemo } from 'react';
+import { X, Package, MapPin } from 'lucide-react';
+import SubcontractorJobRow from '@/components/dashboard/SubcontractorJobRow';
+import { groupJobsByTerritory } from '@/lib/subcontractorTerritories';
 
 export default function SubcontractorJobsList({ jobs = [], tasks = [], contractorName, afsChangeQuoteIds = new Set(), filterLabel, onClear, onSelectJob }) {
-  const nameNorm = contractorName?.toLowerCase();
+  // Flat grouped list: one heading per territory (derived from the job address),
+  // with that territory's jobs listed underneath in date order.
+  const territoryGroups = useMemo(() => groupJobsByTerritory(jobs), [jobs]);
 
   return (
     <section>
       <div className="flex items-center gap-2 mb-4 flex-wrap">
         <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
         <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">My Work</h2>
-        <span className="text-xs text-slate-400">{jobs.length} job{jobs.length !== 1 ? 's' : ''}</span>
+        <span className="text-xs text-slate-400">
+          {jobs.length} job{jobs.length !== 1 ? 's' : ''}
+          {territoryGroups.length > 0 && ` · ${territoryGroups.length} territor${territoryGroups.length !== 1 ? 'ies' : 'y'}`}
+        </span>
         {filterLabel && (
           <button
             type="button"
@@ -58,63 +51,31 @@ export default function SubcontractorJobsList({ jobs = [], tasks = [], contracto
         </div>
       ) : (
         <div className="rounded-2xl border border-slate-200/70 bg-white overflow-hidden">
-          {jobs.map((q, i) => {
-            const state = STATE_STYLES[jobState(q, tasks)];
-            const start = getJobStartDate(q);
-            const trades = Object.entries(q.trade_contractors || {})
-              .filter(([, name]) => name && name.toLowerCase() === nameNorm)
-              .map(([trade]) => trade);
-            return (
-              <button
-                type="button"
-                key={q.id}
-                onClick={() => onSelectJob?.(q)}
-                title="Open job details"
-                className={`w-full text-left flex items-center gap-4 px-5 py-3.5 hover:bg-slate-50 transition-colors ${i !== 0 ? 'border-t border-slate-100' : ''}`}
-              >
-                <div className="flex flex-col items-center justify-center w-14 shrink-0">
-                  <span className="text-xs font-semibold text-slate-400 uppercase">
-                    {start ? format(start, 'MMM') : '—'}
-                  </span>
-                  <span className="text-xl font-bold text-slate-800 leading-none">
-                    {start ? format(start, 'd') : '–'}
-                  </span>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-mono text-xs font-bold text-orange-600">{q.quote_number}</span>
-                    <span className="text-sm font-semibold text-slate-800 truncate">{q.customer_name}</span>
-                    {q.renovation_type && (
-                      <span className="text-xs text-slate-400 truncate hidden sm:inline">{q.renovation_type}</span>
-                    )}
-                    {hasScopeChanged(q, afsChangeQuoteIds) && (
-                      <span
-                        className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-700 border border-rose-200 shrink-0"
-                        title="Scope changed after the job was sold — after-sold notes were updated or an AFS change order was raised. Check the current scope before starting."
-                      >
-                        <ShieldAlert className="w-3 h-3" /> Scope Changed
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-3 mt-0.5 flex-wrap">
-                    {trades.map(trade => (
-                      <span key={trade} className="flex items-center gap-1 text-xs text-slate-500">
-                        <Wrench className="w-3 h-3" />{trade}
-                      </span>
-                    ))}
-                    {q.customer_address && (
-                      <span className="flex items-center gap-1 text-xs text-slate-400 truncate">
-                        <MapPin className="w-3 h-3" />{q.customer_address}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <span className={`text-xs font-medium px-2.5 py-1 rounded-full shrink-0 ${state.className}`}>
-                  {state.label}
+          {territoryGroups.map((group, gi) => (
+            <div key={group.territory} className={gi !== 0 ? 'border-t border-slate-200' : ''}>
+              {/* Territory heading */}
+              <div className="flex items-center gap-2 px-5 py-2 bg-slate-50/80 border-b border-slate-100">
+                <MapPin className="w-3.5 h-3.5 text-orange-500" />
+                <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">{group.territory}</h3>
+                <span className="text-[11px] font-medium text-slate-400">
+                  {group.jobs.length} job{group.jobs.length !== 1 ? 's' : ''}
                 </span>
-              </button>
-            );
-          })}
+              </div>
+              {/* Jobs in this territory, flat */}
+              <div className="divide-y divide-slate-100">
+                {group.jobs.map(job => (
+                  <SubcontractorJobRow
+                    key={job.id}
+                    quote={job}
+                    tasks={tasks}
+                    contractorName={contractorName}
+                    afsChangeQuoteIds={afsChangeQuoteIds}
+                    onSelect={onSelectJob}
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
       )}
     </section>
