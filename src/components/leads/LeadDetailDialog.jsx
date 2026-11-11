@@ -26,7 +26,6 @@ import { useAllUsers } from '@/lib/useAllUsers';
 import LeadProjectSummary from '@/components/leads/LeadProjectSummary';
 import MetaLeadAnswers from '@/components/leads/MetaLeadAnswers';
 import { metaLeadType } from '@/lib/metaLead';
-import LeadActivityLog from '@/components/leads/LeadActivityLog';
 import LeadOverviewActivityCard from '@/components/leads/LeadOverviewActivityCard';
 import NoOpportunityReasonDialog from '@/components/leads/NoOpportunityReasonDialog';
 import SiteVisitTimeWindowDialog, { formatSiteVisitWindow } from '@/components/quote/SiteVisitTimeWindowDialog';
@@ -588,7 +587,6 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
       });
       setEmailForm(EMPTY_EMAIL);
       toast.success(`✓ Email sent to ${toEmail}`);
-      setActiveTab('activity');
     } catch (err) {
       const msg = err?.message || String(err);
       if (msg.toLowerCase().includes('connection') || msg.toLowerCase().includes('connector') || msg.toLowerCase().includes('not found') || msg.toLowerCase().includes('outlook')) {
@@ -839,7 +837,6 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
             { key: 'overview', label: 'Lead Overview', icon: <FileText className="w-3.5 h-3.5" /> },
             { key: 'edit', label: 'Edit Info', icon: <Pencil className="w-3.5 h-3.5" /> },
             { key: 'ai_calls', label: 'AI Calls', icon: <PhoneCall className="w-3.5 h-3.5" /> },
-            { key: 'activity', label: 'Activity Log', icon: <Clock className="w-3.5 h-3.5" /> },
             { key: 'customer', label: 'Customer', icon: <User className="w-3.5 h-3.5" /> },
             { key: 'email', label: 'Send Email', icon: <Mail className="w-3.5 h-3.5" /> },
             { key: 'photos', label: 'Photos', icon: <Image className="w-3.5 h-3.5" /> },
@@ -878,7 +875,6 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                 currentUser={currentUser}
                 activities={activities}
                 onLogged={() => queryClient.invalidateQueries({ queryKey: ['leadActivities', lead?.id, (allLeads || []).map(l => l.id).join(',')] })}
-                onViewAll={() => setActiveTab('activity')}
               />
 
               {/* Win / Loss Reason — moved from header */}
@@ -1089,18 +1085,6 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
           {/* AI Call History */}
           {activeTab === 'ai_calls' && (
             <AICallHistory lead={lead} allLeads={allLeads} open={open} />
-          )}
-
-          {/* Activity Log */}
-          {activeTab === 'activity' && (
-            <LeadActivityLog
-              activities={activities}
-              loadingActivities={loadingActivities}
-              currentUser={currentUser}
-              lead={lead}
-              allLeads={allLeads}
-              onActivityUpdated={() => queryClient.invalidateQueries({ queryKey: ['leadActivities', lead?.id, (allLeads || []).map(l => l.id).join(',')] })}
-            />
           )}
 
           {/* Customer */}
