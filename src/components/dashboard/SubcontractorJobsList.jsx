@@ -3,7 +3,7 @@ import { X, Package, MapPin } from 'lucide-react';
 import SubcontractorJobRow from '@/components/dashboard/SubcontractorJobRow';
 import { groupJobsByTerritory } from '@/lib/subcontractorTerritories';
 
-export default function SubcontractorJobsList({ jobs = [], tasks = [], contractorName, afsChangeQuoteIds = new Set(), filterLabel, onClear, onSelectJob, onViewGantt }) {
+export default function SubcontractorJobsList({ jobs = [], tasks = [], contractorName, afsChangeQuoteIds = new Set(), filterLabel, onClear, onSelectJob, onViewGantt, filters, hasQueryFilters = false }) {
   // Flat grouped list: one heading per territory (derived from the job address),
   // with that territory's jobs listed underneath in date order.
   const territoryGroups = useMemo(() => groupJobsByTerritory(jobs), [jobs]);
@@ -30,14 +30,20 @@ export default function SubcontractorJobsList({ jobs = [], tasks = [], contracto
         )}
       </div>
 
+      {filters}
+
       {jobs.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center">
           <Package className="w-10 h-10 text-slate-300 mx-auto mb-3" />
           <p className="text-sm font-semibold text-slate-600">
-            {filterLabel ? `No ${filterLabel.toLowerCase()} right now` : 'No jobs assigned yet'}
+            {filterLabel
+              ? `No ${filterLabel.toLowerCase()} right now`
+              : hasQueryFilters ? 'No jobs match your filters' : 'No jobs assigned yet'}
           </p>
           <p className="text-xs text-slate-400 mt-1">
-            {filterLabel ? 'Clear the filter to see all of your jobs.' : 'Jobs assigned to you will appear here.'}
+            {filterLabel || hasQueryFilters
+              ? 'Clear the filter to see all of your jobs.'
+              : 'Jobs assigned to you will appear here.'}
           </p>
           {filterLabel && (
             <button

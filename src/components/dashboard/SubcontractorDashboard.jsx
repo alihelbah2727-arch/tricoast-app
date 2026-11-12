@@ -13,6 +13,7 @@ import SubcontractorHero from '@/components/dashboard/SubcontractorHero';
 import SubcontractorHubManual from '@/components/dashboard/SubcontractorHubManual';
 import SubcontractorKpiCard from '@/components/dashboard/SubcontractorKpiCard';
 import SubcontractorJobsList from '@/components/dashboard/SubcontractorJobsList';
+import SubcontractorWorkFilters from '@/components/dashboard/SubcontractorWorkFilters';
 import ContractorJobDetailSheet from '@/components/contractors/ContractorJobDetailSheet';
 import JobGanttSheet from '@/components/dashboard/JobGanttSheet';
 import { bucketJobs, getJobStartDate } from '@/lib/subcontractorJobBuckets';
@@ -35,6 +36,9 @@ export default function SubcontractorDashboard() {
   const [jobFilter, setJobFilter] = useState(null);
   const [detailJob, setDetailJob] = useState(null);
   const [ganttJob, setGanttJob] = useState(null);
+  const [search, setSearch] = useState('');
+  const [tradeFilter, setTradeFilter] = useState('all');
+  const [renoFilter, setRenoFilter] = useState('all');
 
   // Resolve the subcontractor record linked to this user (same logic as ContractorDashboard)
   const { data: resolvedSubcontractor } = useQuery({
@@ -121,14 +125,44 @@ export default function SubcontractorDashboard() {
     [myQuotes, contractorScheduleTasks, afsChangeQuoteIds]
   );
 
-  const visibleJobs = useMemo(() => {
-    const list = jobFilter ? jobBuckets[jobFilter] : myQuotes;
-    return [...list].sort((a, b) => {
-      const da = getJobStartDate(a)?.getTime() ?? Number.MAX_SAFE_INTEGER;
-      const db = getJobStartDate(b)?.getTime() ?? Number.MAX_SAFE_INTEGER;
-      return da - db;
+  // Trades this contractor holds on each job (assignment records + trade contractor map)
+  const assignedTradesByQuote = useMemo(() => {
+    const map = {};
+    contractorLineItems.forEach(li => {
+      if (!li.quote_id || !li.assigned_contractor_trade) return;
+      (map[li.quote_id] = map[li.quote_id] || new Set()).add(li.assigned_contractor_trade);
     });
-  }, [jobBuckets, jobFilter, myQuotes]);
+    return map;
+  }, [contractorLineItems]);
+
+  const hasQueryFilters = !!search.trim() || tradeFilter !== 'all' || renoFilter !== 'all';
+
+  const visibleJobs = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    const list = jobFilter ? jobBuckets[jobFilter] : myQuotes;
+    return list
+      .filter(q => {
+        if (term) {
+          const hit = [q.customer_name, q.quote_number, q.customer_address]
+            .some(v => (v || '').toLowerCase().includes(term));
+          if (!hit) return false;
+        }
+        if (tradeFilter !== 'all') {
+          const tcTrades = Object.entries(q.trade_contractors || {})
+            .filter(([, name]) => name && name.toLowerCase() === contractorNameNorm)
+            .map(([trade]) => trade);
+          const liTrades = assignedTradesByQuote[q.id] ? Array.from(assignedTradesByQuote[q.id]) : [];
+          if (![...tcTrades, ...liTrades].includes(tradeFilter)) return false;
+        }
+        if (renoFilter !== 'all' && q.renovation_type !== renoFilter) return false;
+        return true;
+      })
+      .sort((a, b) => {
+        const da = getJobStartDate(a)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+        const db = getJobStartDate(b)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+        return da - db;
+      });
+  }, [jobBuckets, jobFilter, myQuotes, search, tradeFilter, renoFilter, contractorNameNorm, assignedTradesByQuote]);
 
   const activeFilterLabel = jobFilter ? JOB_KPIS.find(k => k.key === jobFilter)?.label : null;
 
@@ -224,6 +258,18 @@ export default function SubcontractorDashboard() {
         onClear={() => setJobFilter(null)}
         onSelectJob={setDetailJob}
         onViewGantt={setGanttJob}
+        hasQueryFilters={hasQueryFilters}
+        filters={
+          <SubcontractorWorkFilters
+            search={search}
+            onSearchChange={setSearch}
+            trade={tradeFilter}
+            onTradeChange={setTradeFilter}
+            reno={renoFilter}
+            onRenoChange={setRenoFilter}
+            onClear={() => { setSearch(''); setTradeFilter('all'); setRenoFilter('all'); }}
+          />
+        }
       />
 
       {/* Per-job Gantt schedule, scoped to the job you picked */}
