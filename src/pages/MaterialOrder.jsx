@@ -30,7 +30,9 @@ import PreviouslySentPOs from '@/components/materialorders/PreviouslySentPOs';
 import SendPODialog from '@/components/materialorders/SendPODialog';
 import MaterialOrderEditTab from '@/components/materialorders/MaterialOrderEditTab';
 import AfsChangesSection from '@/components/materialorders/AfsChangesSection';
+import AfsInlineChangeDetail, { AfsChangeToggle } from '@/components/materialorders/AfsInlineChangeDetail';
 import { useAfsChanges } from '@/lib/useAfsChanges';
+import { buildAfsChangeMap } from '@/lib/afsInlineChanges';
 import CombinedPOView from '@/components/materialorders/CombinedPOView';
 import { combinedPOTotal } from '@/lib/combinedPOHtml';
 import useCombinedPO from '@/components/materialorders/useCombinedPO';
@@ -239,6 +241,22 @@ export default function MaterialOrder() {
       source: 'AFS',
     })), [afsChangeRows]);
   const sendableMaterials = useMemo(() => [...notSentMaterials, ...afsSendMaterials], [notSentMaterials, afsSendMaterials]);
+
+  // AFS changes attached to the original material lines of the final PO list.
+  // Each entry is keyed by the parent material id and carries only the fields
+  // that actually changed, so purchasing sees the change in context.
+  const afsChangeMap = useMemo(
+    () => buildAfsChangeMap(afsChangeRows, validMaterials),
+    [afsChangeRows, validMaterials]
+  );
+  const [expandedAfsIds, setExpandedAfsIds] = useState(new Set());
+  const toggleAfsChange = (materialId) => {
+    setExpandedAfsIds(prev => {
+      const next = new Set(prev);
+      next.has(materialId) ? next.delete(materialId) : next.add(materialId);
+      return next;
+    });
+  };
 
   // Transient per-material edits applied ONLY to the outgoing PO; never written back to the order.
   useEffect(() => {
@@ -788,9 +806,23 @@ export default function MaterialOrder() {
                       </tr>
                     </thead>
                     <tbody>
-                      {alreadySentMaterials.map((m, i) => (
-                        <tr key={i} style={{ background: i % 2 === 0 ? '#f0f0f0' : '#e8e8e8' }}>
-                          <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee', fontWeight: '500' }}>{m.material}</td>
+                      {alreadySentMaterials.map((m, i) => {
+                        const afsChange = afsChangeMap.get(m.id);
+                        return (
+                        <React.Fragment key={m.id || i}>
+                        <tr style={{ background: afsChange ? '#FFF8ED' : (i % 2 === 0 ? '#f0f0f0' : '#e8e8e8'), borderLeft: afsChange ? '4px solid #F26522' : 'none' }}>
+                          <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee', fontWeight: '500' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                              <span>{m.material}</span>
+                              {afsChange && (
+                                <AfsChangeToggle
+                                  count={afsChange.changes.length}
+                                  open={expandedAfsIds.has(m.id)}
+                                  onToggle={() => toggleAfsChange(m.id)}
+                                />
+                              )}
+                            </div>
+                          </td>
                           <td style={{ padding: '8px 12px', fontSize: '11px', borderBottom: '1px solid #eee', fontFamily: 'monospace', color: '#555' }}>{m.sku || '—'}</td>
                           <td style={{ padding: '8px 12px', fontSize: '11px', borderBottom: '1px solid #eee', color: '#555' }}>{m.store || '—'}</td>
                           <td style={{ padding: '8px 12px', fontSize: '11px', color: '#666', borderBottom: '1px solid #eee' }}>{m.description}</td>
@@ -809,7 +841,10 @@ export default function MaterialOrder() {
                             </td>
                           )}
                         </tr>
-                      ))}
+                        {afsChange && expandedAfsIds.has(m.id) && <AfsInlineChangeDetail colSpan={isPurchasing ? 8 : 7} change={afsChange} />}
+                        </React.Fragment>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </>
@@ -833,16 +868,33 @@ export default function MaterialOrder() {
                       </tr>
                     </thead>
                     <tbody>
-                      {sendableMaterials.map((m, i) => (
-                        <tr key={m.id} style={{ background: highlightedIds.has(m.id) ? '#fef08a' : (i % 2 === 0 ? 'white' : '#f8f9fa'), borderLeft: highlightedIds.has(m.id) ? '4px solid #eab308' : 'none' }}>
-                          <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee', fontWeight: '500' }}>{m.material}</td>
+                      {sendableMaterials.map((m, i) => {
+                        const afsChange = afsChangeMap.get(m.id);
+                        return (
+                        <React.Fragment key={m.id}>
+                        <tr style={{ background: afsChange ? '#FFF8ED' : (highlightedIds.has(m.id) ? '#fef08a' : (i % 2 === 0 ? 'white' : '#f8f9fa')), borderLeft: afsChange ? '4px solid #F26522' : (highlightedIds.has(m.id) ? '4px solid #eab308' : 'none') }}>
+                          <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee', fontWeight: '500' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                              <span>{m.material}</span>
+                              {afsChange && (
+                                <AfsChangeToggle
+                                  count={afsChange.changes.length}
+                                  open={expandedAfsIds.has(m.id)}
+                                  onToggle={() => toggleAfsChange(m.id)}
+                                />
+                              )}
+                            </div>
+                          </td>
                           <td style={{ padding: '8px 12px', fontSize: '11px', borderBottom: '1px solid #eee', fontFamily: 'monospace', color: '#555' }}>{m.sku || '—'}</td>
                           <td style={{ padding: '8px 12px', fontSize: '11px', borderBottom: '1px solid #eee', color: '#555' }}>{m.store || '—'}</td>
                           <td style={{ padding: '8px 12px', fontSize: '11px', color: '#666', borderBottom: '1px solid #eee' }}>{m.description}</td>
                           <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'center', borderBottom: '1px solid #eee' }}>{m.quantity}<span style={{ fontSize: '10px', color: '#888', marginLeft: '2px' }}>{m.qty_unit || 'Each'}</span></td>
                           <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee', fontWeight: '600' }}>{formatCurrency(m.unit_price)}</td>
                         </tr>
-                      ))}
+                        {afsChange && expandedAfsIds.has(m.id) && <AfsInlineChangeDetail colSpan={6} change={afsChange} />}
+                        </React.Fragment>
+                        );
+                      })}
                     </tbody>
                     <tfoot>
                       <tr>

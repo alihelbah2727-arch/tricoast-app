@@ -109,6 +109,13 @@ export function useAfsChanges(quoteId) {
         qty,
         original,
         newPrice,
+        // Sold-contract originals (persisted on the AFS archive row) so the PO
+        // can show a field-by-field before/after on the original material line.
+        origMaterial: (archive && archive.orig_material) || '',
+        origSku: (archive && archive.orig_sku) || '',
+        origDescription: (archive && archive.orig_description) || '',
+        origQty: archive ? Number(archive.orig_quantity || 0) : 0,
+        newUnitPrice: archive ? Number(archive.price_per_unit_sold || 0) : 0,
         amount: Number(s.total_price || s.unit_price || 0),
         archiveSent: !!(archive && archive.po_sent_date),
       });
