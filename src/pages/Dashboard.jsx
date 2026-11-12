@@ -53,15 +53,15 @@ function StatCard({ label, value, sub, icon: Icon, to, onClick }) {
   return content;
 }
 
-// New Avg Cycle Time helpers — Lead Created → Sold Paid in Full (latest payment date)
-const getQuoteCompletionDate = (q, reports) => {
+// Avg Cycle Time helpers — Lead Created → P3 payment verified
+// A job only counts once its final (P3) payment has been verified by admin, so
+// the average covers the whole journey from lead intake through to the job
+// being fully paid.
+const getP3VerifiedDate = (q, reports) => {
   const report = reports.find(r => r.quote_id === q.id);
-  if (report) {
-    const ts = [report.payment_3_date, report.payment_2_date, report.payment_1_date, report.addon_payment_date]
-      .filter(Boolean).map(d => new Date(d).getTime());
-    if (ts.length) return new Date(Math.max(...ts));
-  }
-  return q.updated_date ? new Date(q.updated_date) : null;
+  if (!report || report.payment_3_verified !== true || !report.payment_3_date) return null;
+  const d = parseLocalDate(report.payment_3_date);
+  return isNaN(d.getTime()) ? null : d;
 };
 const getLeadCreatedDate = (q, leads) => {
   const lead = leads.find(l => l.id === q.lead_id);
@@ -70,7 +70,7 @@ const getLeadCreatedDate = (q, leads) => {
 };
 const cycleDaysForQuote = (q, leads, reports) => {
   const start = getLeadCreatedDate(q, leads);
-  const end = getQuoteCompletionDate(q, reports);
+  const end = getP3VerifiedDate(q, reports);
   if (!start || !end) return null;
   return Math.max(0, (end - start) / (1000 * 60 * 60 * 24));
 };
@@ -438,16 +438,6 @@ export default function Dashboard() {
   const repSoldRevenue = useMemo(() => repFilteredSold.reduce((s, q) => s + (q.subtotal || q.total || 0), 0), [repFilteredSold]);
   const repCommission = useMemo(() => repFilteredSold.reduce((s, q) => s + (q.commission_amount || 0), 0), [repFilteredSold]);
 
-  // Consultant avg cycle time (site visit → signed) on their own sold jobs
-  const repAvgCycleTimeDays = useMemo(() => {
-    const cycles = repFilteredSold
-      .filter(q => q.status === 'Sold Paid in Full')
-      .map(q => cycleDaysForQuote(q, repLeads, quoteReports))
-      .filter(v => v !== null && isFinite(v));
-    if (!cycles.length) return null;
-    return Math.round(cycles.reduce((a, b) => a + b, 0) / cycles.length);
-  }, [repFilteredSold, repLeads, quoteReports]);
-
   // Drilldown list for the Sold Jobs sheet — reps use their own date-filtered sold quotes
   const soldDrilldownList = isSalesRep ? repFilteredSold : filteredSold;
 
@@ -565,14 +555,34 @@ export default function Dashboard() {
     return map;
   }, [leadsForCycle, soldLeads]);
 
-  const avgCycleTimeDays = useMemo(() => {
-    const cycles = filteredSold
-      .filter(q => q.status === 'Sold Paid in Full')
-      .map(q => cycleDaysForQuote(q, leadsForCycle, quoteReports))
+  // Every lead behind the jobs being measured — the active-lead list only holds
+  // leads still in play, so sold jobs' leads are merged in to date the start of
+  // the lead → P3 cycle correctly.
+  const cycleLeads = useMemo(() => {
+    const byId = new Map();
+    for (const l of [...leadsForCycle, ...(soldLeads || [])]) {
+      if (l?.id) byId.set(l.id, l);
+    }
+    return [...byId.values()];
+  }, [leadsForCycle, soldLeads]);
+
+  // Consultant avg cycle time (lead created → P3 payment verified) on their own jobs
+  const repAvgCycleTimeDays = useMemo(() => {
+    const cycles = repFilteredSold
+      .map(q => cycleDaysForQuote(q, cycleLeads, quoteReports))
       .filter(v => v !== null && isFinite(v));
     if (!cycles.length) return null;
     return Math.round(cycles.reduce((a, b) => a + b, 0) / cycles.length);
-  }, [filteredSold, leadsForCycle, quoteReports]);
+  }, [repFilteredSold, cycleLeads, quoteReports]);
+
+  // Avg cycle time (lead created → P3 payment verified) across the scoped jobs
+  const avgCycleTimeDays = useMemo(() => {
+    const cycles = filteredSold
+      .map(q => cycleDaysForQuote(q, cycleLeads, quoteReports))
+      .filter(v => v !== null && isFinite(v));
+    if (!cycles.length) return null;
+    return Math.round(cycles.reduce((a, b) => a + b, 0) / cycles.length);
+  }, [filteredSold, cycleLeads, quoteReports]);
 
   // Compliance — computed exactly as the Subcontractors page does (valid or
   // expiring documents out of every dated document across subcontractors,
@@ -654,7 +664,7 @@ export default function Dashboard() {
       lines.push(`- Active leads: ${repActiveLeads.length} (${repLeads.length} total assigned)`);
       lines.push(`- Pending approvals (your quotes): ${repPendingApprovals.length}`);
       lines.push(`- Customer quote engagement views: ${repViewsCount}`);
-      lines.push(`- Avg cycle time (lead → paid in full): ${repAvgCycleTimeDays !== null ? repAvgCycleTimeDays+'d' : 'N/A'}`);
+      lines.push(`- Avg cycle time (lead → P3 verified): ${repAvgCycleTimeDays !== null ? repAvgCycleTimeDays+'d' : 'N/A'}`);
       lines.push(`- Open pipeline value: ${formatCurrency(pipelineValue)}`);
     } else if (isDataAdmin) {
       // Lead-centric, based only on leads visible to this user via Row-Level Security.
@@ -672,7 +682,7 @@ export default function Dashboard() {
       lines.push(`- Pending quotes (open): ${kpis.pendingQuotes.length}`);
       if (isAdmin) lines.push(`- Lead conversion: ${conversionRate}%`);
       if (isAdmin) lines.push(`- Avg margin on sold: ${avgMarginPct}%`);
-      lines.push(`- Avg cycle time (lead → paid in full): ${avgCycleTimeDays !== null ? avgCycleTimeDays+'d' : 'N/A'}`);
+      lines.push(`- Avg cycle time (lead → P3 verified): ${avgCycleTimeDays !== null ? avgCycleTimeDays+'d' : 'N/A'}`);
       lines.push(`- Pending approvals: ${(approvalCount ?? '—')}`);
       lines.push(`- Incomplete material orders: ${materialOrders.filter(m=>m.status==='Incomplete').length}`);
       if (isAdmin) lines.push(`- Contractor compliance: ${complianceRate !== null ? complianceRate+'%' : 'N/A'}`);
