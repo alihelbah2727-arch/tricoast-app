@@ -7,7 +7,7 @@ import {
   HardHat, CheckCircle2, CalendarClock, AlertCircle,
   Wrench, MapPin, ShieldAlert,
 } from 'lucide-react';
-import { format, isAfter, isBefore, addDays, parseISO } from 'date-fns';
+import { format, isAfter, isBefore, addDays, parseISO, startOfWeek } from 'date-fns';
 import SubcontractorBriefing from '@/components/dashboard/SubcontractorBriefing';
 import SubcontractorHero from '@/components/dashboard/SubcontractorHero';
 import SubcontractorHubManual from '@/components/dashboard/SubcontractorHubManual';
@@ -40,6 +40,8 @@ export default function SubcontractorDashboard() {
   const [search, setSearch] = useState('');
   const [tradeFilter, setTradeFilter] = useState('all');
   const [renoFilter, setRenoFilter] = useState('all');
+  const [startWeekFilter, setStartWeekFilter] = useState('all');
+  const [pmFilter, setPmFilter] = useState('all');
 
   // Resolve the subcontractor record linked to this user (same logic as ContractorDashboard)
   const { data: resolvedSubcontractor } = useQuery({
@@ -150,7 +152,27 @@ export default function SubcontractorDashboard() {
     return map;
   }, [contractorLineItems]);
 
-  const hasQueryFilters = !!search.trim() || tradeFilter !== 'all' || renoFilter !== 'all';
+  // Job start weeks (Monday-based) and PMs actually present in this contractor's work
+  const startWeekOptions = useMemo(() => {
+    const map = new Map();
+    myQuotes.forEach(q => {
+      const d = getJobStartDate(q);
+      if (!d) return;
+      const week = startOfWeek(d, { weekStartsOn: 1 });
+      const key = format(week, 'yyyy-MM-dd');
+      if (!map.has(key)) map.set(key, { value: key, label: `Week of ${format(week, 'MMM d')}` });
+    });
+    return Array.from(map.values()).sort((a, b) => a.value.localeCompare(b.value));
+  }, [myQuotes]);
+
+  const pmOptions = useMemo(() => {
+    const names = new Set();
+    myQuotes.forEach(q => { if (q.project_manager_name) names.add(q.project_manager_name); });
+    return Array.from(names).sort();
+  }, [myQuotes]);
+
+  const hasQueryFilters = !!search.trim() || tradeFilter !== 'all' || renoFilter !== 'all'
+    || startWeekFilter !== 'all' || pmFilter !== 'all';
 
   const visibleJobs = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -167,6 +189,12 @@ export default function SubcontractorDashboard() {
           if (!liTrades.includes(tradeFilter)) return false;
         }
         if (renoFilter !== 'all' && q.renovation_type !== renoFilter) return false;
+        if (startWeekFilter !== 'all') {
+          const d = getJobStartDate(q);
+          if (!d) return false;
+          if (format(startOfWeek(d, { weekStartsOn: 1 }), 'yyyy-MM-dd') !== startWeekFilter) return false;
+        }
+        if (pmFilter !== 'all' && (q.project_manager_name || '') !== pmFilter) return false;
         return true;
       })
       .sort((a, b) => {
@@ -174,7 +202,7 @@ export default function SubcontractorDashboard() {
         const db = getJobStartDate(b)?.getTime() ?? Number.MAX_SAFE_INTEGER;
         return da - db;
       });
-  }, [jobBuckets, jobFilter, myQuotes, search, tradeFilter, renoFilter, contractorNameNorm, assignedTradesByQuote]);
+  }, [jobBuckets, jobFilter, myQuotes, search, tradeFilter, renoFilter, startWeekFilter, pmFilter, contractorNameNorm, assignedTradesByQuote]);
 
   const activeFilterLabel = jobFilter ? JOB_KPIS.find(k => k.key === jobFilter)?.label : null;
 
@@ -280,7 +308,16 @@ export default function SubcontractorDashboard() {
             onTradeChange={setTradeFilter}
             reno={renoFilter}
             onRenoChange={setRenoFilter}
-            onClear={() => { setSearch(''); setTradeFilter('all'); setRenoFilter('all'); }}
+            startWeek={startWeekFilter}
+            onStartWeekChange={setStartWeekFilter}
+            startWeekOptions={startWeekOptions}
+            pm={pmFilter}
+            onPmChange={setPmFilter}
+            pmOptions={pmOptions}
+            onClear={() => {
+              setSearch(''); setTradeFilter('all'); setRenoFilter('all');
+              setStartWeekFilter('all'); setPmFilter('all');
+            }}
           />
         }
       />
