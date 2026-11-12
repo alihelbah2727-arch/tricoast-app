@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -123,6 +123,8 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   );
   const [pmEmail, setPmEmail] = useState(quote?.project_manager_email || '');
   const [savingPM, setSavingPM] = useState(false);
+  // Trade whose contractor pick is being written to the job right now.
+  const [savingContractorTrade, setSavingContractorTrade] = useState(null);
 
   // Sync the PM field with the quote whenever the dialog opens (the component
   // stays mounted across opens, so re-seed the value for the current quote).
@@ -155,10 +157,14 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
 
   // Seed the per-trade contractor dropdowns with the quote's existing
   // trade_contractors assignments so previously-saved subcontractors reappear.
+  // Seeded once per open: a background refresh of the quote must not overwrite
+  // choices the user is making in this panel.
+  const seededContractorsRef = useRef(false);
   useEffect(() => {
-    if (open && quote?.trade_contractors) {
-      setContractorAssignments({ ...(quote.trade_contractors || {}) });
-    }
+    if (!open) { seededContractorsRef.current = false; return; }
+    if (seededContractorsRef.current) return;
+    seededContractorsRef.current = true;
+    setContractorAssignments({ ...(quote?.trade_contractors || {}) });
   }, [open, quote?.trade_contractors]);
 
   // Seed the per-trade installer pickers from the quote's saved job_installers
@@ -231,7 +237,9 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   // line items, and editable via the per-trade subcontractor picker below).
   const getTradeContractor = (trade) => contractorAssignments[trade] || '';
 
-  const handleContractorChange = (trade, contractorName) => {
+  // Picking a subcontractor saves it against the job's trade straight away, so
+  // leaving the panel or refreshing the page keeps the assignment.
+  const handleContractorChange = async (trade, contractorName) => {
     setContractorAssignments(prev => ({
       ...prev,
       [trade]: contractorName || null,
@@ -244,6 +252,51 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       delete next[trade];
       return next;
     });
+
+    if (!quote?.id) return;
+    const nextTradeContractors = { ...(quote?.trade_contractors || {}) };
+    if (contractorName) nextTradeContractors[trade] = contractorName;
+    else delete nextTradeContractors[trade];
+
+    setSavingContractorTrade(trade);
+    try {
+      await base44.functions.invoke('updateSchedulingStep', {
+        quote_id: quote.id,
+        fields: { trade_contractors: nextTradeContractors },
+      });
+
+      // Mirror the assignment onto that trade's line items so the trade scope
+      // and the subcontractor's portal show the same contractor.
+      const services = await base44.entities.ServiceLineItem.filter({ quote_id: quote.id });
+      const tradeServices = services.filter(s => {
+        const cat = s.service_type || s.category || '';
+        return cat === trade || (trade === 'Labour' && !['Plumbing', 'Electrical', 'HVAC'].includes(cat));
+      });
+      const updates = tradeServices
+        .filter(s => (s.assigned_contractor_name || '') !== (contractorName || ''))
+        .map(s => base44.entities.ServiceLineItem.update(s.id, contractorName
+          ? {
+            assigned_contractor_name: contractorName,
+            assigned_contractor_trade: trade,
+            ...contractorScopePricePatch(contractorPriceIndex, contractorName, s, trade),
+          }
+          : { assigned_contractor_name: null, assigned_contractor_trade: null }));
+
+      // Removing the contractor takes the trade off that crew's schedule too.
+      if (!contractorName) {
+        const tasks = await base44.entities.ScheduleTask.filter({ quote_id: quote.id });
+        tasks
+          .filter(tk => tk.assigned_contractor_name && tk.trade === trade)
+          .forEach(tk => updates.push(base44.entities.ScheduleTask.update(tk.id, { assigned_contractor_name: null })));
+      }
+      if (updates.length > 0) await Promise.all(updates);
+
+      refreshQuoteCaches(queryClient);
+      toast.success(contractorName ? `${contractorName} assigned to ${trade}` : `${trade} contractor removed`);
+    } catch (e) {
+      toast.error(schedulingErrorMessage(e, 'Failed to save contractor assignment'));
+    }
+    setSavingContractorTrade(null);
   };
 
   const handleInstallerChange = (trade, installerName) => {
@@ -860,7 +913,11 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                           <option key={con.name} value={con.name}>{con.name}</option>
                         ))}
                       </select>
-                      {contractorEmail && <div className="text-[10px] text-muted-foreground/70 mt-1">→ {contractorEmail}</div>}
+                      {savingContractorTrade === trade ? (
+                        <div className="text-[10px] text-teal-700 mt-1 flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> Saving assignment…</div>
+                      ) : (
+                        contractorEmail && <div className="text-[10px] text-muted-foreground/70 mt-1">→ {contractorEmail}</div>
+                      )}
                       {contractorObj && (() => {
                         const installers = getContractorInstallers(contractorObj);
                         const selectedInstaller = installerAssignments[trade] || '';

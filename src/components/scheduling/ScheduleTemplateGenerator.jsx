@@ -22,7 +22,10 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
   const [status, setStatus] = useState(null); // { type: 'success'|'error', msg }
   const [justGenerated, setJustGenerated] = useState(0);
   const [generatedTasks, setGeneratedTasks] = useState(() =>
-    (draft && draft.projectStart === projectStart ? draft.tasks || [] : [])
+    // Restored when the draft was generated against this start date — or when no
+    // start date is readable yet at mount (the panel seeds it a moment later),
+    // so refreshing never drops the tasks and their subcontractor assignments.
+    (draft && (draft.projectStart === projectStart || !projectStart) ? draft.tasks || [] : [])
   );
 
   const { data: templates = [], isLoading } = useQuery({
@@ -68,7 +71,11 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
   const prevStartRef = useRef(projectStart);
   useEffect(() => {
     if (prevStartRef.current === projectStart) return;
+    const previous = prevStartRef.current;
     prevStartRef.current = projectStart;
+    // The start date arriving for the first time is not a change to react to —
+    // the restored draft already belongs to it, so keep the generated tasks.
+    if (!previous) return;
     setStatus(null);
     setGeneratedTasks([]);
   }, [projectStart]);
