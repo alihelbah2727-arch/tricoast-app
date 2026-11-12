@@ -168,6 +168,17 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
 
   const quote = quotes[0];
 
+  // An add-on (child) quote is paid for through its parent job's add-on payment,
+  // so its own report never gets P1 verified. Read the parent's report so the
+  // payment banner reflects the payment actually collected for this add-on.
+  const parentQuoteId = quote?.parent_quote_id || null;
+  const { data: parentReportData = [] } = useQuery({
+    queryKey: ['quoteReport', parentQuoteId],
+    queryFn: () => fetchCompleteRecords('QuoteReport', { quote_id: parentQuoteId }),
+    enabled: !!parentQuoteId,
+  });
+  const parentReport = parentReportData[0] || null;
+
   // Auto-retry when the query settles with no quote (a just-saved AFS add-on
   // may not be readable for a moment). A few quick refetches clear the
   // spinner without the user needing to refresh; after that, the loading
@@ -1494,7 +1505,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
 
       {(quote.status === 'Sold' || quote.status === 'Sold Paid in Full') && (
         <div className="max-w-4xl mx-auto mb-4">
-          <PaymentVerificationBanner report={report} />
+          <PaymentVerificationBanner report={report} parentReport={parentReport} />
         </div>
       )}
 

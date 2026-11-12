@@ -7,12 +7,25 @@ import { ShieldCheck, ShieldAlert, Lock, Unlock, CircleDot } from 'lucide-react'
  * verified (and therefore which commission installments are unlocked for billing).
  *
  * @param {object} report - the QuoteReport record for this quote
+ * @param {object} parentReport - for an add-on (child) quote, the parent job's
+ *   QuoteReport. The add-on is paid through the parent's add-on payment, so its
+ *   own report never carries a verified P1.
  */
-export default function PaymentVerificationBanner({ report }) {
+export default function PaymentVerificationBanner({ report, parentReport }) {
   if (!report) return null;
 
+  const addonCoveredByParent =
+    parentReport?.addon_payment_verified === true || parentReport?.payment_1_verified === true;
+
   const payments = [
-    { num: 1, label: 'P1', amount: report.payment_1_amount || 0, verified: report.payment_1_verified === true, date: report.payment_1_date },
+    {
+      num: 1,
+      label: 'P1',
+      amount: report.payment_1_amount || 0,
+      verified: report.payment_1_verified === true || addonCoveredByParent,
+      date: report.payment_1_date || (addonCoveredByParent ? parentReport?.addon_payment_date : null),
+      viaParent: addonCoveredByParent && report.payment_1_verified !== true,
+    },
     { num: 2, label: 'P2', amount: report.payment_2_amount || 0, verified: report.payment_2_verified === true, date: report.payment_2_date },
     { num: 3, label: 'P3', amount: report.payment_3_amount || 0, verified: report.payment_3_verified === true, date: report.payment_3_date },
   ];
@@ -62,6 +75,9 @@ export default function PaymentVerificationBanner({ report }) {
                     <Unlock className="w-3.5 h-3.5" /> Verified
                   </span>
                   {p.date && <span className="text-[11px] text-emerald-600">{p.date}</span>}
+                  {p.viaParent && (
+                    <span className="text-[11px] text-emerald-600">add-on payment on parent job</span>
+                  )}
                 </>
               ) : (
                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-600">
