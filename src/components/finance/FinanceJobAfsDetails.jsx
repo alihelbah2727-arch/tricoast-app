@@ -5,24 +5,14 @@ import { base44 } from '@/api/base44Client';
 import { Loader2, Layers, ExternalLink } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { isAfsQuote } from '@/lib/jobAfsRollup';
-import ScopeChangePanel from '@/components/shared/ScopeChangePanel';
 import PMAfsChangesPanel from '@/components/pm/tree/PMAfsChangesPanel';
 
 /**
  * Expanded detail for one main job in the Subcontractor Payments table: the AFS /
- * add-on contracts that roll into the job, the after-sold scope note, and the
- * scope + material lines each change order carries. Read-only — the change order
- * owns its own lines.
+ * add-on contracts that roll into the job and the scope + material lines each
+ * change order carries. Read-only — the change order owns its own lines.
  */
 export default function FinanceJobAfsDetails({ quoteId, addOnQuotes = [] }) {
-  const { data: parent } = useQuery({
-    queryKey: ['finance-job-parent', quoteId],
-    queryFn: () => base44.entities.Quote.get(quoteId),
-    enabled: !!quoteId,
-    staleTime: 60000,
-    refetchOnWindowFocus: false,
-  });
-
   const { data: afsQuotes = [], isLoading } = useQuery({
     queryKey: ['finance-job-afs-changes', quoteId],
     queryFn: async () => {
@@ -87,8 +77,6 @@ export default function FinanceJobAfsDetails({ quoteId, addOnQuotes = [] }) {
           </table>
         </div>
       )}
-
-      <ScopeChangePanel quote={parent} />
 
       {isLoading ? (
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
