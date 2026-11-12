@@ -36,6 +36,13 @@ export default async function (req) {
       }
     }
 
+    // A subcontractor moving their own task is a schedule change Scheduling and
+    // the Project Manager have to review — staff moves are their own action.
+    const bySubcontractor = !!allowedNames;
+    const quoteCache = new Map();
+    const dayMs = 24 * 60 * 60 * 1000;
+    const alerts = [];
+
     let updated = 0;
     for (const change of changes) {
       const task = await svc.entities.ScheduleTask.get(change.id).catch((e) =>
@@ -44,13 +51,59 @@ export default async function (req) {
       if (!task) continue;
       if (allowedNames && !allowedNames.has((task.assigned_contractor_name || '').toLowerCase())) continue;
 
+      const previousStart = task.start_date || null;
+      const previousEnd = task.end_date || null;
+
       const patch = { start_date: change.start_date };
       if (change.end_date) patch.end_date = change.end_date;
       await svc.entities.ScheduleTask.update(change.id, patch);
       updated++;
+
+      if (!bySubcontractor) continue;
+      const changedDates =
+        previousStart !== change.start_date ||
+        (change.end_date && previousEnd !== change.end_date);
+      if (!changedDates) continue;
+
+      let quote = null;
+      if (task.quote_id) {
+        if (!quoteCache.has(task.quote_id)) {
+          quoteCache.set(task.quote_id, await svc.entities.Quote.get(task.quote_id).catch(() => null));
+        }
+        quote = quoteCache.get(task.quote_id);
+      }
+
+      const startMs = previousStart ? Date.parse(previousStart) : NaN;
+      const newMs = change.start_date ? Date.parse(change.start_date) : NaN;
+      const daysMoved =
+        Number.isFinite(startMs) && Number.isFinite(newMs)
+          ? Math.round((newMs - startMs) / dayMs)
+          : 0;
+
+      alerts.push({
+        quote_id: task.quote_id || '',
+        quote_number: quote?.quote_number || '',
+        customer_name: quote?.customer_name || '',
+        schedule_task_id: task.id,
+        task_name: task.name || 'Scheduled task',
+        trade: task.trade || '',
+        subcontractor_name: task.assigned_contractor_name || '',
+        changed_by_name: user.full_name || '',
+        changed_by_email: user.email || '',
+        previous_start_date: previousStart,
+        previous_end_date: previousEnd,
+        new_start_date: change.start_date,
+        new_end_date: change.end_date || previousEnd,
+        days_moved: daysMoved,
+        acknowledged: false,
+      });
     }
 
-    return Response.json({ updated });
+    if (alerts.length) {
+      await svc.entities.ScheduleRescheduleAlert.bulkCreate(alerts).catch(() => null);
+    }
+
+    return Response.json({ updated, alerts: alerts.length });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }

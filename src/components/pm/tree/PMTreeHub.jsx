@@ -7,6 +7,7 @@ import {
   NEXT_6_WEEKS,
 } from './pmTree';
 import PMSummary from './PMSummary';
+import RescheduleAlertsBanner from '@/components/scheduling/RescheduleAlertsBanner';
 import PMTreeFilters from './PMTreeFilters';
 import PMJobWorkspace from './PMJobWorkspace';
 import PMRoughMaterialsPanel from './PMRoughMaterialsPanel';
@@ -395,6 +396,8 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
           <p className="text-sm text-muted-foreground">Ongoing · Rough Materials · VOC</p>
         </div>
       </div>
+      <RescheduleAlertsBanner />
+
       <PMSummary metrics={metrics} onMetric={handleMetric} />
 
       {/* Scope toggle */}
