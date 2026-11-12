@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useNavigationGuard } from '@/lib/NavigationGuardContext';
-import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, UserX, Sun, Moon,   Workflow, MessageSquare, ClipboardList, Database, FlaskConical } from 'lucide-react';
+import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, UserX, Sun, Moon,   Workflow, MessageSquare, ClipboardList, Database, FlaskConical } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -87,7 +87,6 @@ const NAV_GROUPS = [
     ],
   },
   { type: 'link', path: '/hr', label: 'HR Portal', labelKey: 'nav.hrPortal', icon: UserCog, adminOrDataAdminOrFinance: true },
-  { type: 'link', path: '/contractor-dashboard', label: 'My Work', labelKey: 'nav.myWork', icon: HardHat, contractorOnly: true },
   { type: 'link', path: '/invoicing', label: 'Invoicing', labelKey: 'nav.invoicing', icon: FileText, contractorOnly: true },
   { type: 'link', path: '/email-logs', label: 'Email Logs', labelKey: 'nav.emailLogs', icon: Mail, hideFromAdmin: true, hideFromContractor: true },
   { type: 'link', path: '/support', label: 'Support', labelKey: 'nav.support', icon: Headphones, hideFromAdmin: true },
