@@ -10,6 +10,7 @@ import GanttTradeBars, { TRADE_COLORS } from './GanttTradeBars';
 import GanttAddTaskDialog from './GanttAddTaskDialog';
 import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
 import { isBlockedDate } from '@/lib/canadianHolidays';
+import { filterTemplateTasks } from '@/lib/ganttTemplateTasks';
 import { useAuth } from '@/lib/AuthContext';
 
 const DEFAULT_DURATION_DAYS = 3; // assumed job length when no end date
@@ -22,10 +23,13 @@ function parseDate(val) {
   try { return startOfDay(parseISO(s.slice(0, 10))); } catch { return null; }
 }
 
-function buildRows(quotes, tasksByQuote = {}) {
+function buildRows(quotes, tasksByQuote = {}, scheduledQuoteIds = new Set()) {
   const rows = [];
   quotes.forEach(q => {
     const taskList = tasksByQuote[q.id] || [];
+    // A job with a saved schedule draws only its template tasks — never the
+    // trade-date fallback below.
+    if (!taskList.length && scheduledQuoteIds.has(q.id)) return;
     let projectRows;
     if (taskList.length > 0) {
       projectRows = taskList.map(t => {
@@ -115,12 +119,20 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
     enabled: quoteIds.length > 0,
     staleTime: 60000,
   });
-  const tasksByQuote = useMemo(() => {
+  const { data: templates = [] } = useQuery({
+    queryKey: ['gantt-scheduling-templates'],
+    queryFn: () => base44.entities.SchedulingTemplate.list('name', 200),
+    staleTime: 5 * 60 * 1000,
+  });
+  const { tasksByQuote, scheduledQuoteIds } = useMemo(() => {
     const map = {};
     scheduleTasks.forEach(t => { (map[t.quote_id] = map[t.quote_id] || []).push(t); });
-    return map;
-  }, [scheduleTasks]);
-  const rows = useMemo(() => buildRows(quotes, tasksByQuote), [quotes, tasksByQuote]);
+    return filterTemplateTasks(map, quotes, templates);
+  }, [scheduleTasks, quotes, templates]);
+  const rows = useMemo(
+    () => buildRows(quotes, tasksByQuote, scheduledQuoteIds),
+    [quotes, tasksByQuote, scheduledQuoteIds]
+  );
 
   // Gantt-local search + filters (independent of the dashboard's list filters)
   const [query, setQuery] = useState('');
