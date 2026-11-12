@@ -109,6 +109,25 @@ export function getAssignedContractors(q) {
   return Array.from(new Set(Object.values(tc).filter(Boolean)));
 }
 
+// Contractors assigned to a job from BOTH sources, labelled by trade: the
+// quote-level trade_contractors map plus the contractor chosen on each trade's
+// scope card (which is stored on that trade's line items, not on the quote).
+export function getAssignedContractorRows(q, scopeCardRows = []) {
+  const rows = [];
+  const seen = new Set();
+  const add = (trade, name) => {
+    const n = (name || '').trim();
+    if (!n) return;
+    const key = `${trade || ''}|${n}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    rows.push({ trade: trade || '', name: n });
+  };
+  Object.entries(q.trade_contractors || {}).forEach(([trade, name]) => add(trade, name));
+  scopeCardRows.forEach(r => add(r.trade, r.name));
+  return rows;
+}
+
 export function hasSchedulingConflict(q) {
   return getConflictReasons(q).length > 0;
 }

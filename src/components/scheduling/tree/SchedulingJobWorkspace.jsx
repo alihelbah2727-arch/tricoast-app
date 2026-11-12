@@ -7,7 +7,8 @@ import DailyActivityOverview from '@/components/scheduling/DailyActivityOverview
 import JobScheduleFields from '@/components/scheduling/tree/JobScheduleFields';
 import JobActionRow from '@/components/scheduling/tree/JobActionRow';
 import SideBySideCompare from '@/components/scheduling/tree/SideBySideCompare';
-import { getConflictReasons, getAssignedContractors } from '@/lib/schedulingCascade';
+import { getConflictReasons, getAssignedContractorRows } from '@/lib/schedulingCascade';
+import useScopeCardContractors from '@/lib/useScopeCardContractors';
 import ArchiveJobDialog from '@/components/scheduling/tree/ArchiveJobDialog';
 import AfsChangesCard from '@/components/scheduling/AfsChangesCard';
 import ScopeChangePanel from '@/components/shared/ScopeChangePanel';
@@ -31,7 +32,8 @@ function InfoRow({ label, value }) {
 function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verified, p2Verified, onOpenScope, onSendScopes, onSchedule, onOpenFullDrawer, onScheduleOpen, onSendGeneralLabour, pinnedJob, onPinCurrent, onClearPin, onArchive }) {
   const q = job.quote;
   const tradeStarts = q.trade_start_dates || {};
-  const contractors = getAssignedContractors(q);
+  const scopeCardContractors = useScopeCardContractors(q.id);
+  const contractorRows = getAssignedContractorRows(q, scopeCardContractors);
   const conflicts = getConflictReasons(q);
   const eta = materialEtaByQuote[q.id] || { total: 0, withEta: 0, delivered: 0 };
   const urgency = paymentUrgency[q.id];
@@ -87,9 +89,13 @@ function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verif
                   })}
                 </ul>}
             <div className="text-xs text-muted-foreground mt-2 mb-1">Assigned Contractors</div>
-            {contractors.length === 0
+            {contractorRows.length === 0
               ? <p className="text-xs text-muted-foreground italic">No contractors assigned</p>
-              : <div className="flex flex-wrap gap-1">{contractors.map(c => <span key={c} className="text-xs px-1.5 py-0.5 rounded bg-muted">{c}</span>)}</div>}
+              : <div className="flex flex-wrap gap-1">{contractorRows.map(r => (
+                  <span key={`${r.trade}|${r.name}`} className="text-xs px-1.5 py-0.5 rounded bg-muted">
+                    {r.trade && <span className="text-muted-foreground">{r.trade} · </span>}{r.name}
+                  </span>
+                ))}</div>}
           </div>
         </div>
 
