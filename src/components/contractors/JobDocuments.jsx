@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { FileText, Download, ChevronDown, ChevronUp, Loader2, ExternalLink, Package, ShoppingCart, ImageIcon, PenLine } from 'lucide-react';
+import { isImageFile } from '@/lib/jobAttachments';
 
 const ATT_TAG_META = {
   Drawing: { label: 'Drawing', icon: PenLine, color: 'text-blue-700 bg-blue-50' },
@@ -81,9 +82,9 @@ export default function JobDocuments({ quoteId, quoteNumber, contractorEmail }) 
     });
   });
 
-  // File attachments (PDFs and documents only)
+  // Every Quote Builder attachment (photos, drawings and files) — Photos & Drawings section
   attachments
-    .filter(a => a.attachment_type !== 'Photo' && a.file_url)
+    .filter(a => a.file_url)
     .forEach(a => {
       docs.push({
         id: `att-${a.id}`,
@@ -111,7 +112,8 @@ export default function JobDocuments({ quoteId, quoteNumber, contractorEmail }) 
   });
 
   const scopeDocs = docs.filter(d => d.type === 'scope');
-  const otherDocs = docs.filter(d => d.type !== 'scope');
+  const photosAndDrawings = docs.filter(d => d.type === 'attachment');
+  const contractDocs = docs.filter(d => d.type === 'contract');
 
   const PO_STATUS_STYLES = {
     Pending:  'bg-amber-50 text-amber-700 border-amber-200',
@@ -129,7 +131,11 @@ export default function JobDocuments({ quoteId, quoteNumber, contractorEmail }) 
       'bg-slate-50 text-slate-700 border-slate-200'
     }`}>
       <div className="flex items-center gap-2.5 min-w-0">
-        <FileText className="w-4 h-4 shrink-0" />
+        {isImageFile(doc) ? (
+          <img src={doc.url} alt={doc.label} className="w-9 h-9 rounded object-cover shrink-0 border border-border" />
+        ) : (
+          <FileText className="w-4 h-4 shrink-0" />
+        )}
         <div className="min-w-0">
           <p className="text-sm font-medium truncate">{doc.label}</p>
           <div className="flex items-center gap-1.5">
@@ -205,18 +211,26 @@ export default function JobDocuments({ quoteId, quoteNumber, contractorEmail }) 
                 </div>
               )}
 
-              {/* Other Project Files */}
-              {otherDocs.length > 0 && (
+              {/* Photos & Drawings — every Quote Builder attachment */}
+              {photosAndDrawings.length > 0 && (
                 <div>
-                  <p className="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">Project Files</p>
-                  <div className="space-y-2">{otherDocs.map(renderDoc)}</div>
+                  <p className="text-xs font-semibold text-emerald-700 uppercase tracking-wide mb-2">Photos &amp; Drawings</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">{photosAndDrawings.map(renderDoc)}</div>
+                </div>
+              )}
+
+              {/* Signed contracts */}
+              {contractDocs.length > 0 && (
+                <div>
+                  <p className="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">Signed Contracts</p>
+                  <div className="space-y-2">{contractDocs.map(renderDoc)}</div>
                 </div>
               )}
 
               {/* Purchase Orders & Materials */}
               {materialOrders.length > 0 && (
                 <div>
-                  <p className="text-xs font-semibold text-purple-700 uppercase tracking-wide mb-2">Purchase Orders & Materials</p>
+                  <p className="text-xs font-semibold text-purple-700 uppercase tracking-wide mb-2">Materials</p>
                   <div className="space-y-3">
                     {materialOrders.map(order => {
                       const items = materialItems.filter(i => i.material_order_id === order.id);
@@ -269,6 +283,25 @@ export default function JobDocuments({ quoteId, quoteNumber, contractorEmail }) 
                           )}
                           {items.length === 0 && (
                             <p className="text-xs text-muted-foreground italic px-3 py-2">No line items on this PO.</p>
+                          )}
+                          {/* PO / Home Depot quote attachments uploaded by purchasing */}
+                          {(order.hd_order_attachments || []).filter(att => att?.url).length > 0 && (
+                            <div className="divide-y divide-purple-100 border-t border-purple-200 bg-white/60">
+                              {(order.hd_order_attachments || []).filter(att => att?.url).map((att, i) => (
+                                <div key={`${order.id}-att-${i}`} className="flex items-center justify-between px-3 py-2 gap-3">
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <FileText className="w-3 h-3 text-purple-400 shrink-0" />
+                                    <span className="text-sm text-foreground truncate">{att.name || 'PO Attachment'}</span>
+                                    {att.section && <span className="text-xs text-muted-foreground shrink-0">{att.section}</span>}
+                                  </div>
+                                  <a href={att.url} target="_blank" rel="noopener noreferrer" className="shrink-0">
+                                    <Button size="sm" variant="outline" className="h-7 gap-1 text-xs px-2">
+                                      <Download className="w-3 h-3" /> Download
+                                    </Button>
+                                  </a>
+                                </div>
+                              ))}
+                            </div>
                           )}
                         </div>
                       );
