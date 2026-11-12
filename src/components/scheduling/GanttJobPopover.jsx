@@ -22,8 +22,13 @@ export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, ba
           title={`${quote.customer_name} · ${trade}${isMilestone ? ' · Milestone' : ''}`}
           onPointerDown={onPointerDown}
         >
-          {/* Label never truncates: a short bar lets its name spill past the bar edge */}
-          {isMilestone ? null : <span className="whitespace-nowrap [text-shadow:0_1px_2px_rgba(0,0,0,0.55)]">{children}</span>}
+          {/* Label never truncates: a short bar lets its name spill past the bar edge,
+              so it carries its own translucent backdrop to stay legible over the grid */}
+          {isMilestone ? null : (
+            <span className="whitespace-nowrap rounded-sm bg-black/45 px-1 py-px [text-shadow:0_1px_1px_rgba(0,0,0,0.6)]">
+              {children}
+            </span>
+          )}
         </div>
       </PopoverTrigger>
       <PopoverContent className="w-72 p-0 z-50" side="top" align="start">
