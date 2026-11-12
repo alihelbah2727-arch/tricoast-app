@@ -1,6 +1,7 @@
 import { format } from 'date-fns';
 import { getScopeDesc } from '@/lib/getScopeDesc';
 import { formatQuoteAddress } from '@/lib/formatQuoteAddress';
+import { buildPermitNoticeHtml, requiresPermit } from '@/lib/permitItems';
 
 const TRADE_COLORS = {
   Labour:     '#1B2A4A',
@@ -120,6 +121,7 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
         <div class="item-left">
           ${scopeDesc ? `<div class="item-desc">${scopeDesc}</div>` : ''}
           ${qty > 1 ? `<div class="item-qty">Quantity: ${qty}</div>` : ''}
+          ${requiresPermit(s) ? '<div class="item-permit">&#9888; Permit required</div>' : ''}
         </div>
         ${showLineAmountsEffective && basePrice !== 0 ? `<div class="item-price">
           <div class="item-price-main${basePrice < 0 ? ' item-price-credit' : ''}">${fmt(basePrice)}</div>
@@ -130,11 +132,15 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
 
   const itemRowsHtml = renderItemRows(filteredItems, trade);
 
-  const generalLabourRows = includeGeneralLabour && trade !== 'Labour'
-    ? renderItemRows(
-        (generalLabourItems || []).filter(s => (s.line_item_name || s.description) && (includeHidden || !s.is_hidden_from_subcontractor)),
-        'Labour',
-      )
+  // A permit item anywhere in this trade's scope raises the alert Scheduling must
+  // see before booking the work.
+  const generalLabourList = includeGeneralLabour && trade !== 'Labour'
+    ? (generalLabourItems || []).filter(s => (s.line_item_name || s.description) && (includeHidden || !s.is_hidden_from_subcontractor))
+    : [];
+  const permitNoticeHtml = buildPermitNoticeHtml([...filteredItems, ...generalLabourList], trade);
+
+  const generalLabourRows = generalLabourList.length > 0
+    ? renderItemRows(generalLabourList, 'Labour')
     : '';
 
   const contractorHtml = contractor ? `
@@ -198,6 +204,13 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     .item-price-main { font-weight:600; color:#1B2A4A; font-size:12px; }
     .item-price-credit { color:#B91C1C; }
     .item-price-sub { font-size:10px; color:#888; }
+    .item-permit { display:inline-block; margin-top:5px; font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; color:#B91C1C; background:#FEF2F2; border:1px solid #FCA5A5; border-radius:4px; padding:1px 6px; }
+    .permit-alert { border:2px solid #B91C1C; background:#FEF2F2; border-radius:8px; padding:14px 16px; margin-bottom:22px; page-break-inside:avoid; }
+    .permit-alert-head { font-size:12px; font-weight:800; color:#B91C1C; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px; }
+    .permit-alert-body { font-size:11px; color:#450A0A; line-height:1.5; }
+    .permit-alert-body ul { margin:6px 0 0 16px; }
+    .permit-alert-body li { font-weight:600; }
+    .permit-alert-note { margin-top:8px; font-weight:600; }
     .totals-box { border:1px solid #e5e7eb; border-radius:8px; padding:14px; margin-bottom:24px; background:#f8f9fa; }
     .totals-row { display:flex; justify-content:space-between; font-size:12px; padding:3px 0; color:#555; }
     .totals-row.grand { font-weight:700; font-size:13px; color:${color}; border-top:1px solid #ddd; margin-top:6px; padding-top:6px; }
@@ -235,6 +248,8 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
   </div>
 
   ${contractorHtml}
+
+  ${permitNoticeHtml}
 
   <div class="scope-title">${trade} Scope of Work</div>
 
