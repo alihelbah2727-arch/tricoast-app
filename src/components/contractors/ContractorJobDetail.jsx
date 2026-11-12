@@ -7,8 +7,7 @@ import { Package, Camera, Loader2, ExternalLink, Trash2, ChevronDown, ClipboardL
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
 import JobNotesThread from '@/components/contractors/JobNotesThread';
 import JobDocuments from '@/components/contractors/JobDocuments';
-import JobInstallerAssigner from '@/components/contractors/JobInstallerAssigner';
-import InstallerScopeLinkPanel from '@/components/contractors/InstallerScopeLinkPanel';
+import JobInstallerScopeSection from '@/components/contractors/JobInstallerScopeSection';
 import InstallerPricingSummary from '@/components/contractors/InstallerPricingSummary';
 import JobCompletionChecklist from '@/components/contractors/JobCompletionChecklist';
 import DailyWorkLog from '@/components/contractors/DailyWorkLog';
@@ -276,11 +275,8 @@ export default function ContractorJobDetail({
       {/* Pricing scheduling set for each trade, applied to installer assignments */}
       <InstallerPricingSummary quote={quote} assignedTrades={assignedTrades} />
 
-      {/* Installer Assignment */}
-      <JobInstallerAssigner quote={quote} assignedTrades={assignedTrades} resolvedSubcontractor={resolvedSubcontractor} />
-
-      {/* Share a trade scope link with an installer, priced as scheduling set it */}
-      <InstallerScopeLinkPanel quote={quote} assignedTrades={assignedTrades} resolvedSubcontractor={resolvedSubcontractor} />
+      {/* Installer assignment, document options, send and share link — one section */}
+      <JobInstallerScopeSection quote={quote} assignedTrades={assignedTrades} resolvedSubcontractor={resolvedSubcontractor} />
 
       {/* Project Documents */}
       <JobDocuments quoteId={quote.id} quoteNumber={quote.quote_number} contractorEmail={contractorEmail} />

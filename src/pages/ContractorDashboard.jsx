@@ -15,7 +15,6 @@ import { toast } from 'sonner';
 import ContractorAvailability from '@/components/contractors/ContractorAvailability';
 import JobNotesThread from '@/components/contractors/JobNotesThread';
 import JobDocuments from '@/components/contractors/JobDocuments';
-import JobInstallerAssigner from '@/components/contractors/JobInstallerAssigner';
 import JobCompletionChecklist from '@/components/contractors/JobCompletionChecklist';
 import DailyWorkLog from '@/components/contractors/DailyWorkLog';
 import JobIssueReporter from '@/components/contractors/JobIssueReporter';
