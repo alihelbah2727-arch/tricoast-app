@@ -748,7 +748,12 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                 : 'Set the Labour start date, then generate the full task-by-task build schedule.'}
             </p>
 
-            <ScheduleTemplateGenerator quote={quote} startOverride={generateStart} onSaved={() => {}} />
+            <ScheduleTemplateGenerator
+              quote={quote}
+              startOverride={generateStart}
+              tradeContractors={contractorAssignments}
+              onSaved={() => {}}
+            />
 
             {suggestedDate && (
               <div className="flex items-center gap-2 text-[11px] bg-white/60 border border-teal-200 rounded-lg px-2.5 py-1.5 text-teal-700">

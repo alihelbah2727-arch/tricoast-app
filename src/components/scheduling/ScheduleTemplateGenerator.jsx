@@ -9,7 +9,7 @@ import { CalendarPlus, Loader2, CheckCircle2, AlertCircle, Clock, UserCheck } fr
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 
-export default function ScheduleTemplateGenerator({ quote, onSaved, startOverride }) {
+export default function ScheduleTemplateGenerator({ quote, onSaved, startOverride, tradeContractors: liveTradeContractors }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const canEdit = user?.role === 'admin' || user?.role === 'scheduling' || user?.role === 'project_manager';
@@ -37,12 +37,19 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
     staleTime: 5 * 60 * 1000,
   });
 
+  // Subcontractor assigned to each trade on the schedule's trade cards: the
+  // live in-dialog choices first, then the quote's saved map.
+  const tradeContractorMap = useMemo(
+    () => ({ ...(quote?.trade_contractors || {}), ...(liveTradeContractors || {}) }),
+    [quote?.trade_contractors, liveTradeContractors]
+  );
+
   const contractorOptions = useMemo(() => {
     const names = new Set();
     subcontractors.forEach(s => { if (s.name && s.is_active !== false) names.add(s.name); });
-    Object.values(quote?.trade_contractors || {}).forEach(n => { if (n) names.add(n); });
+    Object.values(tradeContractorMap).forEach(n => { if (n) names.add(n); });
     return Array.from(names).sort();
-  }, [subcontractors, quote?.trade_contractors]);
+  }, [subcontractors, tradeContractorMap]);
 
   const matched = useMemo(
     () => templates.find(t => t.renovation_type === effectiveRenoType(quote?.renovation_type)) || null,
@@ -92,11 +99,10 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
     setGenerating(true);
     setStatus(null);
     try {
-      // Each generated task starts with the subcontractor already set for its
-      // trade on the quote, so scheduling only adjusts where it differs.
-      const tradeContractors = quote?.trade_contractors || {};
+      // Each generated task starts with the subcontractor assigned to its own
+      // trade card, so scheduling only adjusts where it differs.
       const scheduled = generateSchedule(tpl.tasks || [], projectStart)
-        .map(t => ({ ...t, assigned_contractor_name: tradeContractors[t.trade] || '' }));
+        .map(t => ({ ...t, assigned_contractor_name: tradeContractorMap[t.trade] || '' }));
       const schedulable = scheduled.filter(t => t.start_date && t.end_date);
       if (schedulable.length === 0) {
         setStatus({ type: 'error', msg: 'Template has no schedulable tasks.' });
