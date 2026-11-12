@@ -1,7 +1,8 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
+import { readTemplateDraft, saveTemplateDraft, clearTemplateDraft } from '@/lib/scheduleTemplateDraft';
 import { generateSchedule, TRADE_STYLES, TRADES, formatRange, addWorkdays, formatDate } from '@/lib/scheduleUtils';
 import { effectiveRenoType } from '@/lib/quoteUtils';
 import { CalendarPlus, Loader2, CheckCircle2, AlertCircle, Clock, UserCheck } from 'lucide-react';
@@ -12,11 +13,17 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const canEdit = user?.role === 'admin' || user?.role === 'scheduling' || user?.role === 'project_manager';
-  const [templateId, setTemplateId] = useState('');
+  const projectStart = startOverride || quote?.job_start_date;
+  // Tasks generated (and edited) the last time this dialog was open are restored,
+  // so closing it never loses the schedule being built.
+  const [draft] = useState(() => readTemplateDraft(quote?.id, user?.email));
+  const [templateId, setTemplateId] = useState(draft?.templateId || '');
   const [generating, setGenerating] = useState(false);
   const [status, setStatus] = useState(null); // { type: 'success'|'error', msg }
   const [justGenerated, setJustGenerated] = useState(0);
-  const [generatedTasks, setGeneratedTasks] = useState([]);
+  const [generatedTasks, setGeneratedTasks] = useState(() =>
+    (draft && draft.projectStart === projectStart ? draft.tasks || [] : [])
+  );
 
   const { data: templates = [], isLoading } = useQuery({
     queryKey: ['scheduling-templates'],
@@ -49,10 +56,30 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
     if (pick) setTemplateId(pick.id);
   }, [matched, templates, templateId]);
 
-  // Clear success status if the start date changes
-  const projectStart = startOverride || quote?.job_start_date;
-  useEffect(() => { setStatus(null); setGeneratedTasks([]); }, [projectStart]);
-  useEffect(() => { setGeneratedTasks([]); setStatus(null); }, [templateId]);
+  // A new start date invalidates the generated dates — but not on first render,
+  // where the tasks were just restored from the draft.
+  const prevStartRef = useRef(projectStart);
+  useEffect(() => {
+    if (prevStartRef.current === projectStart) return;
+    prevStartRef.current = projectStart;
+    setStatus(null);
+    setGeneratedTasks([]);
+  }, [projectStart]);
+
+  // Mirror every change into the draft so closing the dialog loses nothing.
+  useEffect(() => {
+    if (!quote?.id) return;
+    if (generatedTasks.length === 0) {
+      clearTemplateDraft(quote.id, user?.email);
+      return;
+    }
+    saveTemplateDraft(quote.id, user?.email, {
+      templateId,
+      projectStart,
+      tasks: generatedTasks,
+      savedAt: new Date().toISOString(),
+    });
+  }, [quote?.id, user?.email, templateId, projectStart, generatedTasks]);
 
   const selectedTemplate = templates.find(t => t.id === templateId) || matched;
   const taskCount = selectedTemplate?.tasks?.length || 0;
@@ -203,6 +230,8 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
       queryClient.invalidateQueries({ queryKey: ['masterCalendarEvents'] });
       onSaved?.();
+      // The schedule is live now, so there is nothing left to restore.
+      clearTemplateDraft(quote.id, user?.email);
       setStatus({ type: 'success', msg: `Saved ${records.length} tasks. View them in the Gantt timeline on the dashboard.` });
       toast.success(`Schedule saved (${records.length} tasks)`);
     } catch (e) {
@@ -221,7 +250,11 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
           <select
             className="h-8 w-full rounded-md border border-input bg-transparent px-2 text-xs"
             value={templateId}
-            onChange={e => { setTemplateId(e.target.value); setStatus(null); }}
+            onChange={e => {
+              // Switching template replaces the generated list (and its draft).
+              if (e.target.value !== templateId) { setGeneratedTasks([]); setStatus(null); }
+              setTemplateId(e.target.value);
+            }}
             disabled={!canEdit || isLoading}
           >
             {isLoading && <option value="">Loading…</option>}
