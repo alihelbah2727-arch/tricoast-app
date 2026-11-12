@@ -5,10 +5,11 @@ import { useAuth } from '@/lib/AuthContext';
 import { Link } from 'react-router-dom';
 import {
   HardHat, CheckCircle2, CalendarClock, AlertCircle,
-  Wrench, MapPin, BookOpen, ShieldAlert,
+  Wrench, MapPin, ShieldAlert,
 } from 'lucide-react';
 import { format, isAfter, isBefore, addDays, parseISO } from 'date-fns';
 import SubcontractorBriefing from '@/components/dashboard/SubcontractorBriefing';
+import SubcontractorHero from '@/components/dashboard/SubcontractorHero';
 import SubcontractorHubManual from '@/components/dashboard/SubcontractorHubManual';
 import SubcontractorKpiCard from '@/components/dashboard/SubcontractorKpiCard';
 import SubcontractorJobsList from '@/components/dashboard/SubcontractorJobsList';
@@ -173,28 +174,13 @@ export default function SubcontractorDashboard() {
 
   return (
     <div className="space-y-8">
-      {/* Welcome header */}
-      <div className="rounded-2xl bg-gradient-to-r from-orange-500 to-emerald-500 p-6 text-white shadow-lg">
-        <div className="flex items-center gap-3">
-          <div className="p-3 rounded-xl bg-white/20 ring-1 ring-white/30">
-            <HardHat className="w-7 h-7" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <h1 className="text-xl font-bold">Welcome back, {user?.full_name || 'Subcontractor'}</h1>
-            <p className="text-sm text-white/80 mt-0.5">
-              {myQuotes.length} active job{myQuotes.length !== 1 ? 's' : ''} assigned to you
-              {pendingAcceptance.length > 0 && ` · ${pendingAcceptance.length} pending acceptance`}
-            </p>
-          </div>
-          <button
-            onClick={() => setManualOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border border-white/30 bg-white/10 text-white hover:bg-white/20 transition-colors shrink-0"
-            title="What does everything on this page mean?"
-          >
-            <BookOpen className="w-4 h-4" /> Hub Manual
-          </button>
-        </div>
-      </div>
+      {/* Welcome header — executive header treatment, subcontractor content */}
+      <SubcontractorHero
+        name={user?.full_name || 'Subcontractor'}
+        jobCount={myQuotes.length}
+        pendingCount={pendingAcceptance.length}
+        onOpenManual={() => setManualOpen(true)}
+      />
 
       {/* KPI cards */}
       <section>
