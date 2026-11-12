@@ -3,6 +3,16 @@ import { useAuth } from '@/lib/AuthContext';
 import DashboardAIBriefing from '@/components/dashboard/DashboardAIBriefing';
 import { format, differenceInDays, addDays } from 'date-fns';
 
+// Trade start dates are stored either as plain date strings or as
+// { date, type } objects — normalise both to a real Date, or null when the
+// stored value can't be read (so formatting never throws "Invalid time value").
+const toDate = (raw) => {
+  const s = raw && typeof raw === 'object' ? raw.date : raw;
+  if (!s) return null;
+  const d = new Date(typeof s === 'string' && !s.includes('T') ? s + 'T12:00:00' : s);
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+
 /**
  * Builds a project-manager-specific context string from the dashboard data
  * and renders the shared AI briefing card. Kept separate from the page so the
@@ -31,7 +41,7 @@ export default function PMBriefing({ quotes = [], quoteReports = [], materialLin
     // Contractor acceptance not yet verified — required within 2 weeks of start
     const twoWeeksOut = addDays(today, 14);
     const contractorAcceptancePending = activeSold.filter(q => {
-      const start = q.job_start_date ? new Date(q.job_start_date) : null;
+      const start = toDate(q.job_start_date);
       const imminent = start && start <= twoWeeksOut;
       return imminent && !q.contractor_acceptance_verified && !q.job_accepted_by_contractor;
     });
@@ -59,9 +69,9 @@ export default function PMBriefing({ quotes = [], quoteReports = [], materialLin
 
     // Next upcoming trade start (earliest across my jobs without a confirmed job start)
     const upcoming = activeSold
-      .map(q => Object.values(q.trade_start_dates || {}).filter(Boolean).sort()[0])
+      .flatMap(q => Object.values(q.trade_start_dates || {}).map(toDate))
       .filter(Boolean)
-      .sort()[0];
+      .sort((a, b) => a - b)[0] || null;
 
     const lines = [`Date: ${todayLabel}`, `Role: project_manager`, `Project Manager: ${user.full_name || user.email}`, ''];
     lines.push('PROJECT MANAGER DASHBOARD');
@@ -74,8 +84,8 @@ export default function PMBriefing({ quotes = [], quoteReports = [], materialLin
     lines.push(`- Active sold jobs missing rough material lists: ${roughMaterialsMissing.length}`);
     lines.push(`- Material line items not yet received (my jobs): ${materialsPending.length}`);
     if (upcoming) {
-      const days = differenceInDays(new Date(upcoming), today);
-      lines.push(`- Nearest upcoming trade start: ${format(new Date(upcoming), 'MMM d')} (in ${days} day${days === 1 ? '' : 's'})`);
+      const days = differenceInDays(upcoming, today);
+      lines.push(`- Nearest upcoming trade start: ${format(upcoming, 'MMM d')} (in ${days} day${days === 1 ? '' : 's'})`);
     }
     return lines.join('\n');
   }, [user, quotes, quoteReports, materialLineItems, roughMaterialLists]);
