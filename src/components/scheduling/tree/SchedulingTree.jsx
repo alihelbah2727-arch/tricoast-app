@@ -1,8 +1,7 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { ChevronRight, ChevronDown, MapPin, CalendarDays } from 'lucide-react';
+import { ChevronRight, ChevronDown, MapPin } from 'lucide-react';
 import { JobRow, Badges } from '@/components/purchasing/tree/PurchasingTree';
 import { Checkbox } from '@/components/ui/checkbox';
-import JobTradeInlineSchedule from '@/components/scheduling/tree/JobTradeInlineSchedule';
 
 const ACCENT_BORDER = { red: 'border-red-500', amber: 'border-amber-500', emerald: 'border-emerald-500', blue: 'border-blue-500' };
 
@@ -21,25 +20,6 @@ function MiniProgress({ pct, fill, title }) {
     >
       <div className={`h-full ${fill}`} style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
     </div>
-  );
-}
-
-function TradesToggle({ quote, depth, open, onToggle }) {
-  const hasDates = quote?.trade_start_dates && Object.keys(quote.trade_start_dates).length > 0;
-  const scheduledCount = hasDates ? Object.keys(quote.trade_start_dates).length : 0;
-  return (
-    <button
-      onClick={(e) => { e.stopPropagation(); onToggle(); }}
-      className="flex items-center gap-1 py-0.5 text-[10px] text-muted-foreground hover:text-primary transition-colors"
-      style={{ paddingLeft: `${depth * 16 + 30}px` }}
-    >
-      {open ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
-      <CalendarDays className="w-3 h-3" />
-      <span>{open ? 'Hide trades' : 'Trades'}</span>
-      {scheduledCount > 0 && (
-        <span className="text-emerald-600 font-semibold">{scheduledCount}/4 scheduled</span>
-      )}
-    </button>
   );
 }
 
@@ -94,7 +74,6 @@ function SelectableJobRow({ job, depth, selected, focused, rowKey, checked, onTo
 
 function SchedulingTree({ territories, expanded, toggleNode, selectedJobId, onSelectJob, onBadgeDrilldown, drilldownKey, selectedIds, onToggleSelect, onReassignWeek }) {
   const [focusedKey, setFocusedKey] = useState(null);
-  const [tradesOpen, setTradesOpen] = useState({});
   const [dragJobId, setDragJobId] = useState(null);
   const containerRef = useRef(null);
   const selSet = selectedIds || new Set();
@@ -208,17 +187,6 @@ function SchedulingTree({ territories, expanded, toggleNode, selectedJobId, onSe
                     draggable={isDraggable}
                     onDragStart={(e) => { setDragJobId(job.quote.id); e.dataTransfer.setData('text/plain', job.quote.id); e.dataTransfer.effectAllowed = 'move'; }}
                   />
-                  <TradesToggle
-                    quote={job.quote}
-                    depth={1}
-                    open={!!tradesOpen[job.quote.id]}
-                    onToggle={() => setTradesOpen(s => ({ ...s, [job.quote.id]: !s[job.quote.id] }))}
-                  />
-                  {tradesOpen[job.quote.id] && (
-                    <div style={{ paddingLeft: `${1 * 16 + 30}px` }} className="pb-1.5">
-                      <JobTradeInlineSchedule quote={job.quote} />
-                    </div>
-                  )}
                   {(job.childJobs || []).map(cj => (
                     <div key={cj.quote.id}>
                       <SelectableJobRow
@@ -231,17 +199,6 @@ function SchedulingTree({ territories, expanded, toggleNode, selectedJobId, onSe
                         checked={selSet.has(cj.quote.id)}
                         onToggleSelect={onToggleSelect}
                       />
-                      <TradesToggle
-                        quote={cj.quote}
-                        depth={2}
-                        open={!!tradesOpen[cj.quote.id]}
-                        onToggle={() => setTradesOpen(s => ({ ...s, [cj.quote.id]: !s[cj.quote.id] }))}
-                      />
-                      {tradesOpen[cj.quote.id] && (
-                        <div style={{ paddingLeft: `${2 * 16 + 30}px` }} className="pb-1.5">
-                          <JobTradeInlineSchedule quote={cj.quote} />
-                        </div>
-                      )}
                     </div>
                   ))}
                 </div>
