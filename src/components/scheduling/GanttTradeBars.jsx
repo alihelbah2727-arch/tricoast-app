@@ -357,9 +357,11 @@ export default function GanttTradeBars({
                   onPointerDown={canEdit && tr.taskId ? (e) => startDrag(e, tr) : undefined}
                 >
                   <span className="inline-flex items-center gap-1 min-w-0">
-                    <span className="shrink-0 px-1 py-px rounded-sm bg-black/25 text-white text-[8px] font-bold tracking-wider leading-none">
-                      {colors.tag}
-                    </span>
+                    {tr.hasTrade !== false && (
+                      <span className="shrink-0 px-1 py-px rounded-sm bg-black/25 text-white text-[8px] font-bold tracking-wider leading-none">
+                        {colors.tag}
+                      </span>
+                    )}
                     <span className="truncate">{label}</span>
                   </span>
                 </GanttJobPopover>

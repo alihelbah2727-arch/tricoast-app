@@ -32,13 +32,17 @@ function buildRows(quotes, tasksByQuote = {}) {
         const start = parseDate(t.start_date);
         if (!start) return null;
         const end = parseDate(t.end_date) || addDays(start, (t.duration_days || 1) - 1);
+        // A task with no trade is labelled with its own name (not a generic
+        // "General" trade), so the bar reads as the work being done.
+        const taskTrade = t.trade && t.trade !== 'General' ? t.trade : '';
         return {
           id: `${q.id}-task-${t.id}`,
           quoteId: q.id,
           quoteNumber: q.quote_number,
           customer: q.customer_name,
           address: q.customer_address,
-          trade: t.trade || 'General',
+          trade: taskTrade || t.name || 'General',
+          hasTrade: !!taskTrade,
           name: t.name,
           taskId: t.task_id,
           dependsOn: t.depends_on || [],
@@ -129,7 +133,7 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
 
   const availableTrades = useMemo(() => {
     const set = new Set();
-    rows.forEach(r => r.trades.forEach(t => set.add(t.trade)));
+    rows.forEach(r => r.trades.forEach(t => { if (t.hasTrade !== false) set.add(t.trade); }));
     return Array.from(set).sort();
   }, [rows]);
 
