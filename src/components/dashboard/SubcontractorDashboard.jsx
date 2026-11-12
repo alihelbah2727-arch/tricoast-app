@@ -14,6 +14,7 @@ import SubcontractorHubManual from '@/components/dashboard/SubcontractorHubManua
 import SubcontractorKpiCard from '@/components/dashboard/SubcontractorKpiCard';
 import SubcontractorJobsList from '@/components/dashboard/SubcontractorJobsList';
 import SubcontractorWorkFilters from '@/components/dashboard/SubcontractorWorkFilters';
+import ScopeReviewAcksBanner from '@/components/shared/ScopeReviewAcksBanner';
 import ContractorJobDetailSheet from '@/components/contractors/ContractorJobDetailSheet';
 import JobGanttSheet from '@/components/dashboard/JobGanttSheet';
 import { bucketJobs, getJobStartDate, isJobCompleted } from '@/lib/subcontractorJobBuckets';
@@ -277,6 +278,9 @@ export default function SubcontractorDashboard() {
           ))}
         </div>
       </section>
+
+      {/* Scope reviews this subcontractor still has to acknowledge */}
+      <ScopeReviewAcksBanner jobs={myQuotes} linkTo={(job) => `/contractor-dashboard?job=${job.id}`} />
 
       {/* AI Briefing */}
       <SubcontractorBriefing

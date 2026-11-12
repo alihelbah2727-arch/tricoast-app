@@ -15,6 +15,7 @@ import JobIssueReporter from '@/components/contractors/JobIssueReporter';
 import JobRoughMaterials from '@/components/contractors/JobRoughMaterials';
 import JobOverviewPanel from '@/components/contractors/JobOverviewPanel';
 import ScopeChangePanel from '@/components/shared/ScopeChangePanel';
+import ScopeReviewAckStatus from '@/components/shared/ScopeReviewAckStatus';
 export default function ContractorJobDetail({
   quote,
   assignedItems,
@@ -88,6 +89,11 @@ export default function ContractorJobDetail({
 
       {/* Scope of work, installer, document options, send and share link — one section */}
       <JobInstallerScopeSection quote={quote} assignedTrades={assignedTrades} resolvedSubcontractor={resolvedSubcontractor} items={items} />
+
+      {/* Scope review acknowledgement — confirm you have reviewed this job's scope */}
+      <div className="px-5 py-3 border-b">
+        <ScopeReviewAckStatus quote={quote} />
+      </div>
 
       {/* What changed after sold — so the trade sees the revised scope */}
       <div className="px-5 pt-3">

@@ -25,6 +25,7 @@ import ContractorJobDetail from '@/components/contractors/ContractorJobDetail';
 import ContractorCalendarDrawer from '@/components/contractors/ContractorCalendarDrawer';
 import GanttChart from '@/components/scheduling/GanttChart';
 import { computeArchivedSet } from '@/lib/jobArchived';
+import ScopeReviewAcksBanner from '@/components/shared/ScopeReviewAcksBanner';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
 const SCOPE_COLORS = {
@@ -433,6 +434,9 @@ export default function ContractorDashboard() {
           ))}
         </div>
       )}
+
+      {/* Scope reviews this subcontractor still has to acknowledge */}
+      <ScopeReviewAcksBanner jobs={activeQuotes} linkTo={(job) => `/contractor-dashboard?job=${job.id}`} />
 
       {/* Document Expiry Warnings */}
       <DocumentExpiryBanner subcontractor={resolvedSubcontractor} />

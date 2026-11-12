@@ -21,6 +21,7 @@ import { getCriticalGates, schedulingErrorMessage } from '@/lib/schedulingGates'
 import { useAllUsers } from '@/lib/useAllUsers';
 import useJobAfsRollup from '@/lib/useJobAfsRollup';
 import AfsChangesCard from '@/components/scheduling/AfsChangesCard';
+import ScopeReviewAckStatus from '@/components/shared/ScopeReviewAckStatus';
 
 const ACTION_CONFIG = {
   quote_created:        { label: 'Quote Created',        color: 'bg-blue-100 text-blue-700' },
@@ -769,6 +770,11 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
               </div>
             </Section>
           )}
+
+          {/* Scope review acknowledgements — Scheduling, PM and Subcontractor each confirm */}
+          <div className="px-4 py-2">
+            <ScopeReviewAckStatus quote={quote} />
+          </div>
 
           {/* Service Line Items */}
           <Section title={`Scope of Work (${nonOptionalServices.length} items)`} icon={HardHat} defaultOpen={false}>

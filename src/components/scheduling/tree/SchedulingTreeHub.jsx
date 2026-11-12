@@ -28,6 +28,7 @@ import SavedViewsBar from './SavedViewsBar';
 import DailyBriefingOverview from '@/components/scheduling/DailyBriefingOverview';
 import SchedulingHubHeader from '@/components/scheduling/SchedulingHubHeader';
 import RescheduleAlertsBanner from '@/components/scheduling/RescheduleAlertsBanner';
+import ScopeReviewAcksBanner from '@/components/shared/ScopeReviewAcksBanner';
 import ScopeSlidePanel from '@/components/scheduling/ScopeSlidePanel';
 import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
 import SendScopeDialog from '@/components/quote/SendScopeDialog';
@@ -888,8 +889,9 @@ export default function SchedulingTreeHub() {
       />
 
       {/* Subcontractor Gantt moves — full change details for review */}
-      <div className="mt-2.5">
+      <div className="mt-2.5 space-y-2.5">
         <RescheduleAlertsBanner />
+        <ScopeReviewAcksBanner jobs={quotes} />
       </div>
 
       {/* Daily briefing */}
