@@ -16,7 +16,7 @@ const label = 'text-xs text-muted-foreground mb-1 block';
 
 export default function CreateInvoiceDialog({
   open, onOpenChange, jobs = [], defaultJobId = '', defaultTrade = '',
-  contractorEmail, contractorName, onCreated,
+  contractorEmail, contractorName, onCreated, lockJob = false,
 }) {
   const queryClient = useQueryClient();
   const [form, setForm] = useState({ quote_id: '', trade: '', invoice_number: '', invoice_date: today(), amount: '', description: '' });
@@ -118,19 +118,28 @@ export default function CreateInvoiceDialog({
           <DialogTitle>New Invoice</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-3">
-          <div>
-            <label className={label}>Job</label>
-            <select
-              className={`${field} bg-white`}
-              value={form.quote_id}
-              onChange={(e) => setForm((f) => ({ ...f, quote_id: e.target.value, trade: '' }))}
-            >
-              <option value="">— No specific job —</option>
-              {jobs.map((job) => (
-                <option key={job.id} value={job.id}>{job.quoteNumber} — {job.customerName}</option>
-              ))}
-            </select>
-          </div>
+          {lockJob ? (
+            selectedJob && (
+              <div>
+                <label className={label}>Job</label>
+                <p className="text-sm font-medium px-3 py-1.5 rounded-md bg-muted/50 border">{selectedJob.quoteNumber} — {selectedJob.customerName}</p>
+              </div>
+            )
+          ) : (
+            <div>
+              <label className={label}>Job</label>
+              <select
+                className={`${field} bg-white`}
+                value={form.quote_id}
+                onChange={(e) => setForm((f) => ({ ...f, quote_id: e.target.value, trade: '' }))}
+              >
+                <option value="">— No specific job —</option>
+                {jobs.map((job) => (
+                  <option key={job.id} value={job.id}>{job.quoteNumber} — {job.customerName}</option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <div>

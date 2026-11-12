@@ -11,6 +11,7 @@ import JobInstallerScopeSection from '@/components/contractors/JobInstallerScope
 import InstallerPricingSummary from '@/components/contractors/InstallerPricingSummary';
 import JobCompletionChecklist from '@/components/contractors/JobCompletionChecklist';
 import DailyWorkLog from '@/components/contractors/DailyWorkLog';
+import JobInvoiceSection from '@/components/contractors/JobInvoiceSection';
 import JobIssueReporter from '@/components/contractors/JobIssueReporter';
 import JobRoughMaterials from '@/components/contractors/JobRoughMaterials';
 import JobOverviewPanel from '@/components/contractors/JobOverviewPanel';
@@ -223,6 +224,9 @@ export default function ContractorJobDetail({
 
       {/* Daily Work Log */}
       <DailyWorkLog quoteId={quote.id} quoteNumber={quote.quote_number} assignedTrades={assignedTrades} contractorEmail={contractorEmail} contractorName={contractorLookupName} />
+
+      {/* Invoice this job without leaving it */}
+      <JobInvoiceSection quote={quote} assignedTrades={assignedTrades} contractorEmail={contractorEmail} contractorName={contractorLookupName} />
 
       {/* Pricing scheduling set for each trade, applied to installer assignments */}
       <InstallerPricingSummary quote={quote} assignedTrades={assignedTrades} />
