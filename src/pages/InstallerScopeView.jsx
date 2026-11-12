@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 import { scopePricingOptions } from '@/lib/installerPricingModes';
+import { tradeItemsFor, generalLabourScopeItems } from '@/lib/installerScopeItems';
 import { Button } from '@/components/ui/button';
 import { Loader2, Download, ExternalLink, ShieldAlert } from 'lucide-react';
 
@@ -12,17 +13,6 @@ const TRADE_ACCENT = {
   Electrical: '#D4AC0D',
   HVAC: '#1B8A4A',
 };
-
-function tradeItemsFor(services, trade) {
-  return (services || []).filter((s) => {
-    const cat = s.service_type || s.category || '';
-    if (trade === 'Labour') {
-      return !['Plumbing', 'Electrical', 'HVAC'].includes(cat)
-        && (s.assigned_scopes?.includes('Labour') || s.scope_labour_prices?.['Labour'] > 0 || s.unit_price > 0);
-    }
-    return s.assigned_scopes?.includes(trade) || s.scope_labour_prices?.[trade] > 0;
-  });
-}
 
 export default function InstallerScopeView() {
   const { token } = useParams();
@@ -63,8 +53,8 @@ export default function InstallerScopeView() {
     const pricing = scopePricingOptions(data.pricing_options || data.pricing_mode);
     // "General labour" adds the General Labour scope to a trade document; the
     // Labour scope already is the General Labour scope.
-    const generalLabourItems = pricing.includeGeneralLabour && data.trade !== 'Labour'
-      ? tradeItemsFor(data.services, 'Labour')
+    const generalLabourItems = pricing.includeGeneralLabour
+      ? generalLabourScopeItems(data.services, data.trade)
       : [];
     return buildTradeScopeHtml(data.quote, items, data.trade, {
       ...pricing,

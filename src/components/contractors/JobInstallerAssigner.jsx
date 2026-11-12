@@ -13,6 +13,10 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
+import { scopePricingOptions, pricingOptionsLabel } from '@/lib/installerPricingModes';
+import { tradeItemsFor, generalLabourScopeItems } from '@/lib/installerScopeItems';
+import { useTradeInstallerPricing } from '@/lib/useTradeInstallerPricing';
+import InstallerScopePreviewDialog from '@/components/contractors/InstallerScopePreviewDialog';
 
 const ALL_TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
@@ -23,41 +27,26 @@ const TRADE_COLORS = {
   HVAC:       { bg: 'bg-emerald-50',border: 'border-emerald-200',text: 'text-emerald-700',dot: 'bg-emerald-500',badge: 'bg-emerald-100 text-emerald-700 border-emerald-300' },
 };
 
-const SCOPE_MODES = [
-  { label: 'Totals & Mgmt Fee', priceMode: 'full', showLineAmounts: false, showTotals: true, showMgmtFee: true },
-  { label: 'Totals Only',       priceMode: 'full', showLineAmounts: false, showTotals: true, showMgmtFee: false },
-  { label: 'Line Amounts',      priceMode: 'full', showLineAmounts: true,  showTotals: true, showMgmtFee: false },
-  { label: 'No Prices',         priceMode: 'none', showLineAmounts: false, showTotals: false, showMgmtFee: false },
-];
-
-function SendScopeToInstallerDialog({ open, onClose, trade, quote, serviceLines, installerName, installerOptions }) {
+function SendScopeToInstallerDialog({ open, onClose, trade, quote, serviceLines, installerName, installerOptions, options }) {
   const [step, setStep] = useState('form');
   const [previewHtml, setPreviewHtml] = useState('');
   const [recipientType, setRecipientType] = useState('installer');
   const [manualEmail, setManualEmail] = useState('');
-  const [scopeMode, setScopeMode] = useState(SCOPE_MODES[1].label);
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
-
-  const selectedMode = SCOPE_MODES.find(m => m.label === scopeMode) || SCOPE_MODES[1];
 
   // Get installer contact info if available
   const installerContact = installerOptions.find(i => i.name === installerName);
 
+  // The document carries exactly the pricing options scheduling selected for
+  // this trade, so what the installer receives matches the preview.
   const buildHtml = () => {
-    const tradeItems = serviceLines.filter(s => {
-      const cat = s.service_type || s.category || '';
-      if (trade === 'Labour') return !['Plumbing', 'Electrical', 'HVAC'].includes(cat) && (s.assigned_scopes?.includes('Labour') || s.scope_labour_prices?.['Labour'] > 0 || s.unit_price > 0);
-      return s.assigned_scopes?.includes(trade) || (s.scope_labour_prices?.[trade] > 0);
-    });
-
-    return buildTradeScopeHtml(quote, tradeItems, trade, {
-      showPrices: selectedMode.priceMode !== 'none',
-      showLineAmounts: selectedMode.showLineAmounts,
-      showTotals: selectedMode.showTotals,
-      showMgmtFeeOnly: false,
-      hideMgmtFeeFromItems: !selectedMode.showMgmtFee,
+    const pricing = scopePricingOptions(options);
+    return buildTradeScopeHtml(quote, tradeItemsFor(serviceLines, trade), trade, {
+      ...pricing,
+      generalLabourItems: pricing.includeGeneralLabour ? generalLabourScopeItems(serviceLines, trade) : [],
       mgmtFeeEnabled: quote.management_fee_enabled ?? false,
+      contractor: installerName ? { name: installerName, email: '', phone: '' } : null,
     });
   };
 
@@ -106,7 +95,6 @@ function SendScopeToInstallerDialog({ open, onClose, trade, quote, serviceLines,
     setPreviewHtml('');
     setManualEmail('');
     setMessage('');
-    setScopeMode(SCOPE_MODES[1].label);
     setRecipientType('installer');
     onClose();
   };
@@ -181,19 +169,11 @@ function SendScopeToInstallerDialog({ open, onClose, trade, quote, serviceLines,
                 )}
               </div>
 
-              {/* Scope Version */}
-              <div className="space-y-2">
-                <Label className="text-xs text-muted-foreground">Scope Version</Label>
-                <Select value={scopeMode} onValueChange={setScopeMode}>
-                  <SelectTrigger className="h-9 text-sm">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SCOPE_MODES.map(m => (
-                      <SelectItem key={m.label} value={m.label}>{m.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              {/* Pricing scheduling chose for this trade */}
+              <div className="space-y-1">
+                <Label className="text-xs text-muted-foreground">What the installer sees</Label>
+                <p className="text-sm font-medium text-foreground">{pricingOptionsLabel(options)}</p>
+                <p className="text-[11px] text-muted-foreground">Set by scheduling when this trade was assigned.</p>
               </div>
 
               {/* Message */}
@@ -239,6 +219,9 @@ export default function JobInstallerAssigner({ quote, assignedTrades, resolvedSu
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [sendDialog, setSendDialog] = useState(null); // { trade }
+  const [previewTrade, setPreviewTrade] = useState(null);
+  // Pricing options scheduling saved for each trade on this job.
+  const { byTrade: tradePricing } = useTradeInstallerPricing(quote?.id, { enabled: open });
 
   // Build installer list from the subcontractor record
   const installerOptions = useMemo(() => {
@@ -335,16 +318,27 @@ export default function JobInstallerAssigner({ quote, assignedTrades, resolvedSu
                     ))}
                   </select>
 
-                  {/* Send scope button */}
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className={`w-full gap-1.5 text-xs h-7 ${colors.border} ${colors.text} bg-white hover:opacity-80`}
-                    onClick={() => setSendDialog({ trade })}
-                  >
-                    <Send className="w-3 h-3" />
-                    Send {trade} Scope
-                  </Button>
+                  {/* Preview the document first, then send it */}
+                  <div className="flex gap-1.5">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className={`flex-1 gap-1.5 text-xs h-7 ${colors.border} ${colors.text} bg-white hover:opacity-80`}
+                      onClick={() => setPreviewTrade(trade)}
+                    >
+                      <Eye className="w-3 h-3" />
+                      Preview
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className={`flex-1 gap-1.5 text-xs h-7 ${colors.border} ${colors.text} bg-white hover:opacity-80`}
+                      onClick={() => setSendDialog({ trade })}
+                    >
+                      <Send className="w-3 h-3" />
+                      Send
+                    </Button>
+                  </div>
                 </div>
               );
             })}
@@ -363,6 +357,18 @@ export default function JobInstallerAssigner({ quote, assignedTrades, resolvedSu
         </div>
       )}
 
+      {/* Preview the document before it goes to the installer */}
+      {previewTrade && (
+        <InstallerScopePreviewDialog
+          open
+          onClose={() => setPreviewTrade(null)}
+          quote={quote}
+          trade={previewTrade}
+          options={tradePricing[previewTrade]?.pricing_options || tradePricing[previewTrade]?.pricing_mode}
+          installerName={assignments[previewTrade] || ''}
+        />
+      )}
+
       {/* Send Scope Dialog */}
       {sendDialog && (
         <SendScopeToInstallerDialog
@@ -373,6 +379,7 @@ export default function JobInstallerAssigner({ quote, assignedTrades, resolvedSu
           serviceLines={serviceLines}
           installerName={assignments[sendDialog.trade] || ''}
           installerOptions={installerOptions}
+          options={tradePricing[sendDialog.trade]?.pricing_options || tradePricing[sendDialog.trade]?.pricing_mode}
         />
       )}
     </div>

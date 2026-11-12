@@ -11,8 +11,9 @@ import {
   pricingOptionsLabel,
 } from '@/lib/installerPricingModes';
 import {
-  Link2, ChevronDown, ChevronUp, Loader2, Copy, ExternalLink, Send, Users, Check,
+  Link2, ChevronDown, ChevronUp, Loader2, Copy, ExternalLink, Send, Users, Check, Eye,
 } from 'lucide-react';
+import InstallerScopePreviewDialog from '@/components/contractors/InstallerScopePreviewDialog';
 
 const TRADE_COLORS = {
   Labour:     { bg: 'bg-slate-50', border: 'border-slate-200', text: 'text-slate-700', dot: 'bg-slate-500' },
@@ -28,6 +29,7 @@ export default function InstallerScopeLinkPanel({ quote, assignedTrades, resolve
   const [optionsByTrade, setOptionsByTrade] = useState({});
   const [busyTrade, setBusyTrade] = useState(null);
   const [newLink, setNewLink] = useState({}); // trade -> { path, installer_name }
+  const [preview, setPreview] = useState(null); // { trade, options, installer }
 
   const installers = useMemo(() => {
     const list = [];
@@ -197,6 +199,15 @@ export default function InstallerScopeLinkPanel({ quote, assignedTrades, resolve
 
                   <Button
                     size="sm"
+                    variant="outline"
+                    className="w-full gap-1.5 text-xs h-8 mb-1.5 bg-white"
+                    onClick={() => setPreview({ trade, options: selected, installer: chosenInstaller })}
+                  >
+                    <Eye className="w-3 h-3" /> Preview document
+                  </Button>
+
+                  <Button
+                    size="sm"
                     className="w-full gap-1.5 text-xs h-8"
                     onClick={() => handleCreate(trade)}
                     disabled={busyTrade === trade || !chosenInstaller || selected.length === 0}
@@ -256,6 +267,17 @@ export default function InstallerScopeLinkPanel({ quote, assignedTrades, resolve
             })}
           </div>
         </div>
+      )}
+
+      {preview && (
+        <InstallerScopePreviewDialog
+          open
+          onClose={() => setPreview(null)}
+          quote={quote}
+          trade={preview.trade}
+          options={preview.options}
+          installerName={preview.installer}
+        />
       )}
     </div>
   );

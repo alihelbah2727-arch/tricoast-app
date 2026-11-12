@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
-import { Package, Camera, Loader2, ExternalLink, Trash2, ChevronDown, ClipboardList, MessageSquare } from 'lucide-react';
+import { Package, Camera, Loader2, ExternalLink, Trash2, ChevronDown, ClipboardList, MessageSquare, Eye } from 'lucide-react';
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
 import JobNotesThread from '@/components/contractors/JobNotesThread';
 import JobDocuments from '@/components/contractors/JobDocuments';
@@ -16,6 +16,8 @@ import JobIssueReporter from '@/components/contractors/JobIssueReporter';
 import JobRoughMaterials from '@/components/contractors/JobRoughMaterials';
 import JobOverviewPanel from '@/components/contractors/JobOverviewPanel';
 import ScopeChangePanel from '@/components/shared/ScopeChangePanel';
+import InstallerScopePreviewDialog from '@/components/contractors/InstallerScopePreviewDialog';
+import { useTradeInstallerPricing } from '@/lib/useTradeInstallerPricing';
 
 const SCOPE_COLORS = {
   Labour: { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200', dot: 'bg-amber-500' },
@@ -42,6 +44,9 @@ export default function ContractorJobDetail({
   const queryClient = useQueryClient();
   const [messagesOpen, setMessagesOpen] = useState(false);
   const messagesRef = useRef(null);
+  const [previewTrade, setPreviewTrade] = useState(null);
+  // Pricing options scheduling set for each trade of this job.
+  const { byTrade: installerPricing } = useTradeInstallerPricing(quote?.id);
 
   const openMessages = () => {
     setMessagesOpen(true);
@@ -125,9 +130,18 @@ export default function ContractorJobDetail({
           const descField = trade === 'Labour' ? 'labour_description' : trade === 'Plumbing' ? 'plumbing_description' : trade === 'Electrical' ? 'electrical_description' : 'hvac_description';
           return (
             <div key={trade} className="py-4 first:pt-0">
-              <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border mb-3 ${tradeColor.bg} ${tradeColor.text} ${tradeColor.border}`}>
-                <span className={`w-1.5 h-1.5 rounded-full ${tradeColor.dot}`} />
-                {trade} Scope
+              <div className="flex items-center gap-2 mb-3">
+                <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${tradeColor.bg} ${tradeColor.text} ${tradeColor.border}`}>
+                  <span className={`w-1.5 h-1.5 rounded-full ${tradeColor.dot}`} />
+                  {trade} Scope
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPreviewTrade(trade)}
+                  className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                >
+                  <Eye className="w-3.5 h-3.5" /> Preview document
+                </button>
               </div>
               {tradeItems.length === 0 ? (
                 <p className="text-sm text-muted-foreground italic">No scope items for this trade.</p>
@@ -287,6 +301,17 @@ export default function ContractorJobDetail({
         {quote.sales_rep_name && <span>Sales Rep: <strong className="text-foreground">{quote.sales_rep_name}</strong></span>}
         {quote.sales_rep_phone && <span>📞 {quote.sales_rep_phone}</span>}
       </div>
+
+      {previewTrade && (
+        <InstallerScopePreviewDialog
+          open
+          onClose={() => setPreviewTrade(null)}
+          quote={quote}
+          trade={previewTrade}
+          options={installerPricing[previewTrade]?.pricing_options || installerPricing[previewTrade]?.pricing_mode}
+          installerName={quote.job_installers?.[previewTrade] || ''}
+        />
+      )}
     </div>
   );
 }
