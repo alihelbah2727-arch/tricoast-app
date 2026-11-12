@@ -86,6 +86,9 @@ export default function ContractorJobDetail({
       {/* Job Overview */}
       <JobOverviewPanel quote={quote} allMaterials={allMaterials} />
 
+      {/* Scope of work, installer, document options, send and share link — one section */}
+      <JobInstallerScopeSection quote={quote} assignedTrades={assignedTrades} resolvedSubcontractor={resolvedSubcontractor} items={items} />
+
       {/* What changed after sold — so the trade sees the revised scope */}
       <div className="px-5 pt-3">
         <ScopeChangePanel quote={quote} showLink={false} />
@@ -194,9 +197,6 @@ export default function ContractorJobDetail({
 
       {/* Pricing scheduling set for each trade, applied to installer assignments */}
       <InstallerPricingSummary quote={quote} assignedTrades={assignedTrades} />
-
-      {/* Scope of work, installer, document options, send and share link — one section */}
-      <JobInstallerScopeSection quote={quote} assignedTrades={assignedTrades} resolvedSubcontractor={resolvedSubcontractor} items={items} />
 
       {/* Project Documents */}
       <JobDocuments quoteId={quote.id} quoteNumber={quote.quote_number} contractorEmail={contractorEmail} />
