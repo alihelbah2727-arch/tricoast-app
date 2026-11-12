@@ -6,11 +6,13 @@ import {
   INSTALLER_PRICING_OPTIONS,
   pricingOptionsLabel,
 } from '@/lib/installerPricingModes';
+import TradeScopeItems from '@/components/contractors/TradeScopeItems';
 
 /** One trade: who installs it, what the document shows, and how it is handed over. */
 export default function InstallerTradeCard({
   trade,
   colors,
+  scopeItems,
   installers,
   assignedName,
   onAssign,
@@ -39,9 +41,20 @@ export default function InstallerTradeCard({
         )}
       </div>
 
+      <div className={`rounded-lg bg-white border ${colors.border} p-2.5 mb-3`}>
+        <div className="text-[11px] font-medium text-muted-foreground mb-1.5">
+          Scope of Work{scopeItems?.length ? ` · ${scopeItems.length} item${scopeItems.length !== 1 ? 's' : ''}` : ''}
+        </div>
+        <TradeScopeItems trade={trade} items={scopeItems} />
+      </div>
+
       <Label className="text-[11px] text-muted-foreground">Installer</Label>
+      {installers.length === 0 && (
+        <p className="text-xs text-muted-foreground italic mt-1 mb-3">No installers on file for this trade.</p>
+      )}
       <select
         value={assignedName || ''}
+        style={installers.length === 0 ? { display: 'none' } : undefined}
         onChange={e => onAssign(e.target.value)}
         className="w-full text-sm border border-input rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-1 focus:ring-ring mt-1 mb-3"
       >

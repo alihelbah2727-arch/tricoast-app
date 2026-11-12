@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
-import { Package, Camera, Loader2, ExternalLink, Trash2, ChevronDown, ClipboardList, MessageSquare, Eye } from 'lucide-react';
+import { Package, Camera, Loader2, ExternalLink, Trash2, ChevronDown, MessageSquare } from 'lucide-react';
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
 import JobNotesThread from '@/components/contractors/JobNotesThread';
 import JobDocuments from '@/components/contractors/JobDocuments';
@@ -15,16 +15,6 @@ import JobIssueReporter from '@/components/contractors/JobIssueReporter';
 import JobRoughMaterials from '@/components/contractors/JobRoughMaterials';
 import JobOverviewPanel from '@/components/contractors/JobOverviewPanel';
 import ScopeChangePanel from '@/components/shared/ScopeChangePanel';
-import InstallerScopePreviewDialog from '@/components/contractors/InstallerScopePreviewDialog';
-import { useTradeInstallerPricing } from '@/lib/useTradeInstallerPricing';
-
-const SCOPE_COLORS = {
-  Labour: { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200', dot: 'bg-amber-500' },
-  Plumbing: { bg: 'bg-blue-50', text: 'text-blue-700', border: 'border-blue-200', dot: 'bg-blue-500' },
-  Electrical: { bg: 'bg-yellow-50', text: 'text-yellow-700', border: 'border-yellow-200', dot: 'bg-yellow-500' },
-  HVAC: { bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200', dot: 'bg-emerald-500' },
-};
-
 export default function ContractorJobDetail({
   quote,
   assignedItems,
@@ -43,9 +33,6 @@ export default function ContractorJobDetail({
   const queryClient = useQueryClient();
   const [messagesOpen, setMessagesOpen] = useState(false);
   const messagesRef = useRef(null);
-  const [previewTrade, setPreviewTrade] = useState(null);
-  // Pricing options scheduling set for each trade of this job.
-  const { byTrade: installerPricing } = useTradeInstallerPricing(quote?.id);
 
   const openMessages = () => {
     setMessagesOpen(true);
@@ -103,73 +90,6 @@ export default function ContractorJobDetail({
       <div className="px-5 pt-3">
         <ScopeChangePanel quote={quote} showLink={false} />
       </div>
-
-      {/* Scope Items */}
-      <Collapsible className="border-t">
-        <CollapsibleTrigger className="flex w-full items-center gap-2 px-5 py-3 text-left hover:bg-muted/20 transition-colors">
-          <ClipboardList className="w-4 h-4 text-primary" />
-          <span className="text-sm font-semibold text-slate-700">Scope of Work</span>
-          <span className="text-xs text-muted-foreground">
-            ({assignedTrades.length} trade{assignedTrades.length !== 1 ? 's' : ''})
-          </span>
-          <ChevronDown className="w-4 h-4 text-slate-500 ml-auto [[data-state=open]_&]:rotate-180 transition-transform" />
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-        <div className="px-5 pb-4 divide-y">
-        {assignedTrades.length === 0 && (
-          <p className="text-sm text-muted-foreground italic py-4">No trade assignments for this job yet.</p>
-        )}
-        {assignedTrades.map(trade => {
-          const tradeColor = SCOPE_COLORS[trade] || SCOPE_COLORS['Labour'];
-          const tradeItems = items.filter(s => {
-            const cat = s.service_type || s.category || '';
-            if (trade === 'Labour') return !['Plumbing', 'Electrical', 'HVAC'].includes(cat);
-            return cat === trade;
-          });
-          const descField = trade === 'Labour' ? 'labour_description' : trade === 'Plumbing' ? 'plumbing_description' : trade === 'Electrical' ? 'electrical_description' : 'hvac_description';
-          return (
-            <div key={trade} className="py-4 first:pt-0">
-              <div className="flex items-center gap-2 mb-3">
-                <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${tradeColor.bg} ${tradeColor.text} ${tradeColor.border}`}>
-                  <span className={`w-1.5 h-1.5 rounded-full ${tradeColor.dot}`} />
-                  {trade} Scope
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setPreviewTrade(trade)}
-                  className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-                >
-                  <Eye className="w-3.5 h-3.5" /> Preview document
-                </button>
-              </div>
-              {tradeItems.length === 0 ? (
-                <p className="text-sm text-muted-foreground italic">No scope items for this trade.</p>
-              ) : (
-                <div className="space-y-2">
-                  {tradeItems.map((item, i) => {
-                    const desc = item[descField] || item.description || item.scope_description;
-                    return (
-                      <div key={item.id || i} className="flex items-start justify-between gap-3">
-                        <div className="flex-1 min-w-0">
-                          {desc && <p className="text-sm text-foreground leading-relaxed">{desc}</p>}
-                          {item.contractor_notes && (
-                            <div className="mt-1 px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-md text-sm text-amber-800">
-                              <span className="font-semibold">Notes: </span>{item.contractor_notes}
-                            </div>
-                          )}
-                        </div>
-                        {item.quantity > 1 && <span className="text-xs text-muted-foreground shrink-0">Qty: {item.quantity}</span>}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          );
-        })}
-        </div>
-        </CollapsibleContent>
-      </Collapsible>
 
       {/* Finished Materials */}
       {quoteMaterials.length > 0 && (
@@ -275,8 +195,8 @@ export default function ContractorJobDetail({
       {/* Pricing scheduling set for each trade, applied to installer assignments */}
       <InstallerPricingSummary quote={quote} assignedTrades={assignedTrades} />
 
-      {/* Installer assignment, document options, send and share link — one section */}
-      <JobInstallerScopeSection quote={quote} assignedTrades={assignedTrades} resolvedSubcontractor={resolvedSubcontractor} />
+      {/* Scope of work, installer, document options, send and share link — one section */}
+      <JobInstallerScopeSection quote={quote} assignedTrades={assignedTrades} resolvedSubcontractor={resolvedSubcontractor} items={items} />
 
       {/* Project Documents */}
       <JobDocuments quoteId={quote.id} quoteNumber={quote.quote_number} contractorEmail={contractorEmail} />
@@ -298,16 +218,6 @@ export default function ContractorJobDetail({
         {quote.sales_rep_phone && <span>📞 {quote.sales_rep_phone}</span>}
       </div>
 
-      {previewTrade && (
-        <InstallerScopePreviewDialog
-          open
-          onClose={() => setPreviewTrade(null)}
-          quote={quote}
-          trade={previewTrade}
-          options={installerPricing[previewTrade]?.pricing_options || installerPricing[previewTrade]?.pricing_mode}
-          installerName={quote.job_installers?.[previewTrade] || ''}
-        />
-      )}
     </div>
   );
 }

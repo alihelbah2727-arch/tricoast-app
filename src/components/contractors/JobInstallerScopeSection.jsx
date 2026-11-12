@@ -6,7 +6,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { useTradeInstallerPricing } from '@/lib/useTradeInstallerPricing';
 import { normalizePricingOptions } from '@/lib/installerPricingModes';
 import {
-  Users, ChevronDown, ChevronUp, Save, Loader2, CheckCircle2,
+  ClipboardList, ChevronDown, ChevronUp, Save, Loader2, CheckCircle2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import InstallerTradeCard from '@/components/contractors/InstallerTradeCard';
@@ -27,7 +27,7 @@ const TRADE_COLORS = {
  * pricing options the document shows, previewing, sending by email, and a
  * no-sign-in share link.
  */
-export default function JobInstallerScopeSection({ quote, assignedTrades, resolvedSubcontractor }) {
+export default function JobInstallerScopeSection({ quote, assignedTrades, resolvedSubcontractor, items }) {
   const { toast: uiToast } = useToast();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -55,11 +55,14 @@ export default function JobInstallerScopeSection({ quote, assignedTrades, resolv
     return list;
   }, [resolvedSubcontractor]);
 
-  const { data: serviceLines = [] } = useQuery({
-    queryKey: ['installer-assigner-lines', quote?.id],
-    queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: quote.id }),
-    enabled: open && !!quote?.id,
-    staleTime: 60000,
+  // The job's line items, already loaded by the job detail screen.
+  const serviceLines = useMemo(() => items || [], [items]);
+
+  // What this trade works on, filtered the same way the scope list always has.
+  const scopeItemsFor = (trade) => serviceLines.filter(s => {
+    const cat = s.service_type || s.category || '';
+    if (trade === 'Labour') return !['Plumbing', 'Electrical', 'HVAC'].includes(cat);
+    return cat === trade;
   });
 
   const { data: links = [], refetch: refetchLinks } = useQuery({
@@ -125,7 +128,6 @@ export default function JobInstallerScopeSection({ quote, assignedTrades, resolv
     }
   };
 
-  if (installers.length === 0) return null;
   const tradesToShow = ALL_TRADES.filter(t => (assignedTrades || []).includes(t));
   if (tradesToShow.length === 0) return null;
 
@@ -139,8 +141,8 @@ export default function JobInstallerScopeSection({ quote, assignedTrades, resolv
         onClick={() => setOpen(o => !o)}
       >
         <div className="flex items-center gap-2">
-          <Users className="w-4 h-4 text-orange-500" />
-          <span className="text-sm font-semibold text-orange-800">Installers & Scope</span>
+          <ClipboardList className="w-4 h-4 text-orange-500" />
+          <span className="text-sm font-semibold text-orange-800">Scope of Work &amp; Installers</span>
           {assignedCount > 0 && (
             <span className="text-xs bg-orange-100 text-orange-700 border border-orange-200 rounded-full px-2 py-0.5 font-semibold">
               {assignedCount}/{tradesToShow.length} assigned
@@ -153,7 +155,7 @@ export default function JobInstallerScopeSection({ quote, assignedTrades, resolv
       {open && (
         <div className="px-5 pb-5 space-y-3">
           <p className="text-xs text-muted-foreground">
-            Pick the installer per trade, check what the document shows, then email it or share a link they can open without signing in.
+            Each trade shows its scope items. Pick the installer, check what the document shows, then email it or share a link they can open without signing in.
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -162,6 +164,7 @@ export default function JobInstallerScopeSection({ quote, assignedTrades, resolv
                 key={trade}
                 trade={trade}
                 colors={TRADE_COLORS[trade] || TRADE_COLORS.Labour}
+                scopeItems={scopeItemsFor(trade)}
                 installers={installers.filter(i => !i.trade || i.trade === trade || trade === 'Labour')}
                 assignedName={assignments[trade] || ''}
                 onAssign={name => setAssignments(prev => ({ ...prev, [trade]: name }))}
