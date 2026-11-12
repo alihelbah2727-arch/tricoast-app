@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { FileText, Download, ChevronDown, ChevronUp, Loader2, ExternalLink, Package, ShoppingCart, ImageIcon, PenLine } from 'lucide-react';
+import { FileText, Download, ChevronDown, ChevronUp, Loader2, Package, ShoppingCart, ImageIcon, PenLine } from 'lucide-react';
 import { isImageFile } from '@/lib/jobAttachments';
 
 const ATT_TAG_META = {
@@ -13,7 +13,7 @@ const ATT_TAG_META = {
 };
 import { format } from 'date-fns';
 
-export default function JobDocuments({ quoteId, quoteNumber, contractorEmail }) {
+export default function JobDocuments({ quoteId, quoteNumber }) {
   const [open, setOpen] = useState(false);
 
   // Fetch all non-photo attachments for this quote
@@ -21,17 +21,6 @@ export default function JobDocuments({ quoteId, quoteNumber, contractorEmail }) 
     queryKey: ['job-docs-attachments', quoteId],
     queryFn: () => base44.entities.QuoteAttachment.filter({ quote_id: quoteId }),
     enabled: !!quoteId && open,
-  });
-
-  // Fetch scope email logs sent to this contractor
-  const { data: scopeLogs = [], isLoading: loadingScopes } = useQuery({
-    queryKey: ['job-docs-scopes', quoteId, contractorEmail],
-    queryFn: async () => {
-      if (!contractorEmail) return [];
-      const logs = await base44.entities.EmailLog.filter({ quote_id: quoteId, type: 'scope', recipient_email: contractorEmail });
-      return logs.filter(l => l.status === 'success');
-    },
-    enabled: !!quoteId && !!contractorEmail && open,
   });
 
   // Signed contract uploads
@@ -56,31 +45,10 @@ export default function JobDocuments({ quoteId, quoteNumber, contractorEmail }) 
     enabled: orderIds.length > 0 && open,
   });
 
-  const isLoading = loadingAttachments || loadingScopes || loadingContracts || loadingOrders || loadingItems;
+  const isLoading = loadingAttachments || loadingContracts || loadingOrders || loadingItems;
 
   // Build a unified document list
   const docs = [];
-
-  // Scope PDF email logs (with PDF URL or viewable HTML)
-  scopeLogs.forEach(log => {
-    let trade = null, versionLabel = null, pdfUrl = null, htmlContent = null;
-    try {
-      const d = JSON.parse(log.details || '{}');
-      trade = d.trade;
-      versionLabel = d.versionLabel;
-      pdfUrl = d.pdfUrl;
-      htmlContent = d.htmlContent;
-    } catch {}
-    const label = [versionLabel, trade ? `${trade} Scope` : 'Scope'].filter(Boolean).join(' — ');
-    docs.push({
-      id: `scope-${log.id}`,
-      label,
-      subtitle: log.created_date ? `Sent ${format(new Date(log.created_date), 'MMM d, yyyy')}` : 'Scope PDF',
-      type: 'scope',
-      url: pdfUrl || null,
-      html: htmlContent || null,
-    });
-  });
 
   // Every Quote Builder attachment (photos, drawings and files) — Photos & Drawings section
   attachments
@@ -111,7 +79,6 @@ export default function JobDocuments({ quoteId, quoteNumber, contractorEmail }) 
     }
   });
 
-  const scopeDocs = docs.filter(d => d.type === 'scope');
   const photosAndDrawings = docs.filter(d => d.type === 'attachment');
   const contractDocs = docs.filter(d => d.type === 'contract');
 
@@ -126,7 +93,6 @@ export default function JobDocuments({ quoteId, quoteNumber, contractorEmail }) 
     const TagIcon = tagMeta.icon;
     return (
     <div key={doc.id} title={doc.label} className={`flex items-center justify-between px-3 py-2.5 rounded-lg border ${
-      doc.type === 'scope' ? 'bg-blue-50 text-blue-700 border-blue-200' :
       doc.type === 'contract' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
       'bg-slate-50 text-slate-700 border-slate-200'
     }`}>
@@ -155,20 +121,6 @@ export default function JobDocuments({ quoteId, quoteNumber, contractorEmail }) 
               <Download className="w-3 h-3" /> Download
             </Button>
           </a>
-        )}
-        {doc.html && !doc.url && (
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-7 gap-1 text-xs px-2"
-            onClick={() => {
-              const w = window.open('', '_blank');
-              w.document.write(doc.html);
-              w.document.close();
-            }}
-          >
-            <ExternalLink className="w-3 h-3" /> View
-          </Button>
         )}
       </div>
     </div>
@@ -203,14 +155,6 @@ export default function JobDocuments({ quoteId, quoteNumber, contractorEmail }) 
             </div>
           ) : (
             <>
-              {/* Scope Documents */}
-              {scopeDocs.length > 0 && (
-                <div>
-                  <p className="text-xs font-semibold text-blue-700 uppercase tracking-wide mb-2">Scope Documents</p>
-                  <div className="space-y-2">{scopeDocs.map(renderDoc)}</div>
-                </div>
-              )}
-
               {/* Photos & Drawings — every Quote Builder attachment */}
               {photosAndDrawings.length > 0 && (
                 <div>
