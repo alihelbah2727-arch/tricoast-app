@@ -20,6 +20,7 @@ import { buildScopePriceIndex, contractorScopePricePatch } from '@/lib/contracto
 import RichMessageEditor from '@/components/ui/RichMessageEditor';
 import { invokeErrorMessage } from '@/lib/invokeError';
 import { useAllUsers } from '@/lib/useAllUsers';
+import { refreshQuoteCaches } from '@/lib/refreshQuoteCaches';
 
 const SCOPE_VERSIONS = [
   { label: 'Totals & Mgmt Fee', showPrices: true, showLineAmounts: true, showTotals: true, showMgmtFeeOnly: false, hideMgmtFeeFromItems: false },
@@ -121,12 +122,36 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
     [allUsers]
   );
   const [pmEmail, setPmEmail] = useState(quote?.project_manager_email || '');
+  const [savingPM, setSavingPM] = useState(false);
 
   // Sync the PM field with the quote whenever the dialog opens (the component
   // stays mounted across opens, so re-seed the value for the current quote).
   useEffect(() => {
     if (open) setPmEmail(quote?.project_manager_email || '');
   }, [open, quote?.project_manager_email]);
+
+  // Assigning the PM saves the moment it is picked, so the job view reflects it
+  // right away — no matter whether the dates are saved, a scope is sent, or the
+  // dialog is closed straight after choosing.
+  const assignProjectManager = async (email) => {
+    setPmEmail(email || '');
+    const pm = projectManagers.find(u => u.email === email);
+    if (!pm || !quote?.id) return;
+    setSavingPM(true);
+    try {
+      await base44.functions.invoke('updateSchedulingStep', {
+        quote_id: quote.id,
+        fields: { project_manager_name: pm.full_name || pm.email, project_manager_email: pm.email },
+      });
+      // Every job view (Scheduling Hub, PM Hub, dashboards, quote page) reads
+      // its own cache — refresh them all so the assignment shows everywhere.
+      refreshQuoteCaches(queryClient);
+      toast.success(`Project Manager assigned: ${pm.full_name || pm.email}`);
+    } catch (e) {
+      toast.error(schedulingErrorMessage(e, 'Failed to assign Project Manager'));
+    }
+    setSavingPM(false);
+  };
 
   // Seed the per-trade contractor dropdowns with the quote's existing
   // trade_contractors assignments so previously-saved subcontractors reappear.
@@ -325,8 +350,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       }
 
       await base44.functions.invoke('updateSchedulingStep', { quote_id: quote.id, fields: updatePayload });
-      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
-      queryClient.invalidateQueries({ queryKey: ['checklist-quotes'] });
+      refreshQuoteCaches(queryClient);
 
       // Assign contractors to service line items for each selected trade. When a
       // trade's contractor was removed, clear the assignment off its line items
@@ -754,7 +778,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
             </div>
             <Select
               value={pmEmail || 'none'}
-              onValueChange={(val) => setPmEmail(val === 'none' ? '' : val)}
+              onValueChange={(val) => assignProjectManager(val === 'none' ? '' : val)}
             >
               <SelectTrigger className="h-9 text-sm bg-white">
                 <SelectValue placeholder={quote?.project_manager_name ? `${quote.project_manager_name} (assigned)` : 'Select a project manager'} />
@@ -775,8 +799,10 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
               </p>
             )}
             {pmEmail && (
-              <p className="text-[11px] text-teal-700 mt-1.5">
-                Will assign <strong>{projectManagers.find(u => u.email === pmEmail)?.full_name || pmEmail}</strong> on save.
+              <p className="text-[11px] text-teal-700 mt-1.5 flex items-center gap-1.5">
+                {savingPM
+                  ? <><Loader2 className="w-3 h-3 animate-spin" /> Assigning…</>
+                  : <>Assigned to <strong>{projectManagers.find(u => u.email === pmEmail)?.full_name || pmEmail}</strong></>}
               </p>
             )}
           </div>

@@ -19,6 +19,7 @@ import { HoverCard, HoverCardTrigger, HoverCardContent } from '@/components/ui/h
 import { toast } from 'sonner';
 import { getCriticalGates, schedulingErrorMessage } from '@/lib/schedulingGates';
 import { useAllUsers } from '@/lib/useAllUsers';
+import { refreshQuoteCaches } from '@/lib/refreshQuoteCaches';
 import useJobAfsRollup from '@/lib/useJobAfsRollup';
 import AfsChangesCard from '@/components/scheduling/AfsChangesCard';
 import ScopeReviewAckStatus from '@/components/shared/ScopeReviewAckStatus';
@@ -151,7 +152,7 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
         quote_id: quoteId,
         fields: { project_manager_name: pmName, project_manager_email: pmEmail },
       });
-      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+      refreshQuoteCaches(queryClient);
       setEditingPM(false);
     } catch (e) {
       toast.error(schedulingErrorMessage(e, 'Failed to assign PM'));
