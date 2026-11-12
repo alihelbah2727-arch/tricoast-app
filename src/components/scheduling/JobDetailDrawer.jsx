@@ -707,7 +707,9 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
                       } else {
                         toast.success('Job start date cleared');
                       }
-                      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+                      // The Schedule Job/Scopes panel reads the same field, so
+                      // refresh every quote view, not just this drawer.
+                      refreshQuoteCaches(queryClient);
                     } catch (e) {
                       toast.error(schedulingErrorMessage(e, 'Failed to save job start date'));
                     }

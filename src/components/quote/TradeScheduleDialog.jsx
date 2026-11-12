@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,6 +10,7 @@ import { toast } from 'sonner';
 import { format, subDays } from 'date-fns';
 import { isBlockedDate, getBlockedReason } from '@/lib/canadianHolidays';
 import { schedulingErrorMessage } from '@/lib/schedulingGates';
+import { refreshQuoteCaches } from '@/lib/refreshQuoteCaches';
 
 const TRADE_COLORS = {
   Labour:     { bg: 'bg-slate-50',   text: 'text-slate-700',   border: 'border-slate-200' },
@@ -25,7 +27,10 @@ function parseEntry(entry) {
 }
 
 export default function TradeScheduleDialog({ open, onOpenChange, trade, quote, onSaved }) {
-  const existing = parseEntry(quote?.trade_start_dates?.[trade]);
+  const queryClient = useQueryClient();
+  // Labour's start date and the job's "Job Start Date" are the same date, so
+  // fall back to the job-level field when no Labour trade date is booked yet.
+  const existing = parseEntry(quote?.trade_start_dates?.[trade] || (trade === 'Labour' ? quote?.job_start_date : null));
   const [startDate, setStartDate] = useState(existing.date);
   const [dateType, setDateType] = useState(existing.type || 'tentative');
   const [saving, setSaving] = useState(false);
@@ -53,8 +58,15 @@ export default function TradeScheduleDialog({ open, onOpenChange, trade, quote, 
       if (dateType === 'confirmed') scheduleFlags.called_confirmed_start = true;
       await base44.functions.invoke('updateSchedulingStep', {
         quote_id: quote.id,
-        fields: { trade_start_dates: newDates, ...scheduleFlags },
+        fields: {
+          trade_start_dates: newDates,
+          ...scheduleFlags,
+          // Booking the Labour start schedules the job itself — keep the
+          // job-level start date in step so the job's details show it too.
+          ...(trade === 'Labour' ? { job_start_date: startDate } : {}),
+        },
       });
+      refreshQuoteCaches(queryClient);
 
       const res = await base44.functions.invoke('notifyTradeScheduled', {
         quoteId: quote.id,
@@ -166,7 +178,12 @@ export default function TradeScheduleDialog({ open, onOpenChange, trade, quote, 
                 try {
                   const newDates = { ...(quote.trade_start_dates || {}) };
                   delete newDates[trade];
-                  await base44.entities.Quote.update(quote.id, { trade_start_dates: newDates });
+                  await base44.entities.Quote.update(quote.id, {
+                    trade_start_dates: newDates,
+                    // Clearing the Labour start clears the job start date too.
+                    ...(trade === 'Labour' ? { job_start_date: null } : {}),
+                  });
+                  refreshQuoteCaches(queryClient);
                   toast.success(`${trade} schedule cleared`);
                   onSaved?.(newDates);
                   onOpenChange(false);

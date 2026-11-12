@@ -6,6 +6,7 @@ import { Clock, CalendarDays, Loader2, PenLine } from 'lucide-react';
 import { toast } from 'sonner';
 import DeliveryTimePromptDialog from '@/components/scheduling/DeliveryTimePromptDialog';
 import { getCriticalGates, schedulingErrorMessage } from '@/lib/schedulingGates';
+import { refreshQuoteCaches } from '@/lib/refreshQuoteCaches';
 
 /**
  * Editable Delivery Date / Delivery Time / Job Start Date block, mirroring the
@@ -75,7 +76,9 @@ export default function JobScheduleFields({ quote, p1Verified }) {
       } else {
         toast.success('Job start date cleared');
       }
-      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+      // Refresh every quote view (tree, scope panel, quote page) so the new
+      // start date is what the Schedule Job/Scopes panel shows.
+      refreshQuoteCaches(queryClient);
     } catch (e) {
       toast.error(schedulingErrorMessage(e, 'Failed to save job start date'));
     }

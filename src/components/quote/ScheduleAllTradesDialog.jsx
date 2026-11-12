@@ -193,13 +193,12 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   // date type) from the quote's saved trade_start_dates so reopening the dialog
   // keeps the data the user already booked instead of resetting it.
   useEffect(() => {
-    if (!open || !quote?.trade_start_dates) return;
-    const saved = quote.trade_start_dates;
+    if (!open) return;
+    const saved = quote?.trade_start_dates || {};
     const tradeKeys = Object.keys(saved).filter(k => {
       const v = saved[k];
       return v && (typeof v === 'object' ? !!v.date : !!v);
     });
-    if (tradeKeys.length === 0) return;
 
     const newDates = {};
     const newTimes = {};
@@ -215,11 +214,17 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
         firstType = v.type;
       }
     });
+
+    // The job-level "Job Start Date" is the single source of truth for the
+    // Labour start, so a date Scheduling entered in the job's details view is
+    // exactly what this panel shows — and saving here mirrors it back.
+    if (quote?.job_start_date) newDates['Labour'] = quote.job_start_date;
+
     setTradeDates(newDates);
     setTradeTimes(newTimes);
     setTradeDurations(newDurations);
     setDateType(firstType);
-  }, [open, quote?.trade_start_dates]);
+  }, [open, quote?.trade_start_dates, quote?.job_start_date]);
 
   // Resolve the contractor for a trade from the dialog's local assignments
   // (seeded on open from the quote's trade_contractors + each trade's service
@@ -321,7 +326,9 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       // Mirror the Labour start date into the job-level "Job Start Date" field
       // so scheduling doesn't have to set it separately in the job drawer.
       const updatePayload = { trade_start_dates: newDates, ...scheduleFlags };
-      if (selectedTrades.includes('Labour') && tradeDates['Labour']) {
+      // Labour's start date IS the job start date, so whichever trades were
+      // picked, the job-level field follows the date shown here.
+      if (tradeDates['Labour']) {
         updatePayload.job_start_date = tradeDates['Labour'];
       }
 
