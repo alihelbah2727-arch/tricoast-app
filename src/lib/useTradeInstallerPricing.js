@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { normalizePricingOptions, primaryPricingMode } from '@/lib/installerPricingModes';
 
 /**
  * The pricing treatment scheduling saved for each trade of a job.
@@ -23,15 +24,17 @@ export function useTradeInstallerPricing(quoteId, { enabled = true } = {}) {
     return map;
   }, [records]);
 
-  const saveMode = async ({ quote, trade, subcontractorName, pricingMode, user }) => {
+  const saveMode = async ({ quote, trade, subcontractorName, pricingOptions, user }) => {
     const existing = byTrade[trade];
+    const options = normalizePricingOptions(pricingOptions);
     const payload = {
       quote_id: quoteId,
       quote_number: quote?.quote_number || '',
       customer_name: quote?.customer_name || '',
       trade,
       subcontractor_name: subcontractorName || '',
-      pricing_mode: pricingMode,
+      pricing_options: options,
+      pricing_mode: primaryPricingMode(options),
       set_by_email: user?.email || '',
       set_by_name: user?.full_name || '',
       set_at: new Date().toISOString(),

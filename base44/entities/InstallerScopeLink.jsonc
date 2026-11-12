@@ -1,7 +1,7 @@
 {
   "name": "InstallerScopeLink",
   "type": "object",
-  "description": "A shareable, no-sign-in link a subcontractor creates to hand one trade scope of work to one of their installers. Stores the parent job and trade, the installer it was issued for, and the pricing treatment chosen for that trade (totals with or without the management fee, management fee only, or no pricing at all). The token is the only thing in the URL, so the link can be opened and printed by someone who has no app account. Revoking a link (revoked = true) makes it stop resolving immediately.",
+  "description": "A shareable, no-sign-in link a subcontractor creates to hand one trade scope of work to one of their installers. Stores the parent job and trade, the installer it was issued for, and the pricing options chosen for that trade (totals with or without the management fee, management fee only, no pricing at all, line item total amounts, General Labour scope). The token is the only thing in the URL, so the link can be opened and printed by someone who has no app account. Revoking a link (revoked = true) makes it stop resolving immediately.",
   "properties": {
     "token": {
       "type": "string",
@@ -39,6 +39,25 @@
       "type": "string",
       "description": "Installer email on file at issue time"
     },
+    "pricing_options": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "totals_mgmt",
+          "totals_only",
+          "mgmt_only",
+          "no_pricing",
+          "line_amounts",
+          "general_labour"
+        ]
+      },
+      "default": [
+        "totals_only",
+        "line_amounts"
+      ],
+      "description": "Everything the shared document shows: totals_mgmt = totals, tax and management fee; totals_only = totals and tax with the fee hidden; mgmt_only = management fee only; no_pricing = no dollar figures; line_amounts = the total amount on each line item; general_labour = the General Labour scope included in the document. Several can be selected at once."
+    },
     "pricing_mode": {
       "type": "string",
       "enum": [
@@ -54,7 +73,7 @@
         "gray"
       ],
       "default": "totals_only",
-      "description": "How pricing is shown on the shared document: totals_mgmt keeps the trade totals, tax and the management fee; totals_only keeps totals and tax but hides the management fee; mgmt_only shows only the management fee; no_pricing hides every dollar figure."
+      "description": "The totals treatment within pricing_options, kept as a single value for older screens and links created before multiple options were supported."
     },
     "revoked": {
       "type": "boolean",
@@ -84,7 +103,7 @@
     "token",
     "quote_id",
     "trade",
-    "pricing_mode"
+    "pricing_options"
   ],
   "rls": {
     "create": {

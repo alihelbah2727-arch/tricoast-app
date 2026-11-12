@@ -6,12 +6,12 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/use-toast';
 import { useTradeInstallerPricing } from '@/lib/useTradeInstallerPricing';
 import {
-  INSTALLER_PRICING_MODES,
-  DEFAULT_INSTALLER_PRICING_MODE,
-  pricingModeLabel,
+  INSTALLER_PRICING_OPTIONS,
+  normalizePricingOptions,
+  pricingOptionsLabel,
 } from '@/lib/installerPricingModes';
 import {
-  Link2, ChevronDown, ChevronUp, Loader2, Copy, ExternalLink, Send, Users,
+  Link2, ChevronDown, ChevronUp, Loader2, Copy, ExternalLink, Send, Users, Check,
 } from 'lucide-react';
 
 const TRADE_COLORS = {
@@ -21,14 +21,11 @@ const TRADE_COLORS = {
   HVAC:       { bg: 'bg-emerald-50', border: 'border-emerald-200', text: 'text-emerald-700', dot: 'bg-emerald-500' },
 };
 
-const PRICING_MODES = INSTALLER_PRICING_MODES.map(m => ({ value: m.key, label: m.label }));
-const MODE_LABEL = Object.fromEntries(INSTALLER_PRICING_MODES.map(m => [m.key, m.label]));
-
 export default function InstallerScopeLinkPanel({ quote, assignedTrades, resolvedSubcontractor }) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [installerByTrade, setInstallerByTrade] = useState({});
-  const [modeByTrade, setModeByTrade] = useState({});
+  const [optionsByTrade, setOptionsByTrade] = useState({});
   const [busyTrade, setBusyTrade] = useState(null);
   const [newLink, setNewLink] = useState({}); // trade -> { path, installer_name }
 
@@ -50,8 +47,22 @@ export default function InstallerScopeLinkPanel({ quote, assignedTrades, resolve
     staleTime: 15000,
   });
 
-  // Pricing treatment scheduling saved for each trade when assigning this subcontractor.
+  // What scheduling chose for each trade when they assigned this subcontractor.
   const { byTrade: savedPricing } = useTradeInstallerPricing(quote?.id, { enabled: open });
+
+  const savedOptions = (trade) => {
+    const record = savedPricing[trade];
+    if (!record) return null;
+    return normalizePricingOptions(record.pricing_options || record.pricing_mode);
+  };
+
+  const effectiveOptions = (trade) => optionsByTrade[trade] ?? savedOptions(trade) ?? normalizePricingOptions();
+
+  const toggleOption = (trade, key) => {
+    const current = effectiveOptions(trade);
+    const next = current.includes(key) ? current.filter(k => k !== key) : [...current, key];
+    setOptionsByTrade(prev => ({ ...prev, [trade]: next }));
+  };
 
   const handleCreate = async (trade) => {
     const installerName = installerByTrade[trade] || quote.job_installers?.[trade] || '';
@@ -59,16 +70,20 @@ export default function InstallerScopeLinkPanel({ quote, assignedTrades, resolve
       toast({ title: 'Select an installer first', variant: 'destructive' });
       return;
     }
-    // An explicit choice on this panel wins; otherwise apply the pricing
-    // treatment scheduling saved when the subcontractor was assigned.
-    const pricingMode = modeByTrade[trade] || savedPricing[trade]?.pricing_mode || DEFAULT_INSTALLER_PRICING_MODE;
+    // An explicit choice on this panel wins; otherwise apply what scheduling
+    // saved when the subcontractor was assigned.
+    const pricingOptions = effectiveOptions(trade);
+    if (pricingOptions.length === 0) {
+      toast({ title: 'Choose at least one pricing option', variant: 'destructive' });
+      return;
+    }
     setBusyTrade(trade);
     try {
       const res = await base44.functions.invoke('createInstallerScopeLink', {
         quoteId: quote.id,
         trade,
         installerName,
-        pricingMode,
+        pricingOptions,
       });
       if (res.data?.success) {
         setNewLink(prev => ({ ...prev, [trade]: { path: res.data.path, installer_name: installerName } }));
@@ -126,8 +141,8 @@ export default function InstallerScopeLinkPanel({ quote, assignedTrades, resolve
               const tradeLinks = (links || []).filter(l => l.trade === trade && !l.revoked);
               const link = newLink[trade];
               const chosenInstaller = installerByTrade[trade] ?? (quote.job_installers?.[trade] || '');
-              const savedMode = savedPricing[trade]?.pricing_mode;
-              const effectiveMode = modeByTrade[trade] ?? savedMode ?? DEFAULT_INSTALLER_PRICING_MODE;
+              const saved = savedOptions(trade);
+              const selected = effectiveOptions(trade);
 
               return (
                 <div key={trade} className={`rounded-xl border p-3.5 ${colors.bg} ${colors.border}`}>
@@ -149,27 +164,32 @@ export default function InstallerScopeLinkPanel({ quote, assignedTrades, resolve
                   </select>
 
                   <Label className="text-[11px] text-muted-foreground">
-                    Pricing on document
-                    {savedMode && !modeByTrade[trade] && (
+                    Shows on document
+                    {saved && !optionsByTrade[trade] && (
                       <span className="ml-1 font-normal text-muted-foreground/80">
-                        · set by scheduling ({pricingModeLabel(savedMode)})
+                        · set by scheduling ({pricingOptionsLabel(saved)})
                       </span>
                     )}
                   </Label>
                   <div className="grid grid-cols-2 gap-1.5 mt-1 mb-3">
-                    {PRICING_MODES.map(m => {
-                      const active = effectiveMode === m.value;
+                    {INSTALLER_PRICING_OPTIONS.map(o => {
+                      const active = selected.includes(o.key);
                       return (
                         <button
-                          key={m.value}
-                          onClick={() => setModeByTrade(prev => ({ ...prev, [trade]: m.value }))}
-                          className={`flex-1 text-xs px-2 py-1.5 rounded-lg border font-medium transition-colors ${
+                          key={o.key}
+                          onClick={() => toggleOption(trade, o.key)}
+                          className={`flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-lg border font-medium text-left transition-colors ${
                             active
                               ? 'bg-white border-foreground/30 text-foreground shadow-sm'
                               : 'bg-white/50 border-transparent text-muted-foreground hover:bg-white'
                           }`}
                         >
-                          {m.label}
+                          <span className={`w-3 h-3 rounded-[3px] border shrink-0 flex items-center justify-center ${
+                            active ? 'border-primary bg-primary' : 'border-muted-foreground/40'
+                          }`}>
+                            {active && <Check className="w-2 h-2 text-white" strokeWidth={4} />}
+                          </span>
+                          {o.label}
                         </button>
                       );
                     })}
@@ -179,7 +199,7 @@ export default function InstallerScopeLinkPanel({ quote, assignedTrades, resolve
                     size="sm"
                     className="w-full gap-1.5 text-xs h-8"
                     onClick={() => handleCreate(trade)}
-                    disabled={busyTrade === trade || !chosenInstaller}
+                    disabled={busyTrade === trade || !chosenInstaller || selected.length === 0}
                   >
                     {busyTrade === trade ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
                     {busyTrade === trade ? 'Creating...' : 'Create Scope Link'}
@@ -209,7 +229,7 @@ export default function InstallerScopeLinkPanel({ quote, assignedTrades, resolve
                       {tradeLinks.map(l => (
                         <div key={l.id} className="flex items-center gap-1.5 text-[11px] text-muted-foreground bg-white/70 rounded-md px-2 py-1">
                           <span className="truncate flex-1">
-                            {l.installer_name} · {MODE_LABEL[l.pricing_mode] || 'Totals Only'}
+                            {l.installer_name} · {pricingOptionsLabel(l.pricing_options || l.pricing_mode)}
                           </span>
                           <button
                             className="text-muted-foreground hover:text-foreground"

@@ -1,7 +1,7 @@
 {
   "name": "TradeInstallerPricing",
   "type": "object",
-  "description": "The pricing treatment scheduling chose for one trade's subcontractor assignment on a job (Totals & Mgmt Fee, Totals Only, Mgmt Fee Only, No Pricing). Saved when scheduling assigns the subcontractor, shown to that subcontractor in the job details, and used as the default pricing on the installer scope links they create for the trade. One record per job + trade; changing the choice updates the existing record.",
+  "description": "What an installer's trade scope document shows on one job + trade, chosen by scheduling when they assign the subcontractor: any combination of a totals treatment (Totals & Mgmt Fee, Totals Only, Mgmt Fee Only, No Pricing), line item total amounts, and the General Labour scope. Saved on assignment, shown to that subcontractor in the job details, and used as the default on the installer scope links they create for the trade. One record per job + trade; changing the choice updates the existing record.",
   "properties": {
     "quote_id": {
       "type": "string",
@@ -23,6 +23,25 @@
       "type": "string",
       "description": "Subcontractor assigned to that trade when the pricing was chosen"
     },
+    "pricing_options": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "totals_mgmt",
+          "totals_only",
+          "mgmt_only",
+          "no_pricing",
+          "line_amounts",
+          "general_labour"
+        ]
+      },
+      "default": [
+        "totals_only",
+        "line_amounts"
+      ],
+      "description": "Everything this trade's installer document shows: totals_mgmt = totals, tax and management fee; totals_only = totals and tax with the fee hidden; mgmt_only = management fee only; no_pricing = no dollar figures; line_amounts = the total amount on each line item; general_labour = the General Labour scope included in the document. Several can be selected at once."
+    },
     "pricing_mode": {
       "type": "string",
       "enum": [
@@ -38,7 +57,7 @@
         "gray"
       ],
       "default": "totals_only",
-      "description": "Pricing treatment for this trade: totals_mgmt = totals, tax and management fee; totals_only = totals and tax with the fee hidden; mgmt_only = management fee only; no_pricing = no dollar figures."
+      "description": "The totals treatment within pricing_options, kept as a single value for older screens and records saved before multiple options were supported."
     },
     "set_by_email": {
       "type": "string",
@@ -57,7 +76,7 @@
   "required": [
     "quote_id",
     "trade",
-    "pricing_mode"
+    "pricing_options"
   ],
   "rls": {
     "create": {

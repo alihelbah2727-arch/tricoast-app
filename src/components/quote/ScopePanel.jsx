@@ -33,7 +33,7 @@ import ScopePreviewSendDialog from '@/components/quote/ScopePreviewSendDialog';
 import { fetchPoAttachments } from '@/lib/jobAttachments';
 import InstallerPricingPrompt from '@/components/scheduling/InstallerPricingPrompt';
 import { useTradeInstallerPricing } from '@/lib/useTradeInstallerPricing';
-import { pricingModeLabel } from '@/lib/installerPricingModes';
+import { pricingOptionsLabel } from '@/lib/installerPricingModes';
 import { toast } from 'sonner';
 
 
@@ -1196,7 +1196,7 @@ export default function ScopePanel({ quote, services, afsServices = [], onQuoteU
                             setPricingPrompt({
                               trade,
                               contractorName: chosen.name,
-                              mode: installerPricing[trade]?.pricing_mode,
+                              options: installerPricing[trade]?.pricing_options || installerPricing[trade]?.pricing_mode,
                             });
                           }
                         }
@@ -1218,10 +1218,10 @@ export default function ScopePanel({ quote, services, afsServices = [], onQuoteU
                         )}
                       </div>
                     )}
-                    {contractor && installerPricing[trade]?.pricing_mode && (
+                    {contractor && (installerPricing[trade]?.pricing_options?.length || installerPricing[trade]?.pricing_mode) && (
                       <div className="mt-1.5 flex items-center gap-1.5 text-xs">
                         <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/5 px-2 py-0.5 font-medium text-primary">
-                          Installer pricing: {pricingModeLabel(installerPricing[trade].pricing_mode)}
+                          Installer pricing: {pricingOptionsLabel(installerPricing[trade].pricing_options || installerPricing[trade].pricing_mode)}
                         </span>
                         <button
                           type="button"
@@ -1229,7 +1229,7 @@ export default function ScopePanel({ quote, services, afsServices = [], onQuoteU
                           onClick={() => setPricingPrompt({
                             trade,
                             contractorName: contractor.name,
-                            mode: installerPricing[trade].pricing_mode,
+                            options: installerPricing[trade].pricing_options || installerPricing[trade].pricing_mode,
                           })}
                         >
                           Change
@@ -1366,10 +1366,10 @@ export default function ScopePanel({ quote, services, afsServices = [], onQuoteU
         open={!!pricingPrompt}
         trade={pricingPrompt?.trade}
         contractorName={pricingPrompt?.contractorName}
-        value={pricingPrompt?.mode}
+        value={pricingPrompt?.options}
         saving={savingPricing}
         onCancel={() => setPricingPrompt(null)}
-        onConfirm={async (mode) => {
+        onConfirm={async (options) => {
           if (!pricingPrompt) return;
           setSavingPricing(true);
           try {
@@ -1377,12 +1377,12 @@ export default function ScopePanel({ quote, services, afsServices = [], onQuoteU
               quote,
               trade: pricingPrompt.trade,
               subcontractorName: pricingPrompt.contractorName,
-              pricingMode: mode,
+              pricingOptions: options,
               user,
             });
-            audit(pricingPrompt.trade, 'installer_pricing_set', `Installer pricing: ${pricingModeLabel(mode)}`);
+            audit(pricingPrompt.trade, 'installer_pricing_set', `Installer pricing: ${pricingOptionsLabel(options)}`);
             setPricingPrompt(null);
-            toast.success(`Installer pricing set to ${pricingModeLabel(mode)}`);
+            toast.success(`Installer pricing set to ${pricingOptionsLabel(options)}`);
           } catch {
             toast.error('Failed to save installer pricing');
           } finally {

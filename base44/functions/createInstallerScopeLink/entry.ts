@@ -1,14 +1,14 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { normalizePricingMode } from '../../shared/installerPricing.ts';
+import { normalizePricingOptions, primaryPricingMode } from '../../shared/installerPricing.ts';
 
 /**
  * Creates a shareable installer scope link.
  *
  * Scheduling assigns a subcontractor to a trade on a sold job; this function
  * lets that subcontractor hand the trade scope of work to one of their own
- * installers as a no-sign-in link, with the pricing treatment chosen for the
- * trade (totals with or without the management fee, management fee only, or no
- * pricing at all).
+ * installers as a no-sign-in link, with the pricing options chosen for the
+ * trade (a totals treatment, line item total amounts, and the General Labour
+ * scope, in any combination).
  *
  * Only the subcontractor assigned to that trade on that job may issue a link,
  * and only for an installer on their own roster. Admins may issue links too.
@@ -28,9 +28,10 @@ export default async function (req) {
     const quoteId = (body.quoteId || '').toString().trim();
     const trade = (body.trade || '').toString().trim();
     const installerName = (body.installerName || '').toString().trim();
-    // Scheduling saves the trade's pricing choice on assignment; the panel
-    // sends it here (an explicit choice on the panel always wins).
-    const pricingMode = normalizePricingMode(body.pricingMode);
+    // Scheduling saves the trade's pricing options on assignment; the panel
+    // sends them here (an explicit choice on the panel always wins).
+    const pricingOptions = normalizePricingOptions(body.pricingOptions ?? body.pricingMode);
+    const pricingMode = primaryPricingMode(pricingOptions);
 
     if (!quoteId || !trade || !installerName) {
       return Response.json({ error: 'quoteId, trade and installerName are required' }, { status: 400 });
@@ -87,6 +88,7 @@ export default async function (req) {
       installer_name: installerName,
       installer_email: installer?.email || '',
       pricing_mode: pricingMode,
+      pricing_options: pricingOptions,
       revoked: false,
       view_count: 0,
       created_by_email: user.email || '',

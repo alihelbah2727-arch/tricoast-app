@@ -1,54 +1,94 @@
 /**
- * Pricing treatments a trade scope can be shown with.
+ * What an installer's trade scope document shows.
  *
- * These are the same options scheduling picks from when previewing/sending a
- * scope (Totals & Mgmt Fee, Totals Only, Mgmt Fee Only, No Pricing). Each mode
- * maps onto the option names buildTradeScopeHtml understands, so the
- * assignment prompt, the installer scope link and the document an installer
- * opens all render the same treatment.
+ * Scheduling picks any combination of these when assigning a subcontractor to a
+ * trade: which totals treatment to show, whether line item total amounts show,
+ * and whether the General Labour scope is included. The same selection drives
+ * the assignment prompt, the subcontractor's installer scope links and the
+ * document an installer opens, so all three render the same treatment.
  */
-export const INSTALLER_PRICING_MODES = [
+export const INSTALLER_PRICING_OPTIONS = [
   {
     key: 'totals_mgmt',
     label: 'Totals & Mgmt Fee',
-    hint: 'Trade totals, tax and the management fee. No line amounts.',
-    scope: { showPrices: true, showLineAmounts: false, showTotals: true, showMgmtFeeOnly: false, hideMgmtFeeFromItems: false },
+    hint: 'Trade totals, tax and the management fee.',
   },
   {
     key: 'totals_only',
     label: 'Totals Only',
     hint: 'Trade totals and tax only. Management fee hidden.',
-    scope: { showPrices: true, showLineAmounts: false, showTotals: true, showMgmtFeeOnly: false, hideMgmtFeeFromItems: true },
   },
   {
     key: 'mgmt_only',
     label: 'Mgmt Fee Only',
     hint: 'Only the management fee is shown.',
-    scope: { showPrices: false, showLineAmounts: false, showTotals: true, showMgmtFeeOnly: true, hideMgmtFeeFromItems: false },
   },
   {
     key: 'no_pricing',
     label: 'No Pricing',
     hint: 'Hides every dollar figure on the document.',
-    scope: { showPrices: false, showLineAmounts: false, showTotals: false, showMgmtFeeOnly: false, hideMgmtFeeFromItems: true },
+  },
+  {
+    key: 'line_amounts',
+    label: 'Line item total amounts',
+    hint: 'Shows the total amount on each line item.',
+    defaultOn: true,
+  },
+  {
+    key: 'general_labour',
+    label: 'General labour',
+    hint: 'Includes the General Labour scope in the document.',
   },
 ];
 
-export const DEFAULT_INSTALLER_PRICING_MODE = 'totals_only';
+export const INSTALLER_PRICING_KEYS = INSTALLER_PRICING_OPTIONS.map(o => o.key);
 
-export const INSTALLER_PRICING_KEYS = INSTALLER_PRICING_MODES.map(m => m.key);
+/** Line amounts are on by default, alongside the totals-only treatment. */
+export const DEFAULT_INSTALLER_PRICING_OPTIONS = ['totals_only', 'line_amounts'];
 
-export function isInstallerPricingMode(value) {
-  return INSTALLER_PRICING_KEYS.includes(value);
+const LEGACY_PRICING_MODES = ['totals_mgmt', 'totals_only', 'mgmt_only', 'no_pricing'];
+const DEFAULT_LEGACY_MODE = 'totals_only';
+
+function optionsFrom(value) {
+  if (Array.isArray(value)) return value;
+  if (typeof value === 'string' && value) return [value];
+  return [];
 }
 
-export function pricingModeLabel(key) {
-  const mode = INSTALLER_PRICING_MODES.find(m => m.key === key);
-  return mode?.label || 'Totals Only';
+/** Accepts a saved options array (or an older single mode) and returns a valid set. */
+export function normalizePricingOptions(value) {
+  const keys = optionsFrom(value).filter(k => INSTALLER_PRICING_KEYS.includes(k));
+  const unique = Array.from(new Set(keys));
+  return unique.length > 0 ? unique : [...DEFAULT_INSTALLER_PRICING_OPTIONS];
 }
 
-/** buildTradeScopeHtml option set for a saved pricing mode. */
-export function scopePricingOptions(key) {
-  const mode = INSTALLER_PRICING_MODES.find(m => m.key === key) || INSTALLER_PRICING_MODES[1];
-  return { ...mode.scope };
+/** The trades' totals treatment, kept on the record for older screens. */
+export function primaryPricingMode(value) {
+  const keys = normalizePricingOptions(value);
+  return keys.find(k => LEGACY_PRICING_MODES.includes(k)) || DEFAULT_LEGACY_MODE;
+}
+
+export function pricingOptionLabel(key) {
+  return INSTALLER_PRICING_OPTIONS.find(o => o.key === key)?.label || key;
+}
+
+/** Readable summary of a saved selection, e.g. "Totals Only + Line item total amounts". */
+export function pricingOptionsLabel(value) {
+  return normalizePricingOptions(value).map(pricingOptionLabel).join(' + ');
+}
+
+/** buildTradeScopeHtml option set for a saved selection. */
+export function scopePricingOptions(value) {
+  const keys = normalizePricingOptions(value);
+  const has = k => keys.includes(k);
+  const noPricing = has('no_pricing');
+  const totalsTreatment = has('totals_mgmt') || has('totals_only') || has('mgmt_only');
+  return {
+    showPrices: !noPricing && (totalsTreatment || has('line_amounts')),
+    showLineAmounts: !noPricing && has('line_amounts'),
+    showTotals: !noPricing && totalsTreatment,
+    showMgmtFeeOnly: !noPricing && has('mgmt_only') && !has('totals_mgmt') && !has('totals_only'),
+    hideMgmtFeeFromItems: noPricing || !has('totals_mgmt'),
+    includeGeneralLabour: !noPricing && has('general_labour'),
+  };
 }

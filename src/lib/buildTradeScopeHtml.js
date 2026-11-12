@@ -51,6 +51,10 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     contractor = null,
     contractorAssignedAt = null,
     includeHidden = false,
+    // Adds the General Labour scope to a trade document when the installer
+    // pricing options include "General labour".
+    includeGeneralLabour = false,
+    generalLabourItems = [],
   } = opts;
   const showFinancials = showPrices && !showMgmtFeeOnly;
   const showLineAmountsEffective = showFinancials && showLineAmounts;
@@ -107,10 +111,10 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     ? format(new Date(quote.quote_date), 'MMMM d, yyyy')
     : '';
 
-  const itemRowsHtml = filteredItems.map(s => {
-    const scopeDesc = getScopeDesc(s, trade);
+  const renderItemRows = (list, priceTrade) => list.map(s => {
+    const scopeDesc = getScopeDesc(s, priceTrade);
     const qty = s.quantity || 1;
-    const basePrice = getTradePrice(s, trade) * qty;
+    const basePrice = getTradePrice(s, priceTrade) * qty;
     return `<div class="item">
       <div class="item-header">
         <div class="item-left">
@@ -123,6 +127,15 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
       </div>
     </div>`;
   }).join('');
+
+  const itemRowsHtml = renderItemRows(filteredItems, trade);
+
+  const generalLabourRows = includeGeneralLabour && trade !== 'Labour'
+    ? renderItemRows(
+        (generalLabourItems || []).filter(s => (s.line_item_name || s.description) && (includeHidden || !s.is_hidden_from_subcontractor)),
+        'Labour',
+      )
+    : '';
 
   const contractorHtml = contractor ? `
     <div class="contractor-box" style="border-left:4px solid ${color};">
@@ -228,6 +241,12 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
   <div class="items-wrapper">
     ${itemRowsHtml || '<div class="item"><div class="item-name" style="color:#999;">No items</div></div>'}
   </div>
+
+  ${generalLabourRows ? `
+  <div class="scope-title" style="margin-top:22px;">General Labour Scope</div>
+  <div class="items-wrapper">
+    ${generalLabourRows}
+  </div>` : ''}
 
   ${totalsHtml}
 

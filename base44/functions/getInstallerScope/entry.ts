@@ -83,6 +83,7 @@ export default async function (req) {
       services: (services || []).map((s) => pick(s, LINE_FIELDS)),
       trade: link.trade,
       pricing_mode: link.pricing_mode || 'totals_only',
+      pricing_options: link.pricing_options || null,
       installer_name: link.installer_name || '',
       subcontractor_name: link.subcontractor_name || '',
       issued_at: link.created_date || '',

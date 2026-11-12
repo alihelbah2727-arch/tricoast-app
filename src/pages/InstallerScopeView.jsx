@@ -60,8 +60,15 @@ export default function InstallerScopeView() {
   const html = useMemo(() => {
     if (!data?.quote) return '';
     const items = tradeItemsFor(data.services, data.trade);
+    const pricing = scopePricingOptions(data.pricing_options || data.pricing_mode);
+    // "General labour" adds the General Labour scope to a trade document; the
+    // Labour scope already is the General Labour scope.
+    const generalLabourItems = pricing.includeGeneralLabour && data.trade !== 'Labour'
+      ? tradeItemsFor(data.services, 'Labour')
+      : [];
     return buildTradeScopeHtml(data.quote, items, data.trade, {
-      ...scopePricingOptions(data.pricing_mode),
+      ...pricing,
+      generalLabourItems,
       mgmtFeeEnabled: data.quote.management_fee_enabled ?? false,
       contractor: data.installer_name ? { name: data.installer_name, email: '', phone: '' } : null,
     });
