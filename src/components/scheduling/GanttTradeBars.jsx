@@ -360,13 +360,13 @@ export default function GanttTradeBars({
                   onAssignContractor={handleAssignContractor}
                   onPointerDown={canEdit && tr.taskId ? (e) => startDrag(e, tr) : undefined}
                 >
-                  <span className="inline-flex items-center gap-1 min-w-0">
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
                     {showTag && (
                       <span className="shrink-0 px-1 py-px rounded-sm bg-black/25 text-white text-[8px] font-bold tracking-wider leading-none">
                         {colors.tag}
                       </span>
                     )}
-                    <span className="truncate">{label}</span>
+                    <span className="whitespace-nowrap">{label}</span>
                   </span>
                 </GanttJobPopover>
               </div>

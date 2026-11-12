@@ -17,12 +17,13 @@ export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, ba
         <div
           className={isMilestone
             ? `absolute w-3 h-3 rounded-[2px] cursor-pointer hover:brightness-110 transition-all z-10 shadow-md ${barClass} ${extraBarClass}`
-            : `absolute top-0 h-full rounded flex items-center px-1 text-white text-[10px] font-semibold shadow-sm cursor-pointer hover:brightness-110 transition-all overflow-hidden ${barClass} ${extraBarClass}`}
+            : `absolute top-0 h-full rounded flex items-center px-1 text-white text-[10px] font-semibold shadow-sm cursor-pointer hover:brightness-110 transition-all overflow-visible ${barClass} ${extraBarClass}`}
           style={barStyle}
           title={`${quote.customer_name} · ${trade}${isMilestone ? ' · Milestone' : ''}`}
           onPointerDown={onPointerDown}
         >
-          {isMilestone ? null : <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{children}</span>}
+          {/* Label never truncates: a short bar lets its name spill past the bar edge */}
+          {isMilestone ? null : <span className="whitespace-nowrap [text-shadow:0_1px_2px_rgba(0,0,0,0.55)]">{children}</span>}
         </div>
       </PopoverTrigger>
       <PopoverContent className="w-72 p-0 z-50" side="top" align="start">
