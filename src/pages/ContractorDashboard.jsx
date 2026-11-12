@@ -269,11 +269,9 @@ export default function ContractorDashboard() {
     staleTime: 60000,
   });
 
-  const quotes = allSoldQuotes.filter(q => {
-    const tc = q.trade_contractors || {};
-    const tcMatch = Object.values(tc).some(name => name && name.toLowerCase() === contractorNameNorm);
-    return tcMatch || assignedQuoteIds.has(q.id);
-  });
+  // Only live assignments count: once scheduling removes a trade's contractor,
+  // the job leaves that subcontractor's portal.
+  const quotes = allSoldQuotes.filter(q => assignedQuoteIds.has(q.id));
 
   const quoteIds = quotes.map(q => q.id);
 

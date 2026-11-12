@@ -93,13 +93,12 @@ export default function SubcontractorDashboard() {
     staleTime: 60000,
   });
 
-  const myQuotes = useMemo(() => {
-    return allSoldQuotes.filter(q => {
-      const tc = q.trade_contractors || {};
-      const tcMatch = Object.values(tc).some(name => name && name.toLowerCase() === contractorNameNorm);
-      return tcMatch || assignedQuoteIds.has(q.id);
-    });
-  }, [allSoldQuotes, assignedQuoteIds, contractorNameNorm]);
+  // Only live assignments count: once scheduling removes a trade's contractor,
+  // the job leaves that subcontractor's portal.
+  const myQuotes = useMemo(
+    () => allSoldQuotes.filter(q => assignedQuoteIds.has(q.id)),
+    [allSoldQuotes, assignedQuoteIds]
+  );
 
   // AFS change orders raised on this contractor's jobs — each one is a post-sale scope change
   const myQuoteIds = useMemo(() => myQuotes.map(q => q.id), [myQuotes]);
@@ -156,11 +155,8 @@ export default function SubcontractorDashboard() {
           if (!hit) return false;
         }
         if (tradeFilter !== 'all') {
-          const tcTrades = Object.entries(q.trade_contractors || {})
-            .filter(([, name]) => name && name.toLowerCase() === contractorNameNorm)
-            .map(([trade]) => trade);
           const liTrades = assignedTradesByQuote[q.id] ? Array.from(assignedTradesByQuote[q.id]) : [];
-          if (![...tcTrades, ...liTrades].includes(tradeFilter)) return false;
+          if (!liTrades.includes(tradeFilter)) return false;
         }
         if (renoFilter !== 'all' && q.renovation_type !== renoFilter) return false;
         return true;

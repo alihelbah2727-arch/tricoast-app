@@ -328,16 +328,19 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
       queryClient.invalidateQueries({ queryKey: ['checklist-quotes'] });
 
-      // Assign contractors to service line items for each selected trade
+      // Assign contractors to service line items for each selected trade. When a
+      // trade's contractor was removed, clear the assignment off its line items
+      // so the job drops out of that subcontractor's portal.
+      const services = await base44.entities.ServiceLineItem.filter({ quote_id: quote.id });
       const contractorUpdates = [];
+      const removedTrades = [];
       for (const trade of selectedTrades) {
         const contractorName = contractorAssignments[trade];
+        const tradeServices = services.filter(s => {
+          const cat = s.service_type || s.category || '';
+          return cat === trade || (trade === 'Labour' && !['Plumbing', 'Electrical', 'HVAC'].includes(cat));
+        });
         if (contractorName) {
-          const services = await base44.entities.ServiceLineItem.filter({ quote_id: quote.id });
-          const tradeServices = services.filter(s => {
-            const cat = s.service_type || s.category || '';
-            return cat === trade || (trade === 'Labour' && !['Plumbing', 'Electrical', 'HVAC'].includes(cat));
-          });
           for (const service of tradeServices) {
             contractorUpdates.push(
               base44.entities.ServiceLineItem.update(service.id, {
@@ -348,10 +351,31 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
               })
             );
           }
+        } else {
+          removedTrades.push(trade);
+          for (const service of tradeServices) {
+            if (!service.assigned_contractor_name) continue;
+            contractorUpdates.push(
+              base44.entities.ServiceLineItem.update(service.id, {
+                assigned_contractor_name: null,
+                assigned_contractor_trade: null,
+              })
+            );
+          }
         }
       }
       if (contractorUpdates.length > 0) {
         await Promise.all(contractorUpdates);
+      }
+
+      // A scheduled task is an assignment too — unassign the removed trades'
+      // tasks so an existing task can't keep the job on their board.
+      if (removedTrades.length > 0) {
+        const tasks = await base44.entities.ScheduleTask.filter({ quote_id: quote.id });
+        const taskUpdates = tasks
+          .filter(tk => tk.assigned_contractor_name && removedTrades.includes(tk.trade))
+          .map(tk => base44.entities.ScheduleTask.update(tk.id, { assigned_contractor_name: null }));
+        if (taskUpdates.length > 0) await Promise.all(taskUpdates);
       }
 
       // Notify for each selected trade with its own date
