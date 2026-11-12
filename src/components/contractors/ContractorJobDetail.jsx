@@ -9,6 +9,7 @@ import JobNotesThread from '@/components/contractors/JobNotesThread';
 import JobDocuments from '@/components/contractors/JobDocuments';
 import JobInstallerAssigner from '@/components/contractors/JobInstallerAssigner';
 import InstallerScopeLinkPanel from '@/components/contractors/InstallerScopeLinkPanel';
+import InstallerPricingSummary from '@/components/contractors/InstallerPricingSummary';
 import JobCompletionChecklist from '@/components/contractors/JobCompletionChecklist';
 import DailyWorkLog from '@/components/contractors/DailyWorkLog';
 import JobIssueReporter from '@/components/contractors/JobIssueReporter';
@@ -258,10 +259,13 @@ export default function ContractorJobDetail({
       {/* Daily Work Log */}
       <DailyWorkLog quoteId={quote.id} quoteNumber={quote.quote_number} assignedTrades={assignedTrades} contractorEmail={contractorEmail} contractorName={contractorLookupName} />
 
+      {/* Pricing scheduling set for each trade, applied to installer assignments */}
+      <InstallerPricingSummary quote={quote} assignedTrades={assignedTrades} />
+
       {/* Installer Assignment */}
       <JobInstallerAssigner quote={quote} assignedTrades={assignedTrades} resolvedSubcontractor={resolvedSubcontractor} />
 
-      {/* Share a trade scope link with an installer (Totals Only / No Pricing) */}
+      {/* Share a trade scope link with an installer, priced as scheduling set it */}
       <InstallerScopeLinkPanel quote={quote} assignedTrades={assignedTrades} resolvedSubcontractor={resolvedSubcontractor} />
 
       {/* Project Documents */}

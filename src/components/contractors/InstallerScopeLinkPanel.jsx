@@ -4,6 +4,12 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/use-toast';
+import { useTradeInstallerPricing } from '@/lib/useTradeInstallerPricing';
+import {
+  INSTALLER_PRICING_MODES,
+  DEFAULT_INSTALLER_PRICING_MODE,
+  pricingModeLabel,
+} from '@/lib/installerPricingModes';
 import {
   Link2, ChevronDown, ChevronUp, Loader2, Copy, ExternalLink, Send, Users,
 } from 'lucide-react';
@@ -15,12 +21,8 @@ const TRADE_COLORS = {
   HVAC:       { bg: 'bg-emerald-50', border: 'border-emerald-200', text: 'text-emerald-700', dot: 'bg-emerald-500' },
 };
 
-const PRICING_MODES = [
-  { value: 'totals_only', label: 'Totals Only' },
-  { value: 'no_pricing', label: 'No Pricing' },
-];
-
-const MODE_LABEL = { totals_only: 'Totals Only', no_pricing: 'No Pricing' };
+const PRICING_MODES = INSTALLER_PRICING_MODES.map(m => ({ value: m.key, label: m.label }));
+const MODE_LABEL = Object.fromEntries(INSTALLER_PRICING_MODES.map(m => [m.key, m.label]));
 
 export default function InstallerScopeLinkPanel({ quote, assignedTrades, resolvedSubcontractor }) {
   const { toast } = useToast();
@@ -48,13 +50,18 @@ export default function InstallerScopeLinkPanel({ quote, assignedTrades, resolve
     staleTime: 15000,
   });
 
+  // Pricing treatment scheduling saved for each trade when assigning this subcontractor.
+  const { byTrade: savedPricing } = useTradeInstallerPricing(quote?.id, { enabled: open });
+
   const handleCreate = async (trade) => {
     const installerName = installerByTrade[trade] || quote.job_installers?.[trade] || '';
     if (!installerName) {
       toast({ title: 'Select an installer first', variant: 'destructive' });
       return;
     }
-    const pricingMode = modeByTrade[trade] || 'totals_only';
+    // An explicit choice on this panel wins; otherwise apply the pricing
+    // treatment scheduling saved when the subcontractor was assigned.
+    const pricingMode = modeByTrade[trade] || savedPricing[trade]?.pricing_mode || DEFAULT_INSTALLER_PRICING_MODE;
     setBusyTrade(trade);
     try {
       const res = await base44.functions.invoke('createInstallerScopeLink', {
@@ -119,6 +126,8 @@ export default function InstallerScopeLinkPanel({ quote, assignedTrades, resolve
               const tradeLinks = (links || []).filter(l => l.trade === trade && !l.revoked);
               const link = newLink[trade];
               const chosenInstaller = installerByTrade[trade] ?? (quote.job_installers?.[trade] || '');
+              const savedMode = savedPricing[trade]?.pricing_mode;
+              const effectiveMode = modeByTrade[trade] ?? savedMode ?? DEFAULT_INSTALLER_PRICING_MODE;
 
               return (
                 <div key={trade} className={`rounded-xl border p-3.5 ${colors.bg} ${colors.border}`}>
@@ -139,10 +148,17 @@ export default function InstallerScopeLinkPanel({ quote, assignedTrades, resolve
                     ))}
                   </select>
 
-                  <Label className="text-[11px] text-muted-foreground">Pricing on document</Label>
-                  <div className="flex gap-1.5 mt-1 mb-3">
+                  <Label className="text-[11px] text-muted-foreground">
+                    Pricing on document
+                    {savedMode && !modeByTrade[trade] && (
+                      <span className="ml-1 font-normal text-muted-foreground/80">
+                        · set by scheduling ({pricingModeLabel(savedMode)})
+                      </span>
+                    )}
+                  </Label>
+                  <div className="grid grid-cols-2 gap-1.5 mt-1 mb-3">
                     {PRICING_MODES.map(m => {
-                      const active = (modeByTrade[trade] || 'totals_only') === m.value;
+                      const active = effectiveMode === m.value;
                       return (
                         <button
                           key={m.value}

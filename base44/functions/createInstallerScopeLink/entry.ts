@@ -1,12 +1,14 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { normalizePricingMode } from '../../shared/installerPricing.ts';
 
 /**
  * Creates a shareable installer scope link.
  *
  * Scheduling assigns a subcontractor to a trade on a sold job; this function
  * lets that subcontractor hand the trade scope of work to one of their own
- * installers as a no-sign-in link, with the pricing treatment they pick
- * (totals only, or no pricing at all).
+ * installers as a no-sign-in link, with the pricing treatment chosen for the
+ * trade (totals with or without the management fee, management fee only, or no
+ * pricing at all).
  *
  * Only the subcontractor assigned to that trade on that job may issue a link,
  * and only for an installer on their own roster. Admins may issue links too.
@@ -26,7 +28,9 @@ export default async function (req) {
     const quoteId = (body.quoteId || '').toString().trim();
     const trade = (body.trade || '').toString().trim();
     const installerName = (body.installerName || '').toString().trim();
-    const pricingMode = body.pricingMode === 'no_pricing' ? 'no_pricing' : 'totals_only';
+    // Scheduling saves the trade's pricing choice on assignment; the panel
+    // sends it here (an explicit choice on the panel always wins).
+    const pricingMode = normalizePricingMode(body.pricingMode);
 
     if (!quoteId || !trade || !installerName) {
       return Response.json({ error: 'quoteId, trade and installerName are required' }, { status: 400 });

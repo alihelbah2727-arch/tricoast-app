@@ -1,7 +1,7 @@
 {
   "name": "InstallerScopeLink",
   "type": "object",
-  "description": "A shareable, no-sign-in link a subcontractor creates to hand one trade scope of work to one of their installers. Stores the parent job and trade, the installer it was issued for, and the pricing treatment the subcontractor chose (totals only, or no pricing at all). The token is the only thing in the URL, so the link can be opened and printed by someone who has no app account. Revoking a link (revoked = true) makes it stop resolving immediately.",
+  "description": "A shareable, no-sign-in link a subcontractor creates to hand one trade scope of work to one of their installers. Stores the parent job and trade, the installer it was issued for, and the pricing treatment chosen for that trade (totals with or without the management fee, management fee only, or no pricing at all). The token is the only thing in the URL, so the link can be opened and printed by someone who has no app account. Revoking a link (revoked = true) makes it stop resolving immediately.",
   "properties": {
     "token": {
       "type": "string",
@@ -42,15 +42,19 @@
     "pricing_mode": {
       "type": "string",
       "enum": [
+        "totals_mgmt",
         "totals_only",
+        "mgmt_only",
         "no_pricing"
       ],
       "enumColors": [
         "blue",
+        "purple",
+        "yellow",
         "gray"
       ],
       "default": "totals_only",
-      "description": "How pricing is shown on the shared document: totals_only keeps the job/trade totals and tax but hides line amounts and the management fee; no_pricing hides every dollar figure."
+      "description": "How pricing is shown on the shared document: totals_mgmt keeps the trade totals, tax and the management fee; totals_only keeps totals and tax but hides the management fee; mgmt_only shows only the management fee; no_pricing hides every dollar figure."
     },
     "revoked": {
       "type": "boolean",

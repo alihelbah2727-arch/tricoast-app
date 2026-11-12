@@ -31,6 +31,9 @@ import ScheduleAllTradesDialog from '@/components/quote/ScheduleAllTradesDialog'
 import AllOptionsDialog from '@/components/quote/AllOptionsDialog';
 import ScopePreviewSendDialog from '@/components/quote/ScopePreviewSendDialog';
 import { fetchPoAttachments } from '@/lib/jobAttachments';
+import InstallerPricingPrompt from '@/components/scheduling/InstallerPricingPrompt';
+import { useTradeInstallerPricing } from '@/lib/useTradeInstallerPricing';
+import { pricingModeLabel } from '@/lib/installerPricingModes';
 import { toast } from 'sonner';
 
 
@@ -244,6 +247,10 @@ export default function ScopePanel({ quote, services, afsServices = [], onQuoteU
   const [selectedContractors, setSelectedContractors] = useState({});
   const [contractorAssignedAt, setContractorAssignedAt] = useState({});
   const [savingContractor, setSavingContractor] = useState(null);
+  // Prompt shown right after a subcontractor is assigned, asking how that
+  // trade's scope should be priced for their installers.
+  const [pricingPrompt, setPricingPrompt] = useState(null); // { trade, contractorName, mode }
+  const [savingPricing, setSavingPricing] = useState(false);
 
   // Purchasing uploads PO documents (HD order confirmations) onto the job's
   // MaterialOrder records, so they never reached the scope view. Pull them in
@@ -268,6 +275,11 @@ export default function ScopePanel({ quote, services, afsServices = [], onQuoteU
     enabled: !providedContractors || providedContractors.length === 0,
   });
   const contractors = providedContractors && providedContractors.length > 0 ? providedContractors : queriedContractors;
+
+  // Pricing treatment saved per trade when a subcontractor is assigned. It
+  // follows the assignment into the subcontractor's workspace and the installer
+  // scope links they create.
+  const { byTrade: installerPricing, saveMode: saveInstallerPricing } = useTradeInstallerPricing(quote?.id);
 
   // Subcontractor-specific scope rates (managed in Service Catalog settings).
   // Assigning a contractor applies their custom price to the matching services;
@@ -1179,6 +1191,14 @@ export default function ScopePanel({ quote, services, afsServices = [], onQuoteU
                           setSavingContractor(null);
                           audit(trade, 'contractor_assigned', chosen ? `Assigned ${chosen.name} to ${trade}` : `Removed contractor from ${trade}`);
                           toast.success(chosen ? `${chosen.name} assigned to ${trade}` : `${trade} contractor removed`);
+                          // Ask how the trade scope should be priced for their installers
+                          if (chosen) {
+                            setPricingPrompt({
+                              trade,
+                              contractorName: chosen.name,
+                              mode: installerPricing[trade]?.pricing_mode,
+                            });
+                          }
                         }
                       }}
                     />
@@ -1196,6 +1216,24 @@ export default function ScopePanel({ quote, services, afsServices = [], onQuoteU
                         {contractorAssignedAt[trade] && (
                           <div className="mt-0.5 text-muted-foreground/70">Assigned: {format(new Date(contractorAssignedAt[trade]), 'MMM d, yyyy h:mm a')}</div>
                         )}
+                      </div>
+                    )}
+                    {contractor && installerPricing[trade]?.pricing_mode && (
+                      <div className="mt-1.5 flex items-center gap-1.5 text-xs">
+                        <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/5 px-2 py-0.5 font-medium text-primary">
+                          Installer pricing: {pricingModeLabel(installerPricing[trade].pricing_mode)}
+                        </span>
+                        <button
+                          type="button"
+                          className="text-muted-foreground underline hover:text-foreground"
+                          onClick={() => setPricingPrompt({
+                            trade,
+                            contractorName: contractor.name,
+                            mode: installerPricing[trade].pricing_mode,
+                          })}
+                        >
+                          Change
+                        </button>
                       </div>
                     )}
                   </div>
@@ -1323,6 +1361,35 @@ export default function ScopePanel({ quote, services, afsServices = [], onQuoteU
           }}
         />
       )}
+
+      <InstallerPricingPrompt
+        open={!!pricingPrompt}
+        trade={pricingPrompt?.trade}
+        contractorName={pricingPrompt?.contractorName}
+        value={pricingPrompt?.mode}
+        saving={savingPricing}
+        onCancel={() => setPricingPrompt(null)}
+        onConfirm={async (mode) => {
+          if (!pricingPrompt) return;
+          setSavingPricing(true);
+          try {
+            await saveInstallerPricing({
+              quote,
+              trade: pricingPrompt.trade,
+              subcontractorName: pricingPrompt.contractorName,
+              pricingMode: mode,
+              user,
+            });
+            audit(pricingPrompt.trade, 'installer_pricing_set', `Installer pricing: ${pricingModeLabel(mode)}`);
+            setPricingPrompt(null);
+            toast.success(`Installer pricing set to ${pricingModeLabel(mode)}`);
+          } catch {
+            toast.error('Failed to save installer pricing');
+          } finally {
+            setSavingPricing(false);
+          }
+        }}
+      />
 
       <ScheduleAllTradesDialog
         open={scheduleAllOpen}

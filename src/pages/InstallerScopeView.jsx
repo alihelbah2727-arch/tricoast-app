@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
+import { scopePricingOptions } from '@/lib/installerPricingModes';
 import { Button } from '@/components/ui/button';
 import { Loader2, Download, ExternalLink, ShieldAlert } from 'lucide-react';
 
@@ -59,13 +60,8 @@ export default function InstallerScopeView() {
   const html = useMemo(() => {
     if (!data?.quote) return '';
     const items = tradeItemsFor(data.services, data.trade);
-    const noPricing = data.pricing_mode === 'no_pricing';
     return buildTradeScopeHtml(data.quote, items, data.trade, {
-      showPrices: !noPricing,
-      showLineAmounts: false,
-      showTotals: !noPricing,
-      showMgmtFeeOnly: false,
-      hideMgmtFeeFromItems: true,
+      ...scopePricingOptions(data.pricing_mode),
       mgmtFeeEnabled: data.quote.management_fee_enabled ?? false,
       contractor: data.installer_name ? { name: data.installer_name, email: '', phone: '' } : null,
     });
