@@ -3,7 +3,7 @@ import { X, Package, MapPin } from 'lucide-react';
 import SubcontractorJobRow from '@/components/dashboard/SubcontractorJobRow';
 import { groupJobsByTerritory } from '@/lib/subcontractorTerritories';
 
-export default function SubcontractorJobsList({ jobs = [], tasks = [], contractorName, afsChangeQuoteIds = new Set(), filterLabel, onClear, onSelectJob, onViewGantt, filters, hasQueryFilters = false }) {
+export default function SubcontractorJobsList({ jobs = [], tasks = [], contractorName, afsChangeQuoteIds = new Set(), archivedIds = new Set(), filterLabel, onClear, onSelectJob, onViewGantt, filters, hasQueryFilters = false }) {
   // Flat grouped list: one heading per territory (derived from the job address),
   // with that territory's jobs listed underneath in date order.
   const territoryGroups = useMemo(() => groupJobsByTerritory(jobs), [jobs]);
@@ -76,6 +76,7 @@ export default function SubcontractorJobsList({ jobs = [], tasks = [], contracto
                     tasks={tasks}
                     contractorName={contractorName}
                     afsChangeQuoteIds={afsChangeQuoteIds}
+                    archivedIds={archivedIds}
                     onSelect={onSelectJob}
                     onViewGantt={onViewGantt}
                   />

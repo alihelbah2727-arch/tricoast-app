@@ -9,14 +9,14 @@ const STATE_STYLES = {
   active: { label: 'Active', className: 'bg-orange-100 text-orange-700' },
 };
 
-function jobState(quote, tasks) {
-  if (isJobCompleted(quote, tasks)) return 'completed';
+function jobState(quote, tasks, archivedIds) {
+  if (isJobCompleted(quote, tasks, archivedIds)) return 'completed';
   if (!quote.job_accepted_by_contractor) return 'pending';
   return 'active';
 }
 
-export default function SubcontractorJobRow({ quote, tasks = [], contractorName, afsChangeQuoteIds, onSelect, onViewGantt }) {
-  const state = STATE_STYLES[jobState(quote, tasks)];
+export default function SubcontractorJobRow({ quote, tasks = [], contractorName, afsChangeQuoteIds, archivedIds = new Set(), onSelect, onViewGantt }) {
+  const state = STATE_STYLES[jobState(quote, tasks, archivedIds)];
   const start = getJobStartDate(quote);
   const nameNorm = contractorName?.toLowerCase();
   const trades = Object.entries(quote.trade_contractors || {})

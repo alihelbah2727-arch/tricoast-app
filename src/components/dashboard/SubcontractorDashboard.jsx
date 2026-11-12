@@ -16,7 +16,8 @@ import SubcontractorJobsList from '@/components/dashboard/SubcontractorJobsList'
 import SubcontractorWorkFilters from '@/components/dashboard/SubcontractorWorkFilters';
 import ContractorJobDetailSheet from '@/components/contractors/ContractorJobDetailSheet';
 import JobGanttSheet from '@/components/dashboard/JobGanttSheet';
-import { bucketJobs, getJobStartDate } from '@/lib/subcontractorJobBuckets';
+import { bucketJobs, getJobStartDate, isJobCompleted } from '@/lib/subcontractorJobBuckets';
+import { computeArchivedSet } from '@/lib/jobArchived';
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Tile', 'Carpentry', 'General'];
 
@@ -113,16 +114,23 @@ export default function SubcontractorDashboard() {
     [afsChildQuotes]
   );
 
-  // Metrics
-  const pendingAcceptance = useMemo(
-    () => myQuotes.filter(q => !q.job_accepted_by_contractor),
+  // Archived jobs (job complete / paid in full) count as completed work for the
+  // subcontractor: they drop out of the active buckets and show as Completed.
+  const archivedIds = useMemo(
+    () => computeArchivedSet(myQuotes, [], { includeManual: false }),
     [myQuotes]
+  );
+
+  // Metrics — a completed or archived job never waits on the contractor
+  const pendingAcceptance = useMemo(
+    () => myQuotes.filter(q => !q.job_accepted_by_contractor && !isJobCompleted(q, contractorScheduleTasks, archivedIds)),
+    [myQuotes, contractorScheduleTasks, archivedIds]
   );
 
   // KPI buckets for the job filters
   const jobBuckets = useMemo(
-    () => bucketJobs(myQuotes, contractorScheduleTasks, new Date(), afsChangeQuoteIds),
-    [myQuotes, contractorScheduleTasks, afsChangeQuoteIds]
+    () => bucketJobs(myQuotes, contractorScheduleTasks, new Date(), afsChangeQuoteIds, archivedIds),
+    [myQuotes, contractorScheduleTasks, afsChangeQuoteIds, archivedIds]
   );
 
   // Trades this contractor holds on each job (assignment records + trade contractor map)
@@ -254,6 +262,7 @@ export default function SubcontractorDashboard() {
         tasks={contractorScheduleTasks}
         contractorName={contractorLookupName}
         afsChangeQuoteIds={afsChangeQuoteIds}
+        archivedIds={archivedIds}
         filterLabel={activeFilterLabel}
         onClear={() => setJobFilter(null)}
         onSelectJob={setDetailJob}

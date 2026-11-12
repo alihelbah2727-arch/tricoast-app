@@ -482,7 +482,7 @@ export default function ContractorDashboard() {
             size="sm"
             onClick={() => setMainTab(t => t === 'archived' ? 'active' : 'archived')}
           >
-            <CheckCircle2 className="w-4 h-4 mr-1" /> Archived
+            <CheckCircle2 className="w-4 h-4 mr-1" /> Completed
           </Button>
         </div>
       </div>
@@ -504,11 +504,11 @@ export default function ContractorDashboard() {
         <Card className="p-4">
           <div className="flex items-center gap-2 mb-3">
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            <h2 className="text-sm font-semibold">Archived Jobs</h2>
-            <span className="text-xs text-muted-foreground">· P3 verified / Paid in Full</span>
+            <h2 className="text-sm font-semibold">Completed Jobs</h2>
+            <span className="text-xs text-muted-foreground">· finished &amp; archived work</span>
           </div>
           {archivedQuotes.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-8">No archived jobs.</p>
+            <p className="text-sm text-muted-foreground text-center py-8">No completed jobs.</p>
           ) : (
             <div className="space-y-2">
               {archivedQuotes.map(q => (

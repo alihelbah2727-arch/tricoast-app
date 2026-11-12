@@ -12,8 +12,11 @@ export function getJobStartDate(quote) {
   return new Date(Math.min(...parsed.map(d => d.getTime())));
 }
 
-// A job counts as completed when every schedule task assigned for it is Completed
-export function isJobCompleted(quote, tasks = []) {
+// A job counts as completed when it is archived (paid in full / job complete),
+// or when every schedule task assigned for it is Completed.
+// archivedIds is the set from computeArchivedSet for the contractor's own jobs.
+export function isJobCompleted(quote, tasks = [], archivedIds = new Set()) {
+  if (quote?.id && archivedIds.has(quote.id)) return true;
   const jobTasks = tasks.filter(t => t.quote_id === quote?.id);
   if (!jobTasks.length) return false;
   return jobTasks.every(t => t.status === 'Completed');
@@ -29,15 +32,15 @@ export function hasScopeChanged(quote, afsChangeIds = new Set()) {
 // upcoming      — assigned work that has not started yet (start date today or later), not completed
 // pending       — not yet accepted by the contractor, not completed
 // active        — accepted by the contractor, not completed
-// completed     — every assigned task is completed
+// completed     — archived jobs, or every assigned task completed
 // scopeChanged  — scope changed after the sale (after-sold notes updated or an AFS change order)
-export function bucketJobs(quotes = [], tasks = [], now = new Date(), afsChangeIds = new Set()) {
+export function bucketJobs(quotes = [], tasks = [], now = new Date(), afsChangeIds = new Set(), archivedIds = new Set()) {
   const today = startOfDay(now);
   const buckets = { upcoming: [], pending: [], active: [], completed: [], scopeChanged: [] };
 
   quotes.forEach(q => {
     if (hasScopeChanged(q, afsChangeIds)) buckets.scopeChanged.push(q);
-    if (isJobCompleted(q, tasks)) {
+    if (isJobCompleted(q, tasks, archivedIds)) {
       buckets.completed.push(q);
       return;
     }
