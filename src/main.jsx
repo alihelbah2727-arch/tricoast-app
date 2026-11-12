@@ -74,7 +74,15 @@ const readStoredVersion = () => {
   try { return sessionStorage.getItem('vite_cache_version'); } catch { return null; }
 };
 const writeStoredVersion = (version) => {
-  try { sessionStorage.setItem('vite_cache_version', version); } catch { /* storage unavailable */ }
+  try {
+    sessionStorage.setItem('vite_cache_version', version);
+    // Read back: when a browser/iframe blocks storage the write silently does
+    // nothing, and a reload could never be remembered — it would repeat forever
+    // and the app would never appear.
+    return sessionStorage.getItem('vite_cache_version') === version;
+  } catch {
+    return false;
+  }
 };
 const storedVersion = readStoredVersion();
 const alreadyRefreshedForVersion = new URLSearchParams(window.location.search).get(CACHE_PARAM) === CACHE_VERSION;
@@ -94,14 +102,27 @@ async function clearStaleBrowserCaches() {
   }
 }
 
-if (storedVersion !== CACHE_VERSION && !alreadyRefreshedForVersion) {
-  writeStoredVersion(CACHE_VERSION);
+let mounted = false;
+function renderApp() {
+  if (mounted) return;
+  mounted = true;
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    <App />
+  );
+}
+
+if (storedVersion !== CACHE_VERSION && !alreadyRefreshedForVersion && writeStoredVersion(CACHE_VERSION)) {
+  // Start the app anyway if the cleanup + navigation below does not actually
+  // take the page away (a hung service-worker / Cache API call, or a frame that
+  // swallows the redirect): a blank page spinning forever is worse than a load
+  // on the previous dep cache.
+  setTimeout(renderApp, 1500);
   // Await cleanup so the next load starts from a clean slate.
   // Use a cache-busting URL (not reload()) to force the browser to
   // re-fetch the HTML document fresh, which references the current
   // Vite dep chunks with their up-to-date ?v= hashes. The params are SET, not
   // appended, so the address never grows a chain of stale values.
-  clearStaleBrowserCaches().then(() => {
+  clearStaleBrowserCaches().finally(() => {
     const url = new URL(window.location.href);
     url.searchParams.set(CACHE_PARAM, CACHE_VERSION);
     url.searchParams.set('t', String(Date.now()));
@@ -111,7 +132,5 @@ if (storedVersion !== CACHE_VERSION && !alreadyRefreshedForVersion) {
   // Either the version already matched, or this load IS the one refresh for
   // this version — record it (best-effort) and render instead of looping.
   writeStoredVersion(CACHE_VERSION);
-  ReactDOM.createRoot(document.getElementById('root')).render(
-    <App />
-  );
+  renderApp();
 }
