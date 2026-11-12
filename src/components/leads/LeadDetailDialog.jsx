@@ -588,12 +588,16 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
             )}
           </div>
 
-          {/* Lead Created Date & Creator — private leads only */}
-          {lead.is_private && lead.created_date && (
+          {/* Lead Created Date & Creator — date shown on every lead */}
+          {(lead.date_lead_captured || lead.created_date) && (
             <div className="flex items-center gap-1.5 mt-2">
               <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
-              <span className="text-xs text-muted-foreground">Lead Created: <strong>{format(new Date(lead.created_date), 'MMM d, yyyy h:mm a')}</strong></span>
-              {lead.created_by_id && (() => {
+              <span className="text-xs text-muted-foreground">Lead Created: <strong>
+                {lead.date_lead_captured
+                  ? format(new Date(`${String(lead.date_lead_captured).slice(0, 10)}T00:00:00`), 'MMM d, yyyy')
+                  : format(new Date(lead.created_date), 'MMM d, yyyy h:mm a')}
+              </strong></span>
+              {lead.is_private && lead.created_by_id && (() => {
                 const creator = allUsers.find(u => u.id === lead.created_by_id);
                 const creatorName = creator?.full_name || creator?.email || '';
                 return creatorName ? (
