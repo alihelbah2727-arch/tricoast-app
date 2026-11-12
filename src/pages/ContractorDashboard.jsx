@@ -341,7 +341,10 @@ export default function ContractorDashboard() {
   };
 
   // Archived jobs (P3 verified / Sold Paid in Full; add-ons inherit parent).
-  const archivedSet = useMemo(() => computeArchivedSet(quotes, contractorReports), [quotes, contractorReports]);
+  const archivedSet = useMemo(
+    () => computeArchivedSet(quotes, contractorReports, { includePayment3: true }),
+    [quotes, contractorReports]
+  );
   const activeQuotes = quotes.filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status) && !archivedSet.has(q.id));
   const archivedQuotes = quotes.filter(q => archivedSet.has(q.id));
 

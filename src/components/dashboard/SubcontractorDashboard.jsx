@@ -113,11 +113,19 @@ export default function SubcontractorDashboard() {
     [afsChildQuotes]
   );
 
+  // Job reports — payment 3 verified means the job is finished for the trade
+  const { data: quoteReports = [] } = useQuery({
+    queryKey: ['subcontractor-dash-quote-reports', myQuoteIds.join(',')],
+    queryFn: () => base44.entities.QuoteReport.filter({ quote_id: { $in: myQuoteIds } }, null, 500),
+    enabled: myQuoteIds.length > 0,
+    staleTime: 60000,
+  });
+
   // Archived jobs (job complete / paid in full) count as completed work for the
   // subcontractor: they drop out of the active buckets and show as Completed.
   const archivedIds = useMemo(
-    () => computeArchivedSet(myQuotes, [], { includeManual: false }),
-    [myQuotes]
+    () => computeArchivedSet(myQuotes, quoteReports, { includeManual: false, includePayment3: true }),
+    [myQuotes, quoteReports]
   );
 
   // Metrics — a completed or archived job never waits on the contractor

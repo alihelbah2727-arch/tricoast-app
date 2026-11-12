@@ -3,7 +3,9 @@
 // A job is archived when its Quote status is "Sold Paid in Full" (a payment /
 // completion archive, which applies everywhere) OR — only where the caller
 // opts in with includeManual — it was manually archived from the Scheduling Hub.
-// Payment 3 verification alone never archives a job. Add-on (child) quotes
+// Payment 3 verification on the job report is only honoured where the caller
+// opts in with includePayment3 (the subcontractor portals: the job is finished
+// for the trade once the final payment is collected). Add-on (child) quotes
 // inherit the archived state of their parent so add-ons don't linger in active
 // lists after the parent job is paid in full.
 //
@@ -16,7 +18,7 @@
 // never drifts between surfaces.
 
 export function computeArchivedSet(quotes = [], quoteReports = [], options = {}) {
-  const { includeSold = true, includeManual = false } = options;
+  const { includeSold = true, includeManual = false, includePayment3 = false } = options;
   const archived = new Set();
 
   // 1. Quotes whose status is already "Sold Paid in Full".
@@ -28,6 +30,14 @@ export function computeArchivedSet(quotes = [], quoteReports = [], options = {})
     quotes.forEach(q => {
       if (q.status === 'Sold Paid in Full') archived.add(q.id);
     });
+  }
+
+  // 2. Payment 3 collected (verified on the job report) — opt-in.
+  if (includePayment3 && quoteReports.length) {
+    const paidIds = new Set(
+      quoteReports.filter(r => r.payment_3_verified).map(r => r.quote_id)
+    );
+    quotes.forEach(q => { if (paidIds.has(q.id)) archived.add(q.id); });
   }
 
   // 3. Quotes manually archived from the Scheduling Hub — scheduling-only.
