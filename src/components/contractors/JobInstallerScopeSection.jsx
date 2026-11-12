@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import { useTradeInstallerPricing } from '@/lib/useTradeInstallerPricing';
-import { normalizePricingOptions } from '@/lib/installerPricingModes';
+import { normalizeContractorPricingOptions } from '@/lib/installerPricingModes';
 import {
   ClipboardList, ChevronDown, ChevronUp, Save, Loader2, CheckCircle2,
 } from 'lucide-react';
@@ -74,9 +74,9 @@ export default function JobInstallerScopeSection({ quote, assignedTrades, resolv
 
   const savedOptions = (trade) => {
     const record = savedPricing[trade];
-    return record ? normalizePricingOptions(record.pricing_options || record.pricing_mode) : null;
+    return record ? normalizeContractorPricingOptions(record.pricing_options || record.pricing_mode) : null;
   };
-  const effectiveOptions = (trade) => optionsByTrade[trade] ?? savedOptions(trade) ?? normalizePricingOptions();
+  const effectiveOptions = (trade) => optionsByTrade[trade] ?? savedOptions(trade) ?? normalizeContractorPricingOptions();
 
   const toggleOption = (trade, key) => {
     const current = effectiveOptions(trade);

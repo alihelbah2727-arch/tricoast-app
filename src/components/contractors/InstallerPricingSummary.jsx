@@ -1,7 +1,7 @@
 import React from 'react';
 import { DollarSign } from 'lucide-react';
 import { useTradeInstallerPricing } from '@/lib/useTradeInstallerPricing';
-import { pricingOptionsLabel } from '@/lib/installerPricingModes';
+import { contractorPricingOptionsLabel } from '@/lib/installerPricingModes';
 
 /**
  * Shows the subcontractor the pricing treatment scheduling set for each trade
@@ -32,7 +32,7 @@ export default function InstallerPricingSummary({ quote, assignedTrades = [] }) 
               key={trade}
               className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/5 px-2.5 py-1 text-[11px] font-medium text-primary"
             >
-              {trade}: {pricingOptionsLabel(record.pricing_options || record.pricing_mode)}
+              {trade}: {contractorPricingOptionsLabel(record.pricing_options || record.pricing_mode)}
             </span>
           ))}
         </div>

@@ -3,8 +3,8 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { CheckCircle2, Eye, Send, Link2, Loader2, Copy, ExternalLink } from 'lucide-react';
 import {
-  INSTALLER_PRICING_OPTIONS,
-  pricingOptionsLabel,
+  CONTRACTOR_PRICING_OPTIONS,
+  contractorPricingOptionsLabel,
 } from '@/lib/installerPricingModes';
 import TradeScopeItems from '@/components/contractors/TradeScopeItems';
 
@@ -70,12 +70,12 @@ export default function InstallerTradeCard({
         Shows on document
         {schedulingOptions && (
           <span className="ml-1 font-normal text-muted-foreground/80">
-            · set by scheduling ({pricingOptionsLabel(schedulingOptions)})
+            · set by scheduling ({contractorPricingOptionsLabel(schedulingOptions)})
           </span>
         )}
       </Label>
       <div className="grid grid-cols-2 gap-1.5 mt-1 mb-3">
-        {INSTALLER_PRICING_OPTIONS.map(o => {
+        {CONTRACTOR_PRICING_OPTIONS.map(o => {
           const active = options.includes(o.key);
           return (
             <button
@@ -151,7 +151,7 @@ export default function InstallerTradeCard({
           {links.map(l => (
             <div key={l.id} className="flex items-center gap-1.5 text-[11px] text-muted-foreground bg-white/70 rounded-md px-2 py-1">
               <span className="truncate flex-1">
-                {l.installer_name} · {pricingOptionsLabel(l.pricing_options || l.pricing_mode)}
+                {l.installer_name} · {contractorPricingOptionsLabel(l.pricing_options || l.pricing_mode)}
               </span>
               <button
                 className="text-muted-foreground hover:text-foreground"

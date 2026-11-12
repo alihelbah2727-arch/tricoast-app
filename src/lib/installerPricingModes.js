@@ -43,6 +43,20 @@ export const INSTALLER_PRICING_OPTIONS = [
 
 export const INSTALLER_PRICING_KEYS = INSTALLER_PRICING_OPTIONS.map(o => o.key);
 
+/** The subcontractor's own scope documents do not offer line item total amounts. */
+export const CONTRACTOR_PRICING_OPTIONS = INSTALLER_PRICING_OPTIONS.filter(o => o.key !== 'line_amounts');
+
+/** A saved selection with line item total amounts removed (never empty). */
+export function normalizeContractorPricingOptions(value) {
+  const keys = normalizePricingOptions(value).filter(k => k !== 'line_amounts');
+  return keys.length > 0 ? keys : ['totals_only'];
+}
+
+/** Readable summary of a selection as the subcontractor's document shows it. */
+export function contractorPricingOptionsLabel(value) {
+  return normalizeContractorPricingOptions(value).map(pricingOptionLabel).join(' + ');
+}
+
 /** Line amounts are on by default, alongside the totals-only treatment. */
 export const DEFAULT_INSTALLER_PRICING_OPTIONS = ['totals_only', 'line_amounts'];
 
