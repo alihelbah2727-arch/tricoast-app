@@ -495,7 +495,7 @@ export default function ContractorDashboard() {
             <h2 className="text-sm font-semibold">My Scheduled Jobs</h2>
             <span className="text-xs text-muted-foreground">· booked trade dates only</span>
           </div>
-          <GanttChart quotes={quotes} />
+          <GanttChart quotes={quotes} dragContractorName={contractorLookupName || ''} />
         </Card>
       ) : mainTab === 'archived' ? (
         <Card className="p-4">

@@ -46,13 +46,24 @@ export function getConflictIds(trades) {
 
 export default function GanttTradeBars({
   quote, trades, windowStart, daysVisible, getBarStyle, rawTasks, canEdit,
-  payment1, payment2, poOrdered, contractSigned,
+  payment1, payment2, poOrdered, contractSigned, dragContractorName = '',
 }) {
   const queryClient = useQueryClient();
   const containerRef = useRef(null);
   const dragStateRef = useRef(null);
   const [drag, setDrag] = useState(null);
   const today = startOfDay(new Date());
+
+  // Who may drag this bar: staff can move any task; a subcontractor only the
+  // tasks assigned to them on this job.
+  const canDragTask = (tr) => {
+    if (!tr?.taskId) return false;
+    if (canEdit) return true;
+    if (!dragContractorName) return false;
+    const task = rawTasks.find(t => t.task_id === tr.taskId);
+    return !!task &&
+      (task.assigned_contractor_name || '').toLowerCase() === dragContractorName.toLowerCase();
+  };
 
   // Subcontractor directory for the "Assign to" picker. Deduped by react-query across rows.
   const { data: subcontractors = [] } = useQuery({
@@ -83,7 +94,7 @@ export default function GanttTradeBars({
   };
 
   const startDrag = (e, tr) => {
-    if (!canEdit || !tr.taskId) return;
+    if (!canDragTask(tr)) return;
     const el = containerRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
@@ -119,25 +130,38 @@ export default function GanttTradeBars({
     const newStart = toWorkday(addDays(ds.origStart, deltaDays));
     const duration = Math.max(1, movedTask.duration_days || 1);
     const newEnd = addWorkdays(newStart, duration - 1);
-    const updatedRaw = rawTasks.map(t =>
-      t.task_id === ds.taskId
-        ? { ...t, start_date: formatDate(newStart), end_date: formatDate(newEnd) }
-        : t
-    );
-    const rescheduled = rescheduleDownstream(updatedRaw, ds.taskId);
     const changed = [];
-    rescheduled.forEach(t => {
-      const orig = rawTasks.find(o => o.task_id === t.task_id);
-      if (orig && (t.start_date !== orig.start_date || t.end_date !== orig.end_date)) {
-        changed.push({ id: orig.id, start_date: t.start_date, end_date: t.end_date });
-      }
-    });
+    if (canEdit) {
+      const updatedRaw = rawTasks.map(t =>
+        t.task_id === ds.taskId
+          ? { ...t, start_date: formatDate(newStart), end_date: formatDate(newEnd) }
+          : t
+      );
+      const rescheduled = rescheduleDownstream(updatedRaw, ds.taskId);
+      rescheduled.forEach(t => {
+        const orig = rawTasks.find(o => o.task_id === t.task_id);
+        if (orig && (t.start_date !== orig.start_date || t.end_date !== orig.end_date)) {
+          changed.push({ id: orig.id, start_date: t.start_date, end_date: t.end_date });
+        }
+      });
+    } else {
+      // A subcontractor moves only their own task — other trades stay where they are.
+      changed.push({ id: movedTask.id, start_date: formatDate(newStart), end_date: formatDate(newEnd) });
+    }
     if (!changed.length) return;
     try {
-      await base44.entities.ScheduleTask.bulkUpdate(changed);
+      if (canEdit) {
+        await base44.entities.ScheduleTask.bulkUpdate(changed);
+      } else {
+        await base44.functions.invoke('rescheduleContractorTasks', { tasks: changed });
+      }
       queryClient.invalidateQueries({ queryKey: ['gantt-schedule-tasks'] });
       queryClient.invalidateQueries({ queryKey: ['masterCalendarEvents'] });
-      toast.success(`Rescheduled ${changed.length} task${changed.length > 1 ? 's' : ''}`);
+      queryClient.invalidateQueries({ queryKey: ['contractorAssignedScheduleTasks'] });
+      queryClient.invalidateQueries({ queryKey: ['contractorAllQuotes'] });
+      toast.success(canEdit
+        ? `Rescheduled ${changed.length} task${changed.length > 1 ? 's' : ''}`
+        : `Task moved to ${formatDate(newStart)}`);
     } catch {
       toast.error('Failed to reschedule tasks');
     }
@@ -280,7 +304,7 @@ export default function GanttTradeBars({
           overdue ? 'ring-2 ring-red-500 ring-offset-0' : '',
           !overdue && slipped ? 'ring-1 ring-amber-500 ring-offset-0' : '',
           drag && drag.taskId === tr.taskId ? 'opacity-90 z-20 cursor-grabbing' : '',
-          canEdit && tr.taskId ? 'cursor-grab' : '',
+          canDragTask(tr) ? 'cursor-grab' : '',
         ].filter(Boolean).join(' ');
         const label = slipped ? `⚠ ${tr.name || tr.trade}` : (tr.name || tr.trade);
         const taskEntityId = tr.taskId ? (rawTasks.find(t => t.task_id === tr.taskId)?.id) : null;
@@ -325,7 +349,7 @@ export default function GanttTradeBars({
                   assignedContractor={rawTasks.find(t => t.task_id === tr.taskId)?.assigned_contractor_name}
                   contractorOptions={contractorOptions}
                   onAssignContractor={handleAssignContractor}
-                  onPointerDown={canEdit && tr.taskId ? (e) => startDrag(e, tr) : undefined}
+                  onPointerDown={canDragTask(tr) ? (e) => startDrag(e, tr) : undefined}
                 />
               </div>
             ) : (
@@ -358,7 +382,7 @@ export default function GanttTradeBars({
                   assignedContractor={rawTasks.find(t => t.task_id === tr.taskId)?.assigned_contractor_name}
                   contractorOptions={contractorOptions}
                   onAssignContractor={handleAssignContractor}
-                  onPointerDown={canEdit && tr.taskId ? (e) => startDrag(e, tr) : undefined}
+                  onPointerDown={canDragTask(tr) ? (e) => startDrag(e, tr) : undefined}
                 >
                   <span className="inline-flex items-center gap-1 whitespace-nowrap">
                     {showTag && (

@@ -91,7 +91,7 @@ function buildRows(quotes, tasksByQuote = {}) {
   return rows;
 }
 
-export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuote = {}, poOrderedByQuote = {}, contractSignedByQuote = {} }) {
+export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuote = {}, poOrderedByQuote = {}, contractSignedByQuote = {}, dragContractorName = '' }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const canEdit = user?.role === 'admin' || user?.role === 'scheduling' || user?.role === 'project_manager';
@@ -455,6 +455,7 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
                     getBarStyle={getBarStyle}
                     rawTasks={tasksByQuote[quote.id] || []}
                     canEdit={canEdit}
+                    dragContractorName={dragContractorName}
                     payment1={payment1ByQuote[quote.id]}
                     payment2={payment2ByQuote[quote.id]}
                     poOrdered={poOrderedByQuote[quote.id]}

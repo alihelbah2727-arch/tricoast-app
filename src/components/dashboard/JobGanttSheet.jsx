@@ -7,7 +7,7 @@ import GanttChart from '@/components/scheduling/GanttChart';
  * Side panel that opens the Gantt schedule for one job only, right on the
  * Subcontractor Dashboard — no navigation, no other jobs mixed in.
  */
-export default function JobGanttSheet({ job, open, onOpenChange }) {
+export default function JobGanttSheet({ job, open, onOpenChange, contractorName = '' }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full sm:max-w-5xl p-0 flex flex-col">
@@ -22,9 +22,12 @@ export default function JobGanttSheet({ job, open, onOpenChange }) {
             {job?.quote_number ? `#${job.quote_number}` : ''}
             {job?.customer_address ? ` · ${job.customer_address}` : ''}
           </p>
+          {contractorName && (
+            <p className="text-[11px] text-orange-700">Drag your own task bars to move them to a new date.</p>
+          )}
         </SheetHeader>
         <div className="flex-1 overflow-y-auto p-5">
-          {job && <GanttChart quotes={[job]} />}
+          {job && <GanttChart quotes={[job]} dragContractorName={contractorName} />}
         </div>
       </SheetContent>
     </Sheet>

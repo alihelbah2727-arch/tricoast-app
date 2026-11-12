@@ -282,6 +282,7 @@ export default function SubcontractorDashboard() {
         job={ganttJob}
         open={!!ganttJob}
         onOpenChange={(o) => !o && setGanttJob(null)}
+        contractorName={contractorLookupName || ''}
       />
 
       {/* Job details open in a centered modal, right here on the dashboard */}
