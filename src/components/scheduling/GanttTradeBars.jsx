@@ -266,7 +266,11 @@ export default function GanttTradeBars({
           style = getBarStyle(shiftedStart, shiftedEnd) || baseStyle;
         }
         if (!style) return null;
-        const colors = TRADE_COLORS[tr.trade] || TRADE_COLORS.General;
+        // Only a recognised trade gets its own bar colour and tag badge — a task
+        // with no trade (or a non-trade label) shows just its name.
+        const knownTrade = TRADE_COLORS[tr.trade];
+        const colors = knownTrade || TRADE_COLORS.General;
+        const showTag = !!knownTrade && tr.hasTrade !== false;
         const slipped = !!(tr.startDateStr && (isBlockedDate(tr.startDateStr) || isBlockedDate(tr.endDateStr)));
         const overdue = !!(tr.status && tr.end < today && tr.status !== 'Completed');
         const isMs = !!tr.isMilestone;
@@ -357,7 +361,7 @@ export default function GanttTradeBars({
                   onPointerDown={canEdit && tr.taskId ? (e) => startDrag(e, tr) : undefined}
                 >
                   <span className="inline-flex items-center gap-1 min-w-0">
-                    {tr.hasTrade !== false && (
+                    {showTag && (
                       <span className="shrink-0 px-1 py-px rounded-sm bg-black/25 text-white text-[8px] font-bold tracking-wider leading-none">
                         {colors.tag}
                       </span>
