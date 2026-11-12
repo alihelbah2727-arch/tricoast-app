@@ -96,7 +96,7 @@ export default function ContractorJobDetailSheet({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {quote && (
-        <DialogContent className="w-[95vw] max-w-4xl max-h-[90dvh] p-0 gap-0 flex flex-col overflow-hidden">
+        <DialogContent className="w-[96vw] max-w-6xl max-h-[92dvh] p-0 gap-0 flex flex-col overflow-hidden">
           <DialogHeader className="px-5 py-3 border-b pr-12">
             <DialogTitle className="text-sm">
               Job Details · <span className="font-mono">{quote.quote_number}</span>

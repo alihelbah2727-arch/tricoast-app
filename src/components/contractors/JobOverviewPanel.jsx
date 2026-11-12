@@ -29,7 +29,7 @@ function Field({ icon: Icon, label, children }) {
 }
 
 export default function JobOverviewPanel({ quote, allMaterials = [] }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const deliveryItems = allMaterials
     .filter(m => m.quote_id === quote.id && (m.eta || m.online_order_date))
     .sort((a, b) => {
