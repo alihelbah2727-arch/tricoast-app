@@ -288,7 +288,7 @@ export default function SubcontractorDashboard() {
         onOpenChange={(o) => !o && setGanttJob(null)}
       />
 
-      {/* Job details open in a side panel, right here on the dashboard */}
+      {/* Job details open in a centered modal, right here on the dashboard */}
       <ContractorJobDetailSheet
         quote={detailJob}
         open={!!detailJob}

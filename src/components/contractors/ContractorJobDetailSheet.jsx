@@ -2,15 +2,15 @@ import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { CheckCircle2, Loader2, ThumbsUp } from 'lucide-react';
 import ContractorJobDetail from '@/components/contractors/ContractorJobDetail';
 
 /**
- * Side panel showing one assigned job's full details (scope, materials, photos,
- * checklist, notes, issues). Loads the job's photos itself so it can be opened
- * from anywhere — the Job Details view is identical everywhere it appears.
+ * Centered modal showing one assigned job's full details (scope, materials,
+ * photos, checklist, notes, issues). Loads the job's photos itself so it can be
+ * opened from anywhere — the Job Details view is identical everywhere it appears.
  */
 export default function ContractorJobDetailSheet({
   quote,
@@ -94,14 +94,14 @@ export default function ContractorJobDetailSheet({
   };
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       {quote && (
-        <SheetContent side="right" className="w-full sm:max-w-2xl p-0 flex flex-col">
-          <SheetHeader className="px-5 py-3 border-b">
-            <SheetTitle className="text-sm">
+        <DialogContent className="w-[95vw] max-w-4xl max-h-[90dvh] p-0 gap-0 flex flex-col overflow-hidden">
+          <DialogHeader className="px-5 py-3 border-b pr-12">
+            <DialogTitle className="text-sm">
               Job Details · <span className="font-mono">{quote.quote_number}</span>
-            </SheetTitle>
-          </SheetHeader>
+            </DialogTitle>
+          </DialogHeader>
           <div className="px-5 py-3 border-b bg-slate-50">
             {isAccepted ? (
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
@@ -143,8 +143,8 @@ export default function ContractorJobDetailSheet({
               handleToggleRequired={handleToggleRequired}
             />
           </div>
-        </SheetContent>
+        </DialogContent>
       )}
-    </Sheet>
+    </Dialog>
   );
 }
