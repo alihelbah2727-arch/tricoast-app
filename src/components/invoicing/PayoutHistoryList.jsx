@@ -42,8 +42,8 @@ export default function PayoutHistoryList({ payouts }) {
                 <p className="text-xs text-slate-600 mt-0.5 truncate">{p.customerName || '—'}</p>
                 {p.note && <p className="text-xs text-muted-foreground truncate">{p.note}</p>}
                 {p.extras > 0 && (
-                  <p className="text-xs text-purple-600 mt-0.5">
-                    Extras {formatCurrency(p.extras)}{p.extrasNote ? ` · ${p.extrasNote}` : ''}
+                  <p className={`text-xs mt-0.5 ${p.chargeType === 'material' ? 'text-blue-600' : 'text-purple-600'}`}>
+                    {p.chargeType === 'material' ? 'Material' : 'Extras'} {formatCurrency(p.extras)}{p.extrasNote ? ` · ${p.extrasNote}` : ''}
                   </p>
                 )}
               </div>

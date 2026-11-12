@@ -10,6 +10,21 @@ import { Textarea } from '@/components/ui/textarea';
 import { Loader2 } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 
+const CHARGE_TYPES = {
+  extras: {
+    label: 'Extras',
+    amountLabel: 'Extras to Charge',
+    noteLabel: 'What the extras are for',
+    notePlaceholder: 'e.g. extra tile work, dump fees',
+  },
+  material: {
+    label: 'Material',
+    amountLabel: 'Material Charges',
+    noteLabel: 'What the material charges cover',
+    notePlaceholder: 'e.g. tile, adhesive, trim',
+  },
+};
+
 const today = () => new Date().toISOString().slice(0, 10);
 const num = (value) => {
   const n = Number(String(value ?? '').replace(/[^0-9.-]/g, ''));
@@ -18,11 +33,12 @@ const num = (value) => {
 
 /**
  * Records (or corrects) one payout to a subcontractor against a job and trade,
- * with an optional extras charge attached to the payment.
+ * with an optional charge attached to the payment, flagged as Extras or Material.
  */
 export default function PayoutEntryDialog({ open, onOpenChange, payout, subcontractor, job }) {
   const queryClient = useQueryClient();
   const [payoutAmount, setPayoutAmount] = useState('');
+  const [chargeType, setChargeType] = useState('extras');
   const [extrasAmount, setExtrasAmount] = useState('');
   const [extrasNote, setExtrasNote] = useState('');
   const [payoutDate, setPayoutDate] = useState(today());
@@ -32,6 +48,7 @@ export default function PayoutEntryDialog({ open, onOpenChange, payout, subcontr
   useEffect(() => {
     if (!open) return;
     setPayoutAmount(payout ? String(payout.payout_amount ?? '') : '');
+    setChargeType(payout?.charge_type === 'material' ? 'material' : 'extras');
     setExtrasAmount(payout && payout.extras_amount ? String(payout.extras_amount) : '');
     setExtrasNote(payout?.extras_note || '');
     setPayoutDate(payout?.payout_date || today());
@@ -56,6 +73,7 @@ export default function PayoutEntryDialog({ open, onOpenChange, payout, subcontr
         quote_number: job?.quoteNumber || '',
         customer_name: job?.customerName || '',
         payout_amount: pay,
+        charge_type: chargeType,
         extras_amount: extras,
         extras_note: extrasNote.trim(),
         payout_date: payoutDate,
@@ -112,7 +130,23 @@ export default function PayoutEntryDialog({ open, onOpenChange, payout, subcontr
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="payout-extras" className="text-xs">Extras to Charge</Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="payout-extras" className="text-xs">{CHARGE_TYPES[chargeType].amountLabel}</Label>
+              <div className="inline-flex rounded-md border overflow-hidden">
+                {Object.entries(CHARGE_TYPES).map(([key, cfg]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setChargeType(key)}
+                    className={`px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                      chargeType === key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
+                    }`}
+                  >
+                    {cfg.label}
+                  </button>
+                ))}
+              </div>
+            </div>
             <Input
               id="payout-extras"
               inputMode="decimal"
@@ -126,12 +160,12 @@ export default function PayoutEntryDialog({ open, onOpenChange, payout, subcontr
 
         {extras > 0 && (
           <div className="space-y-1">
-            <Label htmlFor="payout-extras-note" className="text-xs">What the extras are for</Label>
+            <Label htmlFor="payout-extras-note" className="text-xs">{CHARGE_TYPES[chargeType].noteLabel}</Label>
             <Input
               id="payout-extras-note"
               value={extrasNote}
               onChange={(e) => setExtrasNote(e.target.value)}
-              placeholder="e.g. extra tile work, dump fees"
+              placeholder={CHARGE_TYPES[chargeType].notePlaceholder}
               className="h-9"
             />
           </div>

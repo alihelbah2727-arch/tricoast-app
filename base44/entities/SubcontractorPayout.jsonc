@@ -1,7 +1,7 @@
 {
   "name": "SubcontractorPayout",
   "type": "object",
-  "description": "One payout Finance released to a subcontractor against a job and trade. Stores the amount paid plus any extras charged alongside the payment, with the date and a note for audit. Payouts recorded here reduce the balance due shown in the Finance Hub subcontractor payments view.",
+  "description": "One payout Finance released to a subcontractor against a job and trade. Stores the amount paid plus any extra charge attached to the payment, flagged as either Material or Extras, with the date and a note for audit. Payouts recorded here reduce the balance due shown in the Finance Hub subcontractor payments view.",
   "properties": {
     "subcontractor_id": {
       "type": "string",
@@ -32,14 +32,27 @@
       "default": 0,
       "description": "Amount released to the subcontractor in this payout"
     },
+    "charge_type": {
+      "type": "string",
+      "enum": [
+        "extras",
+        "material"
+      ],
+      "enumColors": [
+        "purple",
+        "blue"
+      ],
+      "default": "extras",
+      "description": "What kind of extra charge is attached to this payout: 'extras' for additional work charged on top of the payment, 'material' for material charges covered by the payment"
+    },
     "extras_amount": {
       "type": "number",
       "default": 0,
-      "description": "Extra charge attached to this payout (additional work / extras to charge)"
+      "description": "Charged amount attached to this payout (extras or materials, per charge_type)"
     },
     "extras_note": {
       "type": "string",
-      "description": "What the extras charge is for"
+      "description": "What the attached charge is for"
     },
     "payout_date": {
       "type": "string",

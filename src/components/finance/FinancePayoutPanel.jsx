@@ -36,10 +36,15 @@ export default function FinancePayoutPanel({ subcontractor, job }) {
     staleTime: 30000,
   });
 
-  const totals = useMemo(() => payouts.reduce((acc, p) => ({
-    payouts: acc.payouts + (Number(p.payout_amount) || 0),
-    extras: acc.extras + (Number(p.extras_amount) || 0),
-  }), { payouts: 0, extras: 0 }), [payouts]);
+  const totals = useMemo(() => payouts.reduce((acc, p) => {
+    const charge = Number(p.extras_amount) || 0;
+    const isMaterial = p.charge_type === 'material';
+    return {
+      payouts: acc.payouts + (Number(p.payout_amount) || 0),
+      extras: acc.extras + (isMaterial ? 0 : charge),
+      material: acc.material + (isMaterial ? charge : 0),
+    };
+  }, { payouts: 0, extras: 0, material: 0 }), [payouts]);
 
   function openNew() {
     setEditing(null);
@@ -79,6 +84,9 @@ export default function FinancePayoutPanel({ subcontractor, job }) {
             {totals.extras > 0 && (
               <> · Extras <span className="font-semibold text-purple-600">{formatCurrency(totals.extras)}</span></>
             )}
+            {totals.material > 0 && (
+              <> · Material <span className="font-semibold text-blue-600">{formatCurrency(totals.material)}</span></>
+            )}
           </span>
           <Button size="sm" variant="outline" className="h-7 text-xs" onClick={openNew}>
             <Wallet className="w-3.5 h-3.5 mr-1" /> Record Payout
@@ -99,8 +107,8 @@ export default function FinancePayoutPanel({ subcontractor, job }) {
               <tr className="text-left text-muted-foreground border-b bg-muted/40">
                 <th className="px-2.5 py-1.5 font-medium">Date</th>
                 <th className="px-2.5 py-1.5 font-medium text-right">Payout</th>
-                <th className="px-2.5 py-1.5 font-medium text-right">Extras</th>
-                <th className="px-2.5 py-1.5 font-medium">Extras For</th>
+                <th className="px-2.5 py-1.5 font-medium text-right">Charge</th>
+                <th className="px-2.5 py-1.5 font-medium">Charge For</th>
                 <th className="px-2.5 py-1.5 font-medium">Reference</th>
                 <th className="px-2.5 py-1.5"></th>
               </tr>
@@ -110,8 +118,17 @@ export default function FinancePayoutPanel({ subcontractor, job }) {
                 <tr key={p.id} className="border-b last:border-0">
                   <td className="px-2.5 py-1.5 text-muted-foreground">{safeFormatDate(p.payout_date)}</td>
                   <td className="px-2.5 py-1.5 text-right font-semibold">{formatCurrency(Number(p.payout_amount) || 0)}</td>
-                  <td className={`px-2.5 py-1.5 text-right ${(Number(p.extras_amount) || 0) > 0 ? 'text-purple-600 font-medium' : 'text-muted-foreground'}`}>
-                    {(Number(p.extras_amount) || 0) > 0 ? formatCurrency(Number(p.extras_amount)) : '—'}
+                  <td className="px-2.5 py-1.5 text-right">
+                    {(Number(p.extras_amount) || 0) > 0 ? (
+                      <span className={`inline-flex items-center gap-1 font-medium ${p.charge_type === 'material' ? 'text-blue-600' : 'text-purple-600'}`}>
+                        {formatCurrency(Number(p.extras_amount))}
+                        <span className="text-[10px] uppercase tracking-wide opacity-70">
+                          {p.charge_type === 'material' ? 'Mat' : 'Ext'}
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
                   </td>
                   <td className="px-2.5 py-1.5 text-muted-foreground">{p.extras_note || '—'}</td>
                   <td className="px-2.5 py-1.5 text-muted-foreground">{p.note || '—'}</td>

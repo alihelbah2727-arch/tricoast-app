@@ -249,6 +249,7 @@ export default async function (req: Request): Promise<Response> {
         amount,
         extras,
         extrasNote: p.extras_note || '',
+        chargeType: p.charge_type === 'material' ? 'material' : 'extras',
         date: p.payout_date || '',
         note: p.note || '',
       });
