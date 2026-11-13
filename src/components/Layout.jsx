@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useNavigationGuard } from '@/lib/NavigationGuardContext';
-import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, UserX, Sun, Moon,   Workflow, MessageSquare, ClipboardList, Database, FlaskConical, HardHat } from 'lucide-react';
+import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, UserX, Sun, Moon,   Workflow, MessageSquare, ClipboardList, Database, FlaskConical } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -65,7 +65,6 @@ const NAV_GROUPS = [
       { path: '/scheduling', label: 'Scheduling Hub', labelKey: 'nav.schedulingHub', icon: CalendarClock },
       { path: '/purchasing', label: 'Purchasing Hub', labelKey: 'nav.purchasingHub', icon: PackageSearch },
       { path: '/project-manager', label: 'Project Manager', labelKey: 'nav.projectManager', icon: UserCog },
-      { path: '/contractor-dashboard', label: 'Subcontractor Hub', labelKey: 'nav.subcontractorHub', icon: HardHat, hideFromSalesRep: true },
     ],
   },
   { type: 'link', path: '/approvals', label: 'Approvals', labelKey: 'nav.approvals', icon: ShieldCheck, adminOrEstimator: true },
