@@ -659,15 +659,16 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
   }, [filtered]);
 
   const flatList = useMemo(() => {
-    if (!folded) return filtered;
     const parentIds = new Set(filtered.filter(q => !getAddOnType(q)).map(q => q.id));
     // Top-level = parents + orphan add-ons whose parent isn't in the filtered set
     // (e.g. a search matched the add-on but not its parent) so nothing is hidden.
-    const topLevel = filtered.filter(q => !getAddOnType(q) || !parentIds.has(q.parent_quote_id));
+    const topLevel = folded
+      ? filtered.filter(q => !getAddOnType(q) || !parentIds.has(q.parent_quote_id))
+      : filtered;
     const topLevelIds = new Set(topLevel.map(q => q.id));
     // Absorbed source quotes leave the top level — unless their merged job isn't on
     // screen (e.g. the status filter shows only Merged records), in which case they
-    // stay listed so nothing disappears.
+    // stay listed so nothing disappears. This holds in both list modes.
     return topLevel.filter(q => !(mergedSourceParent[q.id] && topLevelIds.has(mergedSourceParent[q.id])));
   }, [filtered, folded, childQuotesByParent, mergedSourceParent]);
 
@@ -1023,9 +1024,11 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
               </thead>
               <tbody>
                 {groupByCustomer && groupedByCustomer ? (
-                  groupedByCustomer.map(([customerName, customerQuotes]) => {
+                  groupedByCustomer.map(([customerName, allCustomerQuotes]) => {
                     const isExpanded = expandedCustomers[customerName];
-                    const totalValue = customerQuotes.reduce((s, q) => s + (q.total || 0), 0);
+                    // Absorbed merged sources nest under their merged job, not here.
+                    const customerQuotes = allCustomerQuotes.filter(q => !mergedSourceParent[q.id]);
+                    const totalValue = allCustomerQuotes.reduce((s, q) => s + (q.total || 0), 0);
                     return (
                       <React.Fragment key={customerName}>
                         {/* Group header row */}
@@ -1041,9 +1044,18 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
                           </td>
                         </tr>
                         {/* Child quote rows */}
-                        {isExpanded && customerQuotes.map(q => (
-                          <QuoteRow key={q.id} q={q} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} togglePinMutation={togglePinMutation} reportMap={reportMap} indented selectable={isAdmin} selected={selectedQuoteIds.has(q.id)} onToggleSelect={toggleQuoteSelect} mergedTypes={mergedTypesMap[q.id]} engagement={engagementMap[q.id]} onOpenQuote={onOpenQuote} />
-                        ))}
+                        {isExpanded && customerQuotes.map(q => {
+                          const sources = mergedSourcesByParent[q.id] || [];
+                          const rowExpanded = expandedParents.has(q.id);
+                          return (
+                            <React.Fragment key={q.id}>
+                              <QuoteRow q={q} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} togglePinMutation={togglePinMutation} reportMap={reportMap} indented selectable={isAdmin} selected={selectedQuoteIds.has(q.id)} onToggleSelect={toggleQuoteSelect} mergedTypes={mergedTypesMap[q.id]} engagement={engagementMap[q.id]} mergedCount={sources.length} expanded={rowExpanded} onToggleExpand={() => toggleParentExpand(q.id)} onOpenQuote={onOpenQuote} />
+                              {rowExpanded && sources.map(cq => (
+                                <QuoteRow key={cq.id} q={cq} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} togglePinMutation={togglePinMutation} reportMap={reportMap} indented selectable={isAdmin} selected={selectedQuoteIds.has(cq.id)} onToggleSelect={toggleQuoteSelect} mergedTypes={mergedTypesMap[cq.id]} engagement={engagementMap[cq.id]} onOpenQuote={onOpenQuote} />
+                              ))}
+                            </React.Fragment>
+                          );
+                        })}
                       </React.Fragment>
                     );
                   })

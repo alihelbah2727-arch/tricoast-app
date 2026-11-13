@@ -129,6 +129,16 @@ export default function QuoteRow({
           {q.pinned && <Pin className="w-3 h-3 text-amber-500 fill-amber-400 shrink-0" />}
           <div className="text-xs font-mono font-medium text-primary truncate">{q.quote_number}</div>
         </div>
+        {mergedCount > 0 && (
+          <button
+            onClick={(e) => { e.stopPropagation(); onToggleExpand?.(); }}
+            className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] font-semibold text-purple-700 bg-purple-50 border border-purple-200 rounded px-1.5 py-0.5 hover:bg-purple-100"
+            title={expanded ? 'Hide source quotes' : 'Show the quotes merged into this job'}
+          >
+            {expanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+            {mergedCount} source quote{mergedCount !== 1 ? 's' : ''}
+          </button>
+        )}
         {q.quote_label && <div className="text-xs font-medium text-primary bg-primary/10 px-1 py-0.5 rounded-full inline-block mt-0.5 truncate max-w-full">{q.quote_label}</div>}
         {q.lead_id && !/^[a-f0-9]{24}$/.test(q.lead_id) && <div className="text-xs text-muted-foreground font-mono">Lead: {q.lead_id}</div>}
         {(() => {
