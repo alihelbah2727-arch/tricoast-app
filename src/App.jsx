@@ -111,6 +111,7 @@ const DatabaseBackup = lazy(() => import('@/pages/DatabaseBackup'));
 const QADashboard = lazy(() => import('@/pages/QADashboard'));
 const InstallerScopeView = lazy(() => import('@/pages/InstallerScopeView'));
 const SubcontractorInvoicing = lazy(() => import('@/pages/SubcontractorInvoicing'));
+const MyJobs = lazy(() => import('@/pages/MyJobs'));
 
 function PageLoader() {
   return (
@@ -162,6 +163,7 @@ const AuthenticatedApp = () => {
         <Route path="/sales-reps" element={<SalesReps />} />
         <Route path="/sales-rep/:email" element={<SalesRepProfile />} />
         <Route path="/contractor-dashboard" element={<ContractorDashboard />} />
+        <Route path="/my-jobs" element={<MyJobs />} />
         <Route path="/invoicing" element={<SubcontractorInvoicing />} />
         <Route path="/lead-performance" element={<LeadPerformance />} />
         <Route path="/sales" element={<SalesDashboard />} />

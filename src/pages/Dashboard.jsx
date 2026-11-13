@@ -22,7 +22,7 @@ import DashboardPipelineView from '@/components/dashboard/DashboardPipelineView'
 import DashboardCalendarView from '@/components/dashboard/DashboardCalendarView';
 import FinanceAtAGlance from '@/components/dashboard/FinanceAtAGlance';
 import DashboardAIBriefing from '@/components/dashboard/DashboardAIBriefing';
-import SubcontractorDashboard from '@/components/dashboard/SubcontractorDashboard';
+import SubcontractorHome from '@/components/dashboard/SubcontractorHome';
 import PMDashboard from '@/components/dashboard/PMDashboard';
 
 import { formatCurrency } from '@/lib/quoteUtils';
@@ -737,9 +737,10 @@ export default function Dashboard() {
     return projectedRevenue;
   }, [isSalesRep, repSoldQuotes, pipelineQuotes, pipelineValue, projectedRevenue]);
 
-  // Subcontractors get a focused dashboard with only their jobs & schedule.
+  // Subcontractors get their original welcome header; the job hub (banner,
+  // scope reviews, job tree) lives on the My Jobs page.
   // Placed after all hooks so the rules-of-hooks are not violated.
-  if (isSubcontractor) return <SubcontractorDashboard />;
+  if (isSubcontractor) return <SubcontractorHome />;
   if (isProjectManager) return <PMDashboard user={user} />;
 
   return (

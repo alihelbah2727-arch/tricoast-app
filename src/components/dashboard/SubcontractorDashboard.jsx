@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -42,6 +42,12 @@ export default function SubcontractorDashboard() {
   const [startWeekFilter, setStartWeekFilter] = useState('all');
   const [pmFilter, setPmFilter] = useState('all');
   const [expanded, setExpanded] = useState(() => new Set());
+
+  // Deep link from the scope review banner: /my-jobs?job=<id>
+  useEffect(() => {
+    const jobId = new URLSearchParams(window.location.search).get('job');
+    if (jobId) setSelectedJobId(jobId);
+  }, []);
 
   // Resolve the subcontractor record linked to this user (same logic as ContractorDashboard)
   const { data: resolvedSubcontractor } = useQuery({
@@ -302,7 +308,7 @@ export default function SubcontractorDashboard() {
       />
 
       {/* Scope reviews this subcontractor still has to acknowledge */}
-      <ScopeReviewAcksBanner jobs={myQuotes} linkTo={(job) => `/contractor-dashboard?job=${job.id}`} />
+      <ScopeReviewAcksBanner jobs={myQuotes} linkTo={(job) => `/my-jobs?job=${job.id}`} />
 
       {/* AI Briefing */}
       <SubcontractorBriefing

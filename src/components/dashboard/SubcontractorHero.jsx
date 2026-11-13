@@ -22,22 +22,26 @@ export default function SubcontractorHero({ name, jobCount, pendingCount, onOpen
           <h1 className="exec-head mt-5 max-w-[900px] text-[32px] leading-[0.98] tracking-[-0.01em] sm:text-[46px] lg:text-[56px]">
             Welcome back, {name}
           </h1>
-          <p className="mt-4 max-w-xl text-[13px] leading-relaxed text-[#f7f4ed]/75">
-            {jobCount} active job{jobCount !== 1 ? 's' : ''} assigned to you
-            {pendingCount > 0 && ` · ${pendingCount} pending acceptance`}
-          </p>
+          {jobCount != null && (
+            <p className="mt-4 max-w-xl text-[13px] leading-relaxed text-[#f7f4ed]/75">
+              {jobCount} active job{jobCount !== 1 ? 's' : ''} assigned to you
+              {pendingCount > 0 && ` · ${pendingCount} pending acceptance`}
+            </p>
+          )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={onOpenManual}
-            title="What does everything on this page mean?"
-            className="exec-btn inline-flex items-center gap-2"
-          >
-            <BookOpen className="h-4 w-4" /> Hub Manual
-          </button>
-        </div>
+        {onOpenManual && (
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={onOpenManual}
+              title="What does everything on this page mean?"
+              className="exec-btn inline-flex items-center gap-2"
+            >
+              <BookOpen className="h-4 w-4" /> Hub Manual
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

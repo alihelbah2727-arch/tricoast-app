@@ -42,7 +42,7 @@ export default function SubcontractorUpcomingSchedule({ tasks = [], jobs = [], o
               return (
                 <Link
                   key={tk.id}
-                  to="/contractor-dashboard"
+                  to={`/my-jobs?job=${tk.quote_id}`}
                   className="flex items-center gap-3 px-2.5 py-2 hover:bg-muted/40 transition-colors"
                 >
                   <div className="flex flex-col items-center justify-center w-10 shrink-0">
