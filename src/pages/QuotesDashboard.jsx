@@ -656,6 +656,39 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
     return topLevel;
   }, [filtered, folded, childQuotesByParent]);
 
+  // Quotes absorbed by the merged quotes on screen: loaded once per page so each
+  // merged job can expand into the source quotes it was built from.
+  const mergedSourceIds = useMemo(() => {
+    const ids = new Set();
+    flatList.forEach(q => (q.merged_from_quote_ids || []).forEach(id => { if (id) ids.add(id); }));
+    return Array.from(ids);
+  }, [flatList]);
+
+  const { data: mergedSourceQuotes = [] } = useQuery({
+    queryKey: ['merged-source-quotes', mergedSourceIds.join(',')],
+    queryFn: async () => {
+      const page = await base44.entities.Quote.filter({ id: { $in: mergedSourceIds } }, { limit: 500 });
+      return page?.items || [];
+    },
+    enabled: !!user && mergedSourceIds.length > 0,
+  });
+
+  // mergedQuoteId → the source quotes to nest under it, in the order they were merged.
+  const mergedSourcesByParent = useMemo(() => {
+    const byId = {};
+    mergedSourceQuotes.forEach(sq => { byId[sq.id] = sq; });
+    const onScreen = new Set(flatList.map(q => q.id));
+    const map = {};
+    flatList.forEach(q => {
+      const rows = (q.merged_from_quote_ids || [])
+        .filter(id => id && !onScreen.has(id))
+        .map(id => byId[id])
+        .filter(Boolean);
+      if (rows.length) map[q.id] = rows;
+    });
+    return map;
+  }, [mergedSourceQuotes, flatList]);
+
   // Customer engagement for the rows on screen — one read for the whole page,
   // shown as a compact badge on each quote row.
   const engagementIds = useMemo(() => flatList.map(q => q.id), [flatList]);
@@ -1004,12 +1037,14 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
                   (showAllQuotes ? flatList : flatList.slice(0, 15)).map(q => {
                     const isAddOn = !!getAddOnType(q);
                     const children = folded && !isAddOn ? (childQuotesByParent[q.id] || []) : [];
-                    const hasChildren = children.length > 0;
+                    // Quotes this job absorbed, nested under the merged quote.
+                    const mergedSources = mergedSourcesByParent[q.id] || [];
+                    const nested = [...children, ...mergedSources];
                     const isExpanded = expandedParents.has(q.id);
                     return (
                       <React.Fragment key={q.id}>
-                        <QuoteRow q={q} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} togglePinMutation={togglePinMutation} reportMap={reportMap} selectable={isAdmin} selected={selectedQuoteIds.has(q.id)} onToggleSelect={toggleQuoteSelect} mergedTypes={mergedTypesMap[q.id]} engagement={engagementMap[q.id]} addOnCount={hasChildren ? children.length : 0} expanded={isExpanded} onToggleExpand={() => toggleParentExpand(q.id)} onOpenQuote={onOpenQuote} />
-                        {hasChildren && isExpanded && children.map(cq => (
+                        <QuoteRow q={q} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} togglePinMutation={togglePinMutation} reportMap={reportMap} selectable={isAdmin} selected={selectedQuoteIds.has(q.id)} onToggleSelect={toggleQuoteSelect} mergedTypes={mergedTypesMap[q.id]} engagement={engagementMap[q.id]} addOnCount={children.length} mergedCount={mergedSources.length} expanded={isExpanded} onToggleExpand={() => toggleParentExpand(q.id)} onOpenQuote={onOpenQuote} />
+                        {nested.length > 0 && isExpanded && nested.map(cq => (
                           <QuoteRow key={cq.id} q={cq} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} togglePinMutation={togglePinMutation} reportMap={reportMap} indented selectable={isAdmin} selected={selectedQuoteIds.has(cq.id)} onToggleSelect={toggleQuoteSelect} mergedTypes={mergedTypesMap[cq.id]} engagement={engagementMap[cq.id]} onOpenQuote={onOpenQuote} />
                         ))}
                       </React.Fragment>

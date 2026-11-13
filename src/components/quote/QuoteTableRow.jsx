@@ -40,6 +40,7 @@ export default function QuoteRow({
   onToggleSelect,
   mergedTypes,
   addOnCount = 0,
+  mergedCount = 0,
   expanded = false,
   onToggleExpand,
   onOpenQuote,
@@ -68,11 +69,11 @@ export default function QuoteRow({
       <td className="px-1 py-3 text-center">
         {indented && <span className="inline-block w-3 border-l-2 border-muted h-4 ml-1" />}
         <div className="flex flex-col items-center gap-0.5">
-          {addOnCount > 0 && (
+          {(addOnCount > 0 || mergedCount > 0) && (
             <button
               onClick={(e) => { e.stopPropagation(); onToggleExpand?.(); }}
               className="p-0.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground"
-              title={expanded ? 'Hide add-ons' : 'Show add-ons'}
+              title={expanded ? 'Hide linked quotes' : mergedCount > 0 ? `Show ${mergedCount} merged quote${mergedCount !== 1 ? 's' : ''}` : 'Show add-ons'}
             >
               {expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
             </button>
