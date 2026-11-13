@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { format, formatDistanceToNow } from 'date-fns';
-import { X, User, FileText, DollarSign, CheckCircle2, Clock, Package, CalendarDays, Activity, HardHat, AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, AlertCircle, MessageSquare, Send, Loader2, Image, ExternalLink, PenLine, UserCog, Save, PhoneCall, CalendarClock, Mail, ArrowRight, ClipboardList, KeyRound, PackagePlus } from 'lucide-react';
+import { X, User, FileText, Eye, DollarSign, CheckCircle2, Clock, Package, CalendarDays, Activity, HardHat, AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, AlertCircle, MessageSquare, Send, Loader2, Image, ExternalLink, PenLine, UserCog, Save, PhoneCall, CalendarClock, Mail, ArrowRight, ClipboardList, KeyRound, PackagePlus } from 'lucide-react';
 import JobMessagingThread from '@/components/scheduling/JobMessagingThread';
 import JobCommunicationsPanel from '@/components/scheduling/JobCommunicationsPanel';
 import JobSchedulePanel from '@/components/scheduling/JobSchedulePanel';
@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { formatCurrency, computeTradeCosts, computeCondoCharge } from '@/lib/quoteUtils';
 import StatusPill from '@/components/StatusPill';
+import ContractDocumentPreview from '@/components/shared/ContractDocumentPreview';
 import LeadProgressBar from '@/components/leads/LeadProgressBar';
 import { HoverCard, HoverCardTrigger, HoverCardContent } from '@/components/ui/hover-card';
 import { toast } from 'sonner';
@@ -76,6 +77,7 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule, inli
   const [deliveryDate, setDeliveryDate] = useState(quote?.customer_delivery_date || '');
   const [savingDelivery, setSavingDelivery] = useState(false);
   const [showMaterialRequest, setShowMaterialRequest] = useState(false);
+  const [previewContractDoc, setPreviewContractDoc] = useState(null);
   const [editingDeliveryTime, setEditingDeliveryTime] = useState(false);
 
   // Keep local scheduling fields in sync when the live quote prop updates
@@ -98,6 +100,39 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule, inli
     queryFn: () => base44.entities.ScopeLineItem.filter({ quote_id: quoteId }),
     enabled: !!quoteId,
   });
+
+  const { data: contractLogs = [] } = useQuery({
+    queryKey: ['drawer-contract-logs', quoteId],
+    queryFn: () => base44.entities.SignedContractUploadLog
+      ? base44.entities.SignedContractUploadLog.filter({ quote_id: quoteId }, '-uploaded_date', 20)
+      : Promise.resolve([]),
+    enabled: !!quoteId,
+  });
+
+  // Every signed contract document on file for this job — the uploads logged by
+  // the sales rep plus the contract link stored on the quote itself.
+  const contractDocs = useMemo(() => {
+    const docs = contractLogs
+      .filter(log => log.file_url)
+      .map(log => ({
+        id: `log-${log.id}`,
+        url: log.file_url,
+        name: log.file_name || 'Signed contract',
+        file_type: log.file_type,
+        meta: log.uploaded_date ? format(new Date(log.uploaded_date), 'MMM d, yyyy') : 'Signed contract',
+      }));
+    if (quote?.signed_contract_url && !docs.some(d => d.url === quote.signed_contract_url)) {
+      docs.push({
+        id: 'quote-signed-contract',
+        url: quote.signed_contract_url,
+        name: 'Signed contract (on file)',
+        meta: quote.signed_contract_uploaded_date
+          ? format(new Date(quote.signed_contract_uploaded_date), 'MMM d, yyyy')
+          : 'Signed contract',
+      });
+    }
+    return docs;
+  }, [contractLogs, quote?.signed_contract_url, quote?.signed_contract_uploaded_date]);
 
   const { data: materials = [] } = useQuery({
     queryKey: ['drawer-materials', quoteId],
@@ -596,7 +631,18 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule, inli
             <InfoRow
               label="Signed Contract"
               value={quote.signed_contract_url
-                ? <a href={quote.signed_contract_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-primary underline underline-offset-2"><ExternalLink className="w-3 h-3" /> View Contract</a>
+                ? (
+                  <span className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewContractDoc(contractDocs.find(d => d.id === 'quote-signed-contract') || { url: quote.signed_contract_url, name: 'Signed contract' })}
+                      className="flex items-center gap-1 text-primary underline underline-offset-2"
+                    >
+                      <Eye className="w-3 h-3" /> Preview
+                    </button>
+                    <a href={quote.signed_contract_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-primary underline underline-offset-2"><ExternalLink className="w-3 h-3" /> View Contract</a>
+                  </span>
+                )
                 : <span className="text-muted-foreground">Not uploaded</span>
               }
             />
@@ -613,6 +659,35 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule, inli
               }
             />
             {quote.documentation_notes && <InfoRow label="Doc Notes" value={quote.documentation_notes} />}
+
+            {contractDocs.length > 0 && (
+              <div className="mt-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground mb-1.5">
+                  Contract Documents ({contractDocs.length})
+                </p>
+                <div className="space-y-1.5">
+                  {contractDocs.map((doc) => (
+                    <div key={doc.id} className="flex items-center justify-between gap-2 rounded-md border bg-muted/20 px-2.5 py-1.5">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <FileText className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium truncate">{doc.name}</p>
+                          <p className="text-[10px] text-muted-foreground">{doc.meta}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <Button variant="outline" size="sm" className="h-7 gap-1 px-2 text-xs" onClick={() => setPreviewContractDoc(doc)}>
+                          <Eye className="w-3 h-3" /> Preview
+                        </Button>
+                        <a href={doc.url} target="_blank" rel="noopener noreferrer">
+                          <Button variant="ghost" size="sm" className="h-7 px-2"><ExternalLink className="w-3 h-3" /></Button>
+                        </a>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </Section>
 
           {/* Scheduling */}
@@ -1129,6 +1204,8 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule, inli
         deliveryDate={deliveryDate || quote?.customer_delivery_date || ''}
         onSaved={(t, instr, tEnd) => handleSaveDeliveryTime(t, instr, tEnd)}
       />
+
+      <ContractDocumentPreview doc={previewContractDoc} onClose={() => setPreviewContractDoc(null)} />
     </div>
   );
 }
