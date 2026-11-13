@@ -30,6 +30,7 @@ Deno.serve(async (req) => {
     // A queued send keeps the scope document in private storage instead of in the
     // queue record — the full scope HTML for a big job is far larger than an entity
     // field allows. Read it back here so the replay builds the identical PDF.
+    let scopeRestoreError = '';
     if (!request.htmlContent && request.scope_html_uri) {
       try {
         const { signed_url } = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({
@@ -38,8 +39,10 @@ Deno.serve(async (req) => {
         });
         const contentRes = await fetch(signed_url);
         if (contentRes.ok) request.htmlContent = await contentRes.text();
+        else scopeRestoreError = `stored scope file returned HTTP ${contentRes.status}`;
       } catch (error) {
-        console.error('Scope content could not be restored:', error?.message || error);
+        scopeRestoreError = error?.message || String(error);
+        console.error('Scope content could not be restored:', scopeRestoreError);
       }
     }
 
@@ -50,7 +53,11 @@ Deno.serve(async (req) => {
       if (!quoteId) missing.push('job');
       if (!trade) missing.push('trade');
       if (!toEmail) missing.push('recipient email');
-      if (!htmlContent) missing.push('scope content (nothing was selected to send)');
+      if (!htmlContent) {
+        missing.push(scopeRestoreError
+          ? `scope content (the saved scope document could not be read back: ${scopeRestoreError})`
+          : 'scope content (nothing was selected to send)');
+      }
       return Response.json({ error: `Missing ${missing.join(', ')}` }, { status: 400 });
     }
 
