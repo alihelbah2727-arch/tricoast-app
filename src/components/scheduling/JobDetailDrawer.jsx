@@ -1120,7 +1120,21 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule, inli
                       <span>{q.renovation_type || '—'}</span>
                       <span className="font-medium text-foreground">{formatCurrency(q.total)}</span>
                     </div>
-                    {q.quote_date && <p className="text-muted-foreground/70 mt-0.5">{format(new Date(q.quote_date), 'MMM d, yyyy')}</p>}
+                    <div className="flex items-center justify-between mt-0.5">
+                      {q.quote_date ? <p className="text-muted-foreground/70">{format(new Date(q.quote_date), 'MMM d, yyyy')}</p> : <span />}
+                      {q.signed_contract_url && (
+                        <button
+                          type="button"
+                          onClick={() => setPreviewContractDoc({
+                            url: q.signed_contract_url,
+                            name: `Signed contract · ${q.quote_number || ''}`.trim(),
+                          })}
+                          className="text-[10px] text-primary hover:underline inline-flex items-center gap-0.5"
+                        >
+                          <Eye className="w-2.5 h-2.5" /> Preview contract
+                        </button>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>

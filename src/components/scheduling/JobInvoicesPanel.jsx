@@ -1,12 +1,13 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatCurrency } from '@/lib/quoteUtils';
+import ContractDocumentPreview from '@/components/shared/ContractDocumentPreview';
 import {
-  FileText, ExternalLink, CheckCircle2, XCircle, Clock, Loader2,
+  FileText, ExternalLink, Eye, CheckCircle2, XCircle, Clock, Loader2,
   HardHat, User, DollarSign, Upload, Link2,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -37,6 +38,7 @@ function safeDate(raw) {
 export default function JobInvoicesPanel({ quote, report }) {
   const { user } = useAuth();
   const qc = useQueryClient();
+  const [previewInvoice, setPreviewInvoice] = useState(null);
   const role = user?.role;
   const canReviewContractor = ['admin', 'finance', 'project_manager'].includes(role);
 
@@ -138,9 +140,18 @@ export default function JobInvoicesPanel({ quote, report }) {
                 <div className="text-right shrink-0">
                   <p className="text-xs font-semibold">{formatCurrency(inv.amount)}</p>
                   {inv.url && (
-                    <a href={inv.url} target="_blank" rel="noopener noreferrer" className="text-[10px] text-primary hover:underline inline-flex items-center gap-0.5">
-                      <ExternalLink className="w-2.5 h-2.5" /> View
-                    </a>
+                    <div className="flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewInvoice({ url: inv.url, name: `${PAYMENT_LABELS[inv.num]} invoice` })}
+                        className="text-[10px] text-primary hover:underline inline-flex items-center gap-0.5"
+                      >
+                        <Eye className="w-2.5 h-2.5" /> Preview
+                      </button>
+                      <a href={inv.url} target="_blank" rel="noopener noreferrer" className="text-[10px] text-primary hover:underline inline-flex items-center gap-0.5">
+                        <ExternalLink className="w-2.5 h-2.5" /> View
+                      </a>
+                    </div>
                   )}
                 </div>
               </div>
@@ -182,9 +193,21 @@ export default function JobInvoicesPanel({ quote, report }) {
                   <div className="flex flex-col items-end gap-1 shrink-0">
                     <p className="text-xs font-semibold">{formatCurrency(inv.total_amount || 0)}</p>
                     {inv.file_url && (
-                      <a href={inv.file_url} target="_blank" rel="noopener noreferrer" className="text-[10px] text-primary hover:underline inline-flex items-center gap-0.5">
-                        <ExternalLink className="w-2.5 h-2.5" /> View
-                      </a>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewInvoice({
+                            url: inv.file_url,
+                            name: inv.file_name || `Invoice ${inv.invoice_number || ''}`.trim(),
+                          })}
+                          className="text-[10px] text-primary hover:underline inline-flex items-center gap-0.5"
+                        >
+                          <Eye className="w-2.5 h-2.5" /> Preview
+                        </button>
+                        <a href={inv.file_url} target="_blank" rel="noopener noreferrer" className="text-[10px] text-primary hover:underline inline-flex items-center gap-0.5">
+                          <ExternalLink className="w-2.5 h-2.5" /> View
+                        </a>
+                      </div>
                     )}
                     {canReviewContractor && inv.status === 'pending' && (
                       <div className="flex items-center gap-1">
@@ -207,6 +230,8 @@ export default function JobInvoicesPanel({ quote, report }) {
       {totalCount === 0 && !loadingCI && (
         <p className="text-xs text-muted-foreground italic text-center py-2">No invoices for this job yet.</p>
       )}
+
+      <ContractDocumentPreview doc={previewInvoice} onClose={() => setPreviewInvoice(null)} />
     </div>
   );
 }
