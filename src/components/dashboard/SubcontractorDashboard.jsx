@@ -27,8 +27,13 @@ const JOB_CHIPS = [
 export default function SubcontractorDashboard() {
   const queryClient = useQueryClient();
   const [manualOpen, setManualOpen] = useState(false);
-  const [viewMode, setViewMode] = useState('active'); // 'active' | 'completed'
-  const [jobFilter, setJobFilter] = useState(null);
+  // KPI cards on the dashboard deep-link here as /my-jobs?filter=<job state>,
+  // so the tree opens already showing exactly the jobs that KPI counted.
+  const initialFilter = new URLSearchParams(window.location.search).get('filter');
+  const [viewMode, setViewMode] = useState(initialFilter === 'completed' ? 'completed' : 'active');
+  const [jobFilter, setJobFilter] = useState(
+    initialFilter && initialFilter !== 'completed' ? initialFilter : null
+  );
   const [selectedJobId, setSelectedJobId] = useState(null);
   const [ganttJob, setGanttJob] = useState(null);
   const [search, setSearch] = useState('');
@@ -43,9 +48,6 @@ export default function SubcontractorDashboard() {
     const params = new URLSearchParams(window.location.search);
     const jobId = params.get('job');
     if (jobId) setSelectedJobId(jobId);
-    const filter = params.get('filter');
-    if (filter === 'completed') setViewMode('completed');
-    else if (filter) setJobFilter(filter);
   }, []);
 
   const {
@@ -167,13 +169,13 @@ export default function SubcontractorDashboard() {
       <div className="flex flex-wrap items-center gap-1.5 justify-between">
         <div className="flex items-center gap-1 p-1 rounded-lg bg-muted/40 border border-border">
           <button
-            onClick={() => setViewMode('active')}
+            onClick={() => { setViewMode('active'); setJobFilter(null); }}
             className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${viewMode === 'active' ? 'bg-teal-500 text-white' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}`}
           >
             Active ({myQuotes.length - jobBuckets.completed.length})
           </button>
           <button
-            onClick={() => setViewMode('completed')}
+            onClick={() => { setViewMode('completed'); setJobFilter(null); }}
             className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${viewMode === 'completed' ? 'bg-emerald-600 text-white' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}`}
             title="Finished and archived work"
           >
