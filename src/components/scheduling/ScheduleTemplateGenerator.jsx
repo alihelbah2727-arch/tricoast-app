@@ -5,9 +5,34 @@ import { useAuth } from '@/lib/AuthContext';
 import { readTemplateDraft, saveTemplateDraft, clearTemplateDraft } from '@/lib/scheduleTemplateDraft';
 import { generateSchedule, TRADE_STYLES, TRADES, formatRange, addWorkdays, formatDate } from '@/lib/scheduleUtils';
 import { effectiveRenoType } from '@/lib/quoteUtils';
-import { CalendarPlus, Loader2, CheckCircle2, AlertCircle, Clock, UserCheck } from 'lucide-react';
+import { CalendarPlus, Loader2, CheckCircle2, AlertCircle, Clock, UserCheck, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+
+// Editable shape of one task. Saved tasks keep their record id so a later save
+// updates the same row instead of replacing the whole schedule.
+const toEditableTask = (r) => ({
+  id: r.id,
+  task_id: r.task_id || r.id,
+  name: r.name,
+  trade: r.trade || 'General',
+  sequence: r.sequence || 0,
+  duration_days: r.duration_days || 1,
+  start_date: r.start_date || '',
+  end_date: r.end_date || '',
+  start_time: r.start_time || '',
+  end_time: r.end_time || '',
+  depends_on: r.depends_on || [],
+  same_day_with_prev: !!r.same_day_with_prev,
+  is_milestone: !!r.is_milestone,
+  assigned_contractor_name: r.assigned_contractor_name || '',
+});
+
+// The fields the panel can change, so an edit can be told apart from a saved state.
+const fingerprintTasks = (tasks = []) => JSON.stringify(tasks.map(t => [
+  t.task_id, t.name, t.trade, t.sequence, t.duration_days,
+  t.start_date, t.end_date, t.start_time, t.end_time, t.assigned_contractor_name,
+]));
 
 export default function ScheduleTemplateGenerator({ quote, onSaved, startOverride, tradeContractors: liveTradeContractors }) {
   const { user } = useAuth();
@@ -17,16 +42,37 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
   // Tasks generated (and edited) the last time this dialog was open are restored,
   // so closing it never loses the schedule being built.
   const [draft] = useState(() => readTemplateDraft(quote?.id, user?.email));
+  // Restored when the draft was generated against this start date — or when no
+  // start date is readable yet at mount (the panel seeds it a moment later),
+  // so refreshing never drops the tasks and their subcontractor assignments.
+  const restoredTasks = draft && (draft.projectStart === projectStart || !projectStart) ? draft.tasks || [] : [];
   const [templateId, setTemplateId] = useState(draft?.templateId || '');
   const [generating, setGenerating] = useState(false);
   const [status, setStatus] = useState(null); // { type: 'success'|'error', msg }
-  const [justGenerated, setJustGenerated] = useState(0);
-  const [generatedTasks, setGeneratedTasks] = useState(() =>
-    // Restored when the draft was generated against this start date — or when no
-    // start date is readable yet at mount (the panel seeds it a moment later),
-    // so refreshing never drops the tasks and their subcontractor assignments.
-    (draft && (draft.projectStart === projectStart || !projectStart) ? draft.tasks || [] : [])
-  );
+  const [generatedTasks, setGeneratedTasks] = useState(restoredTasks);
+  // The list as last generated, saved or restored. A different fingerprint means
+  // there are unsaved edits, which is what the draft keeps.
+  const [baseline, setBaseline] = useState(() => fingerprintTasks(restoredTasks));
+
+  // The job's saved schedule: the panel opens on it (editable) instead of asking
+  // to generate one again.
+  const { data: savedTasks = [], isLoading: loadingSaved } = useQuery({
+    queryKey: ['job-schedule-tasks', quote?.id],
+    queryFn: () => base44.entities.ScheduleTask.filter({ quote_id: quote.id }),
+    enabled: !!quote?.id,
+  });
+
+  // Seed the editable list from the saved schedule once, unless an unsaved draft
+  // from an earlier session is already loaded.
+  const seededRef = useRef(false);
+  useEffect(() => {
+    if (seededRef.current || loadingSaved || !quote?.id) return;
+    seededRef.current = true;
+    if (restoredTasks.length > 0 || savedTasks.length === 0) return;
+    const seed = savedTasks.map(toEditableTask);
+    setGeneratedTasks(seed);
+    setBaseline(fingerprintTasks(seed));
+  }, [loadingSaved, savedTasks, quote?.id]);
 
   const { data: templates = [], isLoading } = useQuery({
     queryKey: ['scheduling-templates'],
@@ -77,23 +123,31 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
     // the restored draft already belongs to it, so keep the generated tasks.
     if (!previous) return;
     setStatus(null);
-    setGeneratedTasks([]);
+    // A saved schedule is real data — it stays on screen so it can still be
+    // edited and saved; only generated (unsaved) dates are dropped.
+    setGeneratedTasks(prev => (prev.some(t => t.id) ? prev : []));
   }, [projectStart]);
 
-  // Mirror every change into the draft so closing the dialog loses nothing.
+  const fingerprint = fingerprintTasks(generatedTasks);
+  const dirty = fingerprint !== baseline;
+  // A saved schedule is on screen: no need to ask for a generation again.
+  const hasSavedSchedule = savedTasks.length > 0;
+
+  // Mirror unsaved edits into the draft so closing the dialog loses nothing.
   useEffect(() => {
     if (!quote?.id) return;
     if (generatedTasks.length === 0) {
       clearTemplateDraft(quote.id, user?.email);
       return;
     }
+    if (!dirty) return;
     saveTemplateDraft(quote.id, user?.email, {
       templateId,
       projectStart,
       tasks: generatedTasks,
       savedAt: new Date().toISOString(),
     });
-  }, [quote?.id, user?.email, templateId, projectStart, generatedTasks]);
+  }, [quote?.id, user?.email, templateId, projectStart, fingerprint, dirty]);
 
   const selectedTemplate = templates.find(t => t.id === templateId) || matched;
   const taskCount = selectedTemplate?.tasks?.length || 0;
@@ -118,7 +172,6 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
         return;
       }
       setGeneratedTasks(schedulable);
-      setJustGenerated(schedulable.length);
       setStatus({ type: 'success', msg: `${schedulable.length} tasks generated starting ${projectStart}. Review and edit the dates below, then click Save Schedule.` });
     } catch (e) {
       setStatus({ type: 'error', msg: e?.message || 'Failed to generate schedule.' });
@@ -206,15 +259,24 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
     const tpl = selectedTemplate;
     setSavingSchedule(true);
     try {
-      const existing = await base44.entities.ScheduleTask.filter({ quote_id: quote.id });
-      if (existing.length) {
-        await base44.entities.ScheduleTask.deleteMany({ quote_id: quote.id });
+      const valid = generatedTasks.filter(t => t.start_date && t.end_date);
+      if (valid.length === 0) {
+        setStatus({ type: 'error', msg: 'No valid tasks to save.' });
+        setSavingSchedule(false);
+        return;
       }
-      const records = generatedTasks
-        .filter(t => t.start_date && t.end_date)
-        .map(t => ({
-          quote_id: quote.id,
-          template_id: tpl?.id,
+      const existing = await base44.entities.ScheduleTask.filter({ quote_id: quote.id });
+      const byId = new Map(existing.map(r => [r.id, r]));
+      const byTaskId = new Map(existing.map(r => [r.task_id, r]));
+      const keep = new Set();
+      const updates = [];
+      const creates = [];
+      valid.forEach(t => {
+        const match = (t.id && byId.get(t.id)) || byTaskId.get(t.task_id);
+        // The editable fields only: an already-saved task keeps its status,
+        // baseline and reminder history, so re-saving never resets progress.
+        const fields = {
+          template_id: tpl?.id || match?.template_id,
           task_id: t.task_id,
           name: t.name,
           trade: t.trade || 'General',
@@ -224,29 +286,54 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
           end_date: t.end_date,
           start_time: t.start_time || '',
           end_time: t.end_time || '',
-          baseline_start_date: t.start_date,
-          baseline_end_date: t.end_date,
           depends_on: t.depends_on || [],
           same_day_with_prev: !!t.same_day_with_prev,
           is_milestone: !!t.is_milestone,
-          status: 'Not Started',
           assigned_contractor_name: t.assigned_contractor_name || '',
-        }));
-      if (records.length === 0) {
-        setStatus({ type: 'error', msg: 'No valid tasks to save.' });
-        setSavingSchedule(false);
-        return;
+        };
+        if (match) {
+          keep.add(match.id);
+          updates.push({ id: match.id, ...fields });
+        } else {
+          creates.push({
+            quote_id: quote.id,
+            status: 'Not Started',
+            baseline_start_date: t.start_date,
+            baseline_end_date: t.end_date,
+            ...fields,
+          });
+        }
+      });
+      if (updates.length) await base44.entities.ScheduleTask.bulkUpdate(updates);
+      if (creates.length) await base44.entities.ScheduleTask.bulkCreate(creates);
+      // Tasks dropped from the list leave the saved schedule too.
+      const removed = existing.filter(r => !keep.has(r.id));
+      let removeFailed = 0;
+      if (removed.length) {
+        const results = await Promise.allSettled(removed.map(r => base44.entities.ScheduleTask.delete(r.id)));
+        removeFailed = results.filter(r => r.status === 'rejected').length;
       }
-      await base44.entities.ScheduleTask.bulkCreate(records);
       queryClient.invalidateQueries({ queryKey: ['job-schedule-tasks', quote.id] });
       queryClient.invalidateQueries({ queryKey: ['gantt-schedule-tasks'] });
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
       queryClient.invalidateQueries({ queryKey: ['masterCalendarEvents'] });
       onSaved?.();
+      // Keep the record ids so a second save updates these same tasks.
+      const refreshed = await base44.entities.ScheduleTask.filter({ quote_id: quote.id });
+      const byTask = new Map(refreshed.map(r => [r.task_id, r]));
+      const next = valid.map(t => {
+        const r = byTask.get(t.task_id);
+        return r ? { ...t, id: r.id } : t;
+      });
+      setGeneratedTasks(next);
+      setBaseline(fingerprintTasks(next));
       // The schedule is live now, so there is nothing left to restore.
       clearTemplateDraft(quote.id, user?.email);
-      setStatus({ type: 'success', msg: `Saved ${records.length} tasks. View them in the Gantt timeline on the dashboard.` });
-      toast.success(`Schedule saved (${records.length} tasks)`);
+      setStatus({
+        type: 'success',
+        msg: `Saved ${valid.length} tasks${removeFailed ? ` (${removeFailed} task${removeFailed !== 1 ? 's' : ''} from the old schedule could not be removed)` : ''}. Reopen this panel any time to edit them.`,
+      });
+      toast.success(`Schedule saved (${valid.length} tasks)`);
     } catch (e) {
       setStatus({ type: 'error', msg: e?.message || 'Failed to save schedule.' });
     }
@@ -254,6 +341,9 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
   };
 
   const buttonDisabled = !canEdit || generating || !projectStart || !selectedTemplate;
+  // A saved schedule fills the list; the Generate button only comes back when
+  // the list is empty again (Discard), so rebuilding stays possible.
+  const showGenerateButton = !loadingSaved && (!hasSavedSchedule || generatedTasks.length === 0);
 
   return (
     <div className="space-y-2">
@@ -264,8 +354,12 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
             className="h-8 w-full rounded-md border border-input bg-transparent px-2 text-xs"
             value={templateId}
             onChange={e => {
-              // Switching template replaces the generated list (and its draft).
-              if (e.target.value !== templateId) { setGeneratedTasks([]); setStatus(null); }
+              // Switching template no longer wipes a saved schedule — it stays on
+              // screen (Rebuild applies the template when asked).
+              if (e.target.value !== templateId && !generatedTasks.some(t => t.id)) {
+                setGeneratedTasks([]);
+                setStatus(null);
+              }
               setTemplateId(e.target.value);
             }}
             disabled={!canEdit || isLoading}
@@ -280,16 +374,20 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
             ))}
           </select>
         </div>
-        <Button
-          size="sm"
-          className="h-8 text-xs gap-1.5 bg-teal-600 hover:bg-teal-700 text-white border-0 shrink-0"
-          onClick={generate}
-          disabled={buttonDisabled}
-          title={!canEdit ? 'No permission' : !projectStart ? 'Pick a trade start date above first' : !selectedTemplate ? 'Select a template' : 'Generate construction schedule from template'}
-        >
-          {generating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CalendarPlus className="w-3.5 h-3.5" />}
-          Generate {taskCount > 0 && `(${taskCount})`}
-        </Button>
+        {/* Once the job has a saved schedule the panel opens on it, so there is
+            nothing to generate — only a deliberate rebuild (in the footer). */}
+        {showGenerateButton && (
+          <Button
+            size="sm"
+            className="h-8 text-xs gap-1.5 bg-teal-600 hover:bg-teal-700 text-white border-0 shrink-0"
+            onClick={generate}
+            disabled={buttonDisabled}
+            title={!canEdit ? 'No permission' : !projectStart ? 'Pick a trade start date above first' : !selectedTemplate ? 'Select a template' : 'Generate construction schedule from template'}
+          >
+            {generating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CalendarPlus className="w-3.5 h-3.5" />}
+            Generate {taskCount > 0 && `(${taskCount})`}
+          </Button>
+        )}
       </div>
 
       {/* Inline — see reason when disabled */}
@@ -312,7 +410,7 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
       {generatedTasks.length > 0 && (
         <div className="rounded-lg border border-teal-200 bg-white overflow-hidden">
           <p className="px-2.5 py-1.5 text-[11px] font-semibold text-teal-800 bg-teal-50/60 border-b border-teal-100 flex items-center gap-1.5">
-            <CheckCircle2 className="w-3 h-3" /> {generatedTasks.length} tasks — edit names, days, dates, the time frame or the subcontractor (or add tasks) then click <span className="font-semibold underline">Save Schedule</span>
+            <CheckCircle2 className="w-3 h-3" /> {generatedTasks.length} tasks{dirty ? '' : ' saved'} — edit names, days, dates, the time frame or the subcontractor (or add tasks) then click <span className="font-semibold underline">Save Schedule</span>
           </p>
           <div className="max-h-56 overflow-y-auto divide-y divide-border/60">
             <div className="flex items-center gap-2 px-2.5 py-1 text-[10px] font-medium text-muted-foreground bg-muted/30 border-b border-border/60">
@@ -407,15 +505,30 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
             ))}
           </div>
           <div className="flex items-center justify-between gap-2 px-2.5 py-2 border-t border-teal-100 bg-teal-50/40">
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-8 text-xs gap-1 border-teal-300 text-teal-800 hover:bg-teal-50"
-              onClick={addTask}
-              disabled={savingSchedule}
-            >
-              <CalendarPlus className="w-3.5 h-3.5" /> Add Task
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 text-xs gap-1 border-teal-300 text-teal-800 hover:bg-teal-50"
+                onClick={addTask}
+                disabled={savingSchedule}
+              >
+                <CalendarPlus className="w-3.5 h-3.5" /> Add Task
+              </Button>
+              {showGenerateButton && hasSavedSchedule && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-8 text-xs gap-1 text-muted-foreground hover:text-teal-800"
+                  onClick={generate}
+                  disabled={generating || !projectStart || !selectedTemplate}
+                  title="Replace the dates below with a fresh build from the template"
+                >
+                  {generating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                  Rebuild
+                </Button>
+              )}
+            </div>
             <div className="flex items-center gap-2">
               <Button
                 size="sm"

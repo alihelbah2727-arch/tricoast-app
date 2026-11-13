@@ -804,8 +804,8 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
 
             <p className="text-[11px] text-muted-foreground">
               {generateStart
-                ? <>Builds the full task-by-task schedule starting <strong>{format(new Date(generateStart + 'T12:00:00'), 'MMM d, yyyy')}</strong>.</>
-                : 'Set the Labour start date, then generate the full task-by-task build schedule.'}
+                ? <>The job's saved schedule opens below for editing, starting <strong>{format(new Date(generateStart + 'T12:00:00'), 'MMM d, yyyy')}</strong>.</>
+                : 'Set the Labour start date to generate or edit the task-by-task build schedule.'}
             </p>
 
             <ScheduleTemplateGenerator
