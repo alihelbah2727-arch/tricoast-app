@@ -52,11 +52,34 @@ export default async function(req: Request): Promise<Response> {
       `$filter=receivedDateTime ge ${since} and isDraft eq false${untilFilter}`
     ].join('&');
 
-    const res = await fetch(`https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages?${query}`, {
-      headers: { Authorization: `Bearer ${accessToken}` }
-    });
-    if (!res.ok) {
-      return Response.json({ error: `Graph list failed: ${res.status}`, details: await res.text() }, { status: 502 });
+    // Graph regularly answers 502/503/504 (and 429) during short upstream
+    // outages. Retry those a few times before giving up, honoring Retry-After.
+    const TRANSIENT = new Set([429, 500, 502, 503, 504]);
+    let res: Response | null = null;
+    let lastStatus = 0;
+    let lastBody = '';
+    for (let attempt = 0; attempt <= 3; attempt++) {
+      res = await fetch(`https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages?${query}`, {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+      if (res.ok) break;
+      lastStatus = res.status;
+      lastBody = await res.text();
+      if (!TRANSIENT.has(res.status) || attempt === 3) break;
+      const retryAfter = parseInt(res.headers.get('retry-after') || '', 10);
+      const delayMs = Number.isFinite(retryAfter) ? retryAfter * 1000 : 1500 * (attempt + 1);
+      console.warn(`Graph list returned ${res.status}; retrying in ${delayMs}ms (attempt ${attempt + 1}/3)`);
+      await new Promise((r) => setTimeout(r, delayMs));
+    }
+
+    if (!res || !res.ok) {
+      // A short Graph outage is not a lead-intake failure: report it without
+      // failing the run, so the 5-minute poll isn't auto-paused for blips.
+      if (TRANSIENT.has(lastStatus)) {
+        console.warn(`Graph list unavailable after retries (${lastStatus})`);
+        return Response.json({ success: false, skipped: 'graph_unavailable', graph_status: lastStatus });
+      }
+      return Response.json({ error: `Graph list failed: ${lastStatus}`, details: lastBody }, { status: 502 });
     }
     const data = await res.json();
     const messages = data.value || [];
