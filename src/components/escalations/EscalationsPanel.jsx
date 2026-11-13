@@ -9,6 +9,7 @@ import { format } from 'date-fns';
 import EscalationQuoteSummary from '@/components/escalations/EscalationQuoteSummary';
 import JobIssuesPanel from '@/components/escalations/JobIssuesPanel';
 import EscalationFormDialog, { STATUSES } from '@/components/escalations/EscalationFormDialog';
+import EscalationReportButton from '@/components/escalations/EscalationReportButton';
 
 const PRIORITY_COLORS = {
   Low: 'bg-slate-100 text-slate-700',
@@ -220,9 +221,12 @@ export default function EscalationsPanel({ embedded = false }) {
           )}
         </div>
         {activeTab === 'escalations' && (
-          <Button onClick={openCreate} className="gap-2">
-            <Plus className="w-4 h-4" /> New Escalation
-          </Button>
+          <div className="flex items-center gap-2">
+            <EscalationReportButton />
+            <Button onClick={openCreate} className="gap-2">
+              <Plus className="w-4 h-4" /> New Escalation
+            </Button>
+          </div>
         )}
       </div>
 
