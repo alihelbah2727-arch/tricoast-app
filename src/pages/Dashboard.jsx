@@ -92,7 +92,11 @@ export default function Dashboard() {
   const [soldDrilldownOpen, setSoldDrilldownOpen] = useState(false);
   const [approvalsDrilldownOpen, setApprovalsDrilldownOpen] = useState(false);
   const [view, setView] = useState(() => {
-    try { return localStorage.getItem('dashboard-view') || 'today'; } catch { return 'today'; }
+    try {
+      const saved = localStorage.getItem('dashboard-view');
+      // The Pipeline view was retired from the header — land on Today instead.
+      return !saved || saved === 'pipeline' ? 'today' : saved;
+    } catch { return 'today'; }
   });
   const [dateRange, setDateRange] = useState('mtd');
   const [startDate, setStartDate] = useState('');

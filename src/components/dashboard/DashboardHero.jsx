@@ -7,7 +7,6 @@ const HERO_IMAGE = 'https://media.base44.com/images/public/69ebcaa8425be0da00726
 
 const VIEWS = [
   { id: 'today', label: 'Today' },
-  { id: 'pipeline', label: 'Pipeline' },
   { id: 'calendar', label: 'Calendar' },
 ];
 
