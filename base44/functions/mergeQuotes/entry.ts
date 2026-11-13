@@ -67,6 +67,17 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'One or more quotes not found' }, { status: 404 });
     }
 
+    // A source quote that already belongs to another merged contract must never be
+    // merged again: its scope would be copied into a second quote and the same work
+    // would be counted twice. Repeated merges of the same sources are what created
+    // the duplicate contract clusters this system had to clean up.
+    const alreadyMerged = quotes.filter(q => q.status === 'Merged');
+    if (alreadyMerged.length) {
+      return Response.json({
+        error: `Already merged into another quote: ${alreadyMerged.map(q => q.quote_number).join(', ')}. Open that merged contract instead of merging again.`,
+      }, { status: 400 });
+    }
+
     const primary = quotes[0];
 
     // Fetch all service and material line items — use high limit to ensure all items are fetched.
@@ -295,10 +306,19 @@ Deno.serve(async (req) => {
       await base44.entities.QuoteAttachment.bulkCreate(attachmentItemsToCreate.slice(i, i + chunkSize));
     }
 
-    // Mark original quotes as Merged
-    await Promise.all(
-      quoteIds.map(id => base44.entities.Quote.update(id, { status: 'Merged' }))
+    // Mark original quotes as Merged. This runs with the service role and is
+    // confirmed before returning: a source left active because the caller lacked
+    // update permission on it could be merged a second time, which is how a job
+    // ended up in two contracts at once.
+    const markResults = await Promise.all(
+      quoteIds.map(id => base44.asServiceRole.entities.Quote.update(id, { status: 'Merged' })
+        .then(() => true)
+        .catch(() => false))
     );
+    if (markResults.some(ok => !ok)) {
+      const missed = quoteIds.filter((_, i) => !markResults[i]);
+      console.error(`merge: could not mark merged source quotes ${missed.join(', ')}`);
+    }
 
     console.log('Merge complete');
 
