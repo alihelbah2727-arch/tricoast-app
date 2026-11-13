@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import OnlineFieldsEditor from '@/components/materialorders/OnlineFieldsEditor';
 import HdMaterialNameField from '@/components/materials/HdMaterialNameField';
+import MaterialOriginTag from '@/components/materialorders/MaterialOriginTag';
 
 /**
  * One row in the "Select Materials to Send" list.
@@ -37,7 +38,10 @@ export default function SendMaterialRow({
             className="w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary"
           />
           <div className="flex-1">
-            <p className="text-sm font-medium">{material.material}</p>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <p className="text-sm font-medium">{material.material}</p>
+              <MaterialOriginTag afs={!!material._afs} />
+            </div>
             <p className="text-xs text-muted-foreground">{material.sku || 'No SKU'}</p>
           </div>
         </div>

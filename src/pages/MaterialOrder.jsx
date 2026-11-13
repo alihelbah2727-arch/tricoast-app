@@ -33,6 +33,7 @@ import AfsChangesSection from '@/components/materialorders/AfsChangesSection';
 import AfsInlineChangeDetail, { AfsChangeToggle } from '@/components/materialorders/AfsInlineChangeDetail';
 import { useAfsChanges } from '@/lib/useAfsChanges';
 import { buildAfsChangeMap } from '@/lib/afsInlineChanges';
+import MaterialOriginTag from '@/components/materialorders/MaterialOriginTag';
 import CombinedPOView from '@/components/materialorders/CombinedPOView';
 import { combinedPOTotal } from '@/lib/combinedPOHtml';
 import useCombinedPO from '@/components/materialorders/useCombinedPO';
@@ -784,6 +785,12 @@ export default function MaterialOrder() {
         <>
         <Card className="p-8" ref={printRef}>
           <PrintHeader />
+          {afsChangeMap.size > 0 && (
+            <div className="no-print flex items-center gap-4 flex-wrap text-[11px] text-muted-foreground mb-3">
+              <span className="inline-flex items-center gap-1.5"><MaterialOriginTag /> Original contract material</span>
+              <span className="inline-flex items-center gap-1.5"><MaterialOriginTag afs /> Changed or added by an AFS</span>
+            </div>
+          )}
           {validMaterials.length === 0 ? (
             <p className="text-center text-muted-foreground py-12">No materials on this quote</p>
           ) : (
@@ -814,6 +821,7 @@ export default function MaterialOrder() {
                           <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee', fontWeight: '500' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                               <span>{m.material}</span>
+                              <MaterialOriginTag afs={!!afsChange} />
                               {afsChange && (
                                 <AfsChangeToggle
                                   count={afsChange.changes.length}
@@ -876,6 +884,7 @@ export default function MaterialOrder() {
                           <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee', fontWeight: '500' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                               <span>{m.material}</span>
+                              <MaterialOriginTag afs={!!afsChange} />
                               {afsChange && (
                                 <AfsChangeToggle
                                   count={afsChange.changes.length}
