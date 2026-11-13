@@ -647,14 +647,29 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
   // job; a "Show add-ons separately" toggle restores the flat list.
   const folded = !showSeparateAddOns && !groupByCustomer;
   const childQuotesByParent = useMemo(() => folded ? buildChildQuotesByParent(filtered) : {}, [filtered, folded]);
+
+  // A merged quote absorbed its source quotes: map each absorbed source back to the
+  // merged job that now owns it, so it nests there instead of listing beside it.
+  const mergedSourceParent = useMemo(() => {
+    const map = {};
+    filtered.forEach(q => (q.merged_from_quote_ids || []).forEach(id => {
+      if (id && id !== q.id && !map[id]) map[id] = q.id;
+    }));
+    return map;
+  }, [filtered]);
+
   const flatList = useMemo(() => {
     if (!folded) return filtered;
     const parentIds = new Set(filtered.filter(q => !getAddOnType(q)).map(q => q.id));
     // Top-level = parents + orphan add-ons whose parent isn't in the filtered set
     // (e.g. a search matched the add-on but not its parent) so nothing is hidden.
     const topLevel = filtered.filter(q => !getAddOnType(q) || !parentIds.has(q.parent_quote_id));
-    return topLevel;
-  }, [filtered, folded, childQuotesByParent]);
+    const topLevelIds = new Set(topLevel.map(q => q.id));
+    // Absorbed source quotes leave the top level — unless their merged job isn't on
+    // screen (e.g. the status filter shows only Merged records), in which case they
+    // stay listed so nothing disappears.
+    return topLevel.filter(q => !(mergedSourceParent[q.id] && topLevelIds.has(mergedSourceParent[q.id])));
+  }, [filtered, folded, childQuotesByParent, mergedSourceParent]);
 
   // Quotes absorbed by the merged quotes on screen: loaded once per page so each
   // merged job can expand into the source quotes it was built from.
@@ -677,13 +692,10 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
   const mergedSourcesByParent = useMemo(() => {
     const byId = {};
     mergedSourceQuotes.forEach(sq => { byId[sq.id] = sq; });
-    const onScreen = new Set(flatList.map(q => q.id));
     const map = {};
     flatList.forEach(q => {
-      const rows = (q.merged_from_quote_ids || [])
-        .filter(id => id && !onScreen.has(id))
-        .map(id => byId[id])
-        .filter(Boolean);
+      const ids = [...new Set(q.merged_from_quote_ids || [])].filter(id => id && id !== q.id);
+      const rows = ids.map(id => byId[id]).filter(Boolean);
       if (rows.length) map[q.id] = rows;
     });
     return map;
@@ -694,11 +706,13 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
   const engagementIds = useMemo(() => flatList.map(q => q.id), [flatList]);
   const engagementMap = useQuoteEngagement(engagementIds);
 
-  const allQuotesSelected = filtered.length > 0 && filtered.every(q => selectedQuoteIds.has(q.id));
+  // Only rows actually on screen count for select-all: absorbed merged sources and
+  // folded add-ons are nested, so selecting hidden rows silently would surprise.
+  const allQuotesSelected = flatList.length > 0 && flatList.every(q => selectedQuoteIds.has(q.id));
   // Declared below `filtered` on purpose: it reads the filtered list, so defining
   // it further up would reference a binding that is still uninitialized during
   // render (it only ever runs from a click, but the ordering was a trap).
-  const selectAllQuotes = () => setSelectedQuoteIds(new Set(filtered.map(q => q.id)));
+  const selectAllQuotes = () => setSelectedQuoteIds(new Set(flatList.map(q => q.id)));
 
   const toggleCustomer = (name) => setExpandedCustomers(prev => ({ ...prev, [name]: !prev[name] }));
 
