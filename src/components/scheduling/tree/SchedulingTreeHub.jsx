@@ -3,7 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useCommentSidebar } from '@/lib/CommentSidebarContext';
-import { Loader2, ChevronsDownUp, ChevronsUpDown, X, BookOpen } from 'lucide-react';
+import { Loader2, ChevronsDownUp, ChevronsUpDown, X, BookOpen, FileText } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import MaterialsPOTracker from '@/components/scheduling/tree/MaterialsPOTracker';
 import SchedulingExportButton from '@/components/scheduling/tree/SchedulingExportButton';
 import { getAddOnType } from '@/lib/quoteUtils';
@@ -57,6 +58,7 @@ export default function SchedulingTreeHub() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const { openComments } = useCommentSidebar();
+  const navigate = useNavigate();
   const isScheduling = user?.role === 'scheduling' || user?.role === 'data_admin';
   const assignedDistricts = user?.assigned_districts || [];
 
@@ -930,6 +932,13 @@ export default function SchedulingTreeHub() {
             {viewMode === 'active' && (
               <SchedulingExportButton jobs={filteredJobs} />
             )}
+            <button
+              onClick={() => navigate('/subcontractors', { state: { view: 'compliance' } })}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border border-border bg-card text-muted-foreground hover:border-teal-400 hover:text-foreground transition-colors"
+              title="Open subcontractor credentials and documents"
+            >
+              <FileText className="w-4 h-4" /> Sub Docs
+            </button>
             <button
               onClick={() => setManualOpen(true)}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border border-border bg-card text-muted-foreground hover:border-teal-400 hover:text-foreground transition-colors"

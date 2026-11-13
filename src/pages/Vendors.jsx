@@ -54,6 +54,14 @@ export default function Vendors() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.state?.startOnboarding]);
 
+  // Open a specific view when a shortcut elsewhere (e.g. the Scheduling Hub's
+  // Sub Docs button) links straight to the documents/compliance area.
+  useEffect(() => {
+    const requested = location.state?.view;
+    if (requested === 'compliance' || requested === 'invoices' || requested === 'list') setView(requested);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state?.view]);
+
   const { data: subcontractors = [], isLoading } = useQuery({
     queryKey: ['subcontractors'],
     queryFn: () => base44.entities.Subcontractor.list('name', 500),
