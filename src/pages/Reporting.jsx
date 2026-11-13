@@ -34,6 +34,7 @@ import RegionalRevenueChart from '@/components/finance/RegionalRevenueChart';
 import { exportToExcel } from '@/lib/exportExcel';
 import ExcelExportButton from '@/components/reporting/ExcelExportButton';
 import ReportsOverview from '@/components/reporting/ReportsOverview';
+import ErpPosAnalyticsPanel from '@/components/reporting/ErpPosAnalyticsPanel';
 import { resolveReportingAccess, regionQuery, regionScopeList } from '@/lib/reportingScope';
 
 const STATUS_COLORS = {
@@ -68,7 +69,7 @@ export default function Reporting() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const tab = params.get('tab');
-    if (tab && ['overview', 'sales', 'finance', 'commissions', 'leads', 'disposal', 'scheduling', 'purchasing'].includes(tab)) {
+    if (tab && ['overview', 'sales', 'finance', 'commissions', 'leads', 'disposal', 'scheduling', 'purchasing', 'erp-pos'].includes(tab)) {
       setActiveTab(tab);
     }
   }, []);
@@ -818,6 +819,7 @@ export default function Reporting() {
     disposal: <DisposalFeeReport soldQuotes={soldQuotes} reportMap={reportMap} />,
     scheduling: <SchedulingPerformancePanel soldQuotes={soldQuotes} allUsers={allUsers} filterDateFrom={filterDateFrom} filterDateTo={filterDateTo} />,
     purchasing: <PurchasingPerformancePanel materialOrders={visibleMaterialOrders} allUsers={allUsers} filterDateFrom={filterDateFrom} filterDateTo={filterDateTo} />,
+    'erp-pos': <ErpPosAnalyticsPanel soldQuotes={soldQuotes} reportMap={reportMap} />,
   };
 
   return (
@@ -847,7 +849,7 @@ export default function Reporting() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="flex gap-1 bg-muted rounded-lg p-1 w-fit">
+            <div className="flex flex-wrap gap-1 bg-muted rounded-lg p-1 w-fit max-w-full">
               <button onClick={() => setActiveTab('overview')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'overview' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Overview</button>
               <button onClick={() => setActiveTab('sales')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'sales' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Sales</button>
               <button onClick={() => setActiveTab('finance')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'finance' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Finance</button>
@@ -856,6 +858,7 @@ export default function Reporting() {
               <button onClick={() => setActiveTab('disposal')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'disposal' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Waste Mgmt</button>
               <button onClick={() => setActiveTab('scheduling')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'scheduling' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Scheduling</button>
               <button onClick={() => setActiveTab('purchasing')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'purchasing' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Purchasing</button>
+              <button onClick={() => setActiveTab('erp-pos')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'erp-pos' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>ERP &amp; POS Analytics</button>
             </div>
           </div>
         </div>
@@ -931,6 +934,7 @@ export default function Reporting() {
       {activeTab === 'disposal' && reportDetails.disposal}
       {activeTab === 'scheduling' && reportDetails.scheduling}
       {activeTab === 'purchasing' && reportDetails.purchasing}
+      {activeTab === 'erp-pos' && reportDetails['erp-pos']}
 
       {activeTab === 'sales' && reportDetails.sales}
 
