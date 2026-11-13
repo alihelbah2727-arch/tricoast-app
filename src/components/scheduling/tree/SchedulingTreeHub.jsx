@@ -47,6 +47,12 @@ import { useAllUsers } from '@/lib/useAllUsers';
 const SEL_KEY = 'scheduling-tree-selected';
 const SEARCH_KEY = 'schedulingSearch';
 
+// "Lori" / "Olivia" label used for a scheduler's first name in the hub.
+const firstLabel = (name) => {
+  const f = String(name || '').trim().split(/[\s._@-]+/)[0];
+  return f ? f.charAt(0).toUpperCase() + f.slice(1) : '';
+};
+
 export default function SchedulingTreeHub() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -129,6 +135,24 @@ export default function SchedulingTreeHub() {
     });
     return m;
   }, [allUsers]);
+
+  // Scheduler reassignments made in this hub override the district-derived owner.
+  const { data: schedulerAssignmentsList = [] } = useQuery({
+    queryKey: ['scheduling-owner-overrides'],
+    queryFn: () => base44.entities.JobSchedulerAssignment.list(null, 2000),
+    staleTime: 60000, refetchOnWindowFocus: false,
+  });
+  const schedulerAssignments = useMemo(() => {
+    const m = {};
+    schedulerAssignmentsList.forEach(a => { if (a.quote_id) m[a.quote_id] = a; });
+    return m;
+  }, [schedulerAssignmentsList]);
+  // Every scheduling coordinator a job can be reassigned to.
+  const schedulers = useMemo(() => allUsers
+    .filter(u => String(u.role || '').toLowerCase() === 'scheduling')
+    .map(u => ({ email: String(u.email || '').toLowerCase(), name: u.full_name || u.email || '' }))
+    .filter(s => s.email)
+    .sort((a, b) => a.name.localeCompare(b.name)), [allUsers]);
 
   // Store → district lookup. Quotes created from leads without a district fall
   // back to their store's district so district filtering still places them.
@@ -406,9 +430,11 @@ export default function SchedulingTreeHub() {
       lastChecklistUpdate: q.updated_date,
       addOnType: getAddOnType(q),
       parentQuoteNumber: q.parent_quote_id ? (quotesById[q.parent_quote_id]?.quote_number || '') : '',
-      schedulerLabel: schedulerByDistrict[String(q.district || '').trim().toLowerCase()] || schedulerByDistrict[String(districtByStore[String(q.store_number)] || '').trim().toLowerCase()] || null,
+      schedulerLabel: firstLabel(schedulerAssignments[q.id]?.scheduler_name)
+        || schedulerByDistrict[String(q.district || '').trim().toLowerCase()]
+        || schedulerByDistrict[String(districtByStore[String(q.store_number)] || '').trim().toLowerCase()] || null,
     };
-  }), [activeP1Scoped, reportMap, itemsByQuote, completedSet, quotesById, schedulerByDistrict, districtByStore, onlineLinesLoaded, poSentByOrderId, materialsProgressByQuote]);
+  }), [activeP1Scoped, reportMap, itemsByQuote, completedSet, quotesById, schedulerByDistrict, districtByStore, onlineLinesLoaded, poSentByOrderId, materialsProgressByQuote, schedulerAssignments]);
 
   // Archived jobs get the same summary shape so they can open in the workspace.
   const [selectedArchivedId, setSelectedArchivedId] = useState(null);
@@ -531,6 +557,18 @@ export default function SchedulingTreeHub() {
     queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
   }, [queryClient]);
 
+  const currentSchedulerUser = useMemo(
+    () => ({ email: user?.email || '', name: user?.full_name || '' }),
+    [user?.email, user?.full_name]
+  );
+
+  // A job was handed to the other scheduler — reload both the jobs and the
+  // reassignment overrides so the tree shows the new owner straight away.
+  const handleSchedulerReassigned = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: ['scheduling-owner-overrides'] });
+    refreshScheduling();
+  }, [queryClient, refreshScheduling]);
+
   // Services for the General Labour scope preview (fetched on demand when the
   // user opens the General Labour preview from the job workspace). Uses the
   // batched service-role backend so non-admin roles get the services too.
@@ -600,7 +638,22 @@ export default function SchedulingTreeHub() {
       });
     }
     if (activeDistricts && activeDistricts.size > 0) {
-      result = result.filter(j => activeDistricts.has(j.quote.district || districtByStore[String(j.quote.store_number)]));
+      // A job reassigned to the signed-in scheduler stays in their tree even
+      // when its district belongs to the other scheduler.
+      const meEmail = String(user?.email || '').toLowerCase();
+      result = result.filter(j =>
+        activeDistricts.has(j.quote.district || districtByStore[String(j.quote.store_number)])
+        || (!!meEmail && String(schedulerAssignments[j.quote.id]?.scheduler_email || '').toLowerCase() === meEmail)
+      );
+    }
+
+    // A job reassigned to the other scheduler leaves this scheduler's tree.
+    if (user?.role === 'scheduling') {
+      const meEmail = String(user.email || '').toLowerCase();
+      result = result.filter(j => {
+        const owner = String(schedulerAssignments[j.quote.id]?.scheduler_email || '').toLowerCase();
+        return !owner || owner === meEmail;
+      });
     }
 
     if (search) {
@@ -644,7 +697,7 @@ export default function SchedulingTreeHub() {
       else if (cat === 'complete') result = result.filter(j => j.readyForStart);
     }
     return result;
-  }, [jobsWithChildren, filters, search, activeQuickView, activeMetric, drilldown, showSeparateAddOns, activeDistricts, districtByStore]);
+  }, [jobsWithChildren, filters, search, activeQuickView, activeMetric, drilldown, showSeparateAddOns, activeDistricts, districtByStore, schedulerAssignments, user?.email]);
 
   // Group into tree (Territory → Start Week → Job)
   const tree = useMemo(() => buildSchedulingTree(filteredJobs), [filteredJobs]);
@@ -1022,6 +1075,10 @@ export default function SchedulingTreeHub() {
             onScopeOpenDefault={handleScopeOpenDefault}
             onScheduleOpenDefault={handleScheduleOpenDefault}
             onFilterNeedsAction={() => {}}
+            schedulers={schedulers}
+            schedulerAssignments={schedulerAssignments}
+            currentUser={currentSchedulerUser}
+            onSchedulerReassigned={handleSchedulerReassigned}
           />
         </div>
         </div>
@@ -1156,6 +1213,10 @@ export default function SchedulingTreeHub() {
                 onScheduleOpenDefault={handleScheduleOpenDefault}
                 onFilterNeedsAction={handleFilterNeedsAction}
                 onArchiveJob={refreshScheduling}
+                schedulers={schedulers}
+                schedulerAssignments={schedulerAssignments}
+                currentUser={currentSchedulerUser}
+                onSchedulerReassigned={handleSchedulerReassigned}
               />
                 </div>
                 </div>

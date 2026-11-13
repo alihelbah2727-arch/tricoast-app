@@ -12,6 +12,7 @@ import useScopeCardContractors from '@/lib/useScopeCardContractors';
 import ArchiveJobDialog from '@/components/scheduling/tree/ArchiveJobDialog';
 import AfsChangesCard from '@/components/scheduling/AfsChangesCard';
 import ScopeChangePanel from '@/components/shared/ScopeChangePanel';
+import SchedulerReassignControl from '@/components/scheduling/tree/SchedulerReassignControl';
 
 const PIN_KEY = 'scheduling-compare-pinned';
 
@@ -29,7 +30,7 @@ function InfoRow({ label, value }) {
   );
 }
 
-function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verified, p2Verified, onOpenScope, onSendScopes, onSchedule, onOpenFullDrawer, onScheduleOpen, onSendGeneralLabour, pinnedJob, onPinCurrent, onClearPin, onArchive }) {
+function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verified, p2Verified, onOpenScope, onSendScopes, onSchedule, onOpenFullDrawer, onScheduleOpen, onSendGeneralLabour, pinnedJob, onPinCurrent, onClearPin, onArchive, schedulers, schedulerAssignment, currentUser, onSchedulerReassigned }) {
   const q = job.quote;
   const tradeStarts = q.trade_start_dates || {};
   const scopeCardContractors = useScopeCardContractors(q.id);
@@ -98,6 +99,15 @@ function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verif
                 ))}</div>}
           </div>
         </div>
+
+        <SchedulerReassignControl
+          quote={q}
+          schedulers={schedulers}
+          currentName={job.schedulerLabel}
+          assignment={schedulerAssignment}
+          currentUser={currentUser}
+          onReassigned={onSchedulerReassigned}
+        />
 
         <JobScheduleFields quote={q} p1Verified={p1Verified} />
       </Card>
@@ -181,7 +191,7 @@ function SchedulingJobWorkspace({
   materialEtaByQuote, paymentUrgencyByQuote, payment1VerifiedByQuote, quoteReports, materialLineItems, materialOrders,
   onOpenScope, onSendScopes, onSchedule, onOpenFullDrawer, onSendGeneralLabour,
   onScopeOpenDefault, onScheduleOpenDefault, onFilterNeedsAction, schedulerLabelByQuoteId,
-  onArchiveJob,
+  onArchiveJob, schedulers, schedulerAssignments, currentUser, onSchedulerReassigned,
 }) {
   const onScheduleOpen = onScheduleOpenDefault;
 
@@ -240,6 +250,10 @@ function SchedulingJobWorkspace({
               onPinCurrent={pinCurrent}
               onClearPin={clearPin}
               onArchive={onArchiveJob ? (q) => setArchiveDialog(q) : undefined}
+              schedulers={schedulers}
+              schedulerAssignment={(schedulerAssignments || {})[job.quote.id] || null}
+              currentUser={currentUser}
+              onSchedulerReassigned={onSchedulerReassigned}
               />
               </>
               )}
