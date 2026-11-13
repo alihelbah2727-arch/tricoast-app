@@ -9,6 +9,7 @@ import { formatCurrency, getAddOnType, ADD_ON_TYPE_BADGES } from '@/lib/quoteUti
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import InlineDiscussionCell from '@/components/quote/InlineDiscussionCell';
+import QuoteEngagementBadge from '@/components/quote/QuoteEngagementBadge';
 
 const QUOTE_STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
 
@@ -42,6 +43,7 @@ export default function QuoteRow({
   expanded = false,
   onToggleExpand,
   onOpenQuote,
+  engagement = null,
 }) {
   // AFS add-on quotes open straight into the AFS configurator.
   const isAfs = getAddOnType(q) === 'afs';
@@ -152,6 +154,9 @@ export default function QuoteRow({
             </div>
           );
         })()}
+        <div className="mt-1" onClick={e => e.stopPropagation()}>
+          <QuoteEngagementBadge engagement={engagement} />
+        </div>
       </td>
       <td className="px-2 py-3 text-xs">
         <div className="font-medium truncate flex items-center gap-1.5">
