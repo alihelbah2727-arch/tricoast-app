@@ -5,7 +5,7 @@ import { base44 } from '@/api/base44Client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, ExternalLink, FileText, Package, ArrowLeft, Eye } from 'lucide-react';
+import { Loader2, ExternalLink, GitBranch, FileText, Package, ArrowLeft, Eye } from 'lucide-react';
 import { formatCurrency, getAddOnType, ADD_ON_TYPE_BADGES } from '@/lib/quoteUtils';
 import { format, parseISO } from 'date-fns';
 
@@ -60,6 +60,7 @@ export default function QuotePreviewModal({ quoteId, onClose }) {
   const navigate = useNavigate();
   const [editorMode, setEditorMode] = useState(false);
   const [previewMode, setPreviewMode] = useState(false);
+  const [afsLaunch, setAfsLaunch] = useState(false);
 
   const { data: quote, isLoading } = useQuery({
     queryKey: ['quote-preview-modal', quoteId],
@@ -94,12 +95,17 @@ export default function QuotePreviewModal({ quoteId, onClose }) {
     if (!quoteId) {
       setEditorMode(false);
       setPreviewMode(false);
+      setAfsLaunch(false);
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
     }
   }, [quoteId, queryClient]);
 
   const open = !!quoteId;
   const isAfs = quote ? getAddOnType(quote) === 'afs' : false;
+  // Material AFS is only offered on sold parent quotes (an AFS add-on child
+  // uses "Update AFS" inside the editor instead).
+  const isSold = !!quote && !quote.parent_quote_id && !isAfs
+    && (quote.status === 'Sold' || quote.status === 'Sold Paid in Full');
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
@@ -123,7 +129,7 @@ export default function QuotePreviewModal({ quoteId, onClose }) {
             <div className="flex-1 overflow-y-auto">
               <EmbeddedEditor
                 quoteId={quoteId}
-                isAfs={isAfs}
+                isAfs={isAfs || afsLaunch}
                 onExit={(path) => {
                   // The builder's Preview action asks for the preview route; show it
                   // inline in this dialog instead of leaving to a separate page.
@@ -132,6 +138,7 @@ export default function QuotePreviewModal({ quoteId, onClose }) {
                     setPreviewMode(true);
                   } else {
                     setEditorMode(false);
+                    setAfsLaunch(false);
                   }
                 }}
               />
@@ -297,10 +304,19 @@ export default function QuotePreviewModal({ quoteId, onClose }) {
                 </div>
                 <div className="flex gap-2">
                   <Button variant="outline" onClick={onClose}>Close</Button>
+                  {isSold && (
+                    <Button
+                      onClick={() => { setAfsLaunch(true); setEditorMode(true); }}
+                      className="gap-2 rounded-full bg-[#088755] text-white hover:bg-[#088755]/90"
+                      title="Open the Material AFS / add-on / credits panel for this sold job"
+                    >
+                      <GitBranch className="w-4 h-4" /> Material AFS
+                    </Button>
+                  )}
                   <Button variant="outline" onClick={() => setPreviewMode(true)} className="gap-2">
                     <Eye className="w-4 h-4" /> Preview
                   </Button>
-                  <Button onClick={() => setEditorMode(true)} className="gap-2">
+                  <Button onClick={() => { setAfsLaunch(false); setEditorMode(true); }} className="gap-2">
                     <ExternalLink className="w-4 h-4" /> Open full editor
                   </Button>
                 </div>
