@@ -12,6 +12,7 @@ import OverviewSection from '@/components/reporting/OverviewSection';
 import ReportDetailsPanel from '@/components/reporting/ReportDetailsPanel';
 import KpiRecordDrilldown from '@/components/reporting/KpiRecordDrilldown';
 import HRPortalCard from '@/components/reporting/HRPortalCard';
+import ErpPosOverviewCard from '@/components/reporting/ErpPosOverviewCard';
 
 /**
  * Reporting → Overview. A single read-only snapshot across every hub (sales,
@@ -32,6 +33,8 @@ export default function ReportsOverview({
   onOpenTab,
   renderDetails,
   restricted = false,
+  soldQuotes = [],
+  reportMap = {},
 }) {
   const [expanded, setExpanded] = useState(null);
   const toggle = (key) => setExpanded((v) => (v === key ? null : key));
@@ -239,6 +242,13 @@ export default function ReportsOverview({
             )}
           </React.Fragment>
         ))}
+        <ErpPosOverviewCard
+          soldQuotes={soldQuotes}
+          reportMap={reportMap}
+          expanded={expanded === 'erp-pos'}
+          onToggle={() => toggle('erp-pos')}
+          onOpenTab={onOpenTab}
+        />
         {/* HR metrics are not regional, so a region-scoped viewer never sees them. */}
         {!restricted && <HRPortalCard expanded={expanded === 'hr'} onToggle={() => toggle('hr')} />}
       </div>

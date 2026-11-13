@@ -7,6 +7,7 @@ import { exportToExcel } from '@/lib/exportExcel';
 import ExcelExportButton from '@/components/reporting/ExcelExportButton';
 import ReportingKPICard from '@/components/reporting/ReportingKPICard';
 import ErpPosTransactionsTable from '@/components/reporting/ErpPosTransactionsTable';
+import { buildPosTransactions, summarizePosTransactions } from '@/lib/posTransactions';
 import { CreditCard, Coins, Receipt, AlertTriangle } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
@@ -21,35 +22,10 @@ export default function ErpPosAnalyticsPanel({ soldQuotes = [], reportMap = {} }
   const [stage, setStage] = useState('all');
   const [search, setSearch] = useState('');
 
-  // A payment counts as received once it carries a date — the same rule the
-  // Finance report and Payment Summary use, so the totals agree.
-  const transactions = useMemo(() => {
-    const rows = [];
-    soldQuotes.forEach(q => {
-      const r = reportMap[q.id] || {};
-      [1, 2, 3].forEach(i => {
-        const amount = Number(r[`payment_${i}_amount`]) || 0;
-        const date = r[`payment_${i}_date`] || '';
-        if (!amount && !date) return;
-        const declined = r[`payment_${i}_status`] === 'Declined';
-        const verified = !!r[`payment_${i}_verified`];
-        rows.push({
-          id: `${q.id}-p${i}`,
-          quote_id: q.id,
-          quote_number: q.quote_number || '',
-          customer_name: q.customer_name || '',
-          store_number: q.store_number || '',
-          sales_rep_name: q.sales_rep_name || '',
-          renovation_type: q.renovation_type || '',
-          stage: `Payment ${i}`,
-          amount,
-          date: date || '',
-          status: declined ? 'Declined' : date ? (verified ? 'Collected' : 'Received') : 'Scheduled',
-        });
-      });
-    });
-    return rows.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-  }, [soldQuotes, reportMap]);
+  const transactions = useMemo(
+    () => buildPosTransactions(soldQuotes, reportMap),
+    [soldQuotes, reportMap],
+  );
 
   const visible = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -61,19 +37,7 @@ export default function ErpPosAnalyticsPanel({ soldQuotes = [], reportMap = {} }
     });
   }, [transactions, stage, search]);
 
-  const kpis = useMemo(() => {
-    const posted = transactions.filter(t => t.date && t.status !== 'Declined');
-    const collected = posted.reduce((s, t) => s + t.amount, 0);
-    const declined = transactions.filter(t => t.status === 'Declined');
-    const scheduled = transactions.filter(t => t.status === 'Scheduled');
-    return {
-      postedCount: posted.length,
-      collected,
-      avg: posted.length ? collected / posted.length : 0,
-      declinedCount: declined.length,
-      scheduledAmount: scheduled.reduce((s, t) => s + t.amount, 0),
-    };
-  }, [transactions]);
+  const kpis = useMemo(() => summarizePosTransactions(transactions), [transactions]);
 
   const monthly = useMemo(() => {
     const map = {};

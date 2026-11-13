@@ -925,6 +925,8 @@ export default function Reporting() {
           onOpenTab={setActiveTab}
           renderDetails={(tab) => reportDetails[tab]}
           restricted={access.restricted}
+          soldQuotes={soldQuotes}
+          reportMap={reportMap}
         />
       )}
 
