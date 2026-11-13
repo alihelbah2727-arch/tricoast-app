@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowRight, CheckCircle2, Clock, AlertTriangle, Package, CalendarClock, FileCheck, Circle, PanelRightOpen, Search, Filter, Star, Loader2, ArrowUpDown } from 'lucide-react';
+import { ArrowRight, ArrowLeft, CheckCircle2, Clock, AlertTriangle, Package, CalendarClock, FileCheck, Circle, PanelRightOpen, Search, Filter, Star, Loader2, ArrowUpDown } from 'lucide-react';
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent,
   DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuLabel,
@@ -609,7 +609,17 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
         })}
       </div>
 
-      {soldQuotes.length === 0 ? (
+      {drawerQuote ? (
+        <div className="space-y-2">
+          <button
+            onClick={() => setDrawerQuote(null)}
+            className="flex items-center gap-1 text-[12px] font-semibold text-[#d95c2b] hover:underline"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" /> Back to Job Search
+          </button>
+          <JobDetailDrawer quote={drawerQuote} inline onClose={() => setDrawerQuote(null)} />
+        </div>
+      ) : soldQuotes.length === 0 ? (
         <Card className="rounded-none border-[#e7dfd1] bg-[#fbf9f4] p-8 text-center text-sm text-[#5b6577] shadow-none">No active sold jobs.</Card>
       ) : (
         <Card className="divide-y divide-[#e7dfd1] overflow-hidden rounded-none border-[#e7dfd1] bg-[#fbf9f4] shadow-none">
@@ -648,9 +658,6 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
             </div>
           )}
         </Card>
-      )}
-      {drawerQuote && (
-        <JobDetailDrawer quote={drawerQuote} onClose={() => setDrawerQuote(null)} />
       )}
     </section>
   );

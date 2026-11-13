@@ -63,7 +63,7 @@ function InfoRow({ label, value }) {
   );
 }
 
-export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
+export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule, inline = false }) {
   const quoteId = quote?.id;
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -295,12 +295,16 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule }) {
   const optionalServices = services.filter(s => s.is_optional);
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
+    <div className={inline
+      ? 'relative flex flex-col min-h-0 max-h-[calc(100vh-190px)] overflow-hidden border border-border rounded-xl bg-background'
+      : 'fixed inset-0 z-50 flex justify-end'}>
+      {/* Backdrop (panel mode only) */}
+      {!inline && <div className="absolute inset-0 bg-black/40" onClick={onClose} />}
 
-      {/* Drawer */}
-      <div className="relative w-full max-w-2xl bg-background shadow-2xl flex flex-col h-full overflow-hidden">
+      {/* Panel */}
+      <div className={inline
+        ? 'relative w-full flex flex-col flex-1 min-h-0 overflow-hidden'
+        : 'relative w-full max-w-2xl bg-background shadow-2xl flex flex-col h-full overflow-hidden'}>
         {/* Header */}
         <div className="flex items-center gap-3 px-5 py-4 border-b bg-secondary text-secondary-foreground shrink-0">
           <div className="flex-1 min-w-0">
