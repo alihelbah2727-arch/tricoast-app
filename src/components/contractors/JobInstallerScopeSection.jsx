@@ -6,7 +6,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { useTradeInstallerPricing } from '@/lib/useTradeInstallerPricing';
 import { normalizeContractorPricingOptions } from '@/lib/installerPricingModes';
 import {
-  ClipboardList, ChevronDown, ChevronUp, Save, Loader2, CheckCircle2,
+  HardHat, ChevronDown, ChevronUp, Save, Loader2, CheckCircle2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import InstallerTradeCard from '@/components/contractors/InstallerTradeCard';
@@ -15,11 +15,13 @@ import InstallerScopePreviewDialog from '@/components/contractors/InstallerScope
 
 const ALL_TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
+// Same trade palette the Scheduling Hub's Scope Documents by Trade uses, so a
+// trade reads identically on both hubs.
 const TRADE_COLORS = {
-  Labour:     { bg: 'bg-slate-50', border: 'border-slate-200', text: 'text-slate-700', dot: 'bg-slate-500', badge: 'bg-slate-100 text-slate-700 border-slate-300' },
-  Plumbing:   { bg: 'bg-blue-50',  border: 'border-blue-200',  text: 'text-blue-700',  dot: 'bg-blue-500',  badge: 'bg-blue-100 text-blue-700 border-blue-300' },
-  Electrical: { bg: 'bg-amber-50', border: 'border-amber-200', text: 'text-amber-700', dot: 'bg-amber-500', badge: 'bg-amber-100 text-amber-700 border-amber-300' },
-  HVAC:       { bg: 'bg-emerald-50',border: 'border-emerald-200',text: 'text-emerald-700',dot: 'bg-emerald-500',badge: 'bg-emerald-100 text-emerald-700 border-emerald-300' },
+  Labour:     { bg: 'bg-red-50',     text: 'text-red-700',     border: 'border-red-200' },
+  Plumbing:   { bg: 'bg-violet-50',  text: 'text-violet-700',  border: 'border-violet-200' },
+  Electrical: { bg: 'bg-orange-50',  text: 'text-orange-700',  border: 'border-orange-200' },
+  HVAC:       { bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200' },
 };
 
 /**
@@ -135,30 +137,34 @@ export default function JobInstallerScopeSection({ quote, assignedTrades, resolv
   const hasChanges = JSON.stringify(assignments) !== JSON.stringify(quote.job_installers || {});
 
   return (
-    <div className="border-t">
-      <button
-        className="w-full px-5 py-3 flex items-center justify-between hover:bg-muted/20 transition-colors"
-        onClick={() => setOpen(o => !o)}
-      >
-        <div className="flex items-center gap-2">
-          <ClipboardList className="w-4 h-4 text-orange-500" />
-          <span className="text-sm font-semibold text-orange-800">Scope of Work &amp; Installers</span>
+    <div className="border-t px-5 py-4">
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <HardHat className="w-5 h-5 text-secondary shrink-0" />
+          <h3 className="text-base font-bold text-foreground truncate">Scope Documents by Trade</h3>
           {assignedCount > 0 && (
-            <span className="text-xs bg-orange-100 text-orange-700 border border-orange-200 rounded-full px-2 py-0.5 font-semibold">
-              {assignedCount}/{tradesToShow.length} assigned
+            <span className="text-xs bg-muted text-muted-foreground border rounded-full px-2 py-0.5 font-semibold shrink-0">
+              {assignedCount}/{tradesToShow.length} installers assigned
             </span>
           )}
         </div>
-        {open ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
-      </button>
+        <button
+          type="button"
+          className="p-1 rounded-md hover:bg-muted transition-colors shrink-0"
+          onClick={() => setOpen(o => !o)}
+          title={open ? 'Collapse' : 'Expand'}
+        >
+          {open ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+        </button>
+      </div>
 
       {open && (
-        <div className="px-5 pb-5 space-y-3">
+        <div className="space-y-3">
           <p className="text-xs text-muted-foreground">
-            Each trade shows its scope items. Pick the installer, check what the document shows, then email it or share a link they can open without signing in.
+            Each trade shows its scope as it reads on the trade document. Pick the installer, check what the document shows, then email it or share a link they can open without signing in.
           </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-3">
             {tradesToShow.map(trade => (
               <InstallerTradeCard
                 key={trade}
