@@ -1,48 +1,47 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
-import { Link } from 'react-router-dom';
 import {
-  HardHat, CheckCircle2, CalendarClock, AlertCircle,
-  Wrench, MapPin, ShieldAlert,
+  CalendarClock, HardHat, AlertCircle, ShieldAlert,
+  BookOpen, ChevronsDownUp, ChevronsUpDown, Loader2, X,
 } from 'lucide-react';
 import { format, isAfter, isBefore, addDays, parseISO, startOfWeek } from 'date-fns';
 import SubcontractorBriefing from '@/components/dashboard/SubcontractorBriefing';
-import SubcontractorHero from '@/components/dashboard/SubcontractorHero';
+import SubcontractorHubHeader from '@/components/dashboard/SubcontractorHubHeader';
 import SubcontractorHubManual from '@/components/dashboard/SubcontractorHubManual';
-import SubcontractorKpiCard from '@/components/dashboard/SubcontractorKpiCard';
-import SubcontractorJobsList from '@/components/dashboard/SubcontractorJobsList';
 import SubcontractorWorkFilters from '@/components/dashboard/SubcontractorWorkFilters';
+import SubcontractorUpcomingSchedule from '@/components/dashboard/SubcontractorUpcomingSchedule';
 import ScopeReviewAcksBanner from '@/components/shared/ScopeReviewAcksBanner';
-import ContractorJobDetailSheet from '@/components/contractors/ContractorJobDetailSheet';
 import JobGanttSheet from '@/components/dashboard/JobGanttSheet';
+import SubcontractorJobTree from '@/components/subcontractor/SubcontractorJobTree';
+import SubcontractorJobWorkspace from '@/components/subcontractor/SubcontractorJobWorkspace';
 import { bucketJobs, getJobStartDate, isJobCompleted } from '@/lib/subcontractorJobBuckets';
 import { computeArchivedSet } from '@/lib/jobArchived';
+import { buildSubcontractorTree, treeNodeKeys } from '@/lib/subcontractorTree';
 
-const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Tile', 'Carpentry', 'General'];
-
-// KPI cards double as filters for the My Work list below the AI briefing
-const JOB_KPIS = [
-  { key: 'upcoming', label: 'Upcoming Jobs', sub: 'Assigned, not started', icon: CalendarClock, color: 'bg-blue-100 text-blue-700' },
-  { key: 'active', label: 'Active Jobs', sub: 'Accepted & in progress', icon: HardHat, color: 'bg-orange-100 text-orange-700' },
-  { key: 'pending', label: 'Pending Acceptance', sub: 'Waiting on you', icon: AlertCircle, color: 'bg-amber-100 text-amber-700' },
-  { key: 'completed', label: 'Completed Jobs', sub: 'All tasks completed', icon: CheckCircle2, color: 'bg-emerald-100 text-emerald-700' },
-  { key: 'scopeChanged', label: 'Scope Changed', sub: 'AFS or after-sold notes', icon: ShieldAlert, color: 'bg-rose-100 text-rose-700' },
+// Job-state chips double as filters for the tree below the briefing.
+const JOB_CHIPS = [
+  { key: 'upcoming', label: 'Upcoming', icon: CalendarClock },
+  { key: 'active', label: 'Active', icon: HardHat },
+  { key: 'pending', label: 'Pending acceptance', icon: AlertCircle },
+  { key: 'scopeChanged', label: 'Scope Changed', icon: ShieldAlert },
 ];
 
 export default function SubcontractorDashboard() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [manualOpen, setManualOpen] = useState(false);
+  const [viewMode, setViewMode] = useState('active'); // 'active' | 'completed'
   const [jobFilter, setJobFilter] = useState(null);
-  const [detailJob, setDetailJob] = useState(null);
+  const [selectedJobId, setSelectedJobId] = useState(null);
   const [ganttJob, setGanttJob] = useState(null);
   const [search, setSearch] = useState('');
   const [tradeFilter, setTradeFilter] = useState('all');
   const [renoFilter, setRenoFilter] = useState('all');
   const [startWeekFilter, setStartWeekFilter] = useState('all');
   const [pmFilter, setPmFilter] = useState('all');
+  const [expanded, setExpanded] = useState(() => new Set());
 
   // Resolve the subcontractor record linked to this user (same logic as ContractorDashboard)
   const { data: resolvedSubcontractor } = useQuery({
@@ -125,7 +124,7 @@ export default function SubcontractorDashboard() {
   });
 
   // Archived jobs (job complete / paid in full) count as completed work for the
-  // subcontractor: they drop out of the active buckets and show as Completed.
+  // subcontractor: they drop out of the active tree and show as Completed.
   const archivedIds = useMemo(
     () => computeArchivedSet(myQuotes, quoteReports, { includeManual: false, includePayment3: true }),
     [myQuotes, quoteReports]
@@ -137,11 +136,16 @@ export default function SubcontractorDashboard() {
     [myQuotes, contractorScheduleTasks, archivedIds]
   );
 
-  // KPI buckets for the job filters
+  // Job-state buckets driving the chips and the Active/Completed split
   const jobBuckets = useMemo(
     () => bucketJobs(myQuotes, contractorScheduleTasks, new Date(), afsChangeQuoteIds, archivedIds),
     [myQuotes, contractorScheduleTasks, afsChangeQuoteIds, archivedIds]
   );
+  const bucketIdSets = useMemo(() => {
+    const map = {};
+    Object.entries(jobBuckets).forEach(([key, list]) => { map[key] = new Set(list.map(q => q.id)); });
+    return map;
+  }, [jobBuckets]);
 
   // Trades this contractor holds on each job (assignment records + trade contractor map)
   const assignedTradesByQuote = useMemo(() => {
@@ -175,10 +179,18 @@ export default function SubcontractorDashboard() {
   const hasQueryFilters = !!search.trim() || tradeFilter !== 'all' || renoFilter !== 'all'
     || startWeekFilter !== 'all' || pmFilter !== 'all';
 
+  // The pool the tree draws from: Active (everything not completed) or Completed.
   const visibleJobs = useMemo(() => {
+    const pool = viewMode === 'completed'
+      ? jobBuckets.completed
+      : myQuotes.filter(q => !bucketIdSets.completed.has(q.id));
+
+    const chipFiltered = viewMode === 'active' && jobFilter
+      ? pool.filter(q => bucketIdSets[jobFilter]?.has(q.id))
+      : pool;
+
     const term = search.trim().toLowerCase();
-    const list = jobFilter ? jobBuckets[jobFilter] : myQuotes;
-    return list
+    return chipFiltered
       .filter(q => {
         if (term) {
           const hit = [q.customer_name, q.quote_number, q.customer_address]
@@ -203,9 +215,28 @@ export default function SubcontractorDashboard() {
         const db = getJobStartDate(b)?.getTime() ?? Number.MAX_SAFE_INTEGER;
         return da - db;
       });
-  }, [jobBuckets, jobFilter, myQuotes, search, tradeFilter, renoFilter, startWeekFilter, pmFilter, contractorNameNorm, assignedTradesByQuote]);
+  }, [viewMode, jobBuckets, myQuotes, bucketIdSets, jobFilter, search, tradeFilter, renoFilter, startWeekFilter, pmFilter, assignedTradesByQuote]);
 
-  const activeFilterLabel = jobFilter ? JOB_KPIS.find(k => k.key === jobFilter)?.label : null;
+  // Group into the Territory → Start Week tree
+  const tree = useMemo(() => buildSubcontractorTree(visibleJobs), [visibleJobs]);
+
+  const allNodeKeys = useMemo(() => treeNodeKeys(tree), [tree]);
+  const toggleNode = useCallback((key) => {
+    setExpanded(prev => {
+      const next = new Set(prev);
+      next.has(key) ? next.delete(key) : next.add(key);
+      return next;
+    });
+  }, []);
+  const expandAll = useCallback(() => setExpanded(new Set(allNodeKeys)), [allNodeKeys]);
+  const collapseAll = useCallback(() => setExpanded(new Set()), []);
+
+  const selectedJob = useMemo(
+    () => myQuotes.find(q => q.id === selectedJobId) || null,
+    [myQuotes, selectedJobId]
+  );
+
+  const activeFilterLabel = jobFilter ? JOB_CHIPS.find(c => c.key === jobFilter)?.label : null;
 
   const today = new Date();
   const upcomingTasks = useMemo(() => {
@@ -239,45 +270,36 @@ export default function SubcontractorDashboard() {
     [allMaterials]
   );
 
+  const clearFilters = () => {
+    setSearch(''); setTradeFilter('all'); setRenoFilter('all');
+    setStartWeekFilter('all'); setPmFilter('all');
+  };
+
   if (isLoading) {
     return (
       <div className="flex justify-center items-center py-20">
-        <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-8">
-      {/* Welcome header — executive header treatment, subcontractor content */}
-      <SubcontractorHero
-        name={user?.full_name || 'Subcontractor'}
-        jobCount={myQuotes.length}
+    <div className="space-y-2.5">
+      <SubcontractorHubHeader
+        contractorName={contractorLookupName}
+        activeCount={myQuotes.length - jobBuckets.completed.length}
+        completedCount={jobBuckets.completed.length}
         pendingCount={pendingAcceptance.length}
-        onOpenManual={() => setManualOpen(true)}
+        actions={
+          <button
+            onClick={() => setManualOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border border-border bg-card text-muted-foreground hover:border-teal-400 hover:text-foreground transition-colors"
+            title="What does everything on this hub mean?"
+          >
+            <BookOpen className="w-4 h-4" /> Hub Manual
+          </button>
+        }
       />
-
-      {/* KPI cards */}
-      <section>
-        <div className="flex items-center gap-2 mb-4">
-          <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
-          <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">My Jobs at a Glance</h2>
-        </div>
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-          {JOB_KPIS.map(kpi => (
-            <SubcontractorKpiCard
-              key={kpi.key}
-              label={kpi.label}
-              value={jobBuckets[kpi.key].length}
-              sub={kpi.sub}
-              icon={kpi.icon}
-              color={kpi.color}
-              active={jobFilter === kpi.key}
-              onClick={() => setJobFilter(prev => (prev === kpi.key ? null : kpi.key))}
-            />
-          ))}
-        </div>
-      </section>
 
       {/* Scope reviews this subcontractor still has to acknowledge */}
       <ScopeReviewAcksBanner jobs={myQuotes} linkTo={(job) => `/contractor-dashboard?job=${job.id}`} />
@@ -292,38 +314,141 @@ export default function SubcontractorDashboard() {
         materialsPending={materialsPending}
       />
 
-      {/* My Work — filtered by the KPI card selected above */}
-      <SubcontractorJobsList
-        jobs={visibleJobs}
-        tasks={contractorScheduleTasks}
-        contractorName={contractorLookupName}
-        afsChangeQuoteIds={afsChangeQuoteIds}
-        archivedIds={archivedIds}
-        filterLabel={activeFilterLabel}
-        onClear={() => setJobFilter(null)}
-        onSelectJob={setDetailJob}
-        onViewGantt={setGanttJob}
-        hasQueryFilters={hasQueryFilters}
-        filters={
-          <SubcontractorWorkFilters
-            search={search}
-            onSearchChange={setSearch}
-            trade={tradeFilter}
-            onTradeChange={setTradeFilter}
-            reno={renoFilter}
-            onRenoChange={setRenoFilter}
-            startWeek={startWeekFilter}
-            onStartWeekChange={setStartWeekFilter}
-            startWeekOptions={startWeekOptions}
-            pm={pmFilter}
-            onPmChange={setPmFilter}
-            pmOptions={pmOptions}
-            onClear={() => {
-              setSearch(''); setTradeFilter('all'); setRenoFilter('all');
-              setStartWeekFilter('all'); setPmFilter('all');
+      {/* Active / Completed view, with the job-state chips inside Active */}
+      <div className="flex flex-wrap items-center gap-1.5 justify-between">
+        <div className="flex items-center gap-1 p-1 rounded-lg bg-muted/40 border border-border">
+          <button
+            onClick={() => setViewMode('active')}
+            className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${viewMode === 'active' ? 'bg-teal-500 text-white' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}`}
+          >
+            Active ({myQuotes.length - jobBuckets.completed.length})
+          </button>
+          <button
+            onClick={() => setViewMode('completed')}
+            className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${viewMode === 'completed' ? 'bg-emerald-600 text-white' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}`}
+            title="Finished and archived work"
+          >
+            Completed ({jobBuckets.completed.length})
+          </button>
+        </div>
+
+        {viewMode === 'active' && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {JOB_CHIPS.map(chip => {
+              const Icon = chip.icon;
+              const active = jobFilter === chip.key;
+              return (
+                <button
+                  key={chip.key}
+                  onClick={() => setJobFilter(prev => (prev === chip.key ? null : chip.key))}
+                  title={active ? 'Click again to show all jobs' : `Filter the tree to ${chip.label.toLowerCase()}`}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all ${active ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40 hover:text-foreground'}`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  {chip.label}
+                  <span className={`text-[10px] font-bold ${active ? 'text-primary-foreground/80' : 'text-muted-foreground/70'}`}>
+                    {jobBuckets[chip.key].length}
+                  </span>
+                </button>
+              );
+            })}
+            {activeFilterLabel && (
+              <button
+                onClick={() => setJobFilter(null)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 text-white text-xs font-semibold px-2.5 py-1 hover:bg-slate-700 transition-colors"
+              >
+                {activeFilterLabel} <X className="w-3 h-3" />
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      <SubcontractorWorkFilters
+        search={search}
+        onSearchChange={setSearch}
+        trade={tradeFilter}
+        onTradeChange={setTradeFilter}
+        reno={renoFilter}
+        onRenoChange={setRenoFilter}
+        startWeek={startWeekFilter}
+        onStartWeekChange={setStartWeekFilter}
+        startWeekOptions={startWeekOptions}
+        pm={pmFilter}
+        onPmChange={setPmFilter}
+        pmOptions={pmOptions}
+        onClear={clearFilters}
+      />
+
+      {/* Tree (left) + selected job workspace (right) */}
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-2">
+        <div className="border border-border rounded-lg bg-card overflow-hidden flex flex-col" style={{ maxHeight: 'calc(100vh - 240px)' }}>
+          <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 border-b bg-muted/30">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-sm font-semibold truncate">
+                {viewMode === 'completed' ? 'Completed Jobs' : 'My Job Tree'}
+              </span>
+              <div className="flex items-center gap-1 shrink-0">
+                <button onClick={expandAll} title="Expand all" className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground">
+                  <ChevronsUpDown className="w-3.5 h-3.5" />
+                </button>
+                <button onClick={collapseAll} title="Collapse all" className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground">
+                  <ChevronsDownUp className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+            <span className="text-xs text-muted-foreground shrink-0">
+              {visibleJobs.length} job{visibleJobs.length !== 1 ? 's' : ''}
+              {tree.length > 0 && ` · ${tree.length} territor${tree.length !== 1 ? 'ies' : 'y'}`}
+            </span>
+          </div>
+          <div className="flex-1 min-h-0 overflow-y-auto p-1.5">
+            <SubcontractorJobTree
+              tree={tree}
+              expanded={expanded}
+              toggleNode={toggleNode}
+              expandAll={!!search.trim()}
+              selectedJobId={selectedJobId}
+              onSelectJob={(q) => setSelectedJobId(q.id)}
+              onViewGantt={setGanttJob}
+              tasks={contractorScheduleTasks}
+              contractorName={contractorLookupName}
+              afsChangeQuoteIds={afsChangeQuoteIds}
+              archivedIds={archivedIds}
+              emptyMessage={
+                viewMode === 'completed'
+                  ? 'No completed jobs yet.'
+                  : hasQueryFilters || activeFilterLabel
+                    ? 'No jobs match your filters.'
+                    : 'No jobs assigned yet — they appear here once scheduling assigns you.'
+              }
+            />
+          </div>
+        </div>
+
+        <div className="border border-border rounded-lg bg-card overflow-hidden flex flex-col" style={{ maxHeight: 'calc(100vh - 240px)' }}>
+          <SubcontractorJobWorkspace
+            quote={selectedJob}
+            tasks={contractorScheduleTasks}
+            archivedIds={archivedIds}
+            assignedItems={contractorLineItems}
+            allMaterials={allMaterials}
+            contractorLookupName={contractorLookupName}
+            contractorEmail={user?.email}
+            resolvedSubcontractor={resolvedSubcontractor}
+            onAccepted={(updated) => {
+              setSelectedJobId(updated.id);
+              queryClient.invalidateQueries({ queryKey: ['contractorAllQuotes'] });
             }}
           />
-        }
+        </div>
+      </div>
+
+      {/* Task-level look-ahead + overdue alert */}
+      <SubcontractorUpcomingSchedule
+        tasks={upcomingTasks}
+        overdueTasks={overdueTasks}
+        jobs={myQuotes}
       />
 
       {/* Per-job Gantt schedule, scoped to the job you picked */}
@@ -333,95 +458,6 @@ export default function SubcontractorDashboard() {
         onOpenChange={(o) => !o && setGanttJob(null)}
         contractorName={contractorLookupName || ''}
       />
-
-      {/* Job details open in a centered modal, right here on the dashboard */}
-      <ContractorJobDetailSheet
-        quote={detailJob}
-        open={!!detailJob}
-        onOpenChange={(o) => !o && setDetailJob(null)}
-        assignedItems={contractorLineItems}
-        allMaterials={allMaterials}
-        contractorLookupName={contractorLookupName}
-        contractorEmail={user?.email}
-        resolvedSubcontractor={resolvedSubcontractor}
-        onAccepted={(updated) => {
-          setDetailJob(updated);
-          queryClient.invalidateQueries({ queryKey: ['contractorAllQuotes'] });
-        }}
-      />
-
-      {/* Overdue alert */}
-      {overdueTasks.length > 0 && (
-        <section>
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-            <div>
-              <p className="text-sm font-semibold text-amber-800">
-                {overdueTasks.length} task{overdueTasks.length !== 1 ? 's are' : ' is'} overdue
-              </p>
-              <p className="text-xs text-amber-700 mt-0.5">
-                Please review and update the status in My Work.
-              </p>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Upcoming tasks list */}
-      {upcomingTasks.length > 0 && (
-        <section>
-          <div className="flex items-center gap-2 mb-4">
-            <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
-            <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">Upcoming Schedule</h2>
-          </div>
-          <div className="rounded-2xl border border-slate-200/70 bg-white overflow-hidden">
-            {upcomingTasks.map((tk, i) => {
-              const quote = myQuotes.find(q => q.id === tk.quote_id);
-              return (
-                <Link
-                  key={tk.id || i}
-                  to="/contractor-dashboard"
-                  className={`flex items-center gap-4 px-5 py-3.5 hover:bg-slate-50 transition-colors ${i !== 0 ? 'border-t border-slate-100' : ''}`}
-                >
-                  <div className="flex flex-col items-center justify-center w-14 shrink-0">
-                    <span className="text-xs font-semibold text-slate-400 uppercase">
-                      {format(parseISO(tk.start_date), 'MMM')}
-                    </span>
-                    <span className="text-xl font-bold text-slate-800 leading-none">
-                      {format(parseISO(tk.start_date), 'd')}
-                    </span>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-slate-800 truncate">{tk.name}</p>
-                    <div className="flex items-center gap-3 mt-0.5 flex-wrap">
-                      {tk.trade && (
-                        <span className="flex items-center gap-1 text-xs text-slate-500">
-                          <Wrench className="w-3 h-3" />{tk.trade}
-                        </span>
-                      )}
-                      {quote?.customer_name && (
-                        <span className="text-xs text-slate-500 truncate">{quote.customer_name}</span>
-                      )}
-                      {quote?.customer_address && (
-                        <span className="flex items-center gap-1 text-xs text-slate-400 truncate">
-                          <MapPin className="w-3 h-3" />{quote.customer_address}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <span className={`text-xs font-medium px-2.5 py-1 rounded-full shrink-0 ${
-                    tk.status === 'In Progress' ? 'bg-amber-100 text-amber-700'
-                    : tk.status === 'Delayed' ? 'bg-red-100 text-red-700'
-                    : 'bg-slate-100 text-slate-600'
-                  }`}>
-                    {tk.status === 'NotStarted' ? 'To Do' : tk.status}
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      )}
 
       <SubcontractorHubManual open={manualOpen} onOpenChange={setManualOpen} />
     </div>
