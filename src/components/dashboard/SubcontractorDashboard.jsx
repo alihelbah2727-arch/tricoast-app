@@ -40,8 +40,12 @@ export default function SubcontractorDashboard() {
 
   // Deep link from the scope review banner: /my-jobs?job=<id>
   useEffect(() => {
-    const jobId = new URLSearchParams(window.location.search).get('job');
+    const params = new URLSearchParams(window.location.search);
+    const jobId = params.get('job');
     if (jobId) setSelectedJobId(jobId);
+    const filter = params.get('filter');
+    if (filter === 'completed') setViewMode('completed');
+    else if (filter) setJobFilter(filter);
   }, []);
 
   const {
