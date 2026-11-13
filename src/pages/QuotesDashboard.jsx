@@ -74,6 +74,8 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
   const [regionFilter, setRegionFilter] = useState('All');
   const [salesRepFilter, setSalesRepFilter] = useState('All');
   const [siteVisitFilter, setSiteVisitFilter] = useState('All');
+  // Merging quotes is hidden for now — flip to true to bring the entry points back.
+  const MERGE_QUOTES_ENABLED = false;
   const [mergeDialogOpen, setMergeDialogOpen] = useState(false);
   const [sketchPadOpen, setSketchPadOpen] = useState(false);
   const [showNewQuotePrompt, setShowNewQuotePrompt] = useState(false);
@@ -771,7 +773,7 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
               <Plus className="w-4 h-4" /> {t('quotes.newQuote')}
             </Button>
           )}
-          {!isDataAdmin && (
+          {MERGE_QUOTES_ENABLED && !isDataAdmin && (
             <Button variant="outline" onClick={() => setMergeDialogOpen(true)} className="gap-2">
               <GitMerge className="w-4 h-4" /> {t('quotes.mergeQuotes')}
             </Button>

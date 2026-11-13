@@ -306,6 +306,9 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
     }
   }, [existingQuote, id, isNew, navigate, embedded]);
 
+  // Merging quotes is hidden for now — flip to true to bring the entry points back.
+  const MERGE_QUOTES_ENABLED = false;
+
   // Unfiltered quote list for the merge dialog — must include all active non-merged quotes regardless of current UI filters
   const { data: allMergeableQuotes = [] } = useQuery({
     queryKey: ['quotes-for-merge', user?.email],
@@ -1530,8 +1533,8 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
             <Switch checked={hideprices} onCheckedChange={setHideprices} />
           </div>
 
-          {/* Merge Quotes — visible in main toolbar */}
-          {!isNew && (isAdmin || isSalesRep) && !isSold && (
+          {/* Merge Quotes — hidden for now; set MERGE_QUOTES_ENABLED to true to restore */}
+          {MERGE_QUOTES_ENABLED && !isNew && (isAdmin || isSalesRep) && !isSold && (
             <Button variant="outline" onClick={() => setShowMergeDialog(true)} className="gap-2">
               <GitMerge className="w-4 h-4" /> {t('builder.mergeQuotes')}
             </Button>
