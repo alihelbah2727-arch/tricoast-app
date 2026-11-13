@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useNavigationGuard } from '@/lib/NavigationGuardContext';
-import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, UserX, Sun, Moon,   Workflow, MessageSquare, ClipboardList, Database, FlaskConical, HardHat } from 'lucide-react';
+import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, UserX, Sun, Moon,   Workflow, MessageSquare, ClipboardList, Database, FlaskConical } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -87,7 +87,6 @@ const NAV_GROUPS = [
     ],
   },
   { type: 'link', path: '/hr', label: 'HR Portal', labelKey: 'nav.hrPortal', icon: UserCog, adminOrDataAdminOrFinance: true },
-  { type: 'link', path: '/my-jobs', label: 'My Jobs', labelKey: 'nav.myJobs', icon: HardHat, subcontractorOnly: true },
   { type: 'link', path: '/invoicing', label: 'Invoicing', labelKey: 'nav.invoicing', icon: FileText, contractorOnly: true },
   { type: 'link', path: '/email-logs', label: 'Email Logs', labelKey: 'nav.emailLogs', icon: Mail, hideFromAdmin: true, hideFromContractor: true },
   { type: 'link', path: '/support', label: 'Support', labelKey: 'nav.support', icon: Headphones, hideFromAdmin: true },
@@ -228,7 +227,7 @@ export default function Layout() {
     if (isPOOrderer && item.path && !['/messages', '/purchasing', '/material-orders', '/materials-status', '/subcontractors', '/vendors', '/rough-materials-advisor', '/profile', '/support'].includes(item.path)) return false;
     if (isScheduling && item.path && !['/messages', '/operations', '/scheduling', '/contractor-report', '/sales-reps', '/material-orders', '/customers', '/materials-status', '/profile', '/support', '/email-logs', '/quotes'].includes(item.path)) return false;
     if (isContractor && item.path && !['/', '/contractor-dashboard', '/invoicing', '/messages', '/profile', '/support'].includes(item.path)) return false;
-    if (isSubcontractor && item.path && !['/', '/my-jobs', '/contractor-dashboard', '/invoicing', '/messages', '/profile', '/support'].includes(item.path)) return false;
+    if (isSubcontractor && item.path && !['/', '/contractor-dashboard', '/invoicing', '/messages', '/profile', '/support'].includes(item.path)) return false;
     if (isFinance && item.path && !['/', '/messages', '/finance', '/sales', '/contractor-report', '/subcontractors', '/vendors', '/operations', '/profile', '/reporting', '/support', '/payment-summary', '/payment-alerts', '/payment-holds', '/signed-contracts', '/overdue-payments', '/subcontractor-payments', '/invoice-reconciliation', '/receipts', '/po-tracking', '/email-logs', '/system-docs', '/hr'].includes(item.path)) return false;
     if (isContractAdmin && item.path && !['/', '/messages', '/master-calendar', '/finance', '/contractor-report', '/subcontractors', '/vendors', '/operations', '/profile', '/support', '/payment-summary', '/payment-alerts', '/payment-holds', '/signed-contracts', '/overdue-payments', '/subcontractor-payments', '/invoice-reconciliation', '/receipts', '/po-tracking', '/email-logs', '/system-docs', '/hr'].includes(item.path)) return false;
     if (isDataAdmin && item.path && !['/subcontractors', '/vendors', '/leads', '/customers', '/hr', '/profile', '/operations', '/support', '/rough-materials-advisor', '/quote-engagement', '/scheduling', '/lead-automation', '/email-logs', '/sales', '/messages', '/'].includes(item.path)) return false;
