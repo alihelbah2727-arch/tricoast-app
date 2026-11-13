@@ -4,7 +4,6 @@ import {
   CalendarClock, HardHat, AlertCircle, ShieldAlert,
   BookOpen, ChevronsDownUp, ChevronsUpDown, Loader2, X,
 } from 'lucide-react';
-import { format, startOfWeek } from 'date-fns';
 import SubcontractorHubHeader from '@/components/dashboard/SubcontractorHubHeader';
 import SubcontractorHubManual from '@/components/dashboard/SubcontractorHubManual';
 import SubcontractorWorkFilters from '@/components/dashboard/SubcontractorWorkFilters';
@@ -13,6 +12,7 @@ import JobGanttSheet from '@/components/dashboard/JobGanttSheet';
 import SubcontractorJobTree from '@/components/subcontractor/SubcontractorJobTree';
 import SubcontractorJobWorkspace from '@/components/subcontractor/SubcontractorJobWorkspace';
 import { getJobStartDate } from '@/lib/subcontractorJobBuckets';
+import { START_WEEK_OPTIONS, matchesStartWeek } from '@/lib/schedulingCascade';
 import useSubcontractorWork from '@/lib/useSubcontractorWork';
 import { buildSubcontractorTree, treeNodeKeys } from '@/lib/subcontractorTree';
 
@@ -63,7 +63,6 @@ export default function SubcontractorDashboard() {
     jobBuckets,
     bucketIdSets,
     assignedTradesByQuote,
-    startWeekOptions,
     pmOptions,
     allMaterials,
     isLoading,
@@ -95,11 +94,7 @@ export default function SubcontractorDashboard() {
           if (!liTrades.includes(tradeFilter)) return false;
         }
         if (renoFilter !== 'all' && q.renovation_type !== renoFilter) return false;
-        if (startWeekFilter !== 'all') {
-          const d = getJobStartDate(q);
-          if (!d) return false;
-          if (format(startOfWeek(d, { weekStartsOn: 1 }), 'yyyy-MM-dd') !== startWeekFilter) return false;
-        }
+        if (startWeekFilter !== 'all' && !matchesStartWeek(q, startWeekFilter)) return false;
         if (pmFilter !== 'all' && (q.project_manager_name || '') !== pmFilter) return false;
         return true;
       })
@@ -224,7 +219,7 @@ export default function SubcontractorDashboard() {
         onRenoChange={setRenoFilter}
         startWeek={startWeekFilter}
         onStartWeekChange={setStartWeekFilter}
-        startWeekOptions={startWeekOptions}
+        startWeekOptions={START_WEEK_OPTIONS}
         pm={pmFilter}
         onPmChange={setPmFilter}
         pmOptions={pmOptions}

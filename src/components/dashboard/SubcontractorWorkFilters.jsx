@@ -53,7 +53,6 @@ export default function SubcontractorWorkFilters({
           <SelectValue placeholder="All Start Weeks" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">All Start Weeks</SelectItem>
           {startWeekOptions.map(w => <SelectItem key={w.value} value={w.value}>{w.label}</SelectItem>)}
         </SelectContent>
       </Select>
