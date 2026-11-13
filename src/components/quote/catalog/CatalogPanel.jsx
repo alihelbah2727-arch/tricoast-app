@@ -260,7 +260,13 @@ export default function CatalogPanel({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex h-[90dvh] w-[min(920px,96vw)] max-w-[920px] flex-col gap-0 overflow-hidden p-0 sm:rounded-xl">
+      {/* The catalog is opened from inside the AFS drawers (z-60) and their confirm
+          cards (z-70), so it must paint above them — otherwise it opens behind the
+          panel it was launched from. Its own backdrop is lifted with it. */}
+      <DialogContent
+        className="z-[80] flex h-[90dvh] w-[min(920px,96vw)] max-w-[920px] flex-col gap-0 overflow-hidden p-0 sm:rounded-xl"
+        overlayClassName="z-[80]"
+      >
         <DialogHeader className="space-y-1 border-b px-4 py-3 text-left">
           <DialogTitle className="text-base">Service Catalog</DialogTitle>
           <DialogDescription className="text-xs">
