@@ -1,0 +1,165 @@
+import React, { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { X, HardHat, ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { getScopeDesc } from '@/lib/getScopeDesc';
+
+const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
+
+const TRADE_COLORS = {
+  Labour:     { bg: 'bg-red-50',     text: 'text-red-700',     border: 'border-red-200' },
+  Plumbing:   { bg: 'bg-violet-50',  text: 'text-violet-700',  border: 'border-violet-200' },
+  Electrical: { bg: 'bg-orange-50',  text: 'text-orange-700',  border: 'border-orange-200' },
+  HVAC:       { bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200' },
+};
+
+/** Same trade routing the Scheduling Hub's scope panel uses, so both group items identically. */
+function belongsToTrade(s, trade) {
+  if (s._afs_original_trade_prices) return s._afs_original_trade_prices[trade] !== undefined;
+  if (s.assigned_scopes?.length > 0) return s.assigned_scopes.includes(trade);
+  if ((s.scope_labour_prices?.[trade] || 0) > 0) return true;
+  const cat = s.service_type || s.category || '';
+  if (cat === trade) return true;
+  if (trade === 'Labour') {
+    const hasAnyPrice = TRADES.some(t => (s.scope_labour_prices?.[t] || 0) > 0);
+    return !hasAnyPrice && !['Plumbing', 'Electrical', 'HVAC'].includes(cat);
+  }
+  return false;
+}
+
+function TradeCard({ trade, items }) {
+  const [expanded, setExpanded] = useState(false);
+  const colors = TRADE_COLORS[trade];
+  const rows = items.map((item, i) => ({
+    key: item.id || `${trade}-${i}`,
+    text: getScopeDesc(item, trade) || item.line_item_name || 'Scope item',
+    qty: item.quantity || 1,
+  }));
+
+  return (
+    <div className={`border rounded-xl bg-white shadow-sm overflow-hidden transition-all duration-200 ${expanded ? 'shadow-md' : ''}`}>
+      <button
+        type="button"
+        onClick={() => setExpanded(v => !v)}
+        className="w-full flex items-center justify-between p-4 hover:bg-muted/20 transition-colors min-w-0 gap-2 text-left"
+      >
+        <div className="flex items-center gap-2 min-w-0 overflow-hidden">
+          <span className={`px-2.5 py-1 rounded-md text-xs font-bold shrink-0 border ${colors.bg} ${colors.text} ${colors.border}`}>
+            {trade}
+          </span>
+          <span className="text-xs text-muted-foreground shrink-0">
+            {items.length} item{items.length !== 1 ? 's' : ''}
+          </span>
+        </div>
+        {expanded
+          ? <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0 ml-1" />
+          : <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0 ml-1" />}
+      </button>
+
+      {!expanded && (
+        <div className="px-4 pb-3 border-t">
+          <ul className="mt-2 space-y-1">
+            {rows.slice(0, 3).map(r => (
+              <li key={r.key} className="flex justify-between gap-2 text-xs min-w-0 overflow-hidden">
+                <span className="text-muted-foreground truncate min-w-0">• {r.text}</span>
+                {r.qty > 1 && <span className="shrink-0 text-muted-foreground">×{r.qty}</span>}
+              </li>
+            ))}
+            {rows.length > 3 && (
+              <li className="text-xs text-muted-foreground/60">+{rows.length - 3} more — click to expand</li>
+            )}
+          </ul>
+        </div>
+      )}
+
+      {expanded && (
+        <div className="border-t bg-muted/10 p-4 space-y-2">
+          <div className="grid grid-cols-12 gap-1 text-xs font-semibold text-muted-foreground px-1">
+            <div className="col-span-11">Description</div>
+            <div className="col-span-1 text-center">Qty</div>
+          </div>
+          {rows.map(r => (
+            <div key={r.key} className="rounded-lg p-2 border bg-white border-border/50">
+              <div className="grid grid-cols-12 gap-1 items-start">
+                <p className="col-span-11 text-xs text-foreground leading-relaxed whitespace-pre-wrap break-words">{r.text}</p>
+                <span className="col-span-1 text-center text-xs text-muted-foreground">{r.qty}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The Subcontractor Hub's Scopes drawer — the same slide-over the Scheduling Hub
+ * opens, showing this job's scope documents by trade, read only.
+ */
+export default function SubcontractorScopeDrawer({ quote, assignedItems = [], contractorName, onClose }) {
+  const { data: panelData, isLoading } = useQuery({
+    queryKey: ['scope-panel-data', quote.id],
+    queryFn: async () => {
+      const res = await base44.functions.invoke('getScopePanelData', { quoteId: quote.id });
+      return res?.data;
+    },
+    refetchOnMount: 'always',
+  });
+
+  const myName = (contractorName || '').toLowerCase();
+
+  // Only this crew's lines, and never a line scheduling hid from subcontractors.
+  const myServices = useMemo(() => {
+    const items = (panelData?.services?.length ? panelData.services : assignedItems.filter(i => i.quote_id === quote.id));
+    return items.filter(s => {
+      if (s.is_hidden_from_subcontractor) return false;
+      const assigned = (s.assigned_contractor_name || '').toLowerCase();
+      return !assigned || assigned === myName;
+    });
+  }, [panelData?.services, assignedItems, quote.id, myName]);
+
+  const tradeGroups = useMemo(
+    () => TRADES
+      .map(trade => ({ trade, items: myServices.filter(s => belongsToTrade(s, trade)) }))
+      .filter(g => g.items.length > 0),
+    [myServices],
+  );
+
+  return (
+    <>
+      <div className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm" onClick={onClose} />
+
+      <div className="fixed right-0 top-0 bottom-0 z-50 w-full max-w-3xl bg-background shadow-2xl flex flex-col border-l border-border overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-4 border-b bg-muted/30 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="p-2 rounded-lg bg-primary/10 shrink-0">
+              <HardHat className="w-4 h-4 text-primary" />
+            </div>
+            <div className="min-w-0">
+              <p className="font-bold text-sm leading-tight truncate">Scope Documents</p>
+              <p className="text-xs text-muted-foreground truncate">
+                {quote.customer_name} · {quote.quote_number}{quote.renovation_type ? ` · ${quote.renovation_type}` : ''}
+              </p>
+            </div>
+          </div>
+          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={onClose}>
+            <X className="w-4 h-4" />
+          </Button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
+          {isLoading ? (
+            <div className="flex items-center justify-center py-16 text-muted-foreground">
+              <Loader2 className="w-5 h-5 animate-spin" />
+            </div>
+          ) : tradeGroups.length === 0 ? (
+            <p className="text-sm text-muted-foreground italic py-10 text-center">No scope documents on this job yet.</p>
+          ) : (
+            tradeGroups.map(g => <TradeCard key={g.trade} trade={g.trade} items={g.items} />)
+          )}
+        </div>
+      </div>
+    </>
+  );
+}

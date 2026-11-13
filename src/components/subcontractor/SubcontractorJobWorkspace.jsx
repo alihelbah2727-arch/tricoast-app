@@ -3,8 +3,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { CheckCircle2, Loader2, ThumbsUp, MousePointerClick } from 'lucide-react';
+import { CheckCircle2, Loader2, ThumbsUp, MousePointerClick, Wrench } from 'lucide-react';
 import ContractorJobDetail from '@/components/contractors/ContractorJobDetail';
+import SubcontractorScopeDrawer from '@/components/subcontractor/SubcontractorScopeDrawer';
 import { getJobStartDate, isJobCompleted } from '@/lib/subcontractorJobBuckets';
 import { format } from 'date-fns';
 
@@ -29,6 +30,7 @@ export default function SubcontractorJobWorkspace({
   const [uploading, setUploading] = useState(false);
   const [accepting, setAccepting] = useState(false);
   const [acceptedNow, setAcceptedNow] = useState(false);
+  const [scopesOpen, setScopesOpen] = useState(false);
   const quoteId = quote?.id;
 
   const { data: attachments = [] } = useQuery({
@@ -144,6 +146,20 @@ export default function SubcontractorJobWorkspace({
         )}
       </div>
 
+      {/* Job actions — Scopes opens the same slide-over drawer the Scheduling Hub uses */}
+      {!completed && (
+        <div className="flex flex-wrap gap-2 border-b bg-card px-3 py-2 shrink-0">
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-8 gap-1.5 text-xs"
+            onClick={() => setScopesOpen(true)}
+          >
+            <Wrench className="w-3.5 h-3.5" /> Scopes
+          </Button>
+        </div>
+      )}
+
       <div className="flex-1 min-h-0 overflow-y-auto">
         <ContractorJobDetail
           quote={quote}
@@ -161,6 +177,15 @@ export default function SubcontractorJobWorkspace({
           handleToggleRequired={handleToggleRequired}
         />
       </div>
+
+      {scopesOpen && (
+        <SubcontractorScopeDrawer
+          quote={quote}
+          assignedItems={assignedItems}
+          contractorName={contractorLookupName}
+          onClose={() => setScopesOpen(false)}
+        />
+      )}
     </div>
   );
 }
