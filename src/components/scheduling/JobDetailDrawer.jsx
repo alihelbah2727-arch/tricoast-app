@@ -24,6 +24,7 @@ import { refreshQuoteCaches } from '@/lib/refreshQuoteCaches';
 import useJobAfsRollup from '@/lib/useJobAfsRollup';
 import AfsChangesCard from '@/components/scheduling/AfsChangesCard';
 import ScopeReviewAckStatus from '@/components/shared/ScopeReviewAckStatus';
+import EscalationPreviewDialog from '@/components/escalations/EscalationPreviewDialog';
 
 const ACTION_CONFIG = {
   quote_created:        { label: 'Quote Created',        color: 'bg-blue-100 text-blue-700' },
@@ -79,6 +80,7 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule, inli
   const [showMaterialRequest, setShowMaterialRequest] = useState(false);
   const [previewContractDoc, setPreviewContractDoc] = useState(null);
   const [editingDeliveryTime, setEditingDeliveryTime] = useState(false);
+  const [previewEscalation, setPreviewEscalation] = useState(null);
 
   // Keep local scheduling fields in sync when the live quote prop updates
   // (e.g. after "Schedule Job Start" sets job_start_date on the server).
@@ -984,7 +986,12 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule, inli
             ) : (
               <div className="space-y-2">
                 {escalations.map(e => (
-                  <div key={e.id} className={`text-xs rounded-lg p-2.5 border ${e.status === 'Open' || e.status === 'In Progress' ? 'bg-red-50 border-red-200' : 'bg-slate-50 border-slate-200'}`}>
+                  <button
+                    key={e.id}
+                    type="button"
+                    onClick={() => setPreviewEscalation(e)}
+                    title="Open this escalation"
+                    className={`w-full text-left text-xs rounded-lg p-2.5 border transition-shadow hover:shadow-sm ${e.status === 'Open' || e.status === 'In Progress' ? 'bg-red-50 border-red-200' : 'bg-slate-50 border-slate-200'}`}>
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <span className="font-semibold">{e.title}</span>
                       <div className="flex items-center gap-1">
@@ -999,13 +1006,14 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule, inli
                           e.status === 'In Progress' ? 'bg-amber-100 text-amber-700' :
                           'bg-emerald-100 text-emerald-700'
                         }`}>{e.status}</span>
+                        <Eye className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                       </div>
                     </div>
-                    {e.description && <p className="text-muted-foreground mt-0.5">{e.description}</p>}
+                    {e.description && <p className="text-muted-foreground mt-0.5 line-clamp-2">{e.description}</p>}
                     {e.assigned_to && <p className="mt-1 text-slate-500">Assigned: {e.assigned_to}</p>}
                     {e.date_raised && <p className="mt-0.5 text-slate-400">Raised: {format(new Date(e.date_raised), 'MMM d, yyyy')}</p>}
                     {e.resolution_notes && <p className="mt-1 text-emerald-700 italic">Resolution: {e.resolution_notes}</p>}
-                  </div>
+                  </button>
                 ))}
               </div>
             )}
@@ -1220,6 +1228,12 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule, inli
       />
 
       <ContractDocumentPreview doc={previewContractDoc} onClose={() => setPreviewContractDoc(null)} />
+
+      <EscalationPreviewDialog
+        escalation={previewEscalation}
+        open={!!previewEscalation}
+        onOpenChange={(v) => !v && setPreviewEscalation(null)}
+      />
     </div>
   );
 }

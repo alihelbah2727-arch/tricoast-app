@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowRight, ArrowLeft, CheckCircle2, Clock, AlertTriangle, Package, CalendarClock, FileCheck, Circle, PanelRightOpen, Search, Filter, Star, Loader2, ArrowUpDown } from 'lucide-react';
+import { ArrowRight, ArrowLeft, CheckCircle2, Clock, AlertTriangle, Package, CalendarClock, FileCheck, Circle, PanelRightOpen, Search, Filter, Star, Loader2, ArrowUpDown, CalendarRange } from 'lucide-react';
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent,
   DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuLabel,
@@ -11,6 +11,7 @@ import {
 import { formatCurrency } from '@/lib/quoteUtils';
 import { QUOTE_SORT_OPTIONS, sortQuotesByMode } from '@/lib/quoteSortOptions';
 import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
+import JobGanttSheet from '@/components/dashboard/JobGanttSheet';
 import { base44 } from '@/api/base44Client';
 import { useToast } from '@/components/ui/use-toast';
 
@@ -419,6 +420,7 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
   const [renoTypeFilter, setRenoTypeFilter] = useState('all');
   const [sortMode, setSortMode] = useState('updated_desc');
   const [drawerQuote, setDrawerQuote] = useState(null);
+  const [ganttJob, setGanttJob] = useState(null);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   // Reset back to the first page whenever the result set changes
@@ -611,12 +613,21 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
 
       {drawerQuote ? (
         <div className="space-y-2">
-          <button
-            onClick={() => setDrawerQuote(null)}
-            className="flex items-center gap-1 text-[12px] font-semibold text-[#d95c2b] hover:underline"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" /> Back to Job Search
-          </button>
+          <div className="flex items-center justify-between gap-2">
+            <button
+              onClick={() => setDrawerQuote(null)}
+              className="flex items-center gap-1 text-[12px] font-semibold text-[#d95c2b] hover:underline"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" /> Back to Job Search
+            </button>
+            <button
+              onClick={() => setGanttJob(drawerQuote)}
+              title="Open this job's Gantt schedule"
+              className="flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-input bg-card text-muted-foreground hover:bg-muted text-xs font-medium transition-colors"
+            >
+              <CalendarRange className="w-3.5 h-3.5 text-orange-600" /> Gantt
+            </button>
+          </div>
           <JobDetailDrawer quote={drawerQuote} inline onClose={() => setDrawerQuote(null)} />
         </div>
       ) : soldQuotes.length === 0 ? (
@@ -659,6 +670,8 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
           )}
         </Card>
       )}
+
+      <JobGanttSheet job={ganttJob} open={!!ganttJob} onOpenChange={(o) => !o && setGanttJob(null)} />
     </section>
   );
 }
