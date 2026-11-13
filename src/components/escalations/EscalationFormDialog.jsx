@@ -15,7 +15,7 @@ export default function EscalationFormDialog({
   leadSearch, setLeadSearch, filteredLeads,
   onSelectLead, onClearLead,
   quoteSearch, setQuoteSearch,
-  filteredQuotes,
+  filteredQuotes, quotesLoading = false,
   onSelectQuote, onClearQuote,
   onSave, saving,
 }) {
@@ -89,7 +89,9 @@ export default function EscalationFormDialog({
             )}
             {quoteSearch && !form.linked_quote_id && filteredQuotes.length === 0 && (
               <p className="text-xs text-muted-foreground mt-1">
-                {form.linked_lead_id ? 'No quotes found for this lead.' : 'No quotes found.'}
+                {quotesLoading
+                  ? 'Searching…'
+                  : form.linked_lead_id ? 'No quotes found for this lead.' : 'No quotes found.'}
               </p>
             )}
             {form.linked_quote_id && (

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Plus, AlertTriangle, Search, ChevronDown, Wrench, MapPin } from 'lucide-react';
@@ -23,6 +23,8 @@ const STATUS_COLORS = {
   Resolved: 'bg-emerald-50 text-emerald-700',
   Closed: 'bg-slate-100 text-slate-600',
 };
+
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const EMPTY_FORM = {
   title: '',
@@ -60,9 +62,28 @@ export default function EscalationsPanel({ embedded = false }) {
     queryFn: () => base44.entities.Escalation.list('-created_date', 200),
   });
 
-  const { data: quotes = [] } = useQuery({
-    queryKey: ['quotes-escalation-lookup'],
-    queryFn: () => base44.entities.Quote.list('-created_date', 500),
+  // Quotes are searched server-side so every job is reachable, not just the newest page.
+  const [debouncedQuoteSearch, setDebouncedQuoteSearch] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedQuoteSearch(quoteSearch.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [quoteSearch]);
+
+  const { data: quoteResults = [], isFetching: quotesLoading } = useQuery({
+    queryKey: ['escalation-quote-search', form.linked_lead_id, debouncedQuoteSearch],
+    queryFn: async () => {
+      const query = {};
+      if (form.linked_lead_id) query.lead_id = form.linked_lead_id;
+      if (debouncedQuoteSearch) {
+        const rx = { $regex: escapeRegex(debouncedQuoteSearch), $options: 'i' };
+        query.$or = form.linked_lead_id
+          ? [{ quote_number: rx }, { customer_name: rx }]
+          : [{ quote_number: rx }, { customer_name: rx }, { renovation_type: rx }];
+      }
+      const page = await base44.entities.Quote.filter(query, { limit: 25, sort: '-created_date' });
+      return page.items || [];
+    },
+    enabled: showForm && !form.linked_quote_id && (!!debouncedQuoteSearch || !!form.linked_lead_id),
   });
 
   const { data: leads = [] } = useQuery({
@@ -76,12 +97,6 @@ export default function EscalationsPanel({ embedded = false }) {
     return m;
   }, [leads]);
 
-  const quoteMap = useMemo(() => {
-    const m = {};
-    quotes.forEach(q => { m[q.id] = q; });
-    return m;
-  }, [quotes]);
-
   const filteredLeads = useMemo(() => {
     const pool = leads;
     if (!leadSearch) return pool.slice(0, 20);
@@ -94,20 +109,6 @@ export default function EscalationsPanel({ embedded = false }) {
       l.address?.toLowerCase().includes(q)
     ).slice(0, 20);
   }, [leads, leadSearch]);
-
-  const filteredQuotes = useMemo(() => {
-    // When a lead is selected, restrict quote choices to that lead's quotes.
-    const pool = form.linked_lead_id
-      ? quotes.filter(qu => qu.lead_id === form.linked_lead_id)
-      : quotes;
-    if (!quoteSearch) return pool.slice(0, 20);
-    const q = quoteSearch.toLowerCase();
-    return pool.filter(qu =>
-      qu.quote_number?.toLowerCase().includes(q) ||
-      qu.customer_name?.toLowerCase().includes(q) ||
-      qu.renovation_type?.toLowerCase().includes(q)
-    ).slice(0, 20);
-  }, [quotes, quoteSearch, form.linked_lead_id]);
 
   const saveMutation = useMutation({
     mutationFn: (data) => editing
@@ -151,8 +152,9 @@ export default function EscalationsPanel({ embedded = false }) {
       date_resolved: e.date_resolved || '',
       resolution_notes: e.resolution_notes || '',
     });
-    const linkedQuote = e.linked_quote_id ? quoteMap[e.linked_quote_id] : null;
-    setQuoteSearch(linkedQuote ? `${linkedQuote.quote_number} – ${linkedQuote.customer_name}` : '');
+    setQuoteSearch(e.linked_quote_id
+      ? [e.quote_number, e.customer_name].filter(Boolean).join(' – ')
+      : '');
     const linkedLead = e.linked_lead_id ? leadMap[e.linked_lead_id] : null;
     setLeadSearch(linkedLead
       ? `${linkedLead.lead_number ? '#' + linkedLead.lead_number + ' – ' : ''}${linkedLead.customer_name}${linkedLead.address ? ' – ' + linkedLead.address : ''}`
@@ -383,7 +385,8 @@ export default function EscalationsPanel({ embedded = false }) {
         onClearLead={clearLead}
         quoteSearch={quoteSearch}
         setQuoteSearch={setQuoteSearch}
-        filteredQuotes={filteredQuotes}
+        filteredQuotes={quoteResults}
+        quotesLoading={quotesLoading}
         onSelectQuote={handleSelectQuote}
         onClearQuote={clearQuote}
         onSave={() => saveMutation.mutate(form)}
