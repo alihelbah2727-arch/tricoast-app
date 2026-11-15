@@ -2,6 +2,8 @@
 // d'installation, RBQ 8259-1660-37). Dependency-free so the same builder is used
 // by the in-app preview/signing page, the PDF generator and email attachments.
 
+import { renovationTotalsHtml } from './quoteSectionTotals.ts';
+
 export const isQuebec = (region?: string): boolean => {
   if (!region) return false;
   const r = region.trim().toLowerCase();
@@ -138,6 +140,7 @@ export function buildQuebecContractHTML(
     ${quote.notes ? `<div class="small" style="padding:4px 6px;"><strong>Notes :</strong><br/>${esc(quote.notes).replace(/\n/g, '<br/>')}</div>` : ''}
   </div>
   <table class="totals">
+    <tr><td colspan="2">${renovationTotalsHtml({ services: validServices, materials: validMaterials, quote: { ...quote, subtotal }, fontSize: 10, money })}</td></tr>
     <tr><td>TOTAL POUR LES PRODUITS ET SERVICES</td><td class="r">${money(subtotal)}</td></tr>
     <tr><td>SOUS-TOTAL</td><td class="r">${money(subtotal)}</td></tr>
     <tr><td>T.P.S. (5 %)</td><td class="r">${money(tps)}</td></tr>
