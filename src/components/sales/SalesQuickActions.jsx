@@ -66,9 +66,9 @@ export default function SalesQuickActions({ scope = 'quote', onScopeSelect, navA
 
   return (
     <div className="rounded-[18px] border border-[#ddd4c7] bg-white shadow-[0_12px_30px_rgba(37,35,31,.10),0_0_0_4px_rgba(230,95,46,.10)]">
-      <div className="flex flex-col lg:flex-row lg:items-center gap-2.5 p-2.5">
-        {/* Record-type toggle */}
-        <div className="flex items-center gap-2 flex-1 min-w-0">
+      <div className="flex items-center gap-2 p-2.5">
+        {/* Record-type toggle — stays put on the left on every screen size */}
+        <div className="flex items-center gap-2 shrink-0">
           <div className="flex items-center rounded-[14px] bg-[#f3ece0] p-1 shrink-0">
             {SCOPES.map(s => {
               const Icon = s.icon;
@@ -93,7 +93,7 @@ export default function SalesQuickActions({ scope = 'quote', onScopeSelect, navA
 
         {/* Quick actions — one scrollable chip row on phones so the strip stays
             a couple of lines tall instead of a full-height stack of buttons */}
-        <div className="-mx-0.5 flex items-center gap-2 overflow-x-auto px-0.5 pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0 lg:contents">
+        <div className="-mx-0.5 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto px-0.5 pb-0.5">
           {/* Upcoming visits quick action — targeted query fires only on open */}
           <Button variant="outline" onClick={() => setVisitsOpen(true)} className="gap-1.5 shrink-0 h-10 px-3 text-[13px] border-[#ddd4c7] hover:border-[#e65f2e] hover:text-[#e65f2e] hover:shadow-[0_4px_14px_rgba(230,95,46,.15)] active:bg-[#fdeee6] font-bold sm:h-[46px] sm:px-[16px] sm:text-sm sm:gap-2">
             <CalendarClock className="w-4 h-4 text-[#e65f2e]" />

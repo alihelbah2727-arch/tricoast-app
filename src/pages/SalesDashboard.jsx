@@ -218,7 +218,7 @@ export default function SalesDashboard() {
 
           {/* Right: tabs + search + work */}
           <div className="min-w-0">
-            <div className="-mx-1 flex gap-1.5 flex-wrap border-b border-[#f0e8db] mb-4">
+            <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 border-b border-[#f0e8db] mb-4 md:flex-wrap md:overflow-visible md:px-0">
               {shownTabs.map(tab => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
@@ -227,7 +227,7 @@ export default function SalesDashboard() {
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-2.5 -mb-px border-0 border-b-[3px] rounded-t-[10px] text-[13px] font-bold transition-[color,background-color,border-color] sm:gap-2 sm:px-4 sm:py-3 sm:text-sm ${
+                    className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-2.5 -mb-px border-0 border-b-[3px] rounded-t-[10px] text-[13px] font-bold transition-[color,background-color,border-color] sm:gap-2 sm:px-4 sm:py-3 sm:text-sm ${
                       isActive
                         ? 'text-[#f35f20] border-[#f35f20]'
                         : 'text-[#6d675c] border-transparent hover:text-[#25231f] hover:bg-[#f3ece0]'

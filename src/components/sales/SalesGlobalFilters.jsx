@@ -36,7 +36,7 @@ export default function SalesGlobalFilters({ scope, status, onStatusChange, sour
           <SlidersHorizontal className="w-3 h-3" />
           Filter
         </div>
-        <div className="-mx-1 flex flex-nowrap gap-1.5 overflow-x-auto px-1 pb-0.5 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+        <div className="-mx-1 flex flex-nowrap gap-1.5 overflow-x-auto px-1 pb-0.5 md:flex-wrap md:overflow-visible md:px-0 md:pb-0">
           {statuses.map(s => {
             const isActive = status === s;
             return (
@@ -68,7 +68,7 @@ export default function SalesGlobalFilters({ scope, status, onStatusChange, sour
             <Tag className="w-3 h-3" />
             Source
           </div>
-          <div className="-mx-1 flex flex-nowrap gap-1.5 overflow-x-auto px-1 pb-0.5 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+          <div className="-mx-1 flex flex-nowrap gap-1.5 overflow-x-auto px-1 pb-0.5 md:flex-wrap md:overflow-visible md:px-0 md:pb-0">
             {[{ key: 'all', label: 'All sources' }, ...LEAD_SOURCE_GROUPS].map(g => (
               <button
                 key={g.key}
