@@ -1,6 +1,6 @@
 # Playwright Regression Coverage Tracker
 
-## Status: 503 collected; NO verdict for the 247 newest tests; CI cancels before finishing
+## Status: 603 collected; NO verdict for the 347 newest tests; CI cancels before finishing
 
 > **Read this before quoting a number.** Three different things are true at once
 > and must not be blurred:
@@ -67,6 +67,13 @@
 | P7 — customer portal + ownership/role permission matrix | `portal-customer.e2e.js`, `permissions-matrix.e2e.js` | 43 | collected, **not run** |
 | P8 — approvals queues, KPIs, role-gated tabs, reactivation decisions | `approvals-queue.e2e.js` | 22 | collected, **not run** |
 | P9 — HR portal (headcount, leave, compliance triage) + QA dashboard (shell, KPIs, queues) | `hr-portal.e2e.js`, `qa-dashboard.e2e.js` | 35 | collected, **not run** |
+| R1 — messages queues (mention/comment/reply, read state, composer) | `messages-hub.e2e.js` | 13 | collected, **not run** |
+| R2 — installer badge-list upload, match report, import | `installer-matching.e2e.js` | 14 | collected, **not run** |
+| R3 — payroll ledger (KPIs, table, approve/paid flow, record dialog) | `payroll-hub.e2e.js` | 19 | collected, **not run** |
+| R3 — stale-quote cleanup (buckets, selection, cascade delete) | `stale-quotes.e2e.js` | 16 | collected, **not run** |
+| R3 — tax rate table (role gate, defaults, save/reset) | `tax-rate-settings.e2e.js` | 14 | collected, **not run** |
+| R4 — HR document template library (search, filters, authoring) | `document-templates.e2e.js` | 14 | collected, **not run** |
+| R4 — escalations register (filters, linked lead, form gate) | `escalations-hub.e2e.js` | 10 | collected, **not run** |
 
 Baseline before the programme: 142 tests / 24 files (129 verified + 13 unrun).
 Now: **503 tests / 41 files** (`--list`) — the 500-test target is met. Next

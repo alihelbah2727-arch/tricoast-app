@@ -5,7 +5,7 @@
       "/app/node_modules/.bin/playwright",
       "test",
       "--list",
-      "-c",
+      "--config",
       "playwright.traffic.config.js"
     ],
     "configFile": "/app/playwright.traffic.config.js",
@@ -72,7 +72,14 @@
           "permissions-matrix.e2e.js",
           "approvals-queue.e2e.js",
           "hr-portal.e2e.js",
-          "qa-dashboard.e2e.js"
+          "qa-dashboard.e2e.js",
+          "messages-hub.e2e.js",
+          "document-templates.e2e.js",
+          "payroll-hub.e2e.js",
+          "stale-quotes.e2e.js",
+          "tax-rate-settings.e2e.js",
+          "installer-matching.e2e.js",
+          "escalations-hub.e2e.js"
         ],
         "timeout": 45000
       }
@@ -130,7 +137,14 @@
           "permissions-matrix.e2e.js",
           "approvals-queue.e2e.js",
           "hr-portal.e2e.js",
-          "qa-dashboard.e2e.js"
+          "qa-dashboard.e2e.js",
+          "messages-hub.e2e.js",
+          "document-templates.e2e.js",
+          "payroll-hub.e2e.js",
+          "stale-quotes.e2e.js",
+          "tax-rate-settings.e2e.js",
+          "installer-matching.e2e.js",
+          "escalations-hub.e2e.js"
         ],
         "timeout": 45000,
         "use": {
@@ -2713,6 +2727,536 @@
       ]
     },
     {
+      "title": "document-templates.e2e.js",
+      "file": "document-templates.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "document templates — library",
+          "file": "document-templates.e2e.js",
+          "line": 70,
+          "column": 6,
+          "specs": [
+            {
+              "title": "names the library and what it holds",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "a61797ff641baed4785a-0922bc650d31e66ef0fe",
+              "file": "document-templates.e2e.js",
+              "line": 71,
+              "column": 3
+            },
+            {
+              "title": "groups a template under its category with a count",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "a61797ff641baed4785a-7e2e2045e99172492816",
+              "file": "document-templates.e2e.js",
+              "line": 77,
+              "column": 3
+            },
+            {
+              "title": "shows the template description and its admin instructions",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "a61797ff641baed4785a-15c1092402abffb49fd9",
+              "file": "document-templates.e2e.js",
+              "line": 83,
+              "column": 3
+            },
+            {
+              "title": "links the attached document by its file name",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "a61797ff641baed4785a-712f006790810ae9246f",
+              "file": "document-templates.e2e.js",
+              "line": 90,
+              "column": 3
+            },
+            {
+              "title": "shows an excerpt of the email body without its tags",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "a61797ff641baed4785a-bd5d0c54c00826f0f5ac",
+              "file": "document-templates.e2e.js",
+              "line": 97,
+              "column": 3
+            },
+            {
+              "title": "keeps inactive templates out of the library",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "a61797ff641baed4785a-04c56ba9bd839240045f",
+              "file": "document-templates.e2e.js",
+              "line": 103,
+              "column": 3
+            },
+            {
+              "title": "an empty library explains how to start",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "a61797ff641baed4785a-618fb471eb332ee46a64",
+              "file": "document-templates.e2e.js",
+              "line": 108,
+              "column": 3
+            },
+            {
+              "title": "search narrows the library to a matching title",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "a61797ff641baed4785a-fa4322b1c41360c949a7",
+              "file": "document-templates.e2e.js",
+              "line": 114,
+              "column": 3
+            },
+            {
+              "title": "search also matches the description",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "a61797ff641baed4785a-a9114892714e8042fe88",
+              "file": "document-templates.e2e.js",
+              "line": 121,
+              "column": 3
+            },
+            {
+              "title": "the category filter narrows the library",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "a61797ff641baed4785a-75dd0b48643b9593ce78",
+              "file": "document-templates.e2e.js",
+              "line": 128,
+              "column": 3
+            },
+            {
+              "title": "a category stat card applies and clears the same filter",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "a61797ff641baed4785a-aa5bf316d336ad80619d",
+              "file": "document-templates.e2e.js",
+              "line": 136,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "document templates — authoring",
+          "file": "document-templates.e2e.js",
+          "line": 145,
+          "column": 6,
+          "specs": [
+            {
+              "title": "New Template opens the authoring dialog with required fields",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "a61797ff641baed4785a-ade2760bea2fa707ef4f",
+              "file": "document-templates.e2e.js",
+              "line": 146,
+              "column": 3
+            },
+            {
+              "title": "a template cannot be created without a title and a category",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "a61797ff641baed4785a-6c5f177e53d4c428b035",
+              "file": "document-templates.e2e.js",
+              "line": 156,
+              "column": 3
+            },
+            {
+              "title": "editing a template opens it prefilled and saves the change",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "a61797ff641baed4785a-13500aa08fdf513b692e",
+              "file": "document-templates.e2e.js",
+              "line": 176,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "escalations-hub.e2e.js",
+      "file": "escalations-hub.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "escalations hub — register",
+          "file": "escalations-hub.e2e.js",
+          "line": 77,
+          "column": 6,
+          "specs": [
+            {
+              "title": "names the register and offers a new escalation",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "07bfa9c1f4f8e39774f9-dc057eed5e8565dad9ad",
+              "file": "escalations-hub.e2e.js",
+              "line": 78,
+              "column": 3
+            },
+            {
+              "title": "an empty register says so",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "07bfa9c1f4f8e39774f9-f8be5f9ad38dd36cd5f6",
+              "file": "escalations-hub.e2e.js",
+              "line": 84,
+              "column": 3
+            },
+            {
+              "title": "lists each escalation with its title, customer, priority and status",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "07bfa9c1f4f8e39774f9-a21ef84d92b502461b95",
+              "file": "escalations-hub.e2e.js",
+              "line": 89,
+              "column": 3
+            },
+            {
+              "title": "a status chip narrows the register",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "07bfa9c1f4f8e39774f9-9141f517b67093c133dc",
+              "file": "escalations-hub.e2e.js",
+              "line": 97,
+              "column": 3
+            },
+            {
+              "title": "search narrows by customer",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "07bfa9c1f4f8e39774f9-b4dccfc167f0b78a1da2",
+              "file": "escalations-hub.e2e.js",
+              "line": 104,
+              "column": 3
+            },
+            {
+              "title": "expanding a card shows the investigation and the edit action",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "07bfa9c1f4f8e39774f9-1a4a642d9cc2bc8333d4",
+              "file": "escalations-hub.e2e.js",
+              "line": 111,
+              "column": 3
+            },
+            {
+              "title": "an expanded escalation names the lead it came from",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "07bfa9c1f4f8e39774f9-69e23b57ac95fd537004",
+              "file": "escalations-hub.e2e.js",
+              "line": 120,
+              "column": 3
+            },
+            {
+              "title": "the contractor issues tab leaves the escalation register",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "07bfa9c1f4f8e39774f9-41fcd7dd616fe0346c16",
+              "file": "escalations-hub.e2e.js",
+              "line": 127,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "escalations hub — form",
+          "file": "escalations-hub.e2e.js",
+          "line": 134,
+          "column": 6,
+          "specs": [
+            {
+              "title": "editing an escalation opens the dialog prefilled",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "07bfa9c1f4f8e39774f9-ff40e0ec5cdc63a8ab78",
+              "file": "escalations-hub.e2e.js",
+              "line": 135,
+              "column": 3
+            },
+            {
+              "title": "a new escalation cannot be saved without a title and a customer",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "07bfa9c1f4f8e39774f9-d4290780b70cdddb36df",
+              "file": "escalations-hub.e2e.js",
+              "line": 145,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
       "title": "failure-handling.e2e.js",
       "file": "failure-handling.e2e.js",
       "column": 0,
@@ -4513,6 +5057,311 @@
       ]
     },
     {
+      "title": "installer-matching.e2e.js",
+      "file": "installer-matching.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "installer matching — upload",
+          "file": "installer-matching.e2e.js",
+          "line": 69,
+          "column": 6,
+          "specs": [
+            {
+              "title": "names the tool and what it matches",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "19b47a4c9659e7f054e8-61551e8218fd62428781",
+              "file": "installer-matching.e2e.js",
+              "line": 70,
+              "column": 3
+            },
+            {
+              "title": "offers the badge-list upload and its accepted format",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "19b47a4c9659e7f054e8-c41a6f8dac84b90dea2a",
+              "file": "installer-matching.e2e.js",
+              "line": 75,
+              "column": 3
+            },
+            {
+              "title": "downloads a CSV template to fill in",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "19b47a4c9659e7f054e8-72cd70c47cd9b70d19df",
+              "file": "installer-matching.e2e.js",
+              "line": 82,
+              "column": 3
+            },
+            {
+              "title": "no report controls exist before a file is analysed",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "19b47a4c9659e7f054e8-1e8679815aab85143836",
+              "file": "installer-matching.e2e.js",
+              "line": 91,
+              "column": 3
+            },
+            {
+              "title": "uploading a file sends it to the matching function",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "19b47a4c9659e7f054e8-dfdaa05266c24db5e7ff",
+              "file": "installer-matching.e2e.js",
+              "line": 97,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "installer matching — report",
+          "file": "installer-matching.e2e.js",
+          "line": 104,
+          "column": 6,
+          "specs": [
+            {
+              "title": "summarises rows, matches, misses and warnings",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "19b47a4c9659e7f054e8-36ff46fa14bdc37d40c4",
+              "file": "installer-matching.e2e.js",
+              "line": 105,
+              "column": 3
+            },
+            {
+              "title": "lists each subcontractor with its installers",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "19b47a4c9659e7f054e8-b78996f98510ac8b1fa3",
+              "file": "installer-matching.e2e.js",
+              "line": 115,
+              "column": 3
+            },
+            {
+              "title": "names the companies with no matching subcontractor",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "19b47a4c9659e7f054e8-f220e73023e9350c8826",
+              "file": "installer-matching.e2e.js",
+              "line": 124,
+              "column": 3
+            },
+            {
+              "title": "surfaces the rows that produced warnings",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "19b47a4c9659e7f054e8-5f899de2a69962a7e6a3",
+              "file": "installer-matching.e2e.js",
+              "line": 132,
+              "column": 3
+            },
+            {
+              "title": "Download Report appears once a report exists",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "19b47a4c9659e7f054e8-0298294050d5688bf3f3",
+              "file": "installer-matching.e2e.js",
+              "line": 139,
+              "column": 3
+            },
+            {
+              "title": "Import is labelled with the number of matched installers",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "19b47a4c9659e7f054e8-d9d1d29fe2230ef1debd",
+              "file": "installer-matching.e2e.js",
+              "line": 149,
+              "column": 3
+            },
+            {
+              "title": "import appends the installers onto each subcontractor",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "19b47a4c9659e7f054e8-388957895a5117e41846",
+              "file": "installer-matching.e2e.js",
+              "line": 155,
+              "column": 3
+            },
+            {
+              "title": "Cancel drops the report and returns to the upload state",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "19b47a4c9659e7f054e8-3c545a8828dd5e7e92a5",
+              "file": "installer-matching.e2e.js",
+              "line": 165,
+              "column": 3
+            },
+            {
+              "title": "import cannot run when nothing matched",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "19b47a4c9659e7f054e8-84558a9ba274ddf21df4",
+              "file": "installer-matching.e2e.js",
+              "line": 173,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
       "title": "lead-automation.e2e.js",
       "file": "lead-automation.e2e.js",
       "column": 0,
@@ -5334,6 +6183,720 @@
               "id": "d4c147ad47ff057019cb-cad53237dd8bad2935c0",
               "file": "material-orders.e2e.js",
               "line": 285,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "messages-hub.e2e.js",
+      "file": "messages-hub.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "messages hub — queues",
+          "file": "messages-hub.e2e.js",
+          "line": 73,
+          "column": 6,
+          "specs": [
+            {
+              "title": "names the queue and how many are unread in it",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "0e233ba8bfcfa7204803-f2d90ea57dd0d3686ccf",
+              "file": "messages-hub.e2e.js",
+              "line": 74,
+              "column": 3
+            },
+            {
+              "title": "offers the three message queues",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "0e233ba8bfcfa7204803-c246e9d1b147ff7671bd",
+              "file": "messages-hub.e2e.js",
+              "line": 79,
+              "column": 3
+            },
+            {
+              "title": "shows who mentioned you, on which quote and line item",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "0e233ba8bfcfa7204803-379b6fd1c8d84c5e0278",
+              "file": "messages-hub.e2e.js",
+              "line": 86,
+              "column": 3
+            },
+            {
+              "title": "switches to the comment queue and describes its action",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "0e233ba8bfcfa7204803-cdda0293fda8a2341e4f",
+              "file": "messages-hub.e2e.js",
+              "line": 94,
+              "column": 3
+            },
+            {
+              "title": "switches to the customer replies queue",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "0e233ba8bfcfa7204803-9fc0c4cd56179912c83e",
+              "file": "messages-hub.e2e.js",
+              "line": 102,
+              "column": 3
+            },
+            {
+              "title": "an empty queue explains what will land there",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "0e233ba8bfcfa7204803-eb57266e89a649ec118d",
+              "file": "messages-hub.e2e.js",
+              "line": 109,
+              "column": 3
+            },
+            {
+              "title": "says you are caught up when nothing is unread",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "0e233ba8bfcfa7204803-68be89ddaa71d85cd9f3",
+              "file": "messages-hub.e2e.js",
+              "line": 117,
+              "column": 3
+            },
+            {
+              "title": "every queue is scoped to the signed-in user",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "0e233ba8bfcfa7204803-7d2464ccbb58e681b724",
+              "file": "messages-hub.e2e.js",
+              "line": 122,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "messages hub — read state",
+          "file": "messages-hub.e2e.js",
+          "line": 131,
+          "column": 6,
+          "specs": [
+            {
+              "title": "opening an unread message marks it read",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "0e233ba8bfcfa7204803-2d25d72f699ae5cc17bb",
+              "file": "messages-hub.e2e.js",
+              "line": 132,
+              "column": 3
+            },
+            {
+              "title": "Mark all read only appears while something is unread",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "0e233ba8bfcfa7204803-cde59a39151fc210f76f",
+              "file": "messages-hub.e2e.js",
+              "line": 139,
+              "column": 3
+            },
+            {
+              "title": "Mark all read clears the whole queue, not just the visible page",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "0e233ba8bfcfa7204803-dd9acc4a74c3d4d10e33",
+              "file": "messages-hub.e2e.js",
+              "line": 144,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "messages hub — replying",
+          "file": "messages-hub.e2e.js",
+          "line": 155,
+          "column": 6,
+          "specs": [
+            {
+              "title": "a quoted message offers an inline reply, a reply does not",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "0e233ba8bfcfa7204803-d09b040ecc93434a9a71",
+              "file": "messages-hub.e2e.js",
+              "line": 156,
+              "column": 3
+            },
+            {
+              "title": "New message opens the composer with its send gate closed",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "0e233ba8bfcfa7204803-a6cd405fc8ba3808c7eb",
+              "file": "messages-hub.e2e.js",
+              "line": 163,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "payroll-hub.e2e.js",
+      "file": "payroll-hub.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "payroll — period and totals",
+          "file": "payroll-hub.e2e.js",
+          "line": 70,
+          "column": 6,
+          "specs": [
+            {
+              "title": "names the ledger and its purpose",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "63bc1159306f32592fc4-3f3a30a89056d4070cff",
+              "file": "payroll-hub.e2e.js",
+              "line": 71,
+              "column": 3
+            },
+            {
+              "title": "defaults to the current month and year",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "63bc1159306f32592fc4-a986f500c7588f85dd06",
+              "file": "payroll-hub.e2e.js",
+              "line": 77,
+              "column": 3
+            },
+            {
+              "title": "totals gross pay across the period",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "63bc1159306f32592fc4-bb6fa333ba24a89f9b70",
+              "file": "payroll-hub.e2e.js",
+              "line": 82,
+              "column": 3
+            },
+            {
+              "title": "totals net pay across the period",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "63bc1159306f32592fc4-5f8081a07856bb3e5aa2",
+              "file": "payroll-hub.e2e.js",
+              "line": 88,
+              "column": 3
+            },
+            {
+              "title": "totals commission separately from base pay",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "63bc1159306f32592fc4-9303a78459ad17fd60ac",
+              "file": "payroll-hub.e2e.js",
+              "line": 94,
+              "column": 3
+            },
+            {
+              "title": "counts how many records are already paid",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "63bc1159306f32592fc4-208c08e2fd6892f82de3",
+              "file": "payroll-hub.e2e.js",
+              "line": 100,
+              "column": 3
+            },
+            {
+              "title": "choosing another month switches the ledger to that period",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "63bc1159306f32592fc4-daca7e1ff7cac3860905",
+              "file": "payroll-hub.e2e.js",
+              "line": 106,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "payroll — records table",
+          "file": "payroll-hub.e2e.js",
+          "line": 115,
+          "column": 6,
+          "specs": [
+            {
+              "title": "titles the table with the period under review",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "63bc1159306f32592fc4-320780e6dca1af0db71a",
+              "file": "payroll-hub.e2e.js",
+              "line": 116,
+              "column": 3
+            },
+            {
+              "title": "lists each employee with their department and money columns",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "63bc1159306f32592fc4-139cd1dfb66778834095",
+              "file": "payroll-hub.e2e.js",
+              "line": 121,
+              "column": 3
+            },
+            {
+              "title": "shows deductions as a negative amount",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "63bc1159306f32592fc4-28da5f74db91aee95930",
+              "file": "payroll-hub.e2e.js",
+              "line": 132,
+              "column": 3
+            },
+            {
+              "title": "stamps each record with its status",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "63bc1159306f32592fc4-3de4db74ab858f948066",
+              "file": "payroll-hub.e2e.js",
+              "line": 138,
+              "column": 3
+            },
+            {
+              "title": "foots the columns in a Totals row",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "63bc1159306f32592fc4-298e8230b9ff8c6479ec",
+              "file": "payroll-hub.e2e.js",
+              "line": 145,
+              "column": 3
+            },
+            {
+              "title": "a paid record shows the date it was paid",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "63bc1159306f32592fc4-34fff52d86a63961bbe0",
+              "file": "payroll-hub.e2e.js",
+              "line": 152,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "payroll — approval flow",
+          "file": "payroll-hub.e2e.js",
+          "line": 158,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Approving a draft writes the Approved status",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "63bc1159306f32592fc4-cc2e315f161e18a0b425",
+              "file": "payroll-hub.e2e.js",
+              "line": 159,
+              "column": 3
+            },
+            {
+              "title": "Mark Paid stamps the payment date",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "63bc1159306f32592fc4-dd0f613e6ccdc5c1221b",
+              "file": "payroll-hub.e2e.js",
+              "line": 167,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "payroll — record dialog",
+          "file": "payroll-hub.e2e.js",
+          "line": 175,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Add Record opens an empty record form",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "63bc1159306f32592fc4-bdf83e8046bbace8ff4a",
+              "file": "payroll-hub.e2e.js",
+              "line": 176,
+              "column": 3
+            },
+            {
+              "title": "a record cannot be created without an employee",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "63bc1159306f32592fc4-c2ea27a9b9056b60a9ec",
+              "file": "payroll-hub.e2e.js",
+              "line": 186,
+              "column": 3
+            },
+            {
+              "title": "inactive employees are not offered for a new record",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "63bc1159306f32592fc4-ac9dbd165128fb4d7c87",
+              "file": "payroll-hub.e2e.js",
+              "line": 198,
+              "column": 3
+            },
+            {
+              "title": "the form computes gross and net pay as amounts are entered",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "63bc1159306f32592fc4-a532ad0162d72ebf3727",
+              "file": "payroll-hub.e2e.js",
+              "line": 205,
               "column": 3
             }
           ]
@@ -11316,6 +12879,367 @@
       ]
     },
     {
+      "title": "stale-quotes.e2e.js",
+      "file": "stale-quotes.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "stale quotes — access",
+          "file": "stale-quotes.e2e.js",
+          "line": 60,
+          "column": 6,
+          "specs": [
+            {
+              "title": "an admin sees the cleanup tool and what it does",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "06e13b6252beb1516749-9ea7423026777bbf2c38",
+              "file": "stale-quotes.e2e.js",
+              "line": 61,
+              "column": 3
+            },
+            {
+              "title": "any other role is refused",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "06e13b6252beb1516749-eaac18b03d692a8e150c",
+              "file": "stale-quotes.e2e.js",
+              "line": 67,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "stale quotes — ageing buckets",
+          "file": "stale-quotes.e2e.js",
+          "line": 74,
+          "column": 6,
+          "specs": [
+            {
+              "title": "counts Pending quotes in every ageing bucket",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "06e13b6252beb1516749-9088afe7b902780775b3",
+              "file": "stale-quotes.e2e.js",
+              "line": 75,
+              "column": 3
+            },
+            {
+              "title": "never counts a sold quote as stale",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "06e13b6252beb1516749-01a0dd2953e2a3bc4adc",
+              "file": "stale-quotes.e2e.js",
+              "line": 84,
+              "column": 3
+            },
+            {
+              "title": "the default 30-day window lists only quotes past it",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "06e13b6252beb1516749-a358f96222441f9760f0",
+              "file": "stale-quotes.e2e.js",
+              "line": 89,
+              "column": 3
+            },
+            {
+              "title": "clicking a bucket tightens the window",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "06e13b6252beb1516749-57b4ca04153ac3d00cae",
+              "file": "stale-quotes.e2e.js",
+              "line": 96,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "stale quotes — list",
+          "file": "stale-quotes.e2e.js",
+          "line": 104,
+          "column": 6,
+          "specs": [
+            {
+              "title": "the table names every column a reviewer needs",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "06e13b6252beb1516749-8110fb9da97f6871dd28",
+              "file": "stale-quotes.e2e.js",
+              "line": 105,
+              "column": 3
+            },
+            {
+              "title": "a row carries the customer, quote number, rep and region",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "06e13b6252beb1516749-9cf108093ec9c4f92c13",
+              "file": "stale-quotes.e2e.js",
+              "line": 112,
+              "column": 3
+            },
+            {
+              "title": "the staleness badge names its band",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "06e13b6252beb1516749-dfaa035ebdf4235def9c",
+              "file": "stale-quotes.e2e.js",
+              "line": 121,
+              "column": 3
+            },
+            {
+              "title": "the oldest quote is listed first",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "06e13b6252beb1516749-11c9321704f7e2de2670",
+              "file": "stale-quotes.e2e.js",
+              "line": 127,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "stale quotes — selection and deletion",
+          "file": "stale-quotes.e2e.js",
+          "line": 135,
+          "column": 6,
+          "specs": [
+            {
+              "title": "selecting every row reports the selection",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "06e13b6252beb1516749-a0d825e78c1a29bfa420",
+              "file": "stale-quotes.e2e.js",
+              "line": 136,
+              "column": 3
+            },
+            {
+              "title": "selecting one row counts only that row",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "06e13b6252beb1516749-0874cb4b84e0f38ca9d3",
+              "file": "stale-quotes.e2e.js",
+              "line": 143,
+              "column": 3
+            },
+            {
+              "title": "Delete asks for confirmation and spells out the cascade",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "06e13b6252beb1516749-b0eaf4f7394cc0c29903",
+              "file": "stale-quotes.e2e.js",
+              "line": 149,
+              "column": 3
+            },
+            {
+              "title": "Cancel leaves the quotes in place",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "06e13b6252beb1516749-b68c567c29f70f74e2a7",
+              "file": "stale-quotes.e2e.js",
+              "line": 161,
+              "column": 3
+            },
+            {
+              "title": "confirming deletes the selected quotes and reports the result",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "06e13b6252beb1516749-6b2286b2f2e1acd32c4d",
+              "file": "stale-quotes.e2e.js",
+              "line": 171,
+              "column": 3
+            },
+            {
+              "title": "after the cleanup the window is empty",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "06e13b6252beb1516749-c6c1a28bf0878973f658",
+              "file": "stale-quotes.e2e.js",
+              "line": 181,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
       "title": "subcontractor-portal.e2e.js",
       "file": "subcontractor-portal.e2e.js",
       "column": 0,
@@ -11360,6 +13284,319 @@
           "file": "subcontractor-portal.e2e.js",
           "line": 87,
           "column": 1
+        }
+      ]
+    },
+    {
+      "title": "tax-rate-settings.e2e.js",
+      "file": "tax-rate-settings.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "tax rates — access",
+          "file": "tax-rate-settings.e2e.js",
+          "line": 45,
+          "column": 6,
+          "specs": [
+            {
+              "title": "an admin manages the rate table",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "44dba21986c43cf9c1f4-9186103578fc5e7946c0",
+              "file": "tax-rate-settings.e2e.js",
+              "line": 46,
+              "column": 3
+            },
+            {
+              "title": "finance may manage the rate table",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "44dba21986c43cf9c1f4-3f359ce90c41a8b723c5",
+              "file": "tax-rate-settings.e2e.js",
+              "line": 52,
+              "column": 3
+            },
+            {
+              "title": "a sales consultant is refused",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "44dba21986c43cf9c1f4-9cb4249e65b773dadd3e",
+              "file": "tax-rate-settings.e2e.js",
+              "line": 57,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "tax rates — the table",
+          "file": "tax-rate-settings.e2e.js",
+          "line": 65,
+          "column": 6,
+          "specs": [
+            {
+              "title": "lists every Canadian region it prices",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "44dba21986c43cf9c1f4-52c8207f7eadeca22cc7",
+              "file": "tax-rate-settings.e2e.js",
+              "line": 66,
+              "column": 3
+            },
+            {
+              "title": "starts Ontario at the 13% HST default",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "44dba21986c43cf9c1f4-5d8027b2e58b97fa2423",
+              "file": "tax-rate-settings.e2e.js",
+              "line": 73,
+              "column": 3
+            },
+            {
+              "title": "keeps Quebec at its three-decimal rate",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "44dba21986c43cf9c1f4-37a3bcf124b30bb7b1f7",
+              "file": "tax-rate-settings.e2e.js",
+              "line": 79,
+              "column": 3
+            },
+            {
+              "title": "editing a rate updates the current line immediately",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "44dba21986c43cf9c1f4-c9f171a41e520a98a857",
+              "file": "tax-rate-settings.e2e.js",
+              "line": 84,
+              "column": 3
+            },
+            {
+              "title": "a rate outside 0-100 is refused",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "44dba21986c43cf9c1f4-033c2151127128e34844",
+              "file": "tax-rate-settings.e2e.js",
+              "line": 90,
+              "column": 3
+            },
+            {
+              "title": "explains what a change does to existing quotes",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "44dba21986c43cf9c1f4-b6fa80c9775f027984d2",
+              "file": "tax-rate-settings.e2e.js",
+              "line": 97,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "tax rates — saving",
+          "file": "tax-rate-settings.e2e.js",
+          "line": 105,
+          "column": 6,
+          "specs": [
+            {
+              "title": "saving the first change creates the tax_rates setting",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "44dba21986c43cf9c1f4-3e0860724a8c08a09aef",
+              "file": "tax-rate-settings.e2e.js",
+              "line": 106,
+              "column": 3
+            },
+            {
+              "title": "an edited rate is what gets persisted",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "44dba21986c43cf9c1f4-0f5cccfe13c6d1ad22d0",
+              "file": "tax-rate-settings.e2e.js",
+              "line": 116,
+              "column": 3
+            },
+            {
+              "title": "an existing tax_rates record is updated instead of duplicated",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "44dba21986c43cf9c1f4-5600a92e4c79568a4043",
+              "file": "tax-rate-settings.e2e.js",
+              "line": 124,
+              "column": 3
+            },
+            {
+              "title": "a saved rate overrides the built-in default",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "44dba21986c43cf9c1f4-059754db7e257bd917d3",
+              "file": "tax-rate-settings.e2e.js",
+              "line": 134,
+              "column": 3
+            },
+            {
+              "title": "Reset to Defaults restores the built-in table",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "44dba21986c43cf9c1f4-b527e2bf9153b226140a",
+              "file": "tax-rate-settings.e2e.js",
+              "line": 142,
+              "column": 3
+            }
+          ]
         }
       ]
     },
@@ -11514,10 +13751,10 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-11-10T14:55:28.370Z",
-    "duration": 332.106,
+    "startTime": "2026-11-15T07:53:00.027Z",
+    "duration": 847.7989999999999,
     "expected": 0,
-    "skipped": 503,
+    "skipped": 603,
     "unexpected": 0,
     "flaky": 0
   }

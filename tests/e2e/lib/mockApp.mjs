@@ -282,6 +282,14 @@ export async function mockApp(page, fixtures = {}) {
       return json(route, {});
     }
 
+    // Integrations (file uploads): pages that attach a document or badge list
+    // call Core.UploadFile and then read file_url off the result. Answer with a
+    // stable fake URL so the attach-and-analyse path can be asserted instead of
+    // silently receiving undefined.
+    if (/integration/i.test(url.pathname)) {
+      return json(route, { file_url: fixtures.uploadedFileUrl || 'http://127.0.0.1:4174/files/fixture-upload.pdf' });
+    }
+
     if (url.pathname.includes('/functions/')) {
       const fn = url.pathname.split('/functions/')[1];
       const body = (() => { try { return req.postDataJSON(); } catch { return null; } })();
@@ -403,6 +411,16 @@ export async function mockApp(page, fixtures = {}) {
       // what getQAOverview returns, so QAOverviewTab reads its counts from the
       // fixture instead of rendering every metric as zero.
       if (fn === 'getQAOverview') return json(route, fixtures.qaOverview || {});
+      // Installer matching (Batch R2): the page reads summary / groupedMatches /
+      // noMatches / warnings straight off the raw payload.
+      if (fn === 'matchInstallersToSubcontractors') {
+        return json(route, fixtures.installerMatchReport || {
+          summary: { totalRows: 0, matchedInstallers: 0, unmatchedInstallers: 0, warningsCount: 0 },
+          groupedMatches: [],
+          noMatches: [],
+          warnings: [],
+        });
+      }
       return json(route, {});
     }
     return json(route, {});

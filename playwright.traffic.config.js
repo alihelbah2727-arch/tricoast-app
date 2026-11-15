@@ -64,6 +64,16 @@ export default defineConfig({
     // dashboard shell, overview KPIs and queues.
     'hr-portal.e2e.js',
     'qa-dashboard.e2e.js',
+    // Batch R1–R4 — the personal message queues, the HR document-template
+    // library, payroll, stale-quote cleanup, tax rates, installer matching and
+    // the escalations register.
+    'messages-hub.e2e.js',
+    'document-templates.e2e.js',
+    'payroll-hub.e2e.js',
+    'stale-quotes.e2e.js',
+    'tax-rate-settings.e2e.js',
+    'installer-matching.e2e.js',
+    'escalations-hub.e2e.js',
   ],
   // Specs are fully hermetic (every /api/ call is answered in-memory and any
   // non-localhost request is aborted), so they can run in parallel across
