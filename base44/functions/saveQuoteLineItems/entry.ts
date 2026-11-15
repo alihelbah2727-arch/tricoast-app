@@ -153,6 +153,10 @@ export default async function(req) {
       Number(s.quantity) || 1,
       s.is_optional ? 'optional' : 'required',
       String(s.source_quote_id || ''),
+      // Section identity: the same service legitimately appears once per
+      // renovation section (a demo in the main bathroom AND in the ensuite), so a
+      // line is only ever a copy of another line in ITS OWN section.
+      String(s.section_id || ''),
     ].join('|');
     const materialSignature = (m) => [
       String(m.material || m.name || '').trim().toLowerCase(),
@@ -162,6 +166,8 @@ export default async function(req) {
       Number(m.quantity) || 1,
       m.is_optional ? 'optional' : 'required',
       String(m.source_quote_id || ''),
+      // Section identity — see serviceSignature.
+      String(m.section_id || ''),
     ].join('|');
     // Mirrors the claim made at write time, so the guard judges exactly the rows the
     // writes below will treat as existing.

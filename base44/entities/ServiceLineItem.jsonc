@@ -10,9 +10,17 @@
       "type": "string",
       "description": "Stable identity of this row as the Quote Builder sees it. It lets a save recognise the row it already wrote even when the record id is not available on screen (a row added in this editing session, a retried or overlapping save), so a save can never insert a second copy of the same line. Never shown to the customer."
     },
+    "section_id": {
+      "type": "string",
+      "description": "Renovation section of the quote this line belongs to (QuoteSection.section_id). Empty means the quote's single implicit section. It only groups the line \u2014 the quote, its contract and its job stay single."
+    },
+    "section_name": {
+      "type": "string",
+      "description": "Snapshot of the renovation section's label at save time (e.g. 'Main Bathroom'), so documents and downstream hubs can name the section without a lookup."
+    },
     "source_renovation_type": {
       "type": "string",
-      "description": "Renovation type of the source quote (used for merged quotes)"
+      "description": "Renovation type this line was priced for \u2014 the section's type on a multi-renovation quote, the source quote's type on a merged quote. Drives section-specific pricing, commission eligibility and contract grouping."
     },
     "source_quote_id": {
       "type": "string",
