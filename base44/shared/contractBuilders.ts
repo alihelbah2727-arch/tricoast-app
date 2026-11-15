@@ -6,6 +6,7 @@
  * Ported verbatim from the client module (only formatCurrency / CONSTRUCTION_ORDER
  * are inlined, since the backend cannot import from the src/ tree).
  */
+import { sectionGroups, sectionBandHtml, sectionRowHtml, sectionedRows } from './quoteSectionsDisplay.ts';
 
 export const CONSTRUCTION_ORDER = [
   'Demolition (3PC)',
@@ -458,13 +459,6 @@ export const buildContractHTML = (quote, services, materials, signatureData: any
     const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
     return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
   });
-  const grouped = {};
-  sortedServices.forEach((s: any) => {
-    const key = s.service_type || s.category || 'Services';
-    if (!grouped[key]) grouped[key] = [];
-    grouped[key].push(s);
-  });
-
   let serviceDescHtml = '';
   if (isMerged) {
     const renoGroups = {};
@@ -500,18 +494,27 @@ export const buildContractHTML = (quote, services, materials, signatureData: any
       return `<div style="font-weight:800; font-size:13px; margin:14px 0 6px 0; padding:6px 10px; background:#f0f0f0; border-left:4px solid #F26522;">${renoType.toUpperCase()}</div>${innerHtml}`;
     }).join('');
   } else {
-    serviceDescHtml = Object.keys(grouped).map((scope) => {
-      const items = grouped[scope];
-      return `
+    const serviceBlock = (rows: any[]) => {
+      const byScope = {};
+      rows.forEach((s: any) => {
+        const key = s.service_type || s.category || 'Services';
+        if (!byScope[key]) byScope[key] = [];
+        byScope[key].push(s);
+      });
+      return Object.keys(byScope).map((scope) => `
         <div style="font-weight:700; font-size:12px; margin:10px 0 4px 0; text-transform:uppercase;">${scope}</div>
         <ul style="margin:0 0 10px 0; padding-left:18px; list-style-type: disc;">
-          ${items.map((s: any) => {
+          ${byScope[scope].map((s: any) => {
             const d = getDesc(s);
             return `<li style="margin-bottom:3px; font-size:11px; color:#333;">${formatDescForHTML(d) || s.line_item_name}</li>`;
           }).join('')}
         </ul>
-      `;
-    }).join('');
+      `).join('');
+    };
+    const svcSections = sectionGroups(sortedServices);
+    serviceDescHtml = svcSections.length
+      ? svcSections.map((g) => sectionBandHtml(g.label) + serviceBlock(g.items)).join('')
+      : serviceBlock(sortedServices);
   }
 
   let materialRowsHtml = '';
@@ -533,13 +536,17 @@ export const buildContractHTML = (quote, services, materials, signatureData: any
       }).join('')
     ).join('');
   } else {
-    materialRowsHtml = validMaterials.map((m: any) => {
-      const qty = m.quantity || 1;
-      const unitPrice = m.unit_price || 0;
-      const allowance = m.material_allowance || 0;
-      const priceValue = unitPrice > 0 ? formatCurrency(unitPrice * qty) + ' (Unit Price)' : formatCurrency(allowance * qty) + ' (Allowance)';
-      return `<tr><td>${qty}</td><td>${m.sku || ''}</td><td><strong>${m.material}</strong></td><td>${priceValue}</td></tr>`;
-    }).join('');
+    materialRowsHtml = sectionedRows(
+      validMaterials,
+      (m: any) => {
+        const qty = m.quantity || 1;
+        const unitPrice = m.unit_price || 0;
+        const allowance = m.material_allowance || 0;
+        const priceValue = unitPrice > 0 ? formatCurrency(unitPrice * qty) + ' (Unit Price)' : formatCurrency(allowance * qty) + ' (Allowance)';
+        return `<tr><td>${qty}</td><td>${m.sku || ''}</td><td><strong>${m.material}</strong></td><td>${priceValue}</td></tr>`;
+      },
+      (label: string) => sectionRowHtml(label, 4)
+    );
   }
 
   const headerHtml = (pageLabel: string, showCheckboxes = false) => `
@@ -794,16 +801,21 @@ export const buildAlbertaContractHTML = (quote, services, materials, signatureDa
     return desc.replace(/\n/g, '<br/>');
   };
 
-  const grouped = {};
-  validServices.forEach((s: any) => {
-    const key = s.service_type || s.category || 'Services';
-    if (!grouped[key]) grouped[key] = [];
-    grouped[key].push(s);
-  });
-  const serviceDescHtml = Object.keys(grouped).map((scope) => {
-    const items = grouped[scope];
-    return `<div style="font-weight:700;font-size:11px;margin:8px 0 3px 0;text-transform:uppercase;">${scope}</div><ul style="margin:0 0 8px 0;padding-left:18px;list-style-type:disc;">${items.map((s: any) => `<li style="margin-bottom:2px;font-size:10px;">${formatDescForHTML(getDesc(s)) || s.line_item_name}</li>`).join('')}</ul>`;
-  }).join('');
+  const albertaServiceBlock = (rows: any[]) => {
+    const byScope = {};
+    rows.forEach((s: any) => {
+      const key = s.service_type || s.category || 'Services';
+      if (!byScope[key]) byScope[key] = [];
+      byScope[key].push(s);
+    });
+    return Object.keys(byScope).map((scope) =>
+      `<div style="font-weight:700;font-size:11px;margin:8px 0 3px 0;text-transform:uppercase;">${scope}</div><ul style="margin:0 0 8px 0;padding-left:18px;list-style-type:disc;">${byScope[scope].map((s: any) => `<li style="margin-bottom:2px;font-size:10px;">${formatDescForHTML(getDesc(s)) || s.line_item_name}</li>`).join('')}</ul>`
+    ).join('');
+  };
+  const albertaSections = sectionGroups(validServices);
+  const serviceDescHtml = albertaSections.length
+    ? albertaSections.map((g) => sectionBandHtml(g.label) + albertaServiceBlock(g.items)).join('')
+    : albertaServiceBlock(validServices);
 
   // A material is priced EITHER by unit price OR by allowance, never both: a
   // quote whose materials were priced with a unit price (the normal case) has a
@@ -811,19 +823,24 @@ export const buildAlbertaContractHTML = (quote, services, materials, signatureDa
   // every line on the Alberta contract. Amount comes from the unit price when
   // there is one, and falls back to the allowance — the same rule the BC and
   // Ontario contracts already use.
-  const materialRowsHtml = validMaterials.map((m: any, i: number) => {
-    const qty = m.quantity || 1;
-    const unitPrice = Number(m.unit_price || 0);
-    const allowance = Number(m.material_allowance || 0);
-    const lineAmount = unitPrice > 0 ? unitPrice * qty : allowance * qty;
-    return `<tr style="background:${i%2===0?'white':'#fafafa'}">
-      <td style="border:1px solid #999;padding:3px 5px;text-align:center;">${qty}</td>
-      <td style="border:1px solid #999;padding:3px 5px;font-family:monospace;font-size:10px;">${m.sku||''}</td>
-      <td style="border:1px solid #999;padding:3px 5px;">${m.material}</td>
-      <td style="border:1px solid #999;padding:3px 5px;">${m.description||''}</td>
-      <td style="border:1px solid #999;padding:3px 5px;text-align:right;">${formatCurrency(lineAmount)}</td>
-    </tr>`;
-  }).join('');
+  const materialRowsHtml = sectionedRows(
+    validMaterials,
+    (m: any) => {
+      const qty = m.quantity || 1;
+      const unitPrice = Number(m.unit_price || 0);
+      const allowance = Number(m.material_allowance || 0);
+      const lineAmount = unitPrice > 0 ? unitPrice * qty : allowance * qty;
+      const shade = validMaterials.indexOf(m) % 2 === 0 ? 'white' : '#fafafa';
+      return `<tr style="background:${shade}">
+        <td style="border:1px solid #999;padding:3px 5px;text-align:center;">${qty}</td>
+        <td style="border:1px solid #999;padding:3px 5px;font-family:monospace;font-size:10px;">${m.sku||''}</td>
+        <td style="border:1px solid #999;padding:3px 5px;">${m.material}</td>
+        <td style="border:1px solid #999;padding:3px 5px;">${m.description||''}</td>
+        <td style="border:1px solid #999;padding:3px 5px;text-align:right;">${formatCurrency(lineAmount)}</td>
+      </tr>`;
+    },
+    (label: string) => sectionRowHtml(label, 5)
+  );
 
   const hdHeader = () => `
     <table style="width:100%;border-collapse:collapse;margin-bottom:10px;">
@@ -1142,23 +1159,32 @@ export const buildBCContractHTML = (quote, services, materials, signatureData: a
     return desc.replace(/\n/g, '<br/>');
   };
 
-  const scopeRowsHtml = validServices.map((s: any) => {
-    const d = getDesc(s);
-    const label = d && d !== s.line_item_name ? formatDescForHTML(d) : s.line_item_name;
-    return `<tr><td style="border:1px solid #999;padding:4px 6px;font-size:10px;">${label}</td><td style="border:1px solid #999;padding:4px 6px;text-align:right;font-size:10px;width:110px;">${formatCurrency(s.total_price || (s.unit_price || 0) * (s.quantity || 1))}</td></tr>`;
-  }).join('');
+  const scopeRowsHtml = sectionedRows(
+    validServices,
+    (s: any) => {
+      const d = getDesc(s);
+      const label = d && d !== s.line_item_name ? formatDescForHTML(d) : s.line_item_name;
+      return `<tr><td style="border:1px solid #999;padding:4px 6px;font-size:10px;">${label}</td><td style="border:1px solid #999;padding:4px 6px;text-align:right;font-size:10px;width:110px;">${formatCurrency(s.total_price || (s.unit_price || 0) * (s.quantity || 1))}</td></tr>`;
+    },
+    (label: string) => sectionRowHtml(label, 2)
+  );
 
-  const materialRowsHtml = validMaterials.map((m: any, i: number) => {
-    const qty = m.quantity || 1;
-    const unitPrice = m.unit_price || 0;
-    const allowance = m.material_allowance || 0;
-    const priceValue = unitPrice > 0 ? unitPrice * qty : allowance * qty;
-    return `<tr style="background:${i % 2 === 0 ? 'white' : '#fafafa'}">
-      <td style="border:1px solid #999;padding:3px 5px;font-family:monospace;font-size:10px;">${m.sku || ''}</td>
-      <td style="border:1px solid #999;padding:3px 5px;font-size:10px;">${m.material}${m.description ? '<br/><span style="color:#666;font-size:9px;">' + m.description + '</span>' : ''}</td>
-      <td style="border:1px solid #999;padding:3px 5px;text-align:right;font-size:10px;">${formatCurrency(priceValue)}</td>
-    </tr>`;
-  }).join('');
+  const materialRowsHtml = sectionedRows(
+    validMaterials,
+    (m: any) => {
+      const qty = m.quantity || 1;
+      const unitPrice = m.unit_price || 0;
+      const allowance = m.material_allowance || 0;
+      const priceValue = unitPrice > 0 ? unitPrice * qty : allowance * qty;
+      const shade = validMaterials.indexOf(m) % 2 === 0 ? 'white' : '#fafafa';
+      return `<tr style="background:${shade}">
+        <td style="border:1px solid #999;padding:3px 5px;font-family:monospace;font-size:10px;">${m.sku || ''}</td>
+        <td style="border:1px solid #999;padding:3px 5px;font-size:10px;">${m.material}${m.description ? '<br/><span style="color:#666;font-size:9px;">' + m.description + '</span>' : ''}</td>
+        <td style="border:1px solid #999;padding:3px 5px;text-align:right;font-size:10px;">${formatCurrency(priceValue)}</td>
+      </tr>`;
+    },
+    (label: string) => sectionRowHtml(label, 3)
+  );
 
   const hdHeader = (pageLabel: string) => `
     <table style="width:100%;border-collapse:collapse;margin-bottom:10px;">
@@ -1404,17 +1430,27 @@ export const buildPrivateContractHTML = (quote, services, materials, signatureDa
   }
 
   const getDesc = (s: any) => s.scope_description || s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
-  const workLines = [];
-  validServices.forEach((s: any) => {
+  const serviceLine = (s: any) => {
     const d = getDesc(s);
     const itemLines = d.split('\n').map((l: string) => l.replace(/^[-•]\s*/, '').trim()).filter(Boolean);
-    workLines.push(`• ${s.line_item_name}${itemLines.length ? ': ' + itemLines.join('; ') : ''}`);
-  });
-  validMaterials.forEach((m: any) => {
+    return `• ${s.line_item_name}${itemLines.length ? ': ' + itemLines.join('; ') : ''}`;
+  };
+  const materialLine = (m: any) => {
     const qty = m.quantity || 1;
-    workLines.push(`• ${qty}x ${m.material}${m.sku ? ` (${m.sku})` : ''}${m.description ? ' — ' + m.description : ''}`);
-  });
-  const descriptionOfWork = workLines.join('\n') || 'To be confirmed.';
+    return `• ${qty}x ${m.material}${m.sku ? ` (${m.sku})` : ''}${m.description ? ' — ' + m.description : ''}`;
+  };
+  // A quote with more than one renovation section names each section's work.
+  const serviceSet = new Set(validServices);
+  const workSections = sectionGroups([...validServices, ...validMaterials]);
+  const descriptionOfWork = workSections.length
+    ? workSections.map((g: any) => {
+      const lines = [
+        ...g.items.filter((x: any) => serviceSet.has(x)).map(serviceLine),
+        ...g.items.filter((x: any) => !serviceSet.has(x)).map(materialLine),
+      ];
+      return `[${g.label}]\n${lines.join('\n')}`;
+    }).join('\n\n')
+    : ([...validServices.map(serviceLine), ...validMaterials.map(materialLine)].join('\n') || 'To be confirmed.');
   const projectDescription = quote.renovation_type || 'Renovation project';
 
   const customerSig = signatureData?.signatureDataUrl || quote.customer_signature || '';
