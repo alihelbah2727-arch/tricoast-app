@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { effectiveRenoType } from '@/lib/quoteUtils';
 import { catalogKeys, existingCatalogKeys } from '@/lib/catalogMatching';
+import { sectionOf } from '@/lib/quoteSections';
+import { incompatibleServiceLines, groupByRenovationType } from '@/lib/renovationCompat';
 
 /**
  * Renovation-type guard for the lines already on a quote.
@@ -13,10 +14,14 @@ import { catalogKeys, existingCatalogKeys } from '@/lib/catalogMatching';
  * renovation type, the line is flagged: the builder shows it as needing review
  * and the save is held until the user removes it or knowingly keeps it.
  *
+ * Each line is judged against the renovation type of the SECTION it belongs to, not
+ * the quote's own type, so a second renovation on the same quote (e.g. a 4 Piece
+ * Bathroom section on a 3PC Bathroom quote) is never flagged for its own lines.
+ *
  * Child/add-on quote types (AFS add-ons, merged quotes, sold quotes) are exempt —
  * they legitimately carry lines from the parent job.
  */
-export default function useRenovationCatalog({ serviceItems = [], setServiceItems, quote = {}, isSold = false }) {
+export default function useRenovationCatalog({ serviceItems = [], setServiceItems, quote = {}, isSold = false, sections = [] }) {
   const [acknowledged, setAcknowledged] = useState(false);
 
   const serviceNumbers = useMemo(
@@ -31,9 +36,18 @@ export default function useRenovationCatalog({ serviceItems = [], setServiceItem
     [serviceItems],
   );
 
-  const scope = quote.renovation_type ? effectiveRenoType(quote.renovation_type) : '';
+  // The renovation types in play, from every section (each line follows its own).
+  const scopesKey = useMemo(
+    () => (Array.isArray(sections) ? sections : [])
+      .map((s) => s.renovation_type || quote.renovation_type || '')
+      .filter(Boolean)
+      .sort()
+      .join('|'),
+    [sections, quote.renovation_type],
+  );
+
   const enabled =
-    !!scope
+    !!scopesKey
     && quote.renovation_type !== 'AFS Add-on'
     && !quote.parent_quote_id
     && !(quote.merged_from_quote_ids || []).length
@@ -41,7 +55,7 @@ export default function useRenovationCatalog({ serviceItems = [], setServiceItem
     && !isSold;
 
   const { data: catalogRows = [] } = useQuery({
-    queryKey: ['catalogRenoCompat', scope, serviceNumbers.join('|')],
+    queryKey: ['catalogRenoCompat', serviceNumbers.join('|')],
     enabled,
     staleTime: 5 * 60 * 1000,
     queryFn: async () => {
@@ -53,26 +67,19 @@ export default function useRenovationCatalog({ serviceItems = [], setServiceItem
     },
   });
 
-  const incompatibleLines = useMemo(() => {
-    if (!enabled) return [];
-    const byNumber = new Map();
-    catalogRows.forEach((row) => {
-      const number = row.service_number ? String(row.service_number).trim() : '';
-      if (!number) return;
-      if (!byNumber.has(number)) byNumber.set(number, new Set());
-      byNumber.get(number).add(row.renovation_type || '');
-    });
-    const fits = (reno) => !reno || reno === 'All' || reno === scope;
-    return serviceItems.filter((line) => {
-      const number = line?.service_number ? String(line.service_number).trim() : '';
-      const types = number ? byNumber.get(number) : null;
-      if (!types) return false;
-      return ![...types].some(fits);
-    });
-  }, [enabled, catalogRows, serviceItems, scope]);
+  const incompatibleLines = useMemo(
+    () => (enabled ? incompatibleServiceLines({ serviceItems, sections, quote, catalogRows }) : []),
+    [enabled, catalogRows, serviceItems, sections, quote.renovation_type],
+  );
 
-  // Changing the renovation type re-opens the question for the new type.
-  useEffect(() => { setAcknowledged(false); }, [quote.renovation_type]);
+  // Lines that need review, grouped by the section renovation type they miss.
+  const groups = useMemo(
+    () => groupByRenovationType(incompatibleLines, sections, quote),
+    [incompatibleLines, sections, quote.renovation_type],
+  );
+
+  // Changing a section's renovation type (or the quote's own) re-opens the question.
+  useEffect(() => { setAcknowledged(false); }, [quote.renovation_type, scopesKey]);
 
   /**
    * Applies a catalog panel result: new lines are appended, duplicate selections
@@ -91,9 +98,13 @@ export default function useRenovationCatalog({ serviceItems = [], setServiceItem
           return { ...line, quantity, total_price: quantity * (line.unit_price || 0) };
         });
         if (newLines.length > 0) {
-          // Last line of defence: a service the quote already carries is never
-          // appended again, however stale the panel's snapshot was.
-          const seen = existingCatalogKeys(next);
+          // Last line of defence: a service the SECTION already carries is never
+          // appended again, however stale the panel's snapshot was. Another
+          // section may legitimately carry the same service.
+          const target = newLines.find((line) => line?.section_id)?.section_id;
+          const seen = existingCatalogKeys(
+            target ? next.filter((row) => sectionOf(row) === String(target)) : next,
+          );
           const additions = newLines.filter((line) => {
             const keys = catalogKeys(line);
             if (keys.some((key) => seen.has(key))) return false;
@@ -121,7 +132,9 @@ export default function useRenovationCatalog({ serviceItems = [], setServiceItem
 
   const blocked = incompatibleLines.length > 0 && !acknowledged;
   const incompatBlockMessage = blocked
-    ? `${incompatibleLines.length} service line${incompatibleLines.length === 1 ? '' : 's'} do not match the ${quote.renovation_type} renovation type. Review them in Service Items.`
+    ? `${groups
+      .map((g) => `${g.lines.length} service line${g.lines.length === 1 ? ' does' : 's do'} not match the ${g.renovationType} renovation type`)
+      .join(', and ')}. Review them in Service Items.`
     : '';
 
   return {
@@ -133,6 +146,7 @@ export default function useRenovationCatalog({ serviceItems = [], setServiceItem
     acknowledge: () => setAcknowledged(true),
     bannerProps: {
       lines: incompatibleLines,
+      groups,
       renovationType: quote.renovation_type,
       acknowledged,
       onRemove: () => removeIncompatible(incompatibleLines),

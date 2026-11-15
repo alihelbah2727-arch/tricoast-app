@@ -27,7 +27,7 @@ import { toast } from 'sonner';
 import CustomerSection from '@/components/quote/CustomerSection';
 import ServiceLines from '@/components/quote/ServiceLines';
 import MaterialLines from '@/components/quote/MaterialLines';
-import { prepareSectionSave } from '@/lib/quoteSections';
+import { prepareSectionSave, sectionOf } from '@/lib/quoteSections';
 import { syncQuoteSections } from '@/lib/quoteSectionSync';
 import useQuoteSections from '@/hooks/useQuoteSections';
 import QuoteRenovationSectionsCard from '@/components/quote/QuoteRenovationSectionsCard';
@@ -80,7 +80,7 @@ import QuoteBuilderApprovalBanners from '@/components/quote/QuoteBuilderApproval
 import QuoteBuilderLinkedJobs from '@/components/quote/QuoteBuilderLinkedJobs';
 
 
-import { DEFAULT_RENO_TYPES, STATUSES, VALID_STATUSES, CANADIAN_REGIONS, PAYMENT_MILESTONE_FIELDS } from '@/lib/quoteBuilderConstants';
+import { DEFAULT_RENO_TYPES, STATUSES, VALID_STATUSES, CANADIAN_REGIONS, PAYMENT_MILESTONE_FIELDS, GENERAL_PERMIT_ITEM_TOP } from '@/lib/quoteBuilderConstants';
 import { buildLinePayloads, applySavedLineIds } from '@/lib/quoteSaveLines';
 
 export default function QuoteBuilder({ id: idProp, afs: afsProp, addonId: addonIdProp, embedded, onExit }) {
@@ -224,24 +224,6 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
   const [showCatalogPanel, setShowCatalogPanel] = useState(false);
   const [showPreviewSaveDialog, setShowPreviewSaveDialog] = useState(false);
 
-  const GENERAL_PERMIT_ITEM_TOP = {
-    _key: 'general-permit-bc',
-    category: 'Permits',
-    service_type: 'Permits',
-    line_item_name: 'General Permit',
-    description: 'General Permit',
-    quantity: 1,
-    unit_price: 400,
-    total_price: 400,
-    is_custom: false,
-    is_optional: false,
-    approval_status: 'N/A',
-    sort_order: 0,
-    quote_id: '',
-    scope_labour_prices: { Labour: 250, Plumbing: 0, Electrical: 0, HVAC: 0 },
-    _is_strata_permit: true,
-  };
-
   const handleTopCondoToggle = (v) => {
     if (v) {
       setQuote(p => ({ ...p, condo_charge_enabled: true }));
@@ -268,7 +250,6 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
   const setReport = useCallback((v) => { setReport_raw(v); setHasUnsavedChanges(true); hasEditsRef.current = true; }, []);
 
   const isSold = ['Sold', 'Sold Paid in Full'].includes(quote.status);
-  const catalog = useRenovationCatalog({ serviceItems, setServiceItems, quote, isSold });
 
   // Load existing quote
   const { data: existingQuote, isLoading: loadingQuote, isFetching: quoteFetching, isFetched: quoteFetched, isError: quoteLoadError, refetch: refetchQuote } = useQuery({
@@ -391,6 +372,16 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
     serviceItems, materialItems, setServiceItems, setMaterialItems,
     markDirty: () => { setHasUnsavedChanges(true); hasEditsRef.current = true; },
   });
+
+  const catalog = useRenovationCatalog({ serviceItems, setServiceItems, quote, isSold, sections: sectionList });
+
+  // Lines chosen in the catalog belong to the section being edited.
+  const addCatalogLinesToSection = useCallback(({ newLines = [], increments = [] } = {}) => {
+    catalog.addFromCatalog({
+      newLines: newLines.map((line) => ({ ...line, section_id: activeRenoSectionId, section_name: activeRenoLabel })),
+      increments,
+    });
+  }, [catalog.addFromCatalog, activeRenoSectionId, activeRenoLabel]);
 
   const { data: existingAttachments = [], isSuccess: existingAttachmentsReady } = useQuery({
     queryKey: ['attachments', id],
@@ -2447,7 +2438,14 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
       </AlertDialog>
 
       {/* Catalog Overview Dialog */}
-      <QuoteCatalog open={showCatalogPanel} onOpenChange={setShowCatalogPanel} quote={quote} serviceItems={serviceItems} hidePrices={hideprices} isSold={isSold} isAdmin={isAdmin} adjustmentPct={salesRepUser?.service_price_adjustment_pct || 0} catalog={catalog} />
+      <QuoteCatalog
+        open={showCatalogPanel} onOpenChange={setShowCatalogPanel} quote={quote} serviceItems={serviceItems}
+        renovationType={activeRenoType} existingLines={sectionServices}
+        incompatibleLines={catalog.incompatibleLines.filter((line) => sectionOf(line) === activeRenoSectionId)}
+        onAdd={addCatalogLinesToSection}
+        hidePrices={hideprices} isSold={isSold} isAdmin={isAdmin}
+        adjustmentPct={salesRepUser?.service_price_adjustment_pct || 0} catalog={catalog}
+      />
 
       {/* Merge Quotes Dialog */}
       <MergeQuotesDialog

@@ -16,20 +16,27 @@ export default function QuoteCatalog({
   isAdmin = false,
   adjustmentPct = 0,
   catalog,
+  // The active renovation section: its own type filters the catalog and its own
+  // lines drive duplicate detection, so a second renovation never inherits the
+  // first one's scope.
+  renovationType,
+  existingLines,
+  incompatibleLines,
+  onAdd,
 }) {
   return (
     <CatalogPanel
       open={open}
       onOpenChange={onOpenChange}
-      renovationType={quote.renovation_type}
+      renovationType={renovationType || quote.renovation_type}
       region={quote.region}
       quoteId={quote.id || ''}
-      existingLines={serviceItems}
-      incompatibleLines={catalog?.incompatibleLines || []}
+      existingLines={existingLines || serviceItems}
+      incompatibleLines={incompatibleLines ?? (catalog?.incompatibleLines || [])}
       readOnly={isSold && !isAdmin}
       hidePrices={hidePrices}
       adjustmentPct={adjustmentPct}
-      onAdd={catalog?.addFromCatalog}
+      onAdd={onAdd || catalog?.addFromCatalog}
       onRemoveIncompatible={catalog?.removeIncompatible}
     />
   );

@@ -23,6 +23,26 @@ export const CANADIAN_REGIONS = [
   'Yukon',
 ];
 
+// The BC general permit line the top-level condo toggle adds, complete with its
+// labour-scope pricing. Kept here so the page file stays editable.
+export const GENERAL_PERMIT_ITEM_TOP = {
+  _key: 'general-permit-bc',
+  category: 'Permits',
+  service_type: 'Permits',
+  line_item_name: 'General Permit',
+  description: 'General Permit',
+  quantity: 1,
+  unit_price: 400,
+  total_price: 400,
+  is_custom: false,
+  is_optional: false,
+  approval_status: 'N/A',
+  sort_order: 0,
+  quote_id: '',
+  scope_labour_prices: { Labour: 250, Plumbing: 0, Electrical: 0, HVAC: 0 },
+  _is_strata_permit: true,
+};
+
 // Payment milestone fields are owned by the Finance flow (auto-populated when a
 // quote is marked Sold, verified from the Payments screen). The quote builder
 // only displays them, so they are stripped from its save payload — writing back

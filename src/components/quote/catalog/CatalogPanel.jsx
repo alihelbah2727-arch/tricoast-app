@@ -287,7 +287,7 @@ export default function CatalogPanel({
           <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-amber-50 px-4 py-2 text-xs text-amber-900">
             <span className="flex items-center gap-1.5">
               <AlertTriangle className="h-3.5 w-3.5" />
-              {incompatibleLines.length} existing line{incompatibleLines.length === 1 ? '' : 's'} do not belong to {renovationType}.
+              {incompatibleLines.length} existing line{incompatibleLines.length === 1 ? ' does' : 's do'} not belong to {renovationType}.
             </span>
             {onRemoveIncompatible && (
               <Button type="button" size="sm" variant="outline" className="h-7 text-xs" onClick={removeIncompatible}>
