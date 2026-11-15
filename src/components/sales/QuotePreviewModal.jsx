@@ -5,8 +5,9 @@ import { base44 } from '@/api/base44Client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, ExternalLink, GitBranch, FileText, Package, ArrowLeft, Eye } from 'lucide-react';
+import { Loader2, ExternalLink, GitBranch, FileText, ArrowLeft, Eye } from 'lucide-react';
 import { formatCurrency, getAddOnType, ADD_ON_TYPE_BADGES } from '@/lib/quoteUtils';
+import QuoteLineItemsSectioned from '@/components/sales/QuoteLineItemsSectioned';
 import { format, parseISO } from 'date-fns';
 
 // Lazy-load the full Quote Builder and Quote Preview so the summary-only path
@@ -219,69 +220,8 @@ export default function QuotePreviewModal({ quoteId, onClose }) {
                   )}
                 </div>
 
-                {/* Line items */}
-                <div className="space-y-4">
-                  {services.length > 0 && (
-                    <div>
-                      <div className="flex items-center gap-2 mb-2">
-                        <FileText className="w-4 h-4 text-primary" />
-                        <h4 className="text-sm font-bold text-foreground">Services</h4>
-                      </div>
-                      <div className="border border-[#ddd4c7] rounded-lg overflow-hidden">
-                        <table className="w-full text-sm">
-                          <tbody className="divide-y">
-                            {services.map((s) => (
-                              <tr key={s.id} className={s.is_optional ? 'bg-muted/20' : ''}>
-                                <td className="px-3 py-2">
-                                  <div className="font-medium text-foreground">{s.line_item_name || '—'}</div>
-                                  {s.description && <div className="text-xs text-muted-foreground line-clamp-2">{s.description}</div>}
-                                  {s.is_optional && <span className="text-[10px] text-amber-700 font-semibold">Optional</span>}
-                                </td>
-                                <td className="px-3 py-2 text-right text-muted-foreground whitespace-nowrap">{s.quantity || 1} × {formatCurrency(s.unit_price || 0)}</td>
-                                <td className="px-3 py-2 text-right font-semibold whitespace-nowrap">{formatCurrency(s.total_price || 0)}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  )}
-
-                  {materials.length > 0 && (
-                    <div>
-                      <div className="flex items-center gap-2 mb-2">
-                        <Package className="w-4 h-4 text-primary" />
-                        <h4 className="text-sm font-bold text-foreground">Materials</h4>
-                      </div>
-                      <div className="border border-[#ddd4c7] rounded-lg overflow-hidden">
-                        <table className="w-full text-sm">
-                          <tbody className="divide-y">
-                            {materials.map((m) => {
-                              // Mirror the Quote Builder: the customer-facing material price is
-                              // unit_price when set, otherwise the material allowance.
-                              const unit = (m.unit_price || 0) > 0 ? m.unit_price : (m.material_allowance || 0);
-                              const qty = m.quantity || 1;
-                              return (
-                                <tr key={m.id}>
-                                  <td className="px-3 py-2">
-                                    <div className="font-medium text-foreground">{m.material || '—'}</div>
-                                    {m.description && <div className="text-xs text-muted-foreground line-clamp-2">{m.description}</div>}
-                                  </td>
-                                  <td className="px-3 py-2 text-right text-muted-foreground whitespace-nowrap">{qty} × {formatCurrency(unit)}</td>
-                                  <td className="px-3 py-2 text-right font-semibold whitespace-nowrap">{formatCurrency(unit * qty)}</td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  )}
-
-                  {services.length === 0 && materials.length === 0 && (
-                    <p className="text-sm text-muted-foreground">No line items on this quote yet.</p>
-                  )}
-                </div>
+                {/* Line items — grouped by renovation section when more than one */}
+                <QuoteLineItemsSectioned quote={quote} services={services} materials={materials} />
 
                 {/* Notes */}
                 {quote.notes && (
