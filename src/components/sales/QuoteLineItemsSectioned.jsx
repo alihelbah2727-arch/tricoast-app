@@ -106,7 +106,7 @@ export default function QuoteLineItemsSectioned({ quote, services = [], material
           <div className="border border-[#ddd4c7] rounded-lg overflow-hidden">
             <table className="w-full text-sm">
               <tbody className="divide-y">
-                {serviceGroups ? serviceGroups.map((g) => (
+                {serviceGroups.length > 0 ? serviceGroups.map((g) => (
                   <React.Fragment key={g.key}>
                     <SectionHeader label={g.label} total={totalByKey[g.key]} colSpan={3} />
                     {g.items.map(renderServiceRow)}
@@ -124,7 +124,7 @@ export default function QuoteLineItemsSectioned({ quote, services = [], material
           <div className="border border-[#ddd4c7] rounded-lg overflow-hidden">
             <table className="w-full text-sm">
               <tbody className="divide-y">
-                {materialGroups ? materialGroups.map((g) => (
+                {materialGroups.length > 0 ? materialGroups.map((g) => (
                   <React.Fragment key={g.key}>
                     <SectionHeader
                       label={g.label}
