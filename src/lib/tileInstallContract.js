@@ -1,5 +1,6 @@
 import { formatCurrency, CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { buildMergedGroups } from '@/lib/mergedQuoteGroups';
+import { sectionGroups, sectionBandHtml, sectionRowHtml, sectionedRows } from '@/lib/quoteSectionsDisplay';
 
 // Cera Stone Ltd. logo — used on tile-install contracts and previews instead
 // of the Tri Coast / Home Depot logo.
@@ -73,30 +74,35 @@ export function buildTileInstallContractHTML(quote, services, materials, signatu
       return `<div style="font-weight:800; font-size:13px; margin:14px 0 6px 0; padding:6px 10px; background:#f0f0f0; border-left:4px solid #F26522;">${renoType.toUpperCase()}</div>${innerHtml}`;
     }).join('');
   } else {
-    const grouped = {};
-    sortedServices.forEach(s => {
-      const key = s.service_type || s.category || 'Services';
-      if (!grouped[key]) grouped[key] = [];
-      grouped[key].push(s);
-    });
-    serviceDescHtml = Object.keys(grouped).map(scope => {
-      const items = grouped[scope];
-      return `
+    // A quote with more than one renovation section prints one band per section.
+    const tradeBulletsHtml = (items) => {
+      const byTrade = {};
+      items.forEach(s => {
+        const key = s.service_type || s.category || 'Services';
+        if (!byTrade[key]) byTrade[key] = [];
+        byTrade[key].push(s);
+      });
+      return Object.keys(byTrade).map(scope => `
         <div style="font-weight:700; font-size:12px; margin:10px 0 4px 0; text-transform:uppercase;">${scope}</div>
         <ul style="margin:0 0 10px 0; padding-left:18px; list-style-type: disc;">
-          ${items.map(s => `<li style="margin-bottom:3px; font-size:11px; color:#333;">${formatDescForHTML(getDesc(s)) || s.line_item_name}</li>`).join('')}
+          ${byTrade[scope].map(s => `<li style="margin-bottom:3px; font-size:11px; color:#333;">${formatDescForHTML(getDesc(s)) || s.line_item_name}</li>`).join('')}
         </ul>
-      `;
-    }).join('');
+      `).join('');
+    };
+    const secGroups = sectionGroups(sortedServices);
+    serviceDescHtml = secGroups.length
+      ? secGroups.map(g => sectionBandHtml(g.label) + tradeBulletsHtml(g.items)).join('')
+      : tradeBulletsHtml(sortedServices);
   }
 
-  const materialRowsHtml = validMaterials.map((m) => {
+  const materialRowHtml = (m) => {
     const qty = m.quantity || 1;
     const unitPrice = m.unit_price || 0;
     const allowance = m.material_allowance || 0;
     const priceValue = unitPrice > 0 ? formatCurrency(unitPrice * qty) + ' (Unit Price)' : formatCurrency(allowance * qty) + ' (Allowance)';
     return `<tr><td>${m.sku || ''}</td><td><strong>${m.material}</strong></td><td>${priceValue}</td></tr>`;
-  }).join('');
+  };
+  const materialRowsHtml = sectionedRows(validMaterials, materialRowHtml, (label) => sectionRowHtml(label, 3));
 
   const headerHtml = (pageLabel) => `
     <table style="width:100%; border-collapse:collapse; margin-bottom:10px;">

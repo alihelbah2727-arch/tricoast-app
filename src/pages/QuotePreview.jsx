@@ -16,6 +16,7 @@ import { buildContractHTML } from '@/lib/contractUtils';
 import { buildContractHtmlForQuote } from '@/lib/buildContractHtmlForQuote';
 import { CERA_STONE_LOGO_URL, isTileInstall } from '@/lib/tileInstallContract';
 import { buildMergedGroups } from '@/lib/mergedQuoteGroups';
+import { sectionGroups } from '@/lib/quoteSectionsDisplay';
 import { evaluateDocumentationStatus, canMarkSoldWithImages, SOLD_REQUIRES_IMAGE_MESSAGE, canSendContractWithImages, CONTRACT_REQUIRES_IMAGE_MESSAGE } from '@/lib/attachmentUtils';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import { scopeDocServices, scopeDocMaterials } from '@/lib/afsScope';
@@ -767,9 +768,22 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
         return `<div style="font-size:13px; font-weight:800; color:white; background:#F26522; padding:6px 14px; border-radius:6px; margin:18px 0 10px 0;">${headerLabel}</div>${innerHtml}`;
       }).join('');
     } else {
-      serviceGroupsHtml = [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(grouped)])]
-        .filter(key => grouped[key])
-        .map(key => tradeBlockHtml(grouped[key])).join('');
+      // One band per renovation section when the quote holds more than one
+      const tradeBlocks = (items) => {
+        const byTrade = {};
+        items.forEach(s => {
+          const key = tradeKeyOf(s) || 'Custom';
+          if (!byTrade[key]) byTrade[key] = [];
+          byTrade[key].push(s);
+        });
+        return [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(byTrade)])]
+          .filter(key => byTrade[key])
+          .map(key => tradeBlockHtml(byTrade[key])).join('');
+      };
+      const secGroups = sectionGroups(sortedServices);
+      serviceGroupsHtml = secGroups.length
+        ? secGroups.map(g => `<div style="font-size:13px; font-weight:800; color:white; background:#F26522; padding:6px 14px; border-radius:6px; margin:18px 0 10px 0;">${t(g.label)}</div>` + tradeBlocks(g.items)).join('')
+        : tradeBlocks(sortedServices);
     }
 
     const allowanceTableHtml = (rows) => {
@@ -793,7 +807,11 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
       if (validMats.length === 0) return '';
       const heading = `<div style="font-weight:700; margin:14px 0 6px 0;">${t('Material Allowances')}</div>`;
       if ((Q.merged_from_quote_ids || []).length === 0) {
-        return heading + allowanceTableHtml(validMats);
+        const matSections = sectionGroups(validMats);
+        if (!matSections.length) return heading + allowanceTableHtml(validMats);
+        return heading + matSections.map(g =>
+          `<div style="font-size:12px; font-weight:800; color:white; background:#F26522; padding:5px 12px; border-radius:4px; margin:14px 0 8px 0;">${t(g.label)}</div>` + allowanceTableHtml(g.items)
+        ).join('');
       }
       // Merged quote — one table per source renovation type
       const renoLabelMap = {};
@@ -1692,21 +1710,42 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
                     });
                   })()
                 ) : (
-                  // Single quote: group by trade only
-                  [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(groupedServices)])].filter(key => groupedServices[key]).map(scope => (
-                  <div key={scope} style={{ marginBottom: '16px' }}>
-                  <div style={{ background: '#1B2A4A', color: 'white', padding: '6px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
-                  {t(scope)}
-                  </div>
-                  <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 4px 4px', overflow: 'hidden' }}>
-                  {groupedServices[scope].map((s, i) => (
-                  <div key={i} style={{ padding: '8px 12px', borderBottom: i < groupedServices[scope].length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
-                    {formatDescription(tItemFor(s, scope))}
-                  </div>
-                  ))}
-                  </div>
-                  </div>
-                  ))
+                  // Single quote: group by trade, with one band per renovation
+                  // section when the quote holds more than one
+                  (() => {
+                    const tradeBlocks = (items) => {
+                      const byTrade = {};
+                      items.forEach(s => {
+                        const k = s.service_type || s.category;
+                        if (!byTrade[k]) byTrade[k] = [];
+                        byTrade[k].push(s);
+                      });
+                      return [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(byTrade)])].filter(key => byTrade[key]).map(scope => (
+                        <div key={scope} style={{ marginBottom: '16px' }}>
+                          <div style={{ background: '#1B2A4A', color: 'white', padding: '6px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
+                            {t(scope)}
+                          </div>
+                          <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 4px 4px', overflow: 'hidden' }}>
+                            {byTrade[scope].map((s, i) => (
+                              <div key={i} style={{ padding: '8px 12px', borderBottom: i < byTrade[scope].length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
+                                {formatDescription(tItemFor(s, scope))}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ));
+                    };
+                    const secGroups = sectionGroups(validServices);
+                    if (!secGroups.length) return tradeBlocks(validServices);
+                    return secGroups.map(g => (
+                      <div key={g.key} style={{ marginBottom: '8px' }}>
+                        <div style={{ background: '#F26522', color: 'white', padding: '6px 14px', borderRadius: '6px', fontSize: '13px', fontWeight: '800', marginBottom: '10px' }}>
+                          {t(g.label)}
+                        </div>
+                        {tradeBlocks(g.items)}
+                      </div>
+                    ));
+                  })()
                 )}
               </div>
             )}
@@ -1740,16 +1779,25 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
                           <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>{t('Total')}</th>
                         </tr></thead>
                         <tbody>
-                          {validMaterials.map((m, i) => (
-                            <tr key={i} style={{ background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
-                              <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee' }}>{t(m.material)}</td>
-                              <td style={{ padding: '8px 12px', fontSize: '11px', color: '#666', borderBottom: '1px solid #eee' }}>{t(m.description)}</td>
-                              
-                              <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee' }}>{m.quantity || 1}</td>
-                              <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee' }}>{(m.unit_price || 0) !== 0 ? formatCurrency(m.unit_price) : ((m.material_allowance || 0) > 0 ? formatCurrency(m.material_allowance) : '—')}</td>
-                              <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee', fontWeight: '600' }}>{formatCurrency(((m.unit_price || 0) !== 0 ? m.unit_price : (m.material_allowance || 0)) * (m.quantity || 1))}</td>
-                            </tr>
-                          ))}
+                          {(() => {
+                            const materialRow = (m, i) => (
+                              <tr key={i} style={{ background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
+                                <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee' }}>{t(m.material)}</td>
+                                <td style={{ padding: '8px 12px', fontSize: '11px', color: '#666', borderBottom: '1px solid #eee' }}>{t(m.description)}</td>
+                                <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee' }}>{m.quantity || 1}</td>
+                                <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee' }}>{(m.unit_price || 0) !== 0 ? formatCurrency(m.unit_price) : ((m.material_allowance || 0) > 0 ? formatCurrency(m.material_allowance) : '—')}</td>
+                                <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee', fontWeight: '600' }}>{formatCurrency(((m.unit_price || 0) !== 0 ? m.unit_price : (m.material_allowance || 0)) * (m.quantity || 1))}</td>
+                              </tr>
+                            );
+                            const secGroups = sectionGroups(validMaterials);
+                            if (!secGroups.length) return validMaterials.map(materialRow);
+                            return secGroups.flatMap(g => [
+                              <tr key={`sec-${g.key}`}>
+                                <td colSpan={4} style={{ background: '#e8eaed', borderLeft: '3px solid #F26522', padding: '6px 12px', fontSize: '11px', fontWeight: '800' }}>{t(g.label)}</td>
+                              </tr>,
+                              ...g.items.map(materialRow),
+                            ]);
+                          })()}
                         </tbody>
                       </table>
                     );

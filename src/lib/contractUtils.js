@@ -1,6 +1,7 @@
 import { formatCurrency, CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { buildMergedGroups } from '@/lib/mergedQuoteGroups';
 import { afsSortChangeRows, afsRowColor, isAfsRemovalRow, stripAfterSigning } from '@/lib/afsChangeRows';
+import { sectionGroups, sectionBandHtml, sectionRowHtml, sectionedRows } from '@/lib/quoteSectionsDisplay';
 
 const getTaxLabel = (region) => isBC(region) ? 'GST' : (isAlberta(region) ? 'GST' : 'HST');
 const isAlberta = (region) => region === 'Calgary' || region === 'Edmonton';
@@ -155,7 +156,7 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
       : '';
     lineItemsBodyHtml = matSection + svcSection;
   } else {
-    lineItemsBodyHtml = columnHeaderHtml + mainItems.map(rowHtml).join('');
+    lineItemsBodyHtml = columnHeaderHtml + sectionedRows(mainItems, rowHtml, (label) => sectionRowHtml(label, 3));
   }
 
   // Empty filler rows
@@ -488,19 +489,29 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
       return `<div style="font-weight:800; font-size:13px; margin:14px 0 6px 0; padding:6px 10px; background:#f0f0f0; border-left:4px solid #F26522;">${renoType.toUpperCase()}</div>${innerHtml}`;
     }).join('');
   } else {
-    // Group by service type/category with bullet points (matches QuotePreview)
-    serviceDescHtml = Object.keys(grouped).map(scope => {
-      const items = grouped[scope];
-      return `
+    // Group by service type/category with bullet points (matches QuotePreview).
+    // A quote with more than one renovation section prints one band per section.
+    const tradeBulletsHtml = (items) => {
+      const byTrade = {};
+      items.forEach(s => {
+        const key = s.service_type || s.category || 'Services';
+        if (!byTrade[key]) byTrade[key] = [];
+        byTrade[key].push(s);
+      });
+      return Object.keys(byTrade).map(scope => `
         <div style="font-weight:700; font-size:12px; margin:10px 0 4px 0; text-transform:uppercase;">${scope}</div>
         <ul style="margin:0 0 10px 0; padding-left:18px; list-style-type: disc;">
-          ${items.map(s => {
+          ${byTrade[scope].map(s => {
             const d = getDesc(s);
             return `<li style="margin-bottom:3px; font-size:11px; color:#333;">${formatDescForHTML(d) || s.line_item_name}</li>`;
           }).join('')}
         </ul>
-      `;
-    }).join('');
+      `).join('');
+    };
+    const secGroups = sectionGroups(sortedServices);
+    serviceDescHtml = secGroups.length
+      ? secGroups.map(g => sectionBandHtml(g.label) + tradeBulletsHtml(g.items)).join('')
+      : tradeBulletsHtml(sortedServices);
   }
 
   let materialRowsHtml = '';
@@ -516,13 +527,14 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
       }).join('')
     ).join('');
   } else {
-    materialRowsHtml = validMaterials.map((m) => {
+    const materialRowHtml = (m) => {
       const qty = m.quantity || 1;
       const unitPrice = m.unit_price || 0;
       const allowance = m.material_allowance || 0;
       const priceValue = unitPrice > 0 ? formatCurrency(unitPrice * qty) + ' (Unit Price)' : formatCurrency(allowance * qty) + ' (Allowance)';
       return `<tr><td>${m.sku || ''}</td><td><strong>${m.material}</strong></td><td>${priceValue}</td></tr>`;
-    }).join('');
+    };
+    materialRowsHtml = sectionedRows(validMaterials, materialRowHtml, (label) => sectionRowHtml(label, 3));
   }
 
   const headerHtml = (pageLabel, showCheckboxes = false) => `
@@ -816,16 +828,20 @@ export const buildAlbertaContractHTML = (quote, services, materials, signatureDa
       return `<div style="font-weight:800;font-size:12px;margin:12px 0 4px 0;padding:4px 8px;background:#f0f0f0;border-left:4px solid #F26522;">${renoType.toUpperCase()}</div>${innerHtml}`;
     }).join('');
   } else {
-    const grouped = {};
-    validServices.forEach(s => {
-      const key = s.service_type || s.category || 'Services';
-      if (!grouped[key]) grouped[key] = [];
-      grouped[key].push(s);
-    });
-    serviceDescHtml = Object.keys(grouped).map(scope => {
-      const items = grouped[scope];
-      return `<div style="font-weight:700;font-size:11px;margin:8px 0 3px 0;text-transform:uppercase;">${scope}</div><ul style="margin:0 0 8px 0;padding-left:18px;list-style-type:disc;">${items.map(s => `<li style="margin-bottom:2px;font-size:10px;">${formatDescForHTML(getDesc(s)) || s.line_item_name}</li>`).join('')}</ul>`;
-    }).join('');
+    // A quote with more than one renovation section prints one band per section.
+    const tradeBulletsHtml = (items) => {
+      const byTrade = {};
+      items.forEach(s => {
+        const key = s.service_type || s.category || 'Services';
+        if (!byTrade[key]) byTrade[key] = [];
+        byTrade[key].push(s);
+      });
+      return Object.keys(byTrade).map(scope => `<div style="font-weight:700;font-size:11px;margin:8px 0 3px 0;text-transform:uppercase;">${scope}</div><ul style="margin:0 0 8px 0;padding-left:18px;list-style-type:disc;">${byTrade[scope].map(s => `<li style="margin-bottom:2px;font-size:10px;">${formatDescForHTML(getDesc(s)) || s.line_item_name}</li>`).join('')}</ul>`).join('');
+    };
+    const secGroups = sectionGroups(validServices);
+    serviceDescHtml = secGroups.length
+      ? secGroups.map(g => sectionBandHtml(g.label) + tradeBulletsHtml(g.items)).join('')
+      : tradeBulletsHtml(validServices);
   }
 
   // Material rows for page 3 (merged quotes group by renovation type)
@@ -846,17 +862,17 @@ export const buildAlbertaContractHTML = (quote, services, materials, signatureDa
       }).join('')
     ).join('');
   } else {
-    materialRowsHtml = validMaterials.map((m, i) => {
+    const materialRowHtml = (m) => {
       const qty = m.quantity || 1;
       const allowance = m.material_allowance || 0;
-      return `<tr style="background:${i%2===0?'white':'#fafafa'}">
-        
+      return `<tr>
         <td style="border:1px solid #999;padding:3px 5px;font-family:monospace;font-size:10px;">${m.sku||''}</td>
         <td style="border:1px solid #999;padding:3px 5px;">${m.material}</td>
         <td style="border:1px solid #999;padding:3px 5px;">${m.description||''}</td>
         <td style="border:1px solid #999;padding:3px 5px;text-align:right;">${formatCurrency((m.unit_price || 0) > 0 ? (m.unit_price || 0) * qty : allowance * qty)}</td>
       </tr>`;
-    }).join('');
+    };
+    materialRowsHtml = sectionedRows(validMaterials, materialRowHtml, (label) => sectionRowHtml(label, 4));
   }
 
   const hdHeader = () => `
@@ -1238,11 +1254,12 @@ export const buildBCContractHTML = (quote, services, materials, signatureData = 
       }).join('')
     ).join('');
   } else {
-    scopeRowsHtml = validServices.map(s => {
+    const scopeRowHtml = (s) => {
       const d = getDesc(s);
       const label = d && d !== s.line_item_name ? formatDescForHTML(d) : s.line_item_name;
       return `<tr><td style="border:1px solid #999;padding:4px 6px;font-size:10px;">${label}</td></tr>`;
-    }).join('');
+    };
+    scopeRowsHtml = sectionedRows(validServices, scopeRowHtml, (label) => sectionRowHtml(label, 1));
   }
 
   // List of purchased products (materials) — merged quotes group by renovation type
@@ -1263,17 +1280,18 @@ export const buildBCContractHTML = (quote, services, materials, signatureData = 
       }).join('')
     ).join('');
   } else {
-    materialRowsHtml = validMaterials.map((m, i) => {
+    const materialRowHtml = (m) => {
       const qty = m.quantity || 1;
       const unitPrice = m.unit_price || 0;
       const allowance = m.material_allowance || 0;
       const priceValue = unitPrice > 0 ? unitPrice * qty : allowance * qty;
-      return `<tr style="background:${i % 2 === 0 ? 'white' : '#fafafa'}">
+      return `<tr>
         <td style="border:1px solid #999;padding:3px 5px;font-family:monospace;font-size:10px;">${m.sku || ''}</td>
         <td style="border:1px solid #999;padding:3px 5px;font-size:10px;">${m.material}${m.description ? '<br/><span style="color:#666;font-size:9px;">' + m.description + '</span>' : ''}</td>
         <td style="border:1px solid #999;padding:3px 5px;text-align:right;font-size:10px;">${formatCurrency(priceValue)}</td>
       </tr>`;
-    }).join('');
+    };
+    materialRowsHtml = sectionedRows(validMaterials, materialRowHtml, (label) => sectionRowHtml(label, 3));
   }
 
   const hdHeader = (pageLabel) => `
@@ -1562,17 +1580,28 @@ if (hasMergedSources) {
     return `【${renoType}】\n${lines.join('\n')}`;
   }).join('\n\n') || 'To be confirmed.';
 } else {
-  const workLines = [];
-  validServices.forEach(s => {
+  const serviceLine = (s) => {
     const d = getDesc(s);
     const itemLines = d.split('\n').map(l => l.replace(/^[-•]\s*/, '').trim()).filter(Boolean);
-    workLines.push(`• ${itemLines.join('; ') || s.line_item_name}`);
-  });
-  validMaterials.forEach(m => {
-    const qty = m.quantity || 1;
-    workLines.push(`• ${m.material}${m.sku ? ` (${m.sku})` : ''}${m.description ? ' — ' + m.description : ''}`);
-  });
-  descriptionOfWork = workLines.join('\n') || 'To be confirmed.';
+    return `• ${itemLines.join('; ') || s.line_item_name}`;
+  };
+  const materialLine = (m) => `• ${m.material}${m.sku ? ` (${m.sku})` : ''}${m.description ? ' — ' + m.description : ''}`;
+  // A quote with more than one renovation section names each section's work.
+  const secGroups = sectionGroups([...validServices, ...validMaterials]);
+  if (secGroups.length) {
+    descriptionOfWork = secGroups.map((g) => {
+      const lines = [
+        ...g.items.filter(x => validServices.includes(x)).map(serviceLine),
+        ...g.items.filter(x => validMaterials.includes(x)).map(materialLine),
+      ];
+      return `【${g.label}】\n${lines.join('\n')}`;
+    }).join('\n\n');
+  } else {
+    descriptionOfWork = [
+      ...validServices.map(serviceLine),
+      ...validMaterials.map(materialLine),
+    ].join('\n') || 'To be confirmed.';
+  }
 }
 const projectDescription = quote.renovation_type || 'Renovation project';
 

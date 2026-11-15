@@ -2,6 +2,8 @@
 // d'installation, RBQ 8259-1660-37). Frontend copy of base44/shared/quebecContract.ts
 // (the backend PDF generator uses that one) — keep the two in sync.
 
+import { sectionedRows } from '@/lib/quoteSectionsDisplay';
+
 export const isQuebec = (region) => {
   if (!region) return false;
   const r = region.trim().toLowerCase();
@@ -52,19 +54,27 @@ export function buildQuebecContractHTML(quote, services, materials, signatureDat
   const repSig = quote.rep_signature || '';
   const repSigDate = quote.rep_signature_date || '';
 
-  const serviceRows = validServices.map((s) => {
+  const serviceRow = (s) => {
     const d = getDesc(s);
     const name = esc(s.line_item_name);
     const body = d && d !== s.line_item_name ? ' – ' + esc(d).replace(/\n/g, '<br/>') : '';
-    return `<tr><td>${name}${body}</td></tr>`;
-  }).join('');
+    return `<tr><td colspan="2">${name}${body}</td></tr>`;
+  };
 
-  const materialRows = validMaterials.map((m) => {
+  const materialRow = (m) => {
     const qty = m.quantity || 1;
     const price = (m.unit_price || 0) > 0 ? m.unit_price * qty : (m.material_allowance || 0) * qty;
     const kind = (m.unit_price || 0) > 0 ? '' : ' (allocation)';
     return `<tr><td>${qty} × ${esc(m.sku || '')} <strong>${esc(m.material)}</strong>${kind}</td><td class="r">${money(price)}</td></tr>`;
-  }).join('');
+  };
+
+  // One band per renovation section when the quote holds more than one section;
+  // a single-section quote prints exactly as before.
+  const descriptionRows = sectionedRows(
+    [...validServices, ...validMaterials],
+    (row) => (row.line_item_name ? serviceRow(row) : materialRow(row)),
+    (label) => `<tr><td colspan="2" style="background:#eee;font-weight:700;padding:4px 6px;">${esc(label)}</td></tr>`,
+  );
 
   const sigBlock = (img, date, label) => `
     <div class="sigcell"><strong>${label}</strong>
@@ -132,7 +142,7 @@ export function buildQuebecContractHTML(quote, services, materials, signatureDat
     <tr><td><strong>Adresse :</strong> 4 Abacus Rd, Brampton, ON L6T 5J6</td><td><strong>Numéro de permis R.B.Q. :</strong> </td></tr>
   </table></div>
   <div class="box"><h4>Description des produits et services à fournir et installer</h4>
-    <table class="desc">${serviceRows || '<tr><td>&nbsp;</td></tr>'}${materialRows}</table>
+    <table class="desc">${descriptionRows || '<tr><td>&nbsp;</td></tr>'}</table>
     ${quote.notes ? `<div class="small" style="padding:4px 6px;"><strong>Notes :</strong><br/>${esc(quote.notes).replace(/\n/g, '<br/>')}</div>` : ''}
   </div>
   <table class="totals">
