@@ -10,10 +10,6 @@
       "type": "string",
       "description": "Stable identity of this row as the Quote Builder sees it. It lets a save recognise the row it already wrote even when the record id is not available on screen (a row added in this editing session, a retried or overlapping save), so a save can never insert a second copy of the same material line."
     },
-    "section_id": {
-      "type": "string",
-      "description": "Renovation section this material belongs to (the section_key of a QuoteRenovationSection on the same quote), so a multi-renovation quote keeps each section's materials together and purchasing can tie them to the right renovation. Empty on single-renovation quotes."
-    },
     "source_renovation_type": {
       "type": "string",
       "description": "Renovation type of the source quote (used for merged quotes)"

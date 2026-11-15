@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useLanguage } from '@/lib/LanguageContext';
-import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch, AlertCircle, CheckCircle2, PenLine, Wand2, BellRing, Upload, FileText, GitMerge, MoreHorizontal, UserCircle, Mail, Lock, Layers } from 'lucide-react';
+import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch, AlertCircle, CheckCircle2, PenLine, Wand2, BellRing, Upload, FileText, GitMerge, MoreHorizontal, UserCircle, Mail, Lock } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuLabel } from '@/components/ui/dropdown-menu';
 import DrawingPad from '@/components/leads/DrawingPad';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
@@ -78,10 +78,6 @@ import QuoteBuilderLinkedJobs from '@/components/quote/QuoteBuilderLinkedJobs';
 
 import { DEFAULT_RENO_TYPES, STATUSES, VALID_STATUSES, CANADIAN_REGIONS, PAYMENT_MILESTONE_FIELDS } from '@/lib/quoteBuilderConstants';
 import { buildLinePayloads, applySavedLineIds } from '@/lib/quoteSaveLines';
-import RenovationSectionsPanel from '@/components/quote/RenovationSectionsPanel';
-import QuoteTemplateDialogs from '@/components/quote/QuoteTemplateDialogs';
-import useQuoteSections from '@/hooks/useQuoteSections';
-import { stampSectionIds, validateQuoteSections, persistQuoteSections } from '@/lib/quoteSections';
 
 export default function QuoteBuilder({ id: idProp, afs: afsProp, addonId: addonIdProp, embedded, onExit }) {
   const params = useParams();
@@ -137,12 +133,6 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
   const [materialsOpen, setMaterialsOpen] = useState(true);
   const [reportingOpen, setReportingOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('details');
-  // Multi-renovation sections: null draft = follow the quote's stored sections.
-  const [sectionDraft, setSectionDraft] = useState(null);
-  const [activeRenoKey, setActiveRenoKey] = useState(null);
-  // Set by the sections hook below; read by the (earlier) catalog hook so a
-  // catalog add lands in the section the consultant is working in.
-  const activeSectionRef = useRef(null);
 
   const scrollToSection = (sectionId) => {
     setActiveSection(sectionId);
@@ -274,7 +264,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
   const setReport = useCallback((v) => { setReport_raw(v); setHasUnsavedChanges(true); hasEditsRef.current = true; }, []);
 
   const isSold = ['Sold', 'Sold Paid in Full'].includes(quote.status);
-  const catalog = useRenovationCatalog({ serviceItems, setServiceItems, quote, isSold, sectionRef: activeSectionRef });
+  const catalog = useRenovationCatalog({ serviceItems, setServiceItems, quote, isSold });
 
   // Load existing quote
   const { data: existingQuote, isLoading: loadingQuote, isFetching: quoteFetching, isFetched: quoteFetched, isError: quoteLoadError, refetch: refetchQuote } = useQuery({
@@ -363,13 +353,6 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
     () => existingMaterialsRaw.filter((m) => m.source !== 'AFS Archive'),
     [existingMaterialsRaw]
   );
-
-  // Stored renovation sections (none on a single-renovation quote).
-  const { data: storedSections = [] } = useQuery({
-    queryKey: ['quoteRenovationSections', id],
-    queryFn: () => fetchCompleteRecords('QuoteRenovationSection', { quote_id: id }),
-    enabled: !isNew && !!existingQuote, staleTime: 60000, refetchOnWindowFocus: false,
-  });
 
   const { data: existingReport = [], isSuccess: existingReportReady } = useQuery({
     queryKey: ['quoteReport', id],
@@ -543,12 +526,6 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
     }
     if (serviceItems.length === 0) { errors.push('At least one service line item is required'); missing.add('services'); }
     if (catalog.incompatBlockMessage) { errors.push(catalog.incompatBlockMessage); missing.add('services'); }
-    // Multi-renovation: every section must be typed and carry at least one line,
-    // so the single contract never prints an empty or untyped scope block.
-    if (sectionsRef.current?.multi) {
-      validateQuoteSections(sectionsRef.current.list, serviceItems, materialItems)
-        .forEach((msg) => { errors.push(msg); missing.add('services'); });
-    }
 
     if (errors.length > 0) {
       // Always surface which fields are missing (red rings). Manual save also
@@ -602,12 +579,6 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
 
       const quoteData = {
         ...quoteForSave,
-        // The quote's primary type follows its first section, so every downstream
-        // hub keeps reading one renovation type off the one quote. Child/add-on
-        // contracts keep their own type.
-        ...(sectionsRef.current?.multi && !quoteForSave.parent_quote_id && sectionsRef.current.list[0]?.renovation_type
-          ? { renovation_type: sectionsRef.current.list[0].renovation_type }
-          : {}),
         service_total: totals.serviceTotal,
         material_total: totals.materialTotal,
         management_fee: totals.managementFee,
@@ -686,13 +657,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
       // "wipe old -> create new" step is idempotent even when the current user
       // can't delete lines created by another user / the system (RLS would
       // otherwise silently drop the delete and the creates would accumulate).
-      // Each line carries its section id, so the association persists with the
-      // line itself (single-renovation quotes stay unstamped — legacy shape).
-      const sectionRows = sectionsRef.current?.list || [];
-      const { validServices, validMaterials } = buildLinePayloads(
-        stampSectionIds(serviceItems, sectionRows),
-        stampSectionIds(materialItems, sectionRows),
-      );
+      const { validServices, validMaterials } = buildLinePayloads(serviceItems, materialItems);
       let savedServices = [];
       let savedMaterials = [];
       if (!isNew) {
@@ -718,14 +683,6 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
         savedMaterials = await Promise.all(validMaterials.map(m =>
           base44.entities.MaterialLineItem.create({ ...m, quote_id: quoteId })
         ));
-      }
-
-      // Persist the renovation sections (idempotent — matched by section_key, so a
-      // repeated or overlapping save never duplicates one).
-      const sectionState = sectionsRef.current;
-      if (sectionState && (sectionState.multi || sectionState.stored.length)) {
-        await persistQuoteSections(base44, quoteId, sectionState.list, sectionState.stored);
-        queryClient.invalidateQueries({ queryKey: ['quoteRenovationSections', quoteId] });
       }
 
       // Save QuoteReport — the Finance-owned payment milestone fields are kept
@@ -888,21 +845,6 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
   const RENO_TYPES = _isOntarioQuote
     ? _RENO_TYPES_ALL
     : _RENO_TYPES_ALL.filter(t => !ONTARIO_ONLY_RENO_TYPES.includes(t));
-
-  // Renovation sections — one quote carries every renovation of the job.
-  const {
-    sectionList, multiSection, activeReno, sectionServices, sectionMaterials,
-    sectionStatsByKey, setSectionServices, setSectionMaterials, panelProps: renovationPanel,
-  } = useQuoteSections({
-    quote, serviceItems, materialItems, setServiceItems, setMaterialItems,
-    storedSections, renovationTypes: RENO_TYPES, readOnly: isSold && !isAdmin,
-    markDirty: () => { setHasUnsavedChanges(true); hasEditsRef.current = true; },
-  });
-  // Read by saveQuote, which is declared before this hook — a ref keeps it on
-  // the current sections without widening that callback's dependency list.
-  const sectionsRef = useRef(null);
-  sectionsRef.current = { list: sectionList, multi: multiSection, stored: storedSections };
-  activeSectionRef.current = multiSection ? (activeReno?.section_key || null) : null;
 
   // Fetch child add-on contracts linked to this parent
   const { data: childAddOnQuotes = [] } = useQuery({
@@ -1449,19 +1391,10 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
       }));
     }
 
-    // Add the template's lines to the ACTIVE renovation section, so several
-    // templates and several sections can be combined on one quote.
-    const targetSectionKey = activeReno?.section_key;
-    const stampSection = (rows) => (multiSection ? rows.map(r => ({ ...r, section_id: targetSectionKey })) : rows);
-    setServiceItems_raw(prev => [...prev, ...stampSection(newServices)]);
-    setMaterialItems_raw(prev => [...prev, ...stampSection(newMaterials)]);
-
-    // A template carries its own renovation type: adopt it on the active section
-    // when that section is still empty (never rewrite a section already built).
-    if (template.renovation_type && activeReno && !sectionServices.length && !sectionMaterials.length
-      && activeReno.renovation_type !== template.renovation_type) {
-      renovationPanel.onUpdate(activeReno.section_key, { renovation_type: template.renovation_type });
-    }
+    // Add the template's lines to what is already on the quote, so several
+    // templates can be combined on one quote.
+    setServiceItems_raw(prev => [...prev, ...newServices]);
+    setMaterialItems_raw(prev => [...prev, ...newMaterials]);
     setHasUnsavedChanges(true); hasEditsRef.current = true;
     toast.success(`Added template: ${template.name}`);
   };
@@ -1909,9 +1842,6 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
         </Collapsible>
       </Card>
 
-      <div id="section-renovations" className="scroll-mt-16" />
-      <RenovationSectionsPanel {...renovationPanel} />
-
       <div id="section-services" className="scroll-mt-16" />
       {/* Services Section */}
       <Card className={`overflow-hidden ${missingFields.has('services') ? 'ring-2 ring-destructive' : ''}`} data-tour="services-section">
@@ -1923,7 +1853,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
               </div>
               <div className="text-left flex items-baseline gap-2">
                 <h3 className="text-[13px] font-semibold">{t('builder.section.services')}</h3>
-                <p className="text-[11px] text-muted-foreground">{t('builder.section.servicesCount', { n: sectionServices.length })}{multiSection ? ` · ${activeReno?.name || activeReno?.renovation_type || ''}` : ''}{missingFields.has('services') ? t('builder.section.servicesRequired') : ''}</p>
+                <p className="text-[11px] text-muted-foreground">{t('builder.section.servicesCount', { n: serviceItems.length })}{missingFields.has('services') ? t('builder.section.servicesRequired') : ''}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -1941,7 +1871,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
           <CollapsibleContent>
             <div className="px-3 pb-2 pt-1 max-h-[68vh] overflow-y-auto">
               <RenovationMismatchBanner {...catalog.bannerProps} />
-              <ServiceLines serviceItems={sectionServices} setServiceItems={setSectionServices} renovationType={activeReno?.renovation_type || quote.renovation_type} region={quote.region} isSalesRep={isSalesRep} isPOOrderer={isPOOrderer} hidePrices={hideprices} salesRepPriceAdjustment={salesRepUser?.service_price_adjustment_pct || 0} readOnly={isSold && !isAdmin} canBypassApproval={isAdmin || !!salesRepUser?.can_bypass_custom_approval || !!user?.can_bypass_custom_approval} showPriceAdjBadge={user?.role === 'admin' || user?.role === 'finance'} quoteId={quote.id} quoteNumber={quote.quote_number} descriptionPreferences={descriptionPreferences} onOpenCatalog={() => setShowCatalogPanel(true)} />
+              <ServiceLines serviceItems={serviceItems} setServiceItems={setServiceItems} renovationType={quote.renovation_type} region={quote.region} isSalesRep={isSalesRep} isPOOrderer={isPOOrderer} hidePrices={hideprices} salesRepPriceAdjustment={salesRepUser?.service_price_adjustment_pct || 0} readOnly={isSold && !isAdmin} canBypassApproval={isAdmin || !!salesRepUser?.can_bypass_custom_approval || !!user?.can_bypass_custom_approval} showPriceAdjBadge={user?.role === 'admin' || user?.role === 'finance'} quoteId={quote.id} quoteNumber={quote.quote_number} descriptionPreferences={descriptionPreferences} onOpenCatalog={() => setShowCatalogPanel(true)} />
             </div>
           </CollapsibleContent>
         </Collapsible>
@@ -1958,7 +1888,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
               </div>
               <div className="text-left flex items-baseline gap-2">
                 <h3 className="text-[13px] font-semibold">{t('builder.section.materials')}</h3>
-                <p className="text-[11px] text-muted-foreground">{t('builder.section.materialsCount', { n: sectionMaterials.length })}{multiSection ? ` · ${activeReno?.name || activeReno?.renovation_type || ''}` : ''}</p>
+                <p className="text-[11px] text-muted-foreground">{t('builder.section.materialsCount', { n: materialItems.length })}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -1972,7 +1902,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
             <div className="px-3 pb-2 pt-1 max-h-[60vh] overflow-y-auto">
               <HighMaterialCostBanner totals={totals} />
               {isSalesRep ? (
-                <MaterialLines materialItems={sectionMaterials} setMaterialItems={setSectionMaterials} hidePrices={hideprices} quoteId={id} readOnly={false} parentQuote={quote} />
+                <MaterialLines materialItems={materialItems} setMaterialItems={setMaterialItems} hidePrices={hideprices} quoteId={id} readOnly={false} parentQuote={quote} />
               ) : (
                 <Tabs defaultValue="finished">
                   <TabsList className="mb-2 h-8">
@@ -1984,7 +1914,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
                     </TabsTrigger>
                   </TabsList>
                   <TabsContent value="finished" className="mt-0">
-                    <MaterialLines materialItems={sectionMaterials} setMaterialItems={setSectionMaterials} hidePrices={hideprices} quoteId={id} readOnly={false} parentQuote={quote} />
+                    <MaterialLines materialItems={materialItems} setMaterialItems={setMaterialItems} hidePrices={hideprices} quoteId={id} readOnly={false} parentQuote={quote} />
                   </TabsContent>
                   <TabsContent value="rough" className="mt-0">
                     {!isNew && <RoughMaterialsTab quoteNumber={quote.quote_number} quoteId={id} customerName={quote.customer_name} />}
@@ -2258,20 +2188,27 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
         </div>
       )}
 
-      {/* Template Dialogs — scoped to the active renovation section */}
-      <QuoteTemplateDialogs
-        saveOpen={showSaveTemplateDialog} onSaveClose={() => setShowSaveTemplateDialog(false)}
-        loadOpen={showLoadTemplateDialog} onLoadClose={() => setShowLoadTemplateDialog(false)}
-        quote={quote} serviceLines={sectionServices} materialLines={sectionMaterials}
-        renovationType={activeReno?.renovation_type || quote.renovation_type} onLoad={handleLoadTemplate}
+      {/* Template Dialogs */}
+      <SaveTemplateDialog
+        isOpen={showSaveTemplateDialog}
+        onClose={() => setShowSaveTemplateDialog(false)}
+        quote={quote}
+        serviceLines={serviceItems}
+        materialLines={materialItems}
+      />
+      <LoadTemplateDialog
+        isOpen={showLoadTemplateDialog}
+        onClose={() => setShowLoadTemplateDialog(false)}
+        renovationType={quote.renovation_type}
+        onLoad={handleLoadTemplate}
       />
       
       <ServiceCatalogDialog
         open={showServiceCatalog}
         onOpenChange={setShowServiceCatalog}
-        renovationType={activeReno?.renovation_type || quote.renovation_type}
+        renovationType={quote.renovation_type}
         onAddService={(serviceData) => {
-          setSectionServices(prev => [...prev, { ...serviceData, _key: `catalog-${Date.now()}` }]);
+          setServiceItems(prev => [...prev, { ...serviceData, _key: `catalog-${Date.now()}` }]);
         }}
       />
 
@@ -2456,7 +2393,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
       </AlertDialog>
 
       {/* Catalog Overview Dialog */}
-      <QuoteCatalog open={showCatalogPanel} onOpenChange={setShowCatalogPanel} quote={{ ...quote, renovation_type: activeReno?.renovation_type || quote.renovation_type }} serviceItems={sectionServices} hidePrices={hideprices} isSold={isSold} isAdmin={isAdmin} adjustmentPct={salesRepUser?.service_price_adjustment_pct || 0} catalog={catalog} />
+      <QuoteCatalog open={showCatalogPanel} onOpenChange={setShowCatalogPanel} quote={quote} serviceItems={serviceItems} hidePrices={hideprices} isSold={isSold} isAdmin={isAdmin} adjustmentPct={salesRepUser?.service_price_adjustment_pct || 0} catalog={catalog} />
 
       {/* Merge Quotes Dialog */}
       <MergeQuotesDialog
