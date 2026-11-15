@@ -6,6 +6,7 @@ import { Loader2 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { buildMergedGroups } from '@/lib/mergedQuoteGroups';
 import { sectionGroups } from '@/lib/quoteSectionsDisplay';
+import { renovationTotals } from '@/lib/quoteSectionTotals';
 import AfsPublicChangeTables from '@/components/quote/AfsPublicChangeTables';
 
 const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
@@ -169,6 +170,9 @@ export default function PublicQuoteView() {
   const isAfsQuote = quote.renovation_type === 'AFS Add-on';
 
   const freshSubtotal = quote.subtotal || 0;
+  // One price per renovation when the quote covers more than one, so the
+  // customer sees what each renovation costs next to the combined total.
+  const renoTotals = isAfsQuote ? [] : renovationTotals({ services: validServices, materials: validMaterials, sourceQuotes, quote });
   const freshTotal = quote.total || 0;
   const freshMonthly = quote.monthly_loan_estimate || 0;
   const quoteDate = quote.quote_date ? format(new Date(quote.quote_date), 'MMMM d, yyyy') : '';
@@ -393,8 +397,18 @@ export default function PublicQuoteView() {
 
           {/* Totals */}
           <div style={{ maxWidth: '300px', marginLeft: 'auto', marginTop: '16px' }}>
+            {renoTotals.length > 0 && (
+              <div style={{ border: '1px solid #e5e7eb', borderRadius: '8px', overflow: 'hidden' }}>
+                {renoTotals.map((r, i) => (
+                  <div key={r.key} style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', padding: '9px 14px', fontSize: '12px', background: i % 2 === 0 ? 'white' : '#f8f9fa', borderTop: i === 0 ? 'none' : '1px solid #f0f0f0' }}>
+                    <span style={{ color: '#1B2A4A', fontWeight: '600' }}>{r.label}</span>
+                    <span style={{ color: '#1B2A4A', fontWeight: '700', whiteSpace: 'nowrap' }}>{formatCurrency(r.total)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
             <div style={{ background: '#F26522', color: 'white', padding: '12px 16px', borderRadius: '8px', marginTop: '8px', display: 'flex', justifyContent: 'space-between', fontSize: '16px', fontWeight: '700' }}>
-              <span>TOTAL</span>
+              <span>{renoTotals.length > 0 ? 'MERGED TOTAL' : 'TOTAL'}</span>
               <span>{formatCurrency(freshSubtotal)} <span style={{ fontSize: '13px', fontWeight: '400', opacity: 0.9 }}>(+ {['British Columbia'].includes(quote.region) ? 'PST+GST' : ['Calgary', 'Edmonton', 'Alberta'].includes(quote.region) ? 'GST' : 'HST'})</span></span>
             </div>
           </div>
