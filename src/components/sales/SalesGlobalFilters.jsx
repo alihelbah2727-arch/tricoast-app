@@ -12,7 +12,7 @@ import { LEAD_SOURCE_GROUPS } from '@/lib/leadSourceGroups';
 const LEAD_STATUSES = ['All', 'New', 'In Progress', 'On Hold', 'Pending', 'Lost', 'Sold', 'No Opportunity'];
 const QUOTE_STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full'];
 
-const pillClass = (isActive) => `px-3 py-1.5 rounded-full text-xs font-bold transition-[background-color,color,border-color,box-shadow] border ${
+const pillClass = (isActive) => `px-2.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap sm:px-3 sm:text-xs transition-[background-color,color,border-color,box-shadow] border ${
   isActive
     ? 'bg-[#e65f2e] text-white border-[#e65f2e] shadow-[0_3px_10px_rgba(230,95,46,.3)]'
     : 'bg-white text-[#6d675c] border-[#ddd4c7] hover:text-[#25231f] hover:border-[#e65f2e]/40'
@@ -30,13 +30,13 @@ export default function SalesGlobalFilters({ scope, status, onStatusChange, sour
   const showSources = scope === 'lead';
 
   return (
-    <div className="flex flex-col gap-2 px-4 pb-3.5 pt-1 border-t border-[#ece4d6]">
+    <div className="flex flex-col gap-1.5 px-3 pb-3 pt-1 border-t border-[#ece4d6] sm:gap-2 sm:px-4 sm:pb-3.5">
       <div className="flex items-center gap-2 flex-wrap">
         <div className="flex items-center gap-1.5 text-[11px] text-[#8a8275] font-bold uppercase tracking-wide shrink-0">
           <SlidersHorizontal className="w-3 h-3" />
           Filter
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="-mx-1 flex flex-nowrap gap-1.5 overflow-x-auto px-1 pb-0.5 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
           {statuses.map(s => {
             const isActive = status === s;
             return (
@@ -68,7 +68,7 @@ export default function SalesGlobalFilters({ scope, status, onStatusChange, sour
             <Tag className="w-3 h-3" />
             Source
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="-mx-1 flex flex-nowrap gap-1.5 overflow-x-auto px-1 pb-0.5 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
             {[{ key: 'all', label: 'All sources' }, ...LEAD_SOURCE_GROUPS].map(g => (
               <button
                 key={g.key}

@@ -91,27 +91,31 @@ export default function SalesQuickActions({ scope = 'quote', onScopeSelect, navA
           </div>
         </div>
 
-        {/* Upcoming visits quick action — targeted query fires only on open */}
-        <Button variant="outline" onClick={() => setVisitsOpen(true)} className="gap-2 shrink-0 h-[46px] px-[16px] border-[#ddd4c7] hover:border-[#e65f2e] hover:text-[#e65f2e] hover:shadow-[0_4px_14px_rgba(230,95,46,.15)] active:bg-[#fdeee6] font-bold">
-          <CalendarClock className="w-4 h-4 text-[#e65f2e]" />
-          Upcoming visits
-        </Button>
+        {/* Quick actions — one scrollable chip row on phones so the strip stays
+            a couple of lines tall instead of a full-height stack of buttons */}
+        <div className="-mx-0.5 flex items-center gap-2 overflow-x-auto px-0.5 pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0 lg:contents">
+          {/* Upcoming visits quick action — targeted query fires only on open */}
+          <Button variant="outline" onClick={() => setVisitsOpen(true)} className="gap-1.5 shrink-0 h-10 px-3 text-[13px] border-[#ddd4c7] hover:border-[#e65f2e] hover:text-[#e65f2e] hover:shadow-[0_4px_14px_rgba(230,95,46,.15)] active:bg-[#fdeee6] font-bold sm:h-[46px] sm:px-[16px] sm:text-sm sm:gap-2">
+            <CalendarClock className="w-4 h-4 text-[#e65f2e]" />
+            Upcoming visits
+          </Button>
 
-        {/* Inline nav actions (Manager Overview, Lead Automation, AI Calling) */}
-        {navActions.map((act, i) => {
-          const Icon = act.icon;
-          return (
-            <Button
-              key={i}
-              variant="outline"
-              onClick={act.onClick}
-              className="gap-2 shrink-0 h-[46px] px-[16px] border-[#ddd4c7] hover:border-[#e65f2e] hover:text-[#e65f2e] hover:shadow-[0_4px_14px_rgba(230,95,46,.15)] active:bg-[#fdeee6] font-bold"
-            >
-              <Icon className="w-4 h-4 text-[#e65f2e]" />
-              {act.label}
-            </Button>
-          );
-        })}
+          {/* Inline nav actions (Manager Overview, Lead Automation, AI Calling) */}
+          {navActions.map((act, i) => {
+            const Icon = act.icon;
+            return (
+              <Button
+                key={i}
+                variant="outline"
+                onClick={act.onClick}
+                className="gap-1.5 shrink-0 h-10 px-3 text-[13px] border-[#ddd4c7] hover:border-[#e65f2e] hover:text-[#e65f2e] hover:shadow-[0_4px_14px_rgba(230,95,46,.15)] active:bg-[#fdeee6] font-bold sm:h-[46px] sm:px-[16px] sm:text-sm sm:gap-2"
+              >
+                <Icon className="w-4 h-4 text-[#e65f2e]" />
+                {act.label}
+              </Button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Lead detail dialog (lazy) — opened from the visits sheet */}
