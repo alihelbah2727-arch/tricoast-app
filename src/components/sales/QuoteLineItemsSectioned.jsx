@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileText, Package } from 'lucide-react';
+import { FileText, Loader2, Package } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { sectionGroups } from '@/lib/quoteSectionsDisplay';
 import { renovationTotals } from '@/lib/quoteSectionTotals';
@@ -70,12 +70,33 @@ function BlockHeading({ icon: Icon, children }) {
   );
 }
 
-export default function QuoteLineItemsSectioned({ quote, services = [], materials = [] }) {
+export default function QuoteLineItemsSectioned({ quote, services = [], materials = [], loading = false, error = false, onRetry }) {
   const totals = renovationTotals({ services, materials, quote });
   const totalByKey = Object.fromEntries(totals.map((t) => [t.key, t.total]));
   const serviceGroups = sectionGroups(services);
   const materialGroups = sectionGroups(materials);
   const sectionsWithServices = new Set((serviceGroups || []).map((g) => g.key));
+
+  if (loading) {
+    return (
+      <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
+        <Loader2 className="w-4 h-4 animate-spin" /> Loading line items…
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+        <span>This quote's line items could not be loaded.</span>
+        {onRetry && (
+          <button type="button" onClick={onRetry} className="font-semibold underline underline-offset-2">
+            Try again
+          </button>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">

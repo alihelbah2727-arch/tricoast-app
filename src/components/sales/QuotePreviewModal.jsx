@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Loader2, ExternalLink, GitBranch, FileText, ArrowLeft, Eye } from 'lucide-react';
 import { formatCurrency, getAddOnType, ADD_ON_TYPE_BADGES } from '@/lib/quoteUtils';
 import QuoteLineItemsSectioned from '@/components/sales/QuoteLineItemsSectioned';
+import { fetchCompleteRecords } from '@/lib/kpiFetch';
 import { format, parseISO } from 'date-fns';
 
 // Lazy-load the full Quote Builder and Quote Preview so the summary-only path
@@ -70,22 +71,30 @@ export default function QuotePreviewModal({ quoteId, onClose }) {
     staleTime: 30_000,
   });
 
-  const { data: services = [] } = useQuery({
+  // Read the quote's lines the same way the Quote Builder and Quote Preview do
+  // (fetchCompleteRecords): it pages until the quote is complete, and — unlike a
+  // bare filter — it surfaces a failed read instead of handing back an empty
+  // list, so a quote can never look like it has no services or materials.
+  const {
+    data: services = [],
+    isLoading: servicesLoading,
+    isError: servicesError,
+    refetch: refetchServices,
+  } = useQuery({
     queryKey: ['quote-preview-modal-services', quoteId],
-    queryFn: async () => {
-      const page = await base44.entities.ServiceLineItem.filter({ quote_id: quoteId }, { limit: 500, sort: 'sort_order' });
-      return page?.items ?? [];
-    },
+    queryFn: () => fetchCompleteRecords('ServiceLineItem', { quote_id: quoteId }, { sort: 'sort_order' }),
     enabled: !!quoteId,
     staleTime: 30_000,
   });
 
-  const { data: materials = [] } = useQuery({
+  const {
+    data: materials = [],
+    isLoading: materialsLoading,
+    isError: materialsError,
+    refetch: refetchMaterials,
+  } = useQuery({
     queryKey: ['quote-preview-modal-materials', quoteId],
-    queryFn: async () => {
-      const page = await base44.entities.MaterialLineItem.filter({ quote_id: quoteId }, { limit: 500 });
-      return page?.items ?? [];
-    },
+    queryFn: () => fetchCompleteRecords('MaterialLineItem', { quote_id: quoteId }),
     enabled: !!quoteId,
     staleTime: 30_000,
   });
@@ -221,7 +230,14 @@ export default function QuotePreviewModal({ quoteId, onClose }) {
                 </div>
 
                 {/* Line items — grouped by renovation section when more than one */}
-                <QuoteLineItemsSectioned quote={quote} services={services} materials={materials} />
+                <QuoteLineItemsSectioned
+                  quote={quote}
+                  services={services}
+                  materials={materials}
+                  loading={servicesLoading || materialsLoading}
+                  error={servicesError || materialsError}
+                  onRetry={() => { refetchServices(); refetchMaterials(); }}
+                />
 
                 {/* Notes */}
                 {quote.notes && (
