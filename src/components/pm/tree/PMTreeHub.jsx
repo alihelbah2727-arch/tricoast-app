@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useAuth } from '@/lib/AuthContext';
-import { Loader2, ChevronsDownUp, ChevronsUpDown, X, HardHat, AlertTriangle, ShieldCheck, Hammer } from 'lucide-react';
+import { Loader2, ChevronsDownUp, ChevronsUpDown, X, HardHat, AlertTriangle, ShieldCheck, Hammer, ArrowLeft } from 'lucide-react';
+import { useIsMobile } from '@/hooks/use-mobile';
 import {
   getPMStage, getProgressPct, countBadge,
   getStartWeek, getJobTerritory, daysUntilStart, getEarliestTradeStart,
@@ -26,6 +27,10 @@ const SEL_KEY = 'pm-tree-selected';
 export default function PMTreeHub({ quotes, quoteReports, materialLineItems, roughMaterialLists }) {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
+  // On phones the tree and the workspace are shown one at a time so neither is
+  // squeezed into a half-height panel.
+  const isMobile = useIsMobile();
+  const workspaceRef = useRef(null);
 
   // Maps
   const reportMap = useMemo(() => { const m = {}; quoteReports.forEach(r => { if (r.quote_id) m[r.quote_id] = r; }); return m; }, [quoteReports]);
@@ -365,6 +370,13 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
 
   const selectedJob = useMemo(() => jobsWithChildren.find(j => j.quote.id === selectedJobId) || null, [jobsWithChildren, selectedJobId]);
 
+  // Mobile: opening a job hides the tree, so bring the workspace into view.
+  useEffect(() => {
+    if (isMobile && selectedJob) {
+      workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [isMobile, selectedJob?.quote?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Auto-expand path to selected job
   useEffect(() => {
     if (!selectedJob) return;
@@ -390,7 +402,8 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-3">
+      {/* The page already renders the hub title in its hero on phones. */}
+      <div className="hidden lg:flex items-center gap-3">
         <div className="p-2.5 rounded-xl bg-teal-500/10"><HardHat className="w-5 h-5 text-teal-600" /></div>
         <div>
           <h1 className="text-2xl font-bold">Project Manager Hub</h1>
@@ -405,8 +418,9 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
       <PMSummary metrics={metrics} onMetric={handleMetric} />
 
       {/* Scope toggle */}
-      <div className="flex flex-wrap items-center gap-2 justify-between">
-        <div className="flex gap-2 flex-wrap">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        {/* One swipeable rail on phones instead of five stacked rows of tabs. */}
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [&>button]:shrink-0 [&>button]:whitespace-nowrap">
           <button
             onClick={() => { setScope('my_jobs'); setActiveQuickView(null); setActiveMetric(null); }}
             className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all ${scope === 'my_jobs' ? 'bg-teal-500 text-white border-teal-500' : 'bg-card border-border text-muted-foreground hover:border-teal-400'}`}
@@ -453,7 +467,7 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
         {scope !== 'archived' && scope !== 'escalations' && scope !== 'warranties' && scope !== 'rough' && (
           <button
             onClick={() => setShowSeparateAddOns(v => !v)}
-            className={`px-3 py-2 rounded-lg text-xs font-medium border transition-all ${showSeparateAddOns ? 'bg-primary/10 text-primary border-primary/30' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
+            className={`w-full justify-center sm:w-auto px-3 py-2 rounded-lg text-xs font-medium border transition-all ${showSeparateAddOns ? 'bg-primary/10 text-primary border-primary/30' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
             title="When off, add-on / AFS quotes fold under their parent job"
           >
             {showSeparateAddOns ? '✓ ' : ''}Show add-ons separately
@@ -506,7 +520,7 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
             </div>
           )}
         </div>
-        <div className="border border-border rounded-lg bg-card p-4 overflow-y-auto" style={{ maxHeight: 'calc(100vh - 320px)' }}>
+        <div className="border border-border rounded-lg bg-card p-3 sm:p-4 overflow-y-auto lg:max-h-[calc(100vh-320px)]">
           <PMJobWorkspace
             job={selectedArchivedJob}
             roughLists={roughMaterialLists}
@@ -523,9 +537,10 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
         activeQuickView={activeQuickView} setActiveQuickView={(v) => { setActiveQuickView(v); setActiveMetric(null); }}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-3">
-        {/* Tree (left) */}
-        <div className="border border-border rounded-lg bg-card overflow-hidden flex flex-col" style={{ maxHeight: 'calc(100vh - 320px)' }}>
+      <div className="grid grid-cols-1 min-w-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-3">
+        {/* Tree (left) — on phones it steps aside while a job is open. */}
+        {(!isMobile || !selectedJob) && (
+        <div className="min-w-0 border border-border rounded-lg bg-card overflow-hidden flex flex-col lg:max-h-[calc(100vh-320px)]">
           <div className="flex items-center justify-between px-3 py-2 border-b bg-muted/30">
             <div className="flex items-center gap-2">
               <span className="text-sm font-semibold">PM Job Tree</span>
@@ -543,7 +558,7 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
               <span className="text-xs text-muted-foreground">{filteredJobs.length} jobs</span>
             </div>
           </div>
-          <div className="overflow-y-auto p-1.5">
+          <div className="p-1.5 lg:overflow-y-auto">
             <PurchasingTree
               stages={tree}
               expanded={expanded}
@@ -556,8 +571,18 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
             />
           </div>
         </div>
+        )}
         {/* Workspace (right) */}
-        <div className="border border-border rounded-lg bg-card p-4 overflow-y-auto" style={{ maxHeight: 'calc(100vh - 320px)' }}>
+        {(!isMobile || selectedJob) && (
+        <div ref={workspaceRef} className="min-w-0 border border-border rounded-lg bg-card p-3 sm:p-4 lg:overflow-y-auto lg:max-h-[calc(100vh-320px)]">
+          {isMobile && (
+            <button
+              onClick={() => setSelectedJobId(null)}
+              className="mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+            >
+              <ArrowLeft className="w-4 h-4" /> Back to job list
+            </button>
+          )}
           <PMJobWorkspace
             job={selectedJob}
             roughLists={roughMaterialLists}
@@ -566,6 +591,7 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
             materialsByQuote={itemsByQuote}
           />
         </div>
+        )}
       </div>
       </>
       )}

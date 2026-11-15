@@ -23,15 +23,15 @@ export default function PMHubHeader({ actions, jobCount = 0 }) {
         style={{ background: 'linear-gradient(96deg,rgba(24,30,32,.92) 0%,rgba(24,30,32,.74) 44%,rgba(24,30,32,.24) 100%)' }}
       />
 
-      <div className="relative flex flex-wrap items-end justify-between gap-5 px-6 py-7 md:px-8 md:py-8">
+      <div className="relative flex flex-wrap items-end justify-between gap-4 px-4 py-5 sm:px-6 sm:py-7 sm:gap-5 md:px-8 md:py-8">
         <div className="min-w-0">
           <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#f35f20]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#f35f20]" /> Tri Coast OS
           </span>
-          <h1 className="mt-2.5 text-[38px] md:text-[44px] leading-[1.03] font-extrabold tracking-[-.5px] text-white">
+          <h1 className="mt-2 text-[30px] leading-[1.05] font-extrabold tracking-[-.5px] text-white sm:mt-2.5 sm:text-[38px] md:text-[44px] md:leading-[1.03]">
             Project Manager
           </h1>
-          <p className="text-[15px] text-[#fdfaf4]/90 mt-1">
+          <p className="text-[13px] sm:text-[15px] text-[#fdfaf4]/90 mt-1">
             Your assigned sold jobs organized by territory, start week, and readiness.
           </p>
           <p className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-white/70">
@@ -42,7 +42,7 @@ export default function PMHubHeader({ actions, jobCount = 0 }) {
         </div>
 
         {actions && (
-          <div className="flex items-center gap-2 rounded-[14px] bg-white/95 px-2 py-2 shadow-[0_8px_22px_rgba(24,30,32,.22)] ring-1 ring-white/50">
+          <div className="flex w-full items-center justify-center gap-2 rounded-[14px] bg-white/95 px-2 py-2 shadow-[0_8px_22px_rgba(24,30,32,.22)] ring-1 ring-white/50 sm:w-auto">
             {actions}
           </div>
         )}

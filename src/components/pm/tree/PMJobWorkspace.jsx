@@ -172,7 +172,7 @@ export default function PMJobWorkspace({ job, roughLists, childQuotes = [], addO
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap mb-1">
             <span className="font-semibold text-base">{quote.customer_name}</span>
@@ -187,7 +187,7 @@ export default function PMJobWorkspace({ job, roughLists, childQuotes = [], addO
           </div>
           <p className="text-xs text-muted-foreground">{quote.quote_number} · {quote.renovation_type} · {quote.customer_address}</p>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0">
           <Button size="sm" variant="outline" className="h-8 text-xs gap-1 text-amber-700 border-amber-200 hover:bg-amber-50" onClick={() => setShowRoughMaterials(true)}>
             <Hammer className="w-3.5 h-3.5" /> Rough Materials
           </Button>
@@ -216,7 +216,7 @@ export default function PMJobWorkspace({ job, roughLists, childQuotes = [], addO
         <div className="flex">
           {STAGES.map(s => (
             <div key={s.key} className="flex-1 flex flex-col items-center gap-0.5">
-              <span className={`text-[10px] font-medium ${progress[s.key] ? 'text-foreground' : 'text-muted-foreground/60'}`}>
+              <span className={`px-0.5 text-center text-[9px] leading-tight font-medium sm:text-[10px] ${progress[s.key] ? 'text-foreground' : 'text-muted-foreground/60'}`}>
                 {progress[s.key] ? '✓' : '○'} {s.label}
               </span>
             </div>

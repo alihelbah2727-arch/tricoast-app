@@ -13,7 +13,7 @@ export default function PMTreeFilters({
   activeQuickView, setActiveQuickView,
 }) {
   const set = (k, v) => setFilters(f => ({ ...f, [k]: v }));
-  const selectCls = 'h-8 text-xs rounded-md border border-input bg-transparent px-2 py-1 text-sm shadow-sm focus:ring-1 focus:ring-ring max-w-[150px]';
+  const selectCls = 'h-9 w-full text-xs rounded-md border border-input bg-transparent px-2 py-1 text-sm shadow-sm focus:ring-1 focus:ring-ring sm:h-8 sm:w-auto sm:max-w-[150px]';
 
   return (
     <div className="space-y-2.5">
@@ -51,7 +51,7 @@ export default function PMTreeFilters({
       </div>
 
       {/* Filter dropdowns */}
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         <select className={selectCls} value={filters.startWeek || ''} onChange={e => set('startWeek', e.target.value)}>
           <option value="">All Start Weeks</option>
           <option value="next_6_weeks">Within Next 6 Weeks</option>
@@ -81,14 +81,14 @@ export default function PMTreeFilters({
           <option value="mid">40–74%</option>
           <option value="low">Below 40%</option>
         </select>
-        <label className="flex items-center gap-1.5 text-xs text-muted-foreground px-2">
+        <label className="col-span-2 flex items-center gap-1.5 text-xs text-muted-foreground px-2 sm:col-auto">
           <input type="checkbox" checked={filters.exceptionsOnly || false} onChange={e => set('exceptionsOnly', e.target.checked)} className="accent-primary" />
           ETA issues only
         </label>
         {(Object.values(filters).some(Boolean) || search || activeQuickView) && (
           <button
             onClick={() => { setFilters({}); setSearch(''); setActiveQuickView(null); }}
-            className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary/80 font-medium px-2 py-1 rounded-md hover:bg-primary/5 border border-primary/20"
+            className="col-span-2 sm:col-auto inline-flex items-center justify-center gap-1 text-xs text-primary hover:text-primary/80 font-medium px-2 py-1.5 rounded-md hover:bg-primary/5 border border-primary/20"
           >
             <X className="w-3 h-3" /> Clear all filters
           </button>

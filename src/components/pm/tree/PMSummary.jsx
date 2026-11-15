@@ -23,7 +23,7 @@ export default function PMSummary({ metrics, onMetric }) {
     orange: 'bg-gradient-to-br from-amber-50 to-orange-50 text-amber-800 border-amber-300',
   };
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2.5">
+    <div className="-mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4 xl:grid-cols-7">
       {items.map(it => {
         const Icon = it.icon;
         const active = metrics.activeMetric === it.filter;
@@ -31,7 +31,7 @@ export default function PMSummary({ metrics, onMetric }) {
           <button
             key={it.key}
             onClick={() => onMetric(active ? null : it.filter)}
-            className={`flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-all ${toneClasses[it.tone]} ${active ? 'ring-2 ring-offset-1 ring-primary' : 'hover:shadow-sm'}`}
+            className={`flex min-w-[150px] shrink-0 items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-all sm:min-w-0 sm:shrink ${toneClasses[it.tone]} ${active ? 'ring-2 ring-offset-1 ring-primary' : 'hover:shadow-sm'}`}
           >
             <Icon className="w-4 h-4 shrink-0 opacity-80" />
             <div className="min-w-0">

@@ -262,7 +262,7 @@ export function JobRow({ job, depth, selected, onSelect, focused, rowKey }) {
         )}
         <span className={`text-xs font-bold ${colorMap[c]}`} title={stageTooltip}>{job.readinessPct}%</span>
         {job.quote.job_start_date && (
-          <span className="text-[10px] text-muted-foreground inline-flex items-center gap-0.5 whitespace-nowrap" title={`Start date ${job.quote.job_start_date}`}>
+          <span className="hidden sm:inline-flex text-[10px] text-muted-foreground items-center gap-0.5 whitespace-nowrap" title={`Start date ${job.quote.job_start_date}`}>
             <CalendarDays className="w-3 h-3" />
             {format(new Date(job.quote.job_start_date.includes('T') ? job.quote.job_start_date : job.quote.job_start_date + 'T12:00:00'), 'MMM d, yyyy')}
           </span>
