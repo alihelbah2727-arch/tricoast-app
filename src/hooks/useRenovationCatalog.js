@@ -16,7 +16,7 @@ import { catalogKeys, existingCatalogKeys } from '@/lib/catalogMatching';
  * Child/add-on quote types (AFS add-ons, merged quotes, sold quotes) are exempt —
  * they legitimately carry lines from the parent job.
  */
-export default function useRenovationCatalog({ serviceItems = [], setServiceItems, quote = {}, isSold = false }) {
+export default function useRenovationCatalog({ serviceItems = [], setServiceItems, quote = {}, isSold = false, sectionRef = null }) {
   const [acknowledged, setAcknowledged] = useState(false);
 
   const serviceNumbers = useMemo(
@@ -101,7 +101,9 @@ export default function useRenovationCatalog({ serviceItems = [], setServiceItem
             return true;
           });
           const stamp = Date.now();
-          next = [...next, ...additions.map((line, index) => ({ ...line, _key: `catalog-${stamp}-${index}` }))];
+          // On a multi-renovation quote the line joins the section being edited.
+          const sectionId = sectionRef?.current || undefined;
+          next = [...next, ...additions.map((line, index) => ({ ...line, _key: `catalog-${stamp}-${index}`, ...(sectionId ? { section_id: sectionId } : {}) }))];
         }
         return next;
       });
