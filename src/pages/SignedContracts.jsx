@@ -7,7 +7,8 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, FileSignature, Download, User, CheckCircle2, Clock, ExternalLink, DollarSign, History, FileText, X, AlertTriangle, TrendingUp, Calendar, ShieldCheck } from 'lucide-react';
+import { Search, FileSignature, Download, User, CheckCircle2, Clock, ExternalLink, DollarSign, History, FileText, X, AlertTriangle, TrendingUp, Calendar, ShieldCheck, ChevronDown, ChevronUp } from 'lucide-react';
+import RenovationTotalsBreakdown from '@/components/quote/RenovationTotalsBreakdown';
 import { format } from 'date-fns';
 import { buildContractHTML } from '@/lib/contractUtils';
 import { formatCurrency } from '@/lib/quoteUtils';
@@ -41,6 +42,11 @@ export default function SignedContracts({ initialTab = 'signed' }) {
   const [overrideQuote, setOverrideQuote] = useState(null);
   const [overrideReason, setOverrideReason] = useState('');
   const [overriding, setOverriding] = useState(false);
+  // Per-renovation totals load only for the contracts a user opens, so the
+  // screen never pulls the line items of every signed contract up front.
+  const [expandedTotals, setExpandedTotals] = useState({});
+  const [lineItemsByQuote, setLineItemsByQuote] = useState({});
+  const [loadingTotals, setLoadingTotals] = useState({});
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -133,6 +139,33 @@ export default function SignedContracts({ initialTab = 'signed' }) {
     printWindow.document.write(html);
     printWindow.document.close();
     setTimeout(() => printWindow.print(), 300);
+  };
+
+  const toggleRenovationTotals = async (quote) => {
+    const id = quote.id;
+    if (expandedTotals[id]) {
+      setExpandedTotals(prev => ({ ...prev, [id]: false }));
+      return;
+    }
+    setExpandedTotals(prev => ({ ...prev, [id]: true }));
+    if (lineItemsByQuote[id] || loadingTotals[id]) return;
+    setLoadingTotals(prev => ({ ...prev, [id]: true }));
+    try {
+      const [services, materials] = await Promise.all([
+        base44.entities.ServiceLineItem.filter({ quote_id: id }),
+        base44.entities.MaterialLineItem.filter({ quote_id: id }),
+      ]);
+      const mergedIds = quote.merged_from_quote_ids || [];
+      const sourceQuotes = mergedIds.length
+        ? await base44.entities.Quote.filter({ id: { $in: mergedIds } })
+        : [];
+      setLineItemsByQuote(prev => ({ ...prev, [id]: { services, materials, sourceQuotes } }));
+    } catch (e) {
+      toast({ title: 'Could not load renovation totals', description: e.message, variant: 'destructive' });
+      setExpandedTotals(prev => ({ ...prev, [id]: false }));
+    } finally {
+      setLoadingTotals(prev => ({ ...prev, [id]: false }));
+    }
   };
 
   const viewUploadLog = async (quote) => {
@@ -616,7 +649,8 @@ export default function SignedContracts({ initialTab = 'signed' }) {
                 </thead>
                 <tbody>
                   {filtered.map(q => (
-                    <tr key={q.id} className="border-b last:border-0 hover:bg-muted/20 transition-colors">
+                    <React.Fragment key={q.id}>
+                    <tr className="border-b last:border-0 hover:bg-muted/20 transition-colors">
                       <td className="px-4 py-3 text-sm font-mono font-medium text-primary">{q.quote_number}</td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
@@ -631,7 +665,17 @@ export default function SignedContracts({ initialTab = 'signed' }) {
                       </td>
                       {isAdmin && <td className="px-4 py-3 text-sm text-muted-foreground">{q.sales_rep_name || '—'}</td>}
                       <td className="px-4 py-3 text-sm text-muted-foreground">{q.renovation_type || '—'}</td>
-                      <td className="px-4 py-3 text-sm font-semibold">{formatCurrency(q.total)}</td>
+                      <td className="px-4 py-3">
+                        <button
+                          type="button"
+                          onClick={() => toggleRenovationTotals(q)}
+                          className="flex items-center gap-1 text-sm font-semibold hover:text-primary transition-colors"
+                          title="Per-renovation totals"
+                        >
+                          {formatCurrency(q.total)}
+                          {expandedTotals[q.id] ? <ChevronUp className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
+                        </button>
+                      </td>
                       <td className="px-4 py-3 text-sm text-muted-foreground">
                         {q.quote_date ? format(new Date(q.quote_date), 'MMM d, yyyy') : '—'}
                       </td>
@@ -700,6 +744,23 @@ export default function SignedContracts({ initialTab = 'signed' }) {
                         </div>
                       </td>
                     </tr>
+                    {expandedTotals[q.id] && (
+                      <tr className="border-b bg-muted/20">
+                        <td colSpan={isAdmin ? 10 : 9} className="px-4 py-3">
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground mb-1.5">
+                            Per-renovation totals
+                          </p>
+                          <RenovationTotalsBreakdown
+                            quote={q}
+                            services={lineItemsByQuote[q.id]?.services}
+                            materials={lineItemsByQuote[q.id]?.materials}
+                            sourceQuotes={lineItemsByQuote[q.id]?.sourceQuotes}
+                            loading={!!loadingTotals[q.id]}
+                          />
+                        </td>
+                      </tr>
+                    )}
+                    </React.Fragment>
                   ))}
                 </tbody>
               </table>
