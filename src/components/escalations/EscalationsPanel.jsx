@@ -27,6 +27,8 @@ const STATUS_COLORS = {
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+const leadLabel = (l) => `${l.lead_number ? '#' + l.lead_number + ' – ' : ''}${l.customer_name || ''}${l.address ? ' – ' + l.address : ''}`;
+
 const EMPTY_FORM = {
   title: '',
   customer_name: '',
@@ -98,18 +100,33 @@ export default function EscalationsPanel({ embedded = false }) {
     return m;
   }, [leads]);
 
-  const filteredLeads = useMemo(() => {
-    const pool = leads;
-    if (!leadSearch) return pool.slice(0, 20);
-    const q = leadSearch.toLowerCase();
-    return pool.filter(l =>
-      l.lead_number?.toLowerCase().includes(q) ||
-      l.customer_name?.toLowerCase().includes(q) ||
-      l.email?.toLowerCase().includes(q) ||
-      l.phone?.toLowerCase().includes(q) ||
-      l.address?.toLowerCase().includes(q)
-    ).slice(0, 20);
-  }, [leads, leadSearch]);
+  // The lead combo box searches every lead on the server (the 500-record lookup
+  // above only backs stored names in the list), so older leads stay reachable.
+  const [debouncedLeadSearch, setDebouncedLeadSearch] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedLeadSearch(leadSearch.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [leadSearch]);
+
+  const { data: filteredLeads = [], isFetching: leadsLoading } = useQuery({
+    queryKey: ['escalation-lead-search', debouncedLeadSearch],
+    queryFn: async () => {
+      const query = {};
+      if (debouncedLeadSearch) {
+        const rx = { $regex: escapeRegex(debouncedLeadSearch), $options: 'i' };
+        query.$or = [
+          { lead_number: rx },
+          { customer_name: rx },
+          { email: rx },
+          { phone: rx },
+          { address: rx },
+        ];
+      }
+      const page = await base44.entities.Lead.filter(query, { limit: 25, sort: '-created_date' });
+      return page.items || [];
+    },
+    enabled: showForm,
+  });
 
   const saveMutation = useMutation({
     mutationFn: (data) => editing
@@ -157,9 +174,13 @@ export default function EscalationsPanel({ embedded = false }) {
       ? [e.quote_number, e.customer_name].filter(Boolean).join(' – ')
       : '');
     const linkedLead = e.linked_lead_id ? leadMap[e.linked_lead_id] : null;
-    setLeadSearch(linkedLead
-      ? `${linkedLead.lead_number ? '#' + linkedLead.lead_number + ' – ' : ''}${linkedLead.customer_name}${linkedLead.address ? ' – ' + linkedLead.address : ''}`
-      : '');
+    setLeadSearch(linkedLead ? leadLabel(linkedLead) : '');
+    // A lead older than the 500-record lookup still needs its name shown.
+    if (e.linked_lead_id && !linkedLead) {
+      base44.entities.Lead.get(e.linked_lead_id)
+        .then(l => setLeadSearch(leadLabel(l)))
+        .catch(() => {});
+    }
     setShowForm(true);
   };
 
@@ -173,7 +194,7 @@ export default function EscalationsPanel({ embedded = false }) {
       quote_number: '',
       customer_name: p.customer_name || lead.customer_name || '',
     }));
-    setLeadSearch(`${lead.lead_number ? '#' + lead.lead_number + ' – ' : ''}${lead.customer_name}${lead.address ? ' – ' + lead.address : ''}`);
+    setLeadSearch(leadLabel(lead));
     setQuoteSearch('');
   };
 
@@ -385,6 +406,7 @@ export default function EscalationsPanel({ embedded = false }) {
         leadSearch={leadSearch}
         setLeadSearch={setLeadSearch}
         filteredLeads={filteredLeads}
+        leadsLoading={leadsLoading}
         onSelectLead={handleSelectLead}
         onClearLead={clearLead}
         quoteSearch={quoteSearch}

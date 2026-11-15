@@ -1,8 +1,10 @@
-import React from 'react';
-import { FileText, MapPin } from 'lucide-react';
+import React, { useState } from 'react';
+import { FileText, MapPin, ChevronsUpDown, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandInput, CommandList, CommandEmpty, CommandItem } from '@/components/ui/command';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -12,13 +14,15 @@ export const STATUSES = ['Open', 'In Progress', 'Resolved', 'Closed'];
 
 export default function EscalationFormDialog({
   open, onOpenChange, editing, form, setForm,
-  leadSearch, setLeadSearch, filteredLeads,
+  leadSearch, setLeadSearch, filteredLeads, leadsLoading = false,
   onSelectLead, onClearLead,
   quoteSearch, setQuoteSearch,
   filteredQuotes, quotesLoading = false,
   onSelectQuote, onClearQuote,
   onSave, saving,
 }) {
+  const [leadOpen, setLeadOpen] = useState(false);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
@@ -31,32 +35,72 @@ export default function EscalationFormDialog({
             <Input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} placeholder="Short description of the issue" />
           </div>
 
-          {/* Link to Lead */}
+          {/* Link to Lead — combo box over every lead, searched on the server */}
           <div>
             <Label className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> Link to Lead</Label>
-            <div className="relative">
-              <Input
-                value={leadSearch}
-                onChange={e => { setLeadSearch(e.target.value); if (form.linked_lead_id) onClearLead(); }}
-                placeholder="Search by lead number, customer, email or address..."
-              />
-              {form.linked_lead_id && (
-                <button onClick={onClearLead} className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground hover:text-foreground">✕</button>
-              )}
-            </div>
-            {leadSearch && !form.linked_lead_id && filteredLeads.length > 0 && (
-              <div className="border rounded-lg mt-1 max-h-40 overflow-y-auto bg-white shadow-md z-10">
-                {filteredLeads.map(l => (
-                  <button key={l.id} onClick={() => onSelectLead(l)}
-                    className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 border-b last:border-0">
-                    {l.lead_number && <span className="font-mono text-primary text-xs mr-2">#{l.lead_number}</span>}
-                    <span className="font-medium">{l.customer_name}</span>
-                    {l.lead_type && <span className="text-muted-foreground ml-1 text-xs">· {l.lead_type}</span>}
-                    {l.address && <span className="text-muted-foreground ml-1 text-xs">· {l.address}</span>}
+            <Popover open={leadOpen} onOpenChange={setLeadOpen}>
+              <div className="relative">
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={leadOpen}
+                    className="w-full justify-between gap-2 pr-8 font-normal"
+                  >
+                    <span className={`truncate ${leadSearch ? '' : 'text-muted-foreground'}`}>
+                      {leadSearch || 'Select a lead…'}
+                    </span>
+                    <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                {form.linked_lead_id && (
+                  <button
+                    type="button"
+                    onClick={onClearLead}
+                    aria-label="Clear linked lead"
+                    className="absolute right-8 top-1/2 -translate-y-1/2 text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    ✕
                   </button>
-                ))}
+                )}
               </div>
-            )}
+              <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                <Command shouldFilter={false}>
+                  <CommandInput
+                    placeholder="Search all leads by number, customer, email, phone or address…"
+                    value={leadSearch}
+                    onValueChange={v => { if (form.linked_lead_id) onClearLead(); setLeadSearch(v); }}
+                  />
+                  <CommandList>
+                    {leadsLoading ? (
+                      <div className="flex items-center gap-2 px-3 py-3 text-xs text-muted-foreground">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" /> Searching leads…
+                      </div>
+                    ) : (
+                      <>
+                        <CommandEmpty>No leads found.</CommandEmpty>
+                        {filteredLeads.map(l => (
+                          <CommandItem
+                            key={l.id}
+                            value={l.id}
+                            onSelect={() => { onSelectLead(l); setLeadOpen(false); }}
+                            className="flex flex-col items-start gap-0.5"
+                          >
+                            <span className="text-sm font-medium truncate w-full">
+                              {l.lead_number && <span className="font-mono text-primary text-xs mr-2">#{l.lead_number}</span>}
+                              {l.customer_name}
+                            </span>
+                            <span className="text-xs text-muted-foreground truncate w-full">
+                              {[l.lead_type, l.email, l.address].filter(Boolean).join(' · ') || '—'}
+                            </span>
+                          </CommandItem>
+                        ))}
+                      </>
+                    )}
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
             {form.linked_lead_id && (
               <p className="text-xs text-emerald-600 mt-1 flex items-center gap-1">✓ Linked to lead</p>
             )}
