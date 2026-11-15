@@ -171,7 +171,7 @@ export default function LeadIntakeTab() {
             {filtered.length} leads · {automatedCount} automated · {manualCount} manual · {assignedCount} assigned · {filtered.length - assignedCount} unassigned
           </p>
         </div>
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap">
           <div className="relative w-full sm:w-72">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input

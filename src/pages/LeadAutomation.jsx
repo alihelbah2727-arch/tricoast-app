@@ -35,13 +35,13 @@ export default function LeadAutomation() {
         <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
           <Workflow className="w-6 h-6 text-primary" /> Lead Automation
         </h1>
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-sm text-muted-foreground mt-1">
+        <div className="mt-1 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <p className="text-sm text-muted-foreground">
             Manage rep capacity, time-off, store-to-rep routing, and review potential duplicate leads.
           </p>
           <Link
             to="/leads"
-            className="inline-flex items-center gap-1.5 rounded-md border border-input bg-transparent px-3 py-1.5 text-xs font-medium shadow-sm hover:bg-accent hover:text-accent-foreground whitespace-nowrap"
+            className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-md border border-input bg-transparent px-3 py-1.5 text-xs font-medium shadow-sm hover:bg-accent hover:text-accent-foreground whitespace-nowrap"
           >
             <Users className="w-3.5 h-3.5" /> Go to Leads Dashboard
             <ArrowUpRight className="w-3.5 h-3.5 opacity-70" />
@@ -52,7 +52,8 @@ export default function LeadAutomation() {
       <LeadAutomationStats />
 
       <Tabs defaultValue="capacity" className="w-full">
-        <TabsList>
+        {/* Eight tabs: let them wrap on narrow screens instead of overflowing the page. */}
+        <TabsList className="h-auto w-full flex-wrap justify-start gap-1 p-1">
           <TabsTrigger value="capacity" className="gap-2"><Users className="w-4 h-4" /> Rep Capacity</TabsTrigger>
           <TabsTrigger value="routing" className="gap-2"><Store className="w-4 h-4" /> Routing Rules</TabsTrigger>
           <TabsTrigger value="intake" className="gap-2"><Inbox className="w-4 h-4" /> Lead Intake</TabsTrigger>

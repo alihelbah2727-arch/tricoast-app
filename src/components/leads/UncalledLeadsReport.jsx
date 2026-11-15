@@ -81,7 +81,7 @@ export default function UncalledLeadsReport() {
   return (
     <div className="space-y-5">
       {/* Settings banner */}
-      <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-border bg-muted/30 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2.5 rounded-lg border border-border bg-muted/30 text-xs text-muted-foreground sm:px-4">
         <span className={`inline-flex items-center gap-1.5 font-semibold ${settings.automatic_calling_enabled ? 'text-green-600' : 'text-red-600'}`}>
           <span className={`w-2 h-2 rounded-full ${settings.automatic_calling_enabled ? 'bg-green-500' : 'bg-red-500'}`} />
           AI Calling {settings.automatic_calling_enabled ? 'Enabled' : 'Disabled'}
@@ -116,8 +116,8 @@ export default function UncalledLeadsReport() {
       </div>
 
       {/* Search + refresh */}
-      <div className="flex items-center gap-2">
-        <div className="relative flex-1 max-w-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative flex-1 min-w-[180px] max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input
             type="text"

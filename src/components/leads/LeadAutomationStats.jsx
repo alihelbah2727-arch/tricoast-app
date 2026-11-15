@@ -40,17 +40,17 @@ export default function LeadAutomationStats() {
   ];
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-5 md:gap-4">
       {cards.map((c) => {
         const Icon = c.icon;
         return (
-          <Card key={c.label} className="p-4 flex items-center gap-3">
-            <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${c.tone}`}>
+          <Card key={c.label} className="flex items-center gap-2.5 p-3 sm:gap-3 sm:p-4">
+            <div className={`w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-lg flex items-center justify-center ${c.tone}`}>
               <Icon className="w-5 h-5" />
             </div>
             <div>
-              <div className="text-2xl font-bold text-foreground leading-none">{c.value}</div>
-              <div className="text-xs text-muted-foreground mt-1">{c.label}</div>
+              <div className="text-xl font-bold text-foreground leading-none sm:text-2xl">{c.value}</div>
+              <div className="text-[11px] text-muted-foreground mt-1 leading-tight sm:text-xs">{c.label}</div>
             </div>
           </Card>
         );

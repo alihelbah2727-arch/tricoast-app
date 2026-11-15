@@ -174,7 +174,7 @@ export default function LeadBulkUploadPanel({ onImported }) {
 
           {step === 'preview' && (
             <>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
                 <StatTile value={counts.create} label="Will be created" className="text-emerald-600" />
                 <StatTile value={counts.update} label="Will be updated" className="text-blue-600" />
                 <StatTile value={counts.skip} label="Skipped (need fixing)" className="text-muted-foreground" />
@@ -266,7 +266,7 @@ export default function LeadBulkUploadPanel({ onImported }) {
                 <CheckCircle2 className="w-5 h-5" />
                 <p className="font-semibold">Import complete</p>
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
                 <StatTile value={result.created} label="Created" className="text-emerald-600" />
                 <StatTile value={result.updated} label="Updated" className="text-blue-600" />
                 <StatTile value={result.skipped} label="Skipped" className="text-muted-foreground" />

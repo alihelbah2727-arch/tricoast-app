@@ -11,6 +11,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { Save, UserX, UserCheck, UserCog } from 'lucide-react';
 import { useAllUsers } from '@/lib/useAllUsers';
 import LeaveCoverageDialog from '@/components/leads/LeaveCoverageDialog';
+import RepCapacityMobileList from '@/components/leads/RepCapacityMobileList';
 
 const OPEN_STATUSES = ['New', 'In Progress', 'On Hold', 'Pending', 'Sent'];
 
@@ -124,7 +125,18 @@ export default function RepCapacityManager() {
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      <RepCapacityMobileList
+        reps={reps}
+        draftFor={draftFor}
+        setDraft={setDraft}
+        dirtyFor={(email) => !!drafts[email]}
+        openCountByRep={openCountByRep}
+        onSave={(rep) => upsertMutation.mutate({ rep })}
+        saving={upsertMutation.isPending}
+        onAssignCoverage={setCoverageFor}
+      />
+
+      <div className="hidden overflow-x-auto md:block">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b text-left">
