@@ -125,10 +125,10 @@ export default function DashboardDailyBriefing() {
       <Card className="mb-6 border-primary/20 bg-gradient-to-br from-primary/5 via-background to-secondary/5 overflow-hidden">
         {/* Header */}
         <div
-          className="flex items-center justify-between px-5 py-4 cursor-pointer"
+          className="flex flex-wrap items-center justify-between gap-2 px-4 py-4 cursor-pointer sm:px-5"
           onClick={() => setExpanded(e => !e)}
         >
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <ClipboardList className="w-5 h-5 text-primary" />
             <h3 className="text-base font-bold text-foreground">Daily Briefing</h3>
             <span className="flex items-center gap-1 text-[11px] font-semibold text-emerald-600" title="Updates in real time">
@@ -147,7 +147,7 @@ export default function DashboardDailyBriefing() {
         </div>
 
         {expanded && (
-          <div className="px-5 pb-5 space-y-4">
+          <div className="space-y-4 px-4 pb-5 sm:px-5">
             {/* KPI Grid */}
             <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(120px,1fr))]">
               <StatCard icon={TrendingUp} label="Sold This Week" value={stats.soldThisWeek} color="text-emerald-600" onClick={() => openSheet('Sold This Week', 'soldThisWeek', 'quote')} />

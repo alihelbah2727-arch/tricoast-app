@@ -156,8 +156,8 @@ export default function SalesDashboard() {
       <div className="relative px-4 md:px-6 lg:px-10 pt-8 pb-12 w-full">
         {/* Top: greeting + More */}
         <div className="relative z-40 flex flex-wrap items-end justify-between gap-3 mb-5" style={{ animation: 'salesrise .8s ease-out both' }}>
-          <div className="relative inline-block px-6 py-3 rounded-[16px]" style={{ background: 'rgba(37,35,31,.5)' }}>
-            <h1 className="text-[44px] leading-[1.05] font-extrabold tracking-[-.5px] text-white">Sales</h1>
+          <div className="relative inline-block px-4 py-3 rounded-[16px] sm:px-6" style={{ background: 'rgba(37,35,31,.5)' }}>
+            <h1 className="text-[36px] leading-[1.05] font-extrabold tracking-[-.5px] text-white sm:text-[44px]">Sales</h1>
             <p className="text-[15px] text-[#fdfaf4] mt-0.5">Search once, then work the pipeline.</p>
           </div>
         </div>
@@ -191,7 +191,7 @@ export default function SalesDashboard() {
           style={{ animation: 'salesrise .8s .35s ease-out both' }}
         >
           {/* Left: daily briefing (collapsible) */}
-          <div className={`bg-white border border-[#f0e8db] rounded-[18px] shadow-[0_10px_30px_rgba(37,35,31,.08)] ${briefingOpen ? 'p-7' : 'px-5 py-3'}`}>
+          <div className={`bg-white border border-[#f0e8db] rounded-[18px] shadow-[0_10px_30px_rgba(37,35,31,.08)] ${briefingOpen ? 'p-5 sm:p-7' : 'px-4 py-3 sm:px-5'}`}>
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h2 className={`font-extrabold text-[#25231f] leading-tight ${briefingOpen ? 'text-2xl' : 'text-base'}`}>Daily briefing</h2>
@@ -218,7 +218,7 @@ export default function SalesDashboard() {
 
           {/* Right: tabs + search + work */}
           <div className="min-w-0">
-            <div className="flex gap-1.5 flex-wrap border-b border-[#f0e8db] mb-4">
+            <div className="-mx-1 flex gap-1.5 flex-wrap border-b border-[#f0e8db] mb-4">
               {shownTabs.map(tab => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
@@ -227,7 +227,7 @@ export default function SalesDashboard() {
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`inline-flex items-center gap-2 px-4 py-3 -mb-px border-0 border-b-[3px] rounded-t-[10px] text-sm font-bold transition-[color,background-color,border-color] ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-2.5 -mb-px border-0 border-b-[3px] rounded-t-[10px] text-[13px] font-bold transition-[color,background-color,border-color] sm:gap-2 sm:px-4 sm:py-3 sm:text-sm ${
                       isActive
                         ? 'text-[#f35f20] border-[#f35f20]'
                         : 'text-[#6d675c] border-transparent hover:text-[#25231f] hover:bg-[#f3ece0]'

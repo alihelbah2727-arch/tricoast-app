@@ -23,13 +23,13 @@ const PAYMENTS = [
 
 function StatCard({ label, value, sub, color, icon: Icon }) {
   return (
-    <div className={`rounded-xl p-4 flex items-start gap-3 ${color}`}>
-      <div className="p-2 rounded-lg bg-white/60">
+    <div className={`rounded-xl p-3 flex items-start gap-2.5 sm:p-4 sm:gap-3 ${color}`}>
+      <div className="hidden p-2 rounded-lg bg-white/60 sm:block">
         <Icon className="w-4 h-4" />
       </div>
       <div>
         <p className="text-xs font-medium opacity-70">{label}</p>
-        <p className="text-lg font-bold">{value}</p>
+        <p className="text-base font-bold tabular-nums sm:text-lg">{value}</p>
         {sub && <p className="text-xs opacity-60 mt-0.5">{sub}</p>}
       </div>
     </div>
@@ -353,7 +353,7 @@ export default function CommissionTracker() {
   if (isLoading) return null;
 
   return (
-    <Card className="p-5 space-y-5">
+    <Card className="space-y-4 p-4 sm:space-y-5 sm:p-5">
       <input
         type="file"
         ref={fileInputRef}
@@ -365,15 +365,15 @@ export default function CommissionTracker() {
           e.target.value = '';
         }}
       />
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-start gap-2">
         <div className="p-2 rounded-lg bg-emerald-100">
           <Award className="w-4 h-4 text-emerald-700" />
         </div>
-        <div>
+        <div className="min-w-0 flex-1">
           <h2 className="font-semibold text-base">My Commission Tracker</h2>
           <p className="text-xs text-muted-foreground">Based on Sold & Paid in Full quotes — download a report of what you can bill</p>
         </div>
-        <div className="ml-auto flex items-center gap-4">
+        <div className="ml-auto flex w-full items-center gap-3 sm:w-auto sm:gap-4">
           {customRate && (
             <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary">
               Custom Rate: {customRate}%
@@ -387,18 +387,18 @@ export default function CommissionTracker() {
       </div>
 
       {/* 40/40/20 breakdown — projected until each payment is verified */}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
         <div className="rounded-lg border bg-muted/30 p-3">
           <p className="text-xs font-medium text-muted-foreground">P1 — Deposit (40%)</p>
-          <p className="text-lg font-bold text-foreground">{formatCurrency(stats.p1Total)}</p>
+          <p className="text-base font-bold tabular-nums text-foreground sm:text-lg">{formatCurrency(stats.p1Total)}</p>
         </div>
         <div className="rounded-lg border bg-muted/30 p-3">
           <p className="text-xs font-medium text-muted-foreground">P2 — At Start (40%)</p>
-          <p className="text-lg font-bold text-foreground">{formatCurrency(stats.p2Total)}</p>
+          <p className="text-base font-bold tabular-nums text-foreground sm:text-lg">{formatCurrency(stats.p2Total)}</p>
         </div>
         <div className="rounded-lg border bg-muted/30 p-3">
           <p className="text-xs font-medium text-muted-foreground">P3 — Final (20%)</p>
-          <p className="text-lg font-bold text-foreground">{formatCurrency(stats.p3Total)}</p>
+          <p className="text-base font-bold tabular-nums text-foreground sm:text-lg">{formatCurrency(stats.p3Total)}</p>
         </div>
       </div>
 
@@ -464,7 +464,7 @@ export default function CommissionTracker() {
       {/* Sold Jobs with billable commissions */}
       {stats.jobs.length > 0 && (
         <div>
-          <div className="flex items-center justify-between mb-2">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               Sold Jobs & Billable Commissions
             </p>
@@ -478,15 +478,15 @@ export default function CommissionTracker() {
           </div>
 
           {billableItems.length > 0 && (
-            <div className="flex items-center justify-between gap-3 mb-3 p-3 rounded-lg border border-primary/30 bg-primary/5">
-              <div className="flex items-center gap-2 text-sm">
+            <div className="mb-3 flex flex-col gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+              <div className="flex flex-wrap items-center gap-2 text-sm">
                 <FileSpreadsheet className="w-4 h-4 text-primary" />
                 <span className="font-medium">
                   {selectedItems.length > 0 ? `${selectedItems.length} selected` : `${billableItems.length} billable`}
                 </span>
                 <span className="text-muted-foreground">· Total {formatCurrency(selectedItems.length > 0 ? selectedTotal : billableItems.reduce((s, i) => s + i.commission, 0))}</span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   size="sm"
                   variant="outline"
@@ -552,20 +552,21 @@ function JobBillingCard({ quote, report, onOpen, selected, onToggleSelect }) {
     <div className="rounded-lg border overflow-hidden">
       {/* Job header */}
       <div
-        className="flex items-center justify-between px-4 py-3 bg-muted/30 cursor-pointer hover:bg-muted/50 transition-colors"
+        className="flex items-center justify-between gap-2 px-3 py-3 bg-muted/30 cursor-pointer hover:bg-muted/50 transition-colors sm:px-4"
         onClick={onOpen}
       >
         <div className="min-w-0">
           <p className="text-sm font-medium truncate">{quote.customer_name}</p>
-          <p className="text-xs text-muted-foreground">
-            {quote.quote_number} · {quote.quote_date ? format(new Date(quote.quote_date), 'MMM d, yyyy') : '—'}
-            <span className="ml-2">· Total {formatCurrency(quote.total)}</span>
+          <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+            <span>{quote.quote_number}</span>
+            <span>{quote.quote_date ? format(new Date(quote.quote_date), 'MMM d, yyyy') : '—'}</span>
+            <span>Total {formatCurrency(quote.total)}</span>
             {billableCount > 0 && (
-              <span className="ml-2 text-emerald-700 font-medium">· {billableCount} ready to bill</span>
+              <span className="text-emerald-700 font-medium">{billableCount} ready to bill</span>
             )}
-          </p>
+          </div>
         </div>
-        <div className="flex items-center gap-3 ml-3 shrink-0">
+        <div className="flex items-center gap-2 ml-2 shrink-0 sm:gap-3">
           <div className="text-right">
             <p className="text-xs text-muted-foreground">Commission</p>
             <p className="text-sm font-semibold text-emerald-700">{formatCurrency(totalCommission)}</p>
@@ -589,7 +590,7 @@ function JobBillingCard({ quote, report, onOpen, selected, onToggleSelect }) {
           const isSelected = selected?.has(itemKey);
 
           return (
-            <div key={p.num} className="flex items-center justify-between px-4 py-2.5 gap-3">
+            <div key={p.num} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-4 sm:gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 {isSelectable && (
                   <input
