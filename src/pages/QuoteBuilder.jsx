@@ -675,6 +675,10 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
         await base44.entities.Quote.update(id, quoteData);
       }
 
+      // Every line is saved with its section (and that section's renovation type).
+      const prepared = prepareSectionSave(sectionList, serviceItems, materialItems, quote);
+      const { validServices, validMaterials } = buildLinePayloads(prepared.services, prepared.materials);
+
       // Persist the renovation sections themselves before their lines, so no line
       // can ever be saved pointing at a section that does not exist yet.
       await syncQuoteSections({ quoteId, sections: prepared.sections, existing: existingSections });
@@ -685,9 +689,6 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
       // can't delete lines created by another user / the system (RLS would
       // otherwise silently drop the delete and the creates would accumulate).
       // One quote, one contract, one job — the sections only group its lines.
-      // Every line is saved with its section (and that section's renovation type).
-      const prepared = prepareSectionSave(sectionList, serviceItems, materialItems, quote);
-      const { validServices, validMaterials } = buildLinePayloads(prepared.services, prepared.materials);
       let savedServices = [];
       let savedMaterials = [];
       if (!isNew) {
