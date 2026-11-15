@@ -7,6 +7,7 @@
  * are inlined, since the backend cannot import from the src/ tree).
  */
 import { sectionGroups, sectionBandHtml, sectionRowHtml, sectionedRows } from './quoteSectionsDisplay.ts';
+import { renovationTotalsHtml } from './quoteSectionTotals.ts';
 
 export const CONSTRUCTION_ORDER = [
   'Demolition (3PC)',
@@ -633,6 +634,7 @@ export const buildContractHTML = (quote, services, materials, signatureData: any
       <span class='payment-label'>PRODUCTS AND SERVICES</span>
       ${sourceQuotes.length > 0 ? sourceQuotes.map(sq => `<div style='margin-bottom:3px;'><strong>${sq.renovation_type || sq.quote_number}</strong> (${sq.quote_number}): ${formatCurrency(sq.total || 0)}</div>`).join('') : ''}
       ${sourceQuotes.length > 0 ? '<hr style="margin:4px 0; border:none; border-top:1px solid #ccc;">' : ''}
+      ${renovationTotalsHtml({ services: validServices, materials: validMaterials, quote: { ...quote, subtotal }, fontSize: 12, money: formatCurrency })}
       <span style="font-size:13px;">SUB TOTAL ${formatCurrency(subtotal)}<br>${taxLabel} ${formatCurrency(taxAmount)}</span><br><br><strong style="font-size:16px;">TOTAL ${formatCurrency(total)}</strong>
     </div>
   </div>
@@ -940,6 +942,7 @@ export const buildAlbertaContractHTML = (quote, services, materials, signatureDa
       </td>
       <td style="width:30%;vertical-align:top;border:1px solid #999;padding:0;">
         <div class="totals-box">
+          ${renovationTotalsHtml({ services: validServices, materials: validMaterials, quote: { ...quote, subtotal }, fontSize: 10, money: formatCurrency })}
           <div class="totals-row"><span>PRODUCTS AND SERVICES</span><span>${formatCurrency(subtotal)}</span></div>
           <div class="totals-row"><span>PROMO DISCOUNT</span><span>—</span></div>
           <div class="totals-row"><span>SUBTOTAL</span><span>${formatCurrency(subtotal)}</span></div>
@@ -1245,6 +1248,7 @@ export const buildBCContractHTML = (quote, services, materials, signatureData: a
   </table>
   <div class="sec-h">Price and Payment Schedule</div>
   <table class="fg" style="width:100%;margin-bottom:8px;">
+    <tr><td colspan="4" style="border:1px solid #999;padding:3px 5px;">${renovationTotalsHtml({ services: validServices, materials: validMaterials, quote: { ...quote, subtotal }, fontSize: 10, money: formatCurrency })}</td></tr>
     <tr><td class="lbl">GOODS & SERVICES TOTAL</td><td>${formatCurrency(subtotal)}</td><td class="lbl">SUB TOTAL</td><td>${formatCurrency(subtotal)}</td></tr>
     <tr><td class="lbl">GST</td><td>${formatCurrency(gstAmount)}</td><td class="lbl">PST</td><td>${formatCurrency(pstAmount)}</td></tr>
     <tr><td class="lbl">TOTAL PAYABLE PRICE</td><td><strong>${formatCurrency(total)}</strong></td><td class="lbl">PAYMENT UPON COMPLETION</td><td>${formatCurrency(payment3)}</td></tr>
@@ -1533,6 +1537,9 @@ body { font-family: Arial, Helvetica, sans-serif; font-size: 10px; margin: 0; co
 ${quote.notes ? `\n<div class="section-label" style="margin-top:8px;">Notes:</div><div class="desc-box" style="min-height:30px;">${quote.notes.replace(/\n/g, '<br/>')}</div>` : ''}
 
 <table class="totals-table">
+  <tr>
+    <td colspan="4" style="border:1px solid #999;padding:3px 5px;">${renovationTotalsHtml({ services: validServices, materials: validMaterials, quote: { ...quote, subtotal }, fontSize: 10, money: formatCurrency })}</td>
+  </tr>
   <tr>
     <td><span class="tl">Est Start Date</span><span class="tv" style="text-align:left;">${estStartDate || '—'}</span></td>
     <td><span class="tl">Deposit Upon Signing</span><span class="tv">${formatCurrency(p1)}</span></td>

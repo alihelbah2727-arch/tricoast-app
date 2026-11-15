@@ -1,6 +1,7 @@
 import { formatCurrency, CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { buildMergedGroups } from '@/lib/mergedQuoteGroups';
 import { sectionGroups, sectionBandHtml, sectionRowHtml, sectionedRows } from '@/lib/quoteSectionsDisplay';
+import { renovationTotalsHtml } from '@/lib/quoteSectionTotals';
 
 // Cera Stone Ltd. logo — used on tile-install contracts and previews instead
 // of the Tri Coast / Home Depot logo.
@@ -187,6 +188,7 @@ export function buildTileInstallContractHTML(quote, services, materials, signatu
       <span class='payment-label'>PRODUCTS AND SERVICES</span>
       ${sourceQuotes.length > 0 ? sourceQuotes.map(sq => `<div style='margin-bottom:3px;'><strong>${sq.renovation_type || sq.quote_number}</strong> (${sq.quote_number}): ${formatCurrency(sq.total || 0)}</div>`).join('') : ''}
       ${sourceQuotes.length > 0 ? '<hr style="margin:4px 0; border:none; border-top:1px solid #ccc;">' : ''}
+      ${renovationTotalsHtml({ services: validServices, materials: validMaterials, quote: { ...quote, subtotal }, fontSize: 12, money: formatCurrency })}
       <span style="font-size:13px;">SUB TOTAL ${formatCurrency(subtotal)}<br>${taxLabel} ${formatCurrency(taxAmount)}</span><br><br><strong style="font-size:16px;">TOTAL ${formatCurrency(total)}</strong>
     </div>
   </div>

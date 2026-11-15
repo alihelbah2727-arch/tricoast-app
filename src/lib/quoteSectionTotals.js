@@ -43,7 +43,7 @@ function buildGroups(services, materials, sourceQuotes, quote) {
     if (bucket && items.length) byKey.get(key)[bucket].push(...items);
   };
 
-  if (isMerged) {
+  if (isMerged && (sourceQuotes || []).filter(Boolean).length) {
     // A merged contract groups by its source quote (or, on legacy merges, by
     // renovation type), which is the same grouping the document prints.
     buildMergedGroups(services, sourceQuotes, quote).forEach(g => add(g.key, g.label, 'services', g.items));
@@ -98,4 +98,19 @@ export function renovationTotals({ services = [], materials = [], sourceQuotes =
   }
 
   return priced.map((g, i) => ({ key: g.key, label: g.label, total: totals[i] }));
+}
+
+/**
+ * The same per-renovation totals as a small block of rows, ready to drop into a
+ * contract or a printed scope. Returns '' when the quote covers one renovation,
+ * so every existing document keeps printing exactly as it did.
+ */
+export function renovationTotalsHtml({ services = [], materials = [], sourceQuotes = [], quote = null, fontSize = 11, money = null } = {}) {
+  const rows = renovationTotals({ services, materials, sourceQuotes, quote });
+  if (!rows.length) return '';
+  const amount = money || ((n) => `$${Number(n || 0).toFixed(2)}`);
+  const body = rows
+    .map((r) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px solid #f0f0f0;font-size:${fontSize}px;"><span style="color:#555;">${r.label}</span><span style="font-weight:700;">${amount(r.total)}</span></div>`)
+    .join('');
+  return `<div style="margin-bottom:6px;">${body}</div>`;
 }

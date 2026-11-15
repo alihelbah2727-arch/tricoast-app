@@ -3,6 +3,7 @@
 // (the backend PDF generator uses that one) — keep the two in sync.
 
 import { sectionedRows } from '@/lib/quoteSectionsDisplay';
+import { renovationTotalsHtml } from '@/lib/quoteSectionTotals';
 
 export const isQuebec = (region) => {
   if (!region) return false;
@@ -146,6 +147,7 @@ export function buildQuebecContractHTML(quote, services, materials, signatureDat
     ${quote.notes ? `<div class="small" style="padding:4px 6px;"><strong>Notes :</strong><br/>${esc(quote.notes).replace(/\n/g, '<br/>')}</div>` : ''}
   </div>
   <table class="totals">
+    <tr><td colspan="2">${renovationTotalsHtml({ services: validServices, materials: validMaterials, quote: { ...quote, subtotal }, fontSize: 10, money })}</td></tr>
     <tr><td>TOTAL POUR LES PRODUITS ET SERVICES</td><td class="r">${money(subtotal)}</td></tr>
     <tr><td>SOUS-TOTAL</td><td class="r">${money(subtotal)}</td></tr>
     <tr><td>T.P.S. (5 %)</td><td class="r">${money(tps)}</td></tr>

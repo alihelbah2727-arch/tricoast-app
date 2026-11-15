@@ -17,6 +17,7 @@ import { buildContractHtmlForQuote } from '@/lib/buildContractHtmlForQuote';
 import { CERA_STONE_LOGO_URL, isTileInstall } from '@/lib/tileInstallContract';
 import { buildMergedGroups } from '@/lib/mergedQuoteGroups';
 import { sectionGroups } from '@/lib/quoteSectionsDisplay';
+import { renovationTotals } from '@/lib/quoteSectionTotals';
 import { evaluateDocumentationStatus, canMarkSoldWithImages, SOLD_REQUIRES_IMAGE_MESSAGE, canSendContractWithImages, CONTRACT_REQUIRES_IMAGE_MESSAGE } from '@/lib/attachmentUtils';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import { scopeDocServices, scopeDocMaterials } from '@/lib/afsScope';
@@ -969,6 +970,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
   <!-- Totals -->
   ${!hideTotals ? `<div style="margin-top:16px; border-top:1px solid #d9d9d9; padding-top:12px; max-width:300px; margin-left:auto;">
     ${freshTotals.managementFee > 0 ? `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f0f0f0;font-size:12px;"><span style="color:#666;">${t('Management Fee (25%)')}</span><span style="font-weight:600;">${money(freshTotals.managementFee)}</span></div>` : ''}
+    ${renovationTotals({ services: sortedServices, materials: validMats, quote: { ...Q, subtotal } }).map(r => `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f0f0f0;font-size:12px;"><span style="color:#666;">${t(r.label)}</span><span style="font-weight:600;">${money(r.total)}</span></div>`).join('')}
     <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f0f0f0;font-size:12px;"><span style="color:#666;">${t('Subtotal (pre-tax)')}</span><span style="font-weight:600;">${money(subtotal)}</span></div>
     <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f0f0f0;font-size:12px;"><span style="color:#666;">${taxLabel} (${taxRate}%)</span><span style="font-weight:600;">${money(taxAmount)}</span></div>
     <div style="background:#F47920;color:white;padding:10px 14px;border-radius:6px;margin-top:8px;display:flex;justify-content:space-between;font-size:14px;font-weight:800;"><span>${t('TOTAL')} (${t('incl.')} ${t(taxLabel)})</span><span>${money(total)}</span></div>
@@ -1885,6 +1887,12 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
                 </div>
               )}
 
+              {renovationTotals({ services: validServices, materials: validMaterials, quote: { ...quote, subtotal: freshTotals.subtotal } }).map(r => (
+                <div key={r.key} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
+                  <span>{t(r.label)}</span>
+                  <span style={{ fontWeight: '600' }}>{formatCurrency(r.total)}</span>
+                </div>
+              ))}
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
                 <span>{t('Subtotal (pre-tax)')}</span>
                 <span style={{ fontWeight: '600' }}>{formatCurrency(freshTotals.subtotal)}</span>
