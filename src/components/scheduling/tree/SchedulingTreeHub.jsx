@@ -956,23 +956,8 @@ export default function SchedulingTreeHub() {
         <ScopeReviewAcksBanner jobs={quotes} />
       </div>
 
-      {/* Daily briefing */}
-      {!isLoading && quotes.length > 0 && (
-        <div className="mt-2.5">
-          <DailyBriefingOverview
-            quotes={briefingQuotes}
-            quoteReports={quoteReports}
-            materialLineItems={materialLineItems}
-            materialOrders={materialOrders}
-            onOpenScope={handleBriefingOpenScope}
-            onScopeChanged={handleFilterScopeChanged}
-            scopeFilterActive={activeQuickView === 'scope_changed'}
-          />
-        </div>
-      )}
-
       {/* Active / Archived toggle, with the P1 sub-scope inside Active */}
-      <div className="flex flex-wrap items-center gap-1.5 justify-between mt-2.5">
+      <div className="flex flex-wrap items-center gap-1.5 justify-between mt-2">
         <div className="flex items-center gap-1.5 flex-wrap">
           {viewMode === 'active' && (
             <div className="flex items-center gap-1 p-1 rounded-lg bg-muted/40 border border-border">
@@ -1005,6 +990,14 @@ export default function SchedulingTreeHub() {
           >
             Materials ETAs &amp; POs
           </button>
+          {viewMode === 'active' && (
+            <SavedViewsBar
+              scope="scheduling"
+              snapshot={savedViewSnapshot}
+              onLoad={loadSavedView}
+              activeName={activeSavedViewName}
+            />
+          )}
         </div>
         {viewMode === 'active' && (
           <button
@@ -1016,6 +1009,35 @@ export default function SchedulingTreeHub() {
           </button>
         )}
       </div>
+
+      {/* Search + filters sit above everything else so the job tree is reached
+          without scrolling — the briefing and tree follow underneath. */}
+      {viewMode === 'active' && (
+        <div className="mt-2">
+          <SchedulingTreeFilters
+            filters={filters} setFilters={setFilters} search={search} setSearch={setSearch}
+            territories={allTerritories}
+            pmOptions={pmOptions} consultantOptions={consultantOptions} subcontractorOptions={subcontractorOptions}
+            activeQuickView={activeQuickView} setActiveQuickView={(v) => { setActiveQuickView(v); setActiveMetric(null); }}
+            matchCount={filteredJobs.length}
+          />
+        </div>
+      )}
+
+      {/* Daily briefing */}
+      {!isLoading && quotes.length > 0 && (
+        <div className="mt-2">
+          <DailyBriefingOverview
+            quotes={briefingQuotes}
+            quoteReports={quoteReports}
+            materialLineItems={materialLineItems}
+            materialOrders={materialOrders}
+            onOpenScope={handleBriefingOpenScope}
+            onScopeChanged={handleFilterScopeChanged}
+            scopeFilterActive={activeQuickView === 'scope_changed'}
+          />
+        </div>
+      )}
 
       {viewMode === 'tracker' ? (
         <MaterialsPOTracker
@@ -1063,7 +1085,7 @@ export default function SchedulingTreeHub() {
             </div>
           )}
         </div>
-        <div className="border border-border rounded-lg bg-card p-2.5 overflow-y-auto" style={{ maxHeight: 'calc(100vh - 260px)' }}>
+        <div className="border border-border rounded-lg bg-card p-2.5 overflow-y-auto" style={{ maxHeight: 'calc(100vh - 225px)' }}>
           <SchedulingJobWorkspace
             job={workspaceJob}
             view={workspaceView} setView={setWorkspaceView}
@@ -1129,28 +1151,9 @@ export default function SchedulingTreeHub() {
             </div>
           )}
 
-          <div className="mt-2 flex items-center justify-between gap-2 flex-wrap">
-            <SavedViewsBar
-              scope="scheduling"
-              snapshot={savedViewSnapshot}
-              onLoad={loadSavedView}
-              activeName={activeSavedViewName}
-            />
-          </div>
-
-          <div className="mt-2">
-            <SchedulingTreeFilters
-              filters={filters} setFilters={setFilters} search={search} setSearch={setSearch}
-              territories={allTerritories}
-              pmOptions={pmOptions} consultantOptions={consultantOptions} subcontractorOptions={subcontractorOptions}
-              activeQuickView={activeQuickView} setActiveQuickView={(v) => { setActiveQuickView(v); setActiveMetric(null); }}
-              matchCount={filteredJobs.length}
-            />
-          </div>
-
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-2 mt-2">
             {/* Tree (left) */}
-            <div className="border border-border rounded-lg bg-card overflow-hidden flex flex-col" style={{ maxHeight: 'calc(100vh - 260px)' }}>
+            <div className="border border-border rounded-lg bg-card overflow-hidden flex flex-col" style={{ maxHeight: 'calc(100vh - 225px)' }}>
               <div className="flex items-center justify-between px-2.5 py-1.5 border-b bg-muted/30">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-semibold">Scheduling Job Tree</span>
@@ -1200,7 +1203,7 @@ export default function SchedulingTreeHub() {
               </div>
             </div>
             {/* Workspace (right) */}
-            <div className="border border-border rounded-lg bg-card p-2.5 overflow-y-auto" style={{ maxHeight: 'calc(100vh - 260px)' }}>
+            <div className="border border-border rounded-lg bg-card p-2.5 overflow-y-auto" style={{ maxHeight: 'calc(100vh - 225px)' }}>
               <SchedulingJobWorkspace
                 job={selectedJob}
                 view={workspaceView} setView={setWorkspaceView}
