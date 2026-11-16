@@ -867,7 +867,7 @@ export default function MasterCalendar() {
             setOverlapOnly(false);
             setSearch('');
             setMatchesOpen(false);
-            setEnabledTypes(allowedTypes);
+            setEnabledTypes([]);
           };
           return (
             <Button
@@ -875,7 +875,7 @@ export default function MasterCalendar() {
               size="sm"
               onClick={clearAll}
               className="h-9 gap-1.5"
-              title="Unselect every filter and show all event types again"
+              title="Unselect every filter and every event type"
             >
               <X className="w-3.5 h-3.5" /> Clear all
             </Button>
