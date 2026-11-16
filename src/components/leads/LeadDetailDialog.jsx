@@ -12,7 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import {
   Phone, Mail, Calendar, MessageSquare, MapPin, UserCheck,
   Loader2, Send, PhoneCall, CalendarClock, CalendarCheck, Clock, ArrowRight, Pencil,
-  User, FileText, ExternalLink, Image, Paperclip, Hammer, Inbox, Copy, Check, KeyRound, Eye, FilePlus2
+  User, FileText, ExternalLink, Image, Paperclip, Hammer, Inbox, Copy, Check, KeyRound, Eye, FilePlus2, CalendarPlus
 } from 'lucide-react';
 import QuoteEngagementWidget from '@/components/quote/QuoteEngagementWidget';
 import { Switch } from '@/components/ui/switch';
@@ -30,6 +30,7 @@ import LeadOverviewActivityCard from '@/components/leads/LeadOverviewActivityCar
 import LeadFilesTab from '@/components/leads/LeadFilesTab';
 import NoOpportunityReasonDialog from '@/components/leads/NoOpportunityReasonDialog';
 import SiteVisitTimeWindowDialog, { formatSiteVisitWindow } from '@/components/quote/SiteVisitTimeWindowDialog';
+import BookAppointmentDialog from '@/components/leads/BookAppointmentDialog';
 import AICallActions from '@/components/leads/AICallActions';
 import AICallHistory from '@/components/leads/AICallHistory';
 import AICallHistorySummary from '@/components/leads/AICallHistorySummary';
@@ -72,6 +73,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
   const [newMessage, setNewMessage] = useState('');
   const [sendingMessage, setSendingMessage] = useState(false);
   const [showSiteVisitTimePrompt, setShowSiteVisitTimePrompt] = useState(false);
+  const [bookApptOpen, setBookApptOpen] = useState(false);
   const [showNoOpportunityPrompt, setShowNoOpportunityPrompt] = useState(false);
   const [pendingStatusChange, setPendingStatusChange] = useState(null);
   const [editForm, setEditForm] = useState(null);
@@ -543,6 +545,16 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
               </div>
             </div>
             <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setBookApptOpen(true)}
+                title="Book an appointment with this lead — it appears on the Master Calendar"
+                className="h-8 gap-1.5 text-xs font-semibold"
+              >
+                <CalendarPlus className="w-3.5 h-3.5" />
+                Book appointment
+              </Button>
               <Button
                 size="sm"
                 onClick={handleCreateQuote}
@@ -1261,6 +1273,17 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
         onClose={() => {
           setShowNoOpportunityPrompt(false);
           setPendingStatusChange(null);
+        }}
+      />
+      <BookAppointmentDialog
+        open={bookApptOpen}
+        lead={lead}
+        currentUser={currentUser}
+        onClose={() => setBookApptOpen(false)}
+        onBooked={() => {
+          queryClient.invalidateQueries({ queryKey: ['leadActivities'] });
+          queryClient.invalidateQueries({ queryKey: ['masterCalendarEvents'] });
+          onLeadUpdate && onLeadUpdate();
         }}
       />
       <SiteVisitTimeWindowDialog
