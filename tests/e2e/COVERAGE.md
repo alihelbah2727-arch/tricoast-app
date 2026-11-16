@@ -736,6 +736,7 @@ additive — no existing assertion depended on the old behaviour.
 | 17 | Approvals queues | KPI maths, role-gated tabs, reactivation approve/decline | done (static) |
 | 18 | HR portal | hub cards, headcount/compliance stats, who's out, compliance triage | done (static) |
 | 19 | QA dashboard | shell + environment banner, overview KPIs, queue lists and empty states | done (static) |
+| 20 | Quote Builder | multiple renovation types on one quote: per-section types, add section, section persistence, line grouping, editor scoping | done (static) |
 
 **Principle:** every batch is statically verified against real source selectors
 before being marked done. Count is a side effect of covering real workflows, not

@@ -40,6 +40,9 @@ export default defineConfig({
     // Batch P3 — line-item persistence and quote merging.
     'quote-line-save.e2e.js',
     'quote-merge.e2e.js',
+    // Multiple renovation types on one quote — sections stay distinct, the quote
+    // stays single.
+    'quote-builder-multi-renovation.e2e.js',
     // Batch P4 — AFS adjustment math and credits.
     'afs-adjustments.e2e.js',
     // Batch P4b — AFS trade-scope credits routed to the original trade price.
