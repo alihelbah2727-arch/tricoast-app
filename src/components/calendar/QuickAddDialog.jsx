@@ -8,11 +8,19 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Plus } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { schedulingErrorMessage } from '@/lib/schedulingGates';
+import VirtualMeetingForm from '@/components/calendar/VirtualMeetingForm';
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
-export default function QuickAddDialog({ open, onClose, date, leads = [], quotes = [], onSaved }) {
-  const [mode, setMode] = useState('follow_up');
+const MODES = [
+  { k: 'follow_up', l: 'Follow-up' },
+  { k: 'job_start', l: 'Job Start' },
+  { k: 'trade_start', l: 'Trade Start' },
+  { k: 'meeting', l: 'Virtual Meeting' },
+];
+
+export default function QuickAddDialog({ open, onClose, date, leads = [], quotes = [], onSaved, initialMode = 'follow_up' }) {
+  const [mode, setMode] = useState(initialMode);
   const [leadId, setLeadId] = useState('');
   const [notes, setNotes] = useState('');
   const [quoteId, setQuoteId] = useState('');
@@ -21,6 +29,7 @@ export default function QuickAddDialog({ open, onClose, date, leads = [], quotes
   const [dateStr, setDateStr] = useState(date);
 
   useEffect(() => { setDateStr(date); }, [date]);
+  useEffect(() => { if (open) setMode(initialMode || 'follow_up'); }, [open, initialMode]);
 
   const eligibleQuotes = useMemo(
     () => quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full'),
@@ -64,7 +73,7 @@ export default function QuickAddDialog({ open, onClose, date, leads = [], quotes
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && close()}>
-      <DialogContent className="max-w-md">
+      <DialogContent className={mode === 'meeting' ? 'max-w-lg' : 'max-w-md'}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Plus className="w-4 h-4 text-primary" /> Quick add — {dateStr ? new Date(dateStr + 'T00:00:00').toLocaleDateString() : ''}
@@ -72,9 +81,9 @@ export default function QuickAddDialog({ open, onClose, date, leads = [], quotes
         </DialogHeader>
 
         <div className="flex gap-1 mb-3 p-1 bg-muted/40 rounded-md">
-          {[{ k: 'follow_up', l: 'Follow-up' }, { k: 'job_start', l: 'Job Start' }, { k: 'trade_start', l: 'Trade Start' }].map(m => (
+          {MODES.map(m => (
             <button key={m.k} type="button" onClick={() => setMode(m.k)}
-              className={`flex-1 text-xs px-2 py-1.5 rounded font-medium ${mode === m.k ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+              className={`flex-1 text-xs px-1.5 py-1.5 rounded font-medium whitespace-nowrap ${mode === m.k ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
               {m.l}
             </button>
           ))}
@@ -82,11 +91,16 @@ export default function QuickAddDialog({ open, onClose, date, leads = [], quotes
 
         <div className="space-y-3">
           <div>
-            <Label className="text-xs">Date</Label>
+            <Label className="text-xs">{mode === 'meeting' ? 'Meeting date' : 'Date'}</Label>
             <input type="date" value={dateStr} onChange={(e) => setDateStr(e.target.value)} className="mt-1 flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring" />
           </div>
 
-          {mode === 'follow_up' ? (
+          {mode === 'meeting' ? (
+            <VirtualMeetingForm
+              date={dateStr}
+              onCreated={(meeting) => onSaved && onSaved({ mode, dateStr, meeting })}
+            />
+          ) : mode === 'follow_up' ? (
             <>
               <div>
                 <Label className="text-xs">Lead</Label>
@@ -131,8 +145,10 @@ export default function QuickAddDialog({ open, onClose, date, leads = [], quotes
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={close} disabled={saving}>Cancel</Button>
-          <Button onClick={save} disabled={saving || !dateStr}>{saving ? 'Saving…' : 'Save'}</Button>
+          <Button variant="outline" onClick={close} disabled={saving}>{mode === 'meeting' ? 'Close' : 'Cancel'}</Button>
+          {mode !== 'meeting' && (
+            <Button onClick={save} disabled={saving || !dateStr}>{saving ? 'Saving…' : 'Save'}</Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

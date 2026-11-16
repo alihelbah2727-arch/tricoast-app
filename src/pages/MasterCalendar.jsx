@@ -13,9 +13,10 @@ import {
 import {
   ChevronLeft, ChevronRight, CalendarDays, Clock, Truck, CreditCard,
   HardHat, FileText, PhoneCall, AlertCircle, RefreshCw, Search, X, Users, Plus,
-  Package, CalendarClock, Filter, GitBranch, Trash2, Ban, CalendarRange
+  Package, CalendarClock, Filter, GitBranch, Trash2, Ban, CalendarRange, Video
 } from 'lucide-react';
 import QuickAddDialog from '@/components/calendar/QuickAddDialog';
+import MeetingDetailsDialog from '@/components/calendar/MeetingDetailsDialog';
 import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 import AvailabilityBlockDialog from '@/components/calendar/AvailabilityBlockDialog';
 import GanttChart from '@/components/scheduling/GanttChart';
@@ -44,16 +45,17 @@ const EVENT_TYPES = {
   tentative_date:    { label: 'Tentative Date',    dot: 'bg-fuchsia-500',  chip: 'bg-fuchsia-50 text-fuchsia-700', icon: CalendarClock },
   ai_block:          { label: 'AI Block',          dot: 'bg-slate-700',    chip: 'bg-slate-100 text-slate-700 border border-slate-300', icon: Ban },
   gantt_task:        { label: 'Gantt Task',        dot: 'bg-lime-500',     chip: 'bg-lime-50 text-lime-700',     icon: CalendarRange },
+  meeting:           { label: 'Virtual Meeting',    dot: 'bg-sky-500',      chip: 'bg-sky-50 text-sky-700',       icon: Video },
 };
 
 // The only event-type filters consultants (role 'user') need on this calendar.
-const CONSULTANT_TYPES = ['site_visit', 'job_start', 'ai_block', 'follow_up'];
+const CONSULTANT_TYPES = ['site_visit', 'job_start', 'ai_block', 'follow_up', 'meeting'];
 
 // Event types that can be dragged on the calendar grid to reschedule
-const DRAGGABLE_TYPES = new Set(['job_start', 'trade_start', 'material_eta', 'site_visit', 'follow_up', 'delivery_date', 'tentative_date']);
+const DRAGGABLE_TYPES = new Set(['job_start', 'trade_start', 'material_eta', 'site_visit', 'follow_up', 'delivery_date', 'tentative_date', 'meeting']);
 
 // Event types that open the related record when clicked, instead of navigating away.
-const CLICK_OPENS_RECORD = new Set(['site_visit', 'ai_block']);
+const CLICK_OPENS_RECORD = new Set(['site_visit', 'ai_block', 'meeting']);
 
 function asDate(v) {
   if (!v || typeof v !== 'string') return null;
@@ -137,7 +139,7 @@ export default function MasterCalendar() {
   const { data, isLoading, refetch } = useQuery({
     queryKey: ['masterCalendarEvents'],
     queryFn: async () => {
-      const [leads, recentQuotes, soldActive, soldPaid, reports, materials, activities, blocks, tasks] = await Promise.all([
+      const [leads, recentQuotes, soldActive, soldPaid, reports, materials, activities, blocks, tasks, meetings] = await Promise.all([
         base44.entities.Lead.list('-created_date', 500),
         base44.entities.Quote.list('-created_date', 500),
         base44.entities.Quote.filter({ status: 'Sold' }, '-sold_date', 1000),
@@ -147,6 +149,7 @@ export default function MasterCalendar() {
         base44.entities.LeadActivity.filter({ type: 'follow_up' }, 'follow_up_date', 500),
         base44.entities.CallingAvailabilityBlock.list('-created_date', 500).catch(() => []),
         base44.entities.ScheduleTask.list('-start_date', 2000).catch(() => []),
+        base44.entities.CalendarMeeting.list('-meeting_date', 300).catch(() => []),
       ]);
       // Sold jobs are often scheduled long after they're created, so merge all sold quotes in
       // alongside the 500 newest — otherwise their trade/job dates never reach the calendar.
@@ -167,7 +170,7 @@ export default function MasterCalendar() {
         scopedMaterials = materials.filter(m => qids.has(m.quote_id));
         scopedTasks = (tasks || []).filter(t => qids.has(t.quote_id));
       }
-      return { leads, quotes, reports: scopedReports, materials: scopedMaterials, activities, blocks: blocks || [], tasks: scopedTasks };
+      return { leads, quotes, reports: scopedReports, materials: scopedMaterials, activities, blocks: blocks || [], tasks: scopedTasks, meetings: meetings || [] };
     },
     enabled: !!role && ALLOWED_ROLES.includes(role),
   });
@@ -175,6 +178,7 @@ export default function MasterCalendar() {
   const quoteMap = useMemo(() => (data ? Object.fromEntries(data.quotes.map(q => [q.id, q])) : {}), [data]);
   const leadMap = useMemo(() => (data ? Object.fromEntries(data.leads.map(l => [l.id, l])) : {}), [data]);
   const blockMap = useMemo(() => (data ? Object.fromEntries((data.blocks || []).map(b => [b.id, b])) : {}), [data]);
+  const meetingMap = useMemo(() => (data ? Object.fromEntries((data.meetings || []).map(m => [m.id, m])) : {}), [data]);
 
   const events = useMemo(() => {
     if (!data) return [];
@@ -291,6 +295,17 @@ export default function MasterCalendar() {
       const ctxT = { customer: q?.customer_name || '', rep: q?.sales_rep_name || '', region: q?.region || '', reno: q?.renovation_type || '', pm: q?.project_manager_name || '', status: q?.status || '', sub: t.assigned_contractor_name || t.trade || '' };
       push(t.start_date, 'gantt_task', `${t.name || t.trade || 'Task'} — ${cust}`, subParts.join(' · '), q ? `/quote/${q.id}` : null, { kind: 'task', id: t.id, field: 'start_date', trade: t.trade }, ctxT);
     });
+    // Virtual meetings created from the event form — each carries its video link.
+    (data.meetings || []).forEach(m => {
+      const range = [m.start_time, m.end_time].filter(Boolean).join(' – ');
+      const invites = (m.invitee_emails || []).length;
+      const sub = [
+        range,
+        m.organizer_name && `Organizer: ${m.organizer_name}`,
+        invites ? `${invites} invitee${invites !== 1 ? 's' : ''}` : null,
+      ].filter(Boolean).join(' · ');
+      push(m.meeting_date, 'meeting', `Virtual Meeting — ${m.title}`, sub, null, { kind: 'meeting', id: m.id, field: 'meeting_date' }, {});
+    });
     return evs;
   }, [data, quoteMap, leadMap]);
 
@@ -352,6 +367,7 @@ export default function MasterCalendar() {
   const [quickAdd, setQuickAdd] = useState({ open: false, date: null });
   const [blockDialog, setBlockDialog] = useState({ open: false, block: null, defaultDate: null });
   const [leadDialog, setLeadDialog] = useState({ open: false, lead: null });
+  const [meetingDialog, setMeetingDialog] = useState({ open: false, meeting: null });
   const draggedEventRef = useRef(null);
 
   const openBlockFor = (event) => {
@@ -365,6 +381,11 @@ export default function MasterCalendar() {
   // (no lead link) keeps its block editor.
   const openLeadCard = (event) => {
     const meta = event?.meta || {};
+    if (meta.kind === 'meeting') {
+      const m = meta.id ? meetingMap[meta.id] : null;
+      if (m) setMeetingDialog({ open: true, meeting: m });
+      return;
+    }
     if (meta.kind === 'block') {
       const b = meta.id ? blockMap[meta.id] : null;
       const linkedLead = b?.lead_id ? leadMap[b.lead_id] : null;
@@ -400,6 +421,8 @@ export default function MasterCalendar() {
         await base44.entities.LeadActivity.update(meta.id, { [meta.field]: newDateStr });
       } else if (meta.kind === 'report') {
         await base44.entities.QuoteReport.update(meta.id, { [meta.field]: newDateStr });
+      } else if (meta.kind === 'meeting') {
+        await base44.entities.CalendarMeeting.update(meta.id, { meeting_date: newDateStr });
       }
       toast.success(`Rescheduled to ${formatLocalDate(newDateStr)}`);
       await refetch();
@@ -416,11 +439,14 @@ export default function MasterCalendar() {
     if (!meta.kind || !meta.id) return;
     const isActivity = meta.kind === 'activity';
     const isBlock = meta.kind === 'block';
+    const isMeeting = meta.kind === 'meeting';
     const label = EVENT_TYPES[event.type]?.label || 'event';
     const msg = isActivity
       ? `Delete this follow-up? This permanently removes the activity record.`
       : isBlock
       ? `Delete this blocked time? AI calling will be able to schedule into it again.`
+      : isMeeting
+      ? `Delete this meeting? The meeting, its video link and its invitation record are removed.`
       : `Remove this ${label} from the calendar? The underlying record is kept — only its date is cleared.`;
     if (!window.confirm(msg)) return;
     setDeleting(event.title);
@@ -445,8 +471,10 @@ export default function MasterCalendar() {
         await base44.entities.QuoteReport.update(meta.id, { [meta.field]: null });
       } else if (meta.kind === 'block') {
         await base44.entities.CallingAvailabilityBlock.delete(meta.id);
+      } else if (meta.kind === 'meeting') {
+        await base44.entities.CalendarMeeting.delete(meta.id);
       }
-      toast.success(isActivity ? 'Follow-up deleted' : isBlock ? 'Blocked time removed' : `${label} removed from calendar`);
+      toast.success(isActivity ? 'Follow-up deleted' : isBlock ? 'Blocked time removed' : isMeeting ? 'Meeting deleted' : `${label} removed from calendar`);
       await refetch();
     } catch (e) {
       console.error('delete event error', e);
@@ -1070,6 +1098,9 @@ export default function MasterCalendar() {
               <Button variant="outline" size="sm" onClick={() => setBlockDialog({ open: true, block: null, defaultDate: selectedDateStr })} title="Block a time range from AI calling routing">
                 <Ban className="w-3.5 h-3.5" /> Block time
               </Button>
+              <Button variant="outline" size="sm" onClick={() => setQuickAdd({ open: true, date: selectedDateStr, mode: 'meeting' })} title="Create a virtual meeting and email the invite">
+                <Video className="w-3.5 h-3.5" /> New meeting
+              </Button>
               <Button variant="outline" size="sm" onClick={() => setQuickAdd({ open: true, date: selectedDateStr })}>
                 <Plus className="w-3.5 h-3.5" /> Quick add
               </Button>
@@ -1157,10 +1188,20 @@ export default function MasterCalendar() {
       <QuickAddDialog
         open={quickAdd.open}
         date={quickAdd.date || selectedDateStr}
+        initialMode={quickAdd.mode || 'follow_up'}
         leads={data?.leads || []}
         quotes={data?.quotes || []}
-        onClose={() => setQuickAdd({ open: false, date: null })}
-        onSaved={async () => { toast.success('Added'); await refetch(); }}
+        onClose={() => setQuickAdd({ open: false, date: null, mode: null })}
+        onSaved={async (info) => {
+          if (info?.mode !== 'meeting') toast.success('Added');
+          await refetch();
+        }}
+      />
+
+      <MeetingDetailsDialog
+        open={meetingDialog.open}
+        meeting={meetingDialog.meeting}
+        onClose={() => setMeetingDialog({ open: false, meeting: null })}
       />
 
       <AvailabilityBlockDialog

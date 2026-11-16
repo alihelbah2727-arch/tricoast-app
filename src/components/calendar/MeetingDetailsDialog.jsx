@@ -1,0 +1,108 @@
+import React, { useState } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Video, Copy, Check, ExternalLink, Users, User } from 'lucide-react';
+import { toast } from 'sonner';
+import { formatLocalDate } from '@/lib/dateUtils';
+
+const prettyTime = (t) => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec((t || '').trim());
+  if (!m) return (t || '').trim();
+  const h = parseInt(m[1], 10) % 12 || 12;
+  return `${h}:${m[2]} ${parseInt(m[1], 10) >= 12 ? 'PM' : 'AM'}`;
+};
+
+const STATUS_STYLE = {
+  Sent: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  Partial: 'bg-amber-50 text-amber-700 border-amber-200',
+  Failed: 'bg-red-50 text-red-700 border-red-200',
+  Pending: 'bg-muted text-muted-foreground border-border',
+};
+
+export default function MeetingDetailsDialog({ open, meeting, onClose }) {
+  const [copied, setCopied] = useState(false);
+  if (!meeting) return null;
+
+  const timeRange = [prettyTime(meeting.start_time), prettyTime(meeting.end_time)].filter(Boolean).join(' – ');
+  const invitees = meeting.invitee_emails || [];
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(meeting.meeting_link || '');
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch (_) {
+      toast.error('Could not copy the link');
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose && onClose()}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="flex items-start gap-2 text-base">
+            <Video className="w-4 h-4 text-sky-600 mt-0.5 shrink-0" />
+            <span className="min-w-0">{meeting.title}</span>
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-3">
+          <div className="rounded-lg border border-border bg-muted/30 p-3 text-sm space-y-1">
+            <p className="font-medium">{formatLocalDate(meeting.meeting_date, 'EEEE, MMM d, yyyy')}</p>
+            {timeRange && <p className="text-xs text-muted-foreground">{timeRange}</p>}
+            <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+              <User className="w-3 h-3" /> {meeting.organizer_name || meeting.organizer_email}
+            </p>
+          </div>
+
+          {meeting.description && (
+            <p className="text-sm whitespace-pre-wrap text-foreground/90">{meeting.description}</p>
+          )}
+
+          <div>
+            <Label className="text-xs">Video meeting link</Label>
+            <div className="mt-1 flex items-center gap-2">
+              <Input value={meeting.meeting_link || ''} readOnly className="text-xs" onFocus={(e) => e.target.select()} />
+              <Button type="button" variant="outline" size="sm" onClick={copy} className="shrink-0 gap-1.5">
+                {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                {copied ? 'Copied' : 'Copy'}
+              </Button>
+            </div>
+            {meeting.meeting_link && (
+              <a href={meeting.meeting_link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-1.5">
+                <ExternalLink className="w-3 h-3" /> Join meeting
+              </a>
+            )}
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between">
+              <Label className="text-xs flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> Invitees ({invitees.length})</Label>
+              <span className={`text-[10px] px-1.5 py-0.5 rounded-full border ${STATUS_STYLE[meeting.invite_status] || STATUS_STYLE.Pending}`}>
+                {meeting.invite_status || 'Pending'}
+              </span>
+            </div>
+            {invitees.length === 0 ? (
+              <p className="text-xs text-muted-foreground mt-1">No invitees were added.</p>
+            ) : (
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {invitees.map(email => (
+                  <span key={email} className="text-[11px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground border border-border">{email}</span>
+                ))}
+              </div>
+            )}
+            {meeting.invite_error && (
+              <p className="text-[11px] text-red-600 mt-1.5">{meeting.invite_error}</p>
+            )}
+          </div>
+        </div>
+
+        <div className="flex justify-end">
+          <Button variant="outline" onClick={onClose}>Close</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
