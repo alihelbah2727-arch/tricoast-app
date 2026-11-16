@@ -213,6 +213,11 @@
       "format": "date",
       "description": "Date the lead was originally captured"
     },
+    "pre_qualifying_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the lead was pre-qualified, recorded before the site visit is booked"
+    },
     "site_visit_date": {
       "type": "string",
       "format": "date",

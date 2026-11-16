@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import {
   Phone, Mail, Calendar, MessageSquare, MapPin, UserCheck,
-  Loader2, Send, PhoneCall, CalendarClock, Clock, ArrowRight, Pencil,
+  Loader2, Send, PhoneCall, CalendarClock, CalendarCheck, Clock, ArrowRight, Pencil,
   User, FileText, ExternalLink, Image, Paperclip, Hammer, Inbox, Copy, Check, KeyRound, Eye, FilePlus2
 } from 'lucide-react';
 import QuoteEngagementWidget from '@/components/quote/QuoteEngagementWidget';
@@ -357,6 +357,13 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     toast.success('Message added');
   };
 
+  // Pre-qualifying date is recorded before the site visit is booked.
+  const handlePreQualifyingDateChange = async (date) => {
+    await base44.entities.Lead.update(lead.id, { pre_qualifying_date: date || null });
+    onLeadUpdate();
+    toast.success(date ? 'Pre-qualifying date saved' : 'Pre-qualifying date cleared');
+  };
+
   const handleSiteVisitDateChange = async (date) => {
     const updates = { site_visit_date: date || null };
     if (!date) {
@@ -606,6 +613,18 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
               })()}
             </div>
           )}
+
+          {/* Pre-qualifying Date — recorded before the site visit is booked */}
+          <div className="flex items-center gap-2 mt-3 flex-wrap">
+            <CalendarCheck className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+            <span className="text-xs text-muted-foreground">Pre-qualifying Date:</span>
+            <input
+              type="date"
+              value={lead.pre_qualifying_date || ''}
+              onChange={e => handlePreQualifyingDateChange(e.target.value)}
+              className="text-xs border border-input rounded-md px-2 py-0.5 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
+            />
+          </div>
 
           {/* Site Visit Date */}
           <div className="flex items-center gap-2 mt-3 flex-wrap">
