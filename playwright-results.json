@@ -90,7 +90,9 @@
           "materials-status.e2e.js",
           "leads-routing.e2e.js",
           "scheduling-hub.e2e.js",
-          "permissions-write-gates.e2e.js"
+          "permissions-write-gates.e2e.js",
+          "signed-contracts.e2e.js",
+          "contract-signing.e2e.js"
         ],
         "timeout": 45000
       }
@@ -166,7 +168,9 @@
           "materials-status.e2e.js",
           "leads-routing.e2e.js",
           "scheduling-hub.e2e.js",
-          "permissions-write-gates.e2e.js"
+          "permissions-write-gates.e2e.js",
+          "signed-contracts.e2e.js",
+          "contract-signing.e2e.js"
         ],
         "timeout": 45000,
         "use": {
@@ -2512,6 +2516,543 @@
               "id": "fd6cbf564a53c4b18a36-e94a3121780347a9cc95",
               "file": "approvals-queue.e2e.js",
               "line": 237,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "contract-signing.e2e.js",
+      "file": "contract-signing.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Signing page — contract shell",
+          "file": "contract-signing.e2e.js",
+          "line": 49,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders the contract for signing header",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "73bac71f2b1de6abbfe3-b5825d16b91f18ce9c10",
+              "file": "contract-signing.e2e.js",
+              "line": 50,
+              "column": 3
+            },
+            {
+              "title": "prompts the customer to read the full contract first",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "73bac71f2b1de6abbfe3-ba5b8fcf36dd8f920441",
+              "file": "contract-signing.e2e.js",
+              "line": 58,
+              "column": 3
+            },
+            {
+              "title": "shows the 10-day cancellation terms",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "73bac71f2b1de6abbfe3-cbdf1bf26eadf4372326",
+              "file": "contract-signing.e2e.js",
+              "line": 64,
+              "column": 3
+            },
+            {
+              "title": "records the contract view as quote engagement",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "73bac71f2b1de6abbfe3-6f2263de903d75ee240e",
+              "file": "contract-signing.e2e.js",
+              "line": 71,
+              "column": 3
+            },
+            {
+              "title": "shows Contract not found when the quote cannot be loaded",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "73bac71f2b1de6abbfe3-112653b9d589b2123a91",
+              "file": "contract-signing.e2e.js",
+              "line": 80,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Signing page — payment summary",
+          "file": "contract-signing.e2e.js",
+          "line": 89,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders subtotal, HST and total",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "73bac71f2b1de6abbfe3-9b73833739d996fed613",
+              "file": "contract-signing.e2e.js",
+              "line": 90,
+              "column": 3
+            },
+            {
+              "title": "splits the total into the 40 / 40 / 20 milestones",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "73bac71f2b1de6abbfe3-b7e508511de17f1eb853",
+              "file": "contract-signing.e2e.js",
+              "line": 101,
+              "column": 3
+            },
+            {
+              "title": "uses the quote tax rate in the HST label",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "73bac71f2b1de6abbfe3-e14df4fa8073b1d9b715",
+              "file": "contract-signing.e2e.js",
+              "line": 111,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Signing page — read gate",
+          "file": "contract-signing.e2e.js",
+          "line": 118,
+          "column": 6,
+          "specs": [
+            {
+              "title": "asks for confirmation before the signature panel unlocks",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "73bac71f2b1de6abbfe3-0e159348420efe688dac",
+              "file": "contract-signing.e2e.js",
+              "line": 119,
+              "column": 3
+            },
+            {
+              "title": "confirming the read hides the prompt",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "73bac71f2b1de6abbfe3-d4298c5a17744f29887b",
+              "file": "contract-signing.e2e.js",
+              "line": 125,
+              "column": 3
+            },
+            {
+              "title": "renders the read-confirmation statement",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "73bac71f2b1de6abbfe3-848d37f19cba737c5451",
+              "file": "contract-signing.e2e.js",
+              "line": 132,
+              "column": 3
+            },
+            {
+              "title": "nothing is submitted while the gate is unticked",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "73bac71f2b1de6abbfe3-603031c6e02da779bf62",
+              "file": "contract-signing.e2e.js",
+              "line": 140,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Signing page — signature modes",
+          "file": "contract-signing.e2e.js",
+          "line": 148,
+          "column": 6,
+          "specs": [
+            {
+              "title": "defaults to Draw mode with an empty signature",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "73bac71f2b1de6abbfe3-290232d2a62217f13b62",
+              "file": "contract-signing.e2e.js",
+              "line": 149,
+              "column": 3
+            },
+            {
+              "title": "offers Draw, Type and Upload modes",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "73bac71f2b1de6abbfe3-1aed8d7b60ca3292ea50",
+              "file": "contract-signing.e2e.js",
+              "line": 157,
+              "column": 3
+            },
+            {
+              "title": "Type mode enables Submit only once a name is typed",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "73bac71f2b1de6abbfe3-452fda2014a0c1703b1b",
+              "file": "contract-signing.e2e.js",
+              "line": 165,
+              "column": 3
+            },
+            {
+              "title": "switching modes clears the typed name",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "73bac71f2b1de6abbfe3-d933703605da248f392f",
+              "file": "contract-signing.e2e.js",
+              "line": 177,
+              "column": 3
+            },
+            {
+              "title": "Upload mode starts disabled and offers a signature file input",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "73bac71f2b1de6abbfe3-f7adc0240c34e192c3b0",
+              "file": "contract-signing.e2e.js",
+              "line": 188,
+              "column": 3
+            },
+            {
+              "title": "uploading a signature image enables Submit",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "73bac71f2b1de6abbfe3-5987936c4bea5d10ec0a",
+              "file": "contract-signing.e2e.js",
+              "line": 198,
+              "column": 3
+            },
+            {
+              "title": "pre-fills the signature date with today",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "73bac71f2b1de6abbfe3-26bc7045de7516eb77f3",
+              "file": "contract-signing.e2e.js",
+              "line": 215,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Signing page — rep signature block",
+          "file": "contract-signing.e2e.js",
+          "line": 223,
+          "column": 6,
+          "specs": [
+            {
+              "title": "shows the rep signature when the rep has already signed",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "73bac71f2b1de6abbfe3-c0169272f2063763b520",
+              "file": "contract-signing.e2e.js",
+              "line": 224,
+              "column": 3
+            },
+            {
+              "title": "hides the rep signature block when the rep has not signed",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "73bac71f2b1de6abbfe3-6d0cedcf2a5ce32107e7",
+              "file": "contract-signing.e2e.js",
+              "line": 238,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Signing page — submission",
+          "file": "contract-signing.e2e.js",
+          "line": 245,
+          "column": 6,
+          "specs": [
+            {
+              "title": "submits the typed signature with its date and printed name",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "73bac71f2b1de6abbfe3-fec0a9bb2734cd4c09b9",
+              "file": "contract-signing.e2e.js",
+              "line": 246,
+              "column": 3
+            },
+            {
+              "title": "shows the confirmation with the customer name after signing",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "73bac71f2b1de6abbfe3-f3113574542000c2113e",
+              "file": "contract-signing.e2e.js",
+              "line": 262,
+              "column": 3
+            },
+            {
+              "title": "notifies the assigned rep once the customer signs",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "73bac71f2b1de6abbfe3-32e508a61b9716e72d3d",
+              "file": "contract-signing.e2e.js",
+              "line": 275,
               "column": 3
             }
           ]
@@ -17250,6 +17791,847 @@
       ]
     },
     {
+      "title": "signed-contracts.e2e.js",
+      "file": "signed-contracts.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Signed contracts — shell",
+          "file": "signed-contracts.e2e.js",
+          "line": 78,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders the register heading and signed count",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-23af619ce78d90c22dee",
+              "file": "signed-contracts.e2e.js",
+              "line": 79,
+              "column": 3
+            },
+            {
+              "title": "renders both register tabs with their counts",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-1a6382634dbdcdf37154",
+              "file": "signed-contracts.e2e.js",
+              "line": 86,
+              "column": 3
+            },
+            {
+              "title": "opens on the signed tab",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-61047ec8c3806e29d277",
+              "file": "signed-contracts.e2e.js",
+              "line": 93,
+              "column": 3
+            },
+            {
+              "title": "reads sold quotes from the Quote entity",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-23443c9f406b9af9b5ac",
+              "file": "signed-contracts.e2e.js",
+              "line": 100,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Signed contracts — KPIs",
+          "file": "signed-contracts.e2e.js",
+          "line": 107,
+          "column": 6,
+          "specs": [
+            {
+              "title": "counts fully signed contracts",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-494ca56c4d83b64fcea8",
+              "file": "signed-contracts.e2e.js",
+              "line": 108,
+              "column": 3
+            },
+            {
+              "title": "counts contracts awaiting the rep signature",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-9b61093c592a05607734",
+              "file": "signed-contracts.e2e.js",
+              "line": 114,
+              "column": 3
+            },
+            {
+              "title": "counts total customer-signed contracts",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-6428adce261f6cc22e72",
+              "file": "signed-contracts.e2e.js",
+              "line": 120,
+              "column": 3
+            },
+            {
+              "title": "sums the total contract value",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-c30fb5188c786699a8c9",
+              "file": "signed-contracts.e2e.js",
+              "line": 126,
+              "column": 3
+            },
+            {
+              "title": "the unsigned KPI jumps to the unsigned tab",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-7bcf8749829d014d1924",
+              "file": "signed-contracts.e2e.js",
+              "line": 132,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Signed contracts — signed table",
+          "file": "signed-contracts.e2e.js",
+          "line": 141,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders the signed table columns",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-7f69775a79b7da2e31e7",
+              "file": "signed-contracts.e2e.js",
+              "line": 142,
+              "column": 3
+            },
+            {
+              "title": "renders seeded contract rows",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-26f56f007053a1e9b268",
+              "file": "signed-contracts.e2e.js",
+              "line": 154,
+              "column": 3
+            },
+            {
+              "title": "marks a rep-signed contract Signed and an unsigned rep side Pending",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-e971765b82976bd43e88",
+              "file": "signed-contracts.e2e.js",
+              "line": 163,
+              "column": 3
+            },
+            {
+              "title": "shows the Admin Override badge for an overridden contract",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-f1ddcbab058d11868bf1",
+              "file": "signed-contracts.e2e.js",
+              "line": 172,
+              "column": 3
+            },
+            {
+              "title": "shows a Manual Upload link when a signed PDF was uploaded",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-3bfa67d5782a0605f073",
+              "file": "signed-contracts.e2e.js",
+              "line": 178,
+              "column": 3
+            },
+            {
+              "title": "hides the Sales Rep column from a non-admin",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-e96514361763fc3a38fe",
+              "file": "signed-contracts.e2e.js",
+              "line": 186,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Signed contracts — search and filters",
+          "file": "signed-contracts.e2e.js",
+          "line": 194,
+          "column": 6,
+          "specs": [
+            {
+              "title": "filters by customer name",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-c8d0b20d27cd79723349",
+              "file": "signed-contracts.e2e.js",
+              "line": 195,
+              "column": 3
+            },
+            {
+              "title": "filters by quote number",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-68317d19fa9f98076493",
+              "file": "signed-contracts.e2e.js",
+              "line": 204,
+              "column": 3
+            },
+            {
+              "title": "shows the empty state when nothing matches",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-37e2fac6a5f362d98c17",
+              "file": "signed-contracts.e2e.js",
+              "line": 212,
+              "column": 3
+            },
+            {
+              "title": "offers the renovation and region filters",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-51c72be0d8809e0f3c28",
+              "file": "signed-contracts.e2e.js",
+              "line": 219,
+              "column": 3
+            },
+            {
+              "title": "shows an empty register when no contract is signed yet",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-153fb69eca78d5d99464",
+              "file": "signed-contracts.e2e.js",
+              "line": 226,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Signed contracts — per-renovation totals",
+          "file": "signed-contracts.e2e.js",
+          "line": 234,
+          "column": 6,
+          "specs": [
+            {
+              "title": "expands the per-renovation breakdown for a contract",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-3faa7a30261a4dcda009",
+              "file": "signed-contracts.e2e.js",
+              "line": 235,
+              "column": 3
+            },
+            {
+              "title": "loading the breakdown reads the quote line items",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-9ed26b4758163b4b1abe",
+              "file": "signed-contracts.e2e.js",
+              "line": 243,
+              "column": 3
+            },
+            {
+              "title": "clicking the total again collapses the breakdown",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-e8f2ccc460dc0a2cec56",
+              "file": "signed-contracts.e2e.js",
+              "line": 253,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Signed contracts — upload history",
+          "file": "signed-contracts.e2e.js",
+          "line": 265,
+          "column": 6,
+          "specs": [
+            {
+              "title": "opens the Upload History dialog for a contract",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-56da0cccc88951d60f94",
+              "file": "signed-contracts.e2e.js",
+              "line": 266,
+              "column": 3
+            },
+            {
+              "title": "lists an uploaded contract in the history",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-042e16562b2444356547",
+              "file": "signed-contracts.e2e.js",
+              "line": 276,
+              "column": 3
+            },
+            {
+              "title": "View opens the quote preview for that contract",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-8181d76db6ece81e644b",
+              "file": "signed-contracts.e2e.js",
+              "line": 290,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Unsigned sold jobs",
+          "file": "signed-contracts.e2e.js",
+          "line": 299,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders the four outstanding KPIs",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-5bffdc60f73fe6d7f84e",
+              "file": "signed-contracts.e2e.js",
+              "line": 307,
+              "column": 3
+            },
+            {
+              "title": "lists the jobs still missing a signature",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-1e6593e3dc98c7aea956",
+              "file": "signed-contracts.e2e.js",
+              "line": 316,
+              "column": 3
+            },
+            {
+              "title": "renders the unsigned table columns",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-17e6c4c9e767af7b684b",
+              "file": "signed-contracts.e2e.js",
+              "line": 324,
+              "column": 3
+            },
+            {
+              "title": "lists every missing signature requirement",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-153ff7af0a6620289621",
+              "file": "signed-contracts.e2e.js",
+              "line": 333,
+              "column": 3
+            },
+            {
+              "title": "shows a celebratory empty state when nothing is outstanding",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-7e89bc5d48eda15704da",
+              "file": "signed-contracts.e2e.js",
+              "line": 342,
+              "column": 3
+            },
+            {
+              "title": "the search narrows the outstanding list",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-ca8b4cc15f2cda814883",
+              "file": "signed-contracts.e2e.js",
+              "line": 349,
+              "column": 3
+            },
+            {
+              "title": "sorts the outstanding list oldest first by default",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-87311eeefe85e628e2e5",
+              "file": "signed-contracts.e2e.js",
+              "line": 357,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Admin override — mark as signed",
+          "file": "signed-contracts.e2e.js",
+          "line": 368,
+          "column": 6,
+          "specs": [
+            {
+              "title": "an admin can open the override dialog",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-bd564d621bfd20e8f225",
+              "file": "signed-contracts.e2e.js",
+              "line": 378,
+              "column": 3
+            },
+            {
+              "title": "cancelling the override writes nothing",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-9ea8cefa21a7c3699883",
+              "file": "signed-contracts.e2e.js",
+              "line": 386,
+              "column": 3
+            },
+            {
+              "title": "confirming the override signs the quote and records an audit entry",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-737a35f632727a5d5533",
+              "file": "signed-contracts.e2e.js",
+              "line": 395,
+              "column": 3
+            },
+            {
+              "title": "a non-admin cannot override a contract",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-3d64cb49fd9a3ba4cd11",
+              "file": "signed-contracts.e2e.js",
+              "line": 407,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Signed contracts — rep scoping",
+          "file": "signed-contracts.e2e.js",
+          "line": 415,
+          "column": 6,
+          "specs": [
+            {
+              "title": "a sales rep only queries their own sold quotes",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "c3bc2568910859d04a3a-b5329bfedf39a7854194",
+              "file": "signed-contracts.e2e.js",
+              "line": 416,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
       "title": "stale-quotes.e2e.js",
       "file": "stale-quotes.e2e.js",
       "column": 0,
@@ -18876,10 +20258,10 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-11-16T04:43:06.045Z",
-    "duration": 504.75299999999993,
+    "startTime": "2026-11-16T04:48:09.553Z",
+    "duration": 483.48799999999994,
     "expected": 0,
-    "skipped": 838,
+    "skipped": 900,
     "unexpected": 0,
     "flaky": 0
   }

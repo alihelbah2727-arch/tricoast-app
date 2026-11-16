@@ -101,6 +101,12 @@ export default defineConfig({
     // Batch P10 — page-level role gates (Lead Automation) and the admin-only
     // maintenance control on the purchasing hub.
     'permissions-write-gates.e2e.js',
+    // Batch C1 — the signed-contracts register: KPIs, table, search, the
+    // per-renovation drill-down, upload history and the admin override.
+    'signed-contracts.e2e.js',
+    // Batch C2 — the customer signing page's read gate, signature modes,
+    // payment split and submit payload (public-flows covers only the happy path).
+    'contract-signing.e2e.js',
   ],
   // Specs are fully hermetic (every /api/ call is answered in-memory and any
   // non-localhost request is aborted), so they can run in parallel across

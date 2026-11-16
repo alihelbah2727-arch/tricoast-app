@@ -1,12 +1,16 @@
 # Playwright Regression Coverage Tracker
 
-## Status: 838 collected; NO browser verdict on any of them
+## Status: 900 collected; NO browser verdict on any of them
 
 > **Everything below this block is the previous record — read this first.**
 >
 > **Counts (2026-11-16):** `npx playwright test --config playwright.traffic.config.js
-> --list` collects **838 tests in 59 files** (baseline before the current run of
+> --list` collects **900 tests in 61 files** (baseline before the current run of
 > batches: 608 in 49 files). Latest batches:
+> — `signed-contracts.e2e.js` (38: signed/unsigned register KPIs, table columns,
+>   search, per-renovation drill-down, Upload History, admin "Mark Signed"
+>   override) and `contract-signing.e2e.js` (24: read gate, Draw/Type/Upload
+>   modes, 40-40-20 payment split, rep signature block, submit payload).
 > — `finance-collections.e2e.js` (29), `mobile-layouts.e2e.js` (15),
 >   `po-tracking.e2e.js` (28), `invoice-reconciliation.e2e.js` (23),
 >   `subcontractor-invoicing.e2e.js` (16), `warranties.e2e.js` (18),
