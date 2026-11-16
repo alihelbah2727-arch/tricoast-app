@@ -849,9 +849,38 @@ export default function MasterCalendar() {
         </Button>
         )}
 
-        {(repFilter !== 'all' || regionFilter !== 'all' || renoFilter !== 'all' || pmFilter !== 'all' || subFilter !== 'all' || statusFilter !== 'all' || customerFilter !== 'all' || lateOnly || overlapOnly || search) && (
-          <Button variant="ghost" size="sm" onClick={() => { setRepFilter('all'); setRegionFilter('all'); setRenoFilter('all'); setPmFilter('all'); setSubFilter('all'); setStatusFilter('all'); setCustomerFilter('all'); setLateOnly(false); setOverlapOnly(false); setSearch(''); }}>Clear filters</Button>
-        )}
+        {(() => {
+          const filtersActive = repFilter !== 'all' || regionFilter !== 'all' || renoFilter !== 'all'
+            || pmFilter !== 'all' || subFilter !== 'all' || statusFilter !== 'all' || customerFilter !== 'all'
+            || lateOnly || overlapOnly || !!search
+            || allowedTypes.some(t => !enabledTypes.includes(t));
+          if (!filtersActive) return null;
+          const clearAll = () => {
+            setRepFilter('all');
+            setRegionFilter('all');
+            setRenoFilter('all');
+            setPmFilter('all');
+            setSubFilter('all');
+            setStatusFilter('all');
+            setCustomerFilter('all');
+            setLateOnly(false);
+            setOverlapOnly(false);
+            setSearch('');
+            setMatchesOpen(false);
+            setEnabledTypes(allowedTypes);
+          };
+          return (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={clearAll}
+              className="h-9 gap-1.5"
+              title="Unselect every filter and show all event types again"
+            >
+              <X className="w-3.5 h-3.5" /> Clear all
+            </Button>
+          );
+        })()}
       </div>
 
       {/* Legend / type filters */}
