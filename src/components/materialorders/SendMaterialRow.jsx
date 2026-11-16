@@ -5,6 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import OnlineFieldsEditor from '@/components/materialorders/OnlineFieldsEditor';
 import HdMaterialNameField from '@/components/materials/HdMaterialNameField';
 import MaterialOriginTag from '@/components/materialorders/MaterialOriginTag';
+import { summarizeAfsChanges } from '@/lib/afsInlineChanges';
 
 /**
  * One row in the "Select Materials to Send" list.
@@ -17,6 +18,7 @@ export default function SendMaterialRow({
   selected,
   highlighted,
   overrides,
+  afsChange,
   onToggle,
   onToggleHighlight,
   onOverrideChange,
@@ -40,9 +42,17 @@ export default function SendMaterialRow({
           <div className="flex-1">
             <div className="flex items-center gap-1.5 flex-wrap">
               <p className="text-sm font-medium">{material.material}</p>
-              <MaterialOriginTag afs={!!material._afs} />
+              <MaterialOriginTag
+                afs={!!material._afs || !!afsChange}
+                label={material._afs ? (material._afsType === 'added' ? 'Added by AFS' : 'Changed by AFS') : undefined}
+              />
             </div>
             <p className="text-xs text-muted-foreground">{material.sku || 'No SKU'}</p>
+            {afsChange && (
+              <p className="text-[10px] text-[#B4460F] leading-snug mt-0.5">
+                {summarizeAfsChanges(afsChange.changes)}
+              </p>
+            )}
           </div>
         </div>
 

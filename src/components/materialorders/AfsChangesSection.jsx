@@ -247,6 +247,11 @@ export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
   if (rows.length === 0) return null;
 
   const netTotal = rows.reduce((sum, r) => sum + r.amount, 0);
+  const typeCounts = {
+    added: rows.filter((r) => r.type === 'added').length,
+    adjusted: rows.filter((r) => r.type === 'adjusted').length,
+    removed: rows.filter((r) => r.type === 'removed').length,
+  };
   // Only materials with a positive AFS charge are actionable PO line items
   // (removed items show negative/$0 and don't belong on an outgoing order).
   const poRows = rows.filter((r) => r.amount > 0);
@@ -261,7 +266,9 @@ export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
           <div>
             <h3 className="text-sm font-semibold text-foreground">AFS Material Changes</h3>
             <p className="text-xs text-muted-foreground">
-              {addons.length} AFS add-on{addons.length !== 1 ? 's' : ''} configured · {rows.length} material change{rows.length !== 1 ? 's' : ''}
+              {addons.length} AFS add-on{addons.length !== 1 ? 's' : ''} · Added: <span className="font-semibold text-emerald-700">{typeCounts.added}</span>
+              {' · '}Price / scope changed: <span className="font-semibold text-blue-700">{typeCounts.adjusted}</span>
+              {' · '}Removed: <span className="font-semibold text-red-700">{typeCounts.removed}</span>
             </p>
           </div>
         </div>

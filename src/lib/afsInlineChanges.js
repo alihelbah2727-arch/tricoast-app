@@ -18,6 +18,19 @@ const TYPE_LABEL = {
   adjusted: 'AFS price / scope adjustment',
 };
 
+const SHORT_LABEL = { Quantity: 'Qty', 'Unit price': 'Price' };
+
+/**
+ * One-line, plain-language summary of what an AFS changed on a material line,
+ * e.g. "Qty 20 → 24 · Price $2.98 → $3.49". Shown inline on the PO row so the
+ * change is readable without expanding anything.
+ */
+export function summarizeAfsChanges(changes) {
+  return (changes || [])
+    .map((c) => `${SHORT_LABEL[c.label] || c.label} ${c.from} → ${c.to}`)
+    .join(' · ');
+}
+
 /**
  * @param {array} afsRows        rows from useAfsChanges (archive-backed)
  * @param {array} parentMaterials the job's own MaterialLineItems

@@ -5,8 +5,11 @@ import React from 'react';
  * line that was on the signed contract, "AFS" for one an add-on changed or
  * added after signing. Keeps the two states separable anywhere a list mixes
  * them (PO tables, send rows, combined PO).
+ *
+ * Pass `label` to spell the change out ("Added by AFS", "Changed by AFS") when
+ * the row itself should tell purchasing what happened without a click.
  */
-export default function MaterialOriginTag({ afs = false, className = '' }) {
+export default function MaterialOriginTag({ afs = false, label, className = '' }) {
   const tone = afs
     ? { color: '#9A3412', background: '#FFEDD5', border: '1px solid #FDBA74' }
     : { color: '#475569', background: '#F1F5F9', border: '1px solid #CBD5E1' };
@@ -27,7 +30,7 @@ export default function MaterialOriginTag({ afs = false, className = '' }) {
         whiteSpace: 'nowrap',
       }}
     >
-      {afs ? 'AFS' : 'Original'}
+      {label || (afs ? 'AFS' : 'Original')}
     </span>
   );
 }

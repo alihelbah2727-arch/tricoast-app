@@ -32,8 +32,9 @@ import MaterialOrderEditTab from '@/components/materialorders/MaterialOrderEditT
 import AfsChangesSection from '@/components/materialorders/AfsChangesSection';
 import AfsInlineChangeDetail, { AfsChangeToggle } from '@/components/materialorders/AfsInlineChangeDetail';
 import { useAfsChanges } from '@/lib/useAfsChanges';
-import { buildAfsChangeMap } from '@/lib/afsInlineChanges';
+import { buildAfsChangeMap, summarizeAfsChanges } from '@/lib/afsInlineChanges';
 import MaterialOriginTag from '@/components/materialorders/MaterialOriginTag';
+import AfsMaterialOverview from '@/components/materialorders/AfsMaterialOverview';
 import CombinedPOView from '@/components/materialorders/CombinedPOView';
 import { combinedPOTotal } from '@/lib/combinedPOHtml';
 import useCombinedPO from '@/components/materialorders/useCombinedPO';
@@ -240,6 +241,8 @@ export default function MaterialOrder() {
       description: r.description || (r.type === 'added' ? 'Added after signing' : 'AFS price adjustment'),
       store: '',
       source: 'AFS',
+      _afsType: r.type,
+      _afsAddon: r.addonNumber,
     })), [afsChangeRows]);
   const sendableMaterials = useMemo(() => [...notSentMaterials, ...afsSendMaterials], [notSentMaterials, afsSendMaterials]);
 
@@ -785,12 +788,7 @@ export default function MaterialOrder() {
         <>
         <Card className="p-8" ref={printRef}>
           <PrintHeader />
-          {afsChangeMap.size > 0 && (
-            <div className="no-print flex items-center gap-4 flex-wrap text-[11px] text-muted-foreground mb-3">
-              <span className="inline-flex items-center gap-1.5"><MaterialOriginTag /> Original contract material</span>
-              <span className="inline-flex items-center gap-1.5"><MaterialOriginTag afs /> Changed or added by an AFS</span>
-            </div>
-          )}
+          <AfsMaterialOverview rows={afsChangeRows} changeMap={afsChangeMap} />
           {validMaterials.length === 0 ? (
             <p className="text-center text-muted-foreground py-12">No materials on this quote</p>
           ) : (
@@ -821,7 +819,10 @@ export default function MaterialOrder() {
                           <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee', fontWeight: '500' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                               <span>{m.material}</span>
-                              <MaterialOriginTag afs={!!afsChange} />
+                              <MaterialOriginTag
+                                afs={!!afsChange || !!m._afs}
+                                label={m._afs ? (m._afsType === 'added' ? 'Added by AFS' : 'Changed by AFS') : undefined}
+                              />
                               {afsChange && (
                                 <AfsChangeToggle
                                   count={afsChange.changes.length}
@@ -830,6 +831,11 @@ export default function MaterialOrder() {
                                 />
                               )}
                             </div>
+                            {afsChange && (
+                              <div style={{ fontSize: '10px', color: '#B4460F', marginTop: '2px', lineHeight: 1.35 }}>
+                                {summarizeAfsChanges(afsChange.changes)}
+                              </div>
+                            )}
                           </td>
                           <td style={{ padding: '8px 12px', fontSize: '11px', borderBottom: '1px solid #eee', fontFamily: 'monospace', color: '#555' }}>{m.sku || '—'}</td>
                           <td style={{ padding: '8px 12px', fontSize: '11px', borderBottom: '1px solid #eee', color: '#555' }}>{m.store || '—'}</td>
@@ -884,7 +890,10 @@ export default function MaterialOrder() {
                           <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee', fontWeight: '500' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                               <span>{m.material}</span>
-                              <MaterialOriginTag afs={!!afsChange} />
+                              <MaterialOriginTag
+                                afs={!!afsChange || !!m._afs}
+                                label={m._afs ? (m._afsType === 'added' ? 'Added by AFS' : 'Changed by AFS') : undefined}
+                              />
                               {afsChange && (
                                 <AfsChangeToggle
                                   count={afsChange.changes.length}
@@ -893,6 +902,11 @@ export default function MaterialOrder() {
                                 />
                               )}
                             </div>
+                            {afsChange && (
+                              <div style={{ fontSize: '10px', color: '#B4460F', marginTop: '2px', lineHeight: 1.35 }}>
+                                {summarizeAfsChanges(afsChange.changes)}
+                              </div>
+                            )}
                           </td>
                           <td style={{ padding: '8px 12px', fontSize: '11px', borderBottom: '1px solid #eee', fontFamily: 'monospace', color: '#555' }}>{m.sku || '—'}</td>
                           <td style={{ padding: '8px 12px', fontSize: '11px', borderBottom: '1px solid #eee', color: '#555' }}>{m.store || '—'}</td>
@@ -955,6 +969,7 @@ export default function MaterialOrder() {
                 <SendMaterialRow
                   key={m.id}
                   material={m}
+                  afsChange={afsChangeMap.get(m.id)}
                   selected={selectedMaterialIds.has(m.id)}
                   highlighted={highlightedIds.has(m.id)}
                   overrides={sendOverrides}
