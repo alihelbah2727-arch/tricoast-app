@@ -28,6 +28,14 @@ const toEditableTask = (r) => ({
   assigned_contractor_name: r.assigned_contractor_name || '',
 });
 
+// Saved tasks come back from the database in no particular order, so the list is
+// put back into schedule order (sequence, then start date) — the same order the
+// template generated them in.
+const inSequenceOrder = (tasks = []) => [...tasks].sort((a, b) =>
+  (a.sequence || 0) - (b.sequence || 0) ||
+  String(a.start_date || '').localeCompare(String(b.start_date || ''))
+);
+
 // The fields the panel can change, so an edit can be told apart from a saved state.
 const fingerprintTasks = (tasks = []) => JSON.stringify(tasks.map(t => [
   t.task_id, t.name, t.trade, t.sequence, t.duration_days,
@@ -69,7 +77,7 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
     if (seededRef.current || loadingSaved || !quote?.id) return;
     seededRef.current = true;
     if (restoredTasks.length > 0 || savedTasks.length === 0) return;
-    const seed = savedTasks.map(toEditableTask);
+    const seed = inSequenceOrder(savedTasks.map(toEditableTask));
     setGeneratedTasks(seed);
     setBaseline(fingerprintTasks(seed));
   }, [loadingSaved, savedTasks, quote?.id]);
