@@ -210,9 +210,9 @@ function CallCustomerDialog({ quote, onClose, onConfirm, saving }) {
 }
 
 export default function DailyActivityOverview({ quotes: allQuotes, quoteReports, materialLineItems, payment1VerifiedByQuote, materialEtaByQuote, schedulerLabelByQuoteId = {}, onScopeOpen, onScheduleOpen, onFilterNeedsAction }) {
-  // Collapsed by default so the job detail is visible immediately; the header
-  // still shows the pending / done counts at a glance.
-  const [open, setOpen] = useState(false);
+  // Expanded by default so the day's pending actions are visible immediately;
+  // the header still collapses it when the job detail is needed.
+  const [open, setOpen] = useState(true);
   const [tab, setTab] = useState('pending');
   const [markingActioned, setMarkingActioned] = useState(null);
   const [callingCustomer, setCallingCustomer] = useState(null);
