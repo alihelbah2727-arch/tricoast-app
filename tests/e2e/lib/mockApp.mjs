@@ -400,6 +400,13 @@ export async function mockApp(page, fixtures = {}) {
       // getSubcontractorPayables -> { rows }, getHighMaterialCostQuotes ->
       // { flagged, threshold_pct }. Defaults are the empty states the pages
       // already render, so unseeded tests are unaffected.
+      // Subcontractor invoicing (Batch S1): the page reads subcontractor / jobs /
+      // rows / invoices / payouts / totals straight off the raw payload. The
+      // default is the empty shape, which renders the page's "no subcontractor"
+      // panel — the same thing an unlinked login really gets.
+      if (fn === 'getSubcontractorInvoicing') {
+        return json(route, fixtures.subcontractorInvoicing || {});
+      }
       if (fn === 'getSubcontractorPayables') {
         return json(route, fixtures.subcontractorPayables || { rows: [] });
       }

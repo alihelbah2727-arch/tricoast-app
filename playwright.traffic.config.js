@@ -81,6 +81,17 @@ export default defineConfig({
     'finance-collections.e2e.js',
     // Batch M1 — the mobile bottom tab bar (phone vs desktop viewport).
     'mobile-layouts.e2e.js',
+    // Batch S1 — purchase-order tracking and invoice reconciliation: the PO
+    // lifecycle derived from MaterialOrder fields, and the invoice-vs-PO maths.
+    'po-tracking.e2e.js',
+    'invoice-reconciliation.e2e.js',
+    // Batch S2 — subcontractor invoicing (KPIs, trade reconciliation, history)
+    // and the warranty register with its create/edit form.
+    'subcontractor-invoicing.e2e.js',
+    'warranties.e2e.js',
+    // Batch S3 — the scheduling view of sold-job material readiness, including
+    // the ETA-change register and its per-quote missing-field drill-down.
+    'materials-status.e2e.js',
   ],
   // Specs are fully hermetic (every /api/ call is answered in-memory and any
   // non-localhost request is aborted), so they can run in parallel across

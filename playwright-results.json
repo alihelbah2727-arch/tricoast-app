@@ -82,7 +82,12 @@
           "installer-matching.e2e.js",
           "escalations-hub.e2e.js",
           "finance-collections.e2e.js",
-          "mobile-layouts.e2e.js"
+          "mobile-layouts.e2e.js",
+          "po-tracking.e2e.js",
+          "invoice-reconciliation.e2e.js",
+          "subcontractor-invoicing.e2e.js",
+          "warranties.e2e.js",
+          "materials-status.e2e.js"
         ],
         "timeout": 45000
       }
@@ -150,7 +155,12 @@
           "installer-matching.e2e.js",
           "escalations-hub.e2e.js",
           "finance-collections.e2e.js",
-          "mobile-layouts.e2e.js"
+          "mobile-layouts.e2e.js",
+          "po-tracking.e2e.js",
+          "invoice-reconciliation.e2e.js",
+          "subcontractor-invoicing.e2e.js",
+          "warranties.e2e.js",
+          "materials-status.e2e.js"
         ],
         "timeout": 45000,
         "use": {
@@ -5973,6 +5983,515 @@
       ]
     },
     {
+      "title": "invoice-reconciliation.e2e.js",
+      "file": "invoice-reconciliation.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "invoice reconciliation — layout",
+          "file": "invoice-reconciliation.e2e.js",
+          "line": 60,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders the heading, subtitle and the four buckets",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d82f057f3b5cc2e3af8b-cb16cbe65a008ffa4a9f",
+              "file": "invoice-reconciliation.e2e.js",
+              "line": 61,
+              "column": 3
+            },
+            {
+              "title": "renders the table headers including the difference column",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d82f057f3b5cc2e3af8b-837df06806466196d3ea",
+              "file": "invoice-reconciliation.e2e.js",
+              "line": 71,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "invoice reconciliation — PO total",
+          "file": "invoice-reconciliation.e2e.js",
+          "line": 79,
+          "column": 6,
+          "specs": [
+            {
+              "title": "sums every line item of the order as the PO total",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d82f057f3b5cc2e3af8b-d97f09a241ebc4a82f8a",
+              "file": "invoice-reconciliation.e2e.js",
+              "line": 80,
+              "column": 3
+            },
+            {
+              "title": "multiplies unit price by quantity",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d82f057f3b5cc2e3af8b-6fa16b7e1bbbf47d9a50",
+              "file": "invoice-reconciliation.e2e.js",
+              "line": 88,
+              "column": 3
+            },
+            {
+              "title": "ignores line items that belong to another order",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d82f057f3b5cc2e3af8b-3270e6993ce3a84c3d3f",
+              "file": "invoice-reconciliation.e2e.js",
+              "line": 93,
+              "column": 3
+            },
+            {
+              "title": "falls back to zero PO total when the order has no line items",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d82f057f3b5cc2e3af8b-1ebc682727a00b44e6b2",
+              "file": "invoice-reconciliation.e2e.js",
+              "line": 102,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "invoice reconciliation — status",
+          "file": "invoice-reconciliation.e2e.js",
+          "line": 108,
+          "column": 6,
+          "specs": [
+            {
+              "title": "marks an order Matched when the invoice equals the PO total",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d82f057f3b5cc2e3af8b-c2d1fbd6dda003d8fc6c",
+              "file": "invoice-reconciliation.e2e.js",
+              "line": 109,
+              "column": 3
+            },
+            {
+              "title": "marks an order Overbilled when the invoice is higher",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d82f057f3b5cc2e3af8b-7ad6c0d4de5842dd0c90",
+              "file": "invoice-reconciliation.e2e.js",
+              "line": 115,
+              "column": 3
+            },
+            {
+              "title": "marks an order Underbilled when the invoice is lower",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d82f057f3b5cc2e3af8b-64193a7f39b74862f3a1",
+              "file": "invoice-reconciliation.e2e.js",
+              "line": 121,
+              "column": 3
+            },
+            {
+              "title": "marks an order with no invoice as No Invoice",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d82f057f3b5cc2e3af8b-ad7390da29b2e9b568c0",
+              "file": "invoice-reconciliation.e2e.js",
+              "line": 127,
+              "column": 3
+            },
+            {
+              "title": "treats a one-cent difference as matched",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d82f057f3b5cc2e3af8b-06ddf0aa951946038e9b",
+              "file": "invoice-reconciliation.e2e.js",
+              "line": 133,
+              "column": 3
+            },
+            {
+              "title": "splits a mixed set across all four buckets",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d82f057f3b5cc2e3af8b-bf17444c59c9dbdacd7b",
+              "file": "invoice-reconciliation.e2e.js",
+              "line": 138,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "invoice reconciliation — columns",
+          "file": "invoice-reconciliation.e2e.js",
+          "line": 152,
+          "column": 6,
+          "specs": [
+            {
+              "title": "prefixes an overbilled difference with a plus sign",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d82f057f3b5cc2e3af8b-e57f931ed13d6371427e",
+              "file": "invoice-reconciliation.e2e.js",
+              "line": 153,
+              "column": 3
+            },
+            {
+              "title": "shows an underbilled difference as a negative amount",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d82f057f3b5cc2e3af8b-1975c3e875ea228c2da0",
+              "file": "invoice-reconciliation.e2e.js",
+              "line": 158,
+              "column": 3
+            },
+            {
+              "title": "leaves the invoice total blank when none was recorded",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d82f057f3b5cc2e3af8b-18ec6ecc65f6b28322d3",
+              "file": "invoice-reconciliation.e2e.js",
+              "line": 163,
+              "column": 3
+            },
+            {
+              "title": "prints the order, vendor and quote numbers",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d82f057f3b5cc2e3af8b-6951620e2ce6a8494828",
+              "file": "invoice-reconciliation.e2e.js",
+              "line": 168,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "invoice reconciliation — filtering",
+          "file": "invoice-reconciliation.e2e.js",
+          "line": 177,
+          "column": 6,
+          "specs": [
+            {
+              "title": "narrows the table by vendor name",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d82f057f3b5cc2e3af8b-6fb0c0bbff032d0bfb60",
+              "file": "invoice-reconciliation.e2e.js",
+              "line": 178,
+              "column": 3
+            },
+            {
+              "title": "narrows the table by order number",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d82f057f3b5cc2e3af8b-e1d63e86769ebc9985e3",
+              "file": "invoice-reconciliation.e2e.js",
+              "line": 188,
+              "column": 3
+            },
+            {
+              "title": "narrows the table by quote number",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d82f057f3b5cc2e3af8b-451b05254e303240ee24",
+              "file": "invoice-reconciliation.e2e.js",
+              "line": 194,
+              "column": 3
+            },
+            {
+              "title": "keeps the bucket counts on the full set while filtering",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d82f057f3b5cc2e3af8b-cd0e27e85d797acdb330",
+              "file": "invoice-reconciliation.e2e.js",
+              "line": 201,
+              "column": 3
+            },
+            {
+              "title": "filters the table to overbilled orders",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d82f057f3b5cc2e3af8b-e08b4158f55c86fe5d43",
+              "file": "invoice-reconciliation.e2e.js",
+              "line": 212,
+              "column": 3
+            },
+            {
+              "title": "shows the empty state when a filter matches nothing",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d82f057f3b5cc2e3af8b-43a8bb01ae17a5cc4114",
+              "file": "invoice-reconciliation.e2e.js",
+              "line": 223,
+              "column": 3
+            },
+            {
+              "title": "shows the empty state with no orders at all",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "d82f057f3b5cc2e3af8b-4f802d96d9a9e3a6a2ce",
+              "file": "invoice-reconciliation.e2e.js",
+              "line": 230,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
       "title": "lead-automation.e2e.js",
       "file": "lead-automation.e2e.js",
       "column": 0,
@@ -6794,6 +7313,723 @@
               "id": "d4c147ad47ff057019cb-cad53237dd8bad2935c0",
               "file": "material-orders.e2e.js",
               "line": 285,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "materials-status.e2e.js",
+      "file": "materials-status.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "materials status — shell",
+          "file": "materials-status.e2e.js",
+          "line": 72,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders the heading and subtitle",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-6885671882f8b78d9e10",
+              "file": "materials-status.e2e.js",
+              "line": 73,
+              "column": 3
+            },
+            {
+              "title": "renders both tabs with the status tab open",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-d577199b5fd89c136e7b",
+              "file": "materials-status.e2e.js",
+              "line": 79,
+              "column": 3
+            },
+            {
+              "title": "renders the status table headers, including Sales Rep for an admin",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-70053848b88ac0e3225c",
+              "file": "materials-status.e2e.js",
+              "line": 86,
+              "column": 3
+            },
+            {
+              "title": "hides the Sales Rep column from a rep",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-a26effee3c71e457cc08",
+              "file": "materials-status.e2e.js",
+              "line": 93,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "materials status — completion rules",
+          "file": "materials-status.e2e.js",
+          "line": 100,
+          "column": 6,
+          "specs": [
+            {
+              "title": "counts a line with name, SKU and unit price as complete",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-eadc82209981bb4d8c86",
+              "file": "materials-status.e2e.js",
+              "line": 101,
+              "column": 3
+            },
+            {
+              "title": "accepts a material allowance in place of a unit price",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-02f1293552c237dca074",
+              "file": "materials-status.e2e.js",
+              "line": 107,
+              "column": 3
+            },
+            {
+              "title": "treats a missing SKU as incomplete",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-a70fa3f0bb003213e519",
+              "file": "materials-status.e2e.js",
+              "line": 112,
+              "column": 3
+            },
+            {
+              "title": "treats a line with no price and no allowance as incomplete",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-07a4055ba71c89e7e130",
+              "file": "materials-status.e2e.js",
+              "line": 118,
+              "column": 3
+            },
+            {
+              "title": "treats a blank material name as incomplete",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-8e47d7fbe9c55e8d91e3",
+              "file": "materials-status.e2e.js",
+              "line": 123,
+              "column": 3
+            },
+            {
+              "title": "counts a partly complete set by its incomplete lines",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-99846f93c459c4bf9013",
+              "file": "materials-status.e2e.js",
+              "line": 128,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "materials status — KPIs",
+          "file": "materials-status.e2e.js",
+          "line": 140,
+          "column": 6,
+          "specs": [
+            {
+              "title": "counts a quote with no materials as No materials added, not as complete",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-6345f38a35610d7a358e",
+              "file": "materials-status.e2e.js",
+              "line": 141,
+              "column": 3
+            },
+            {
+              "title": "counts a notified quote in the PO orderers notified KPI",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-19505807ecd5d23e6a69",
+              "file": "materials-status.e2e.js",
+              "line": 149,
+              "column": 3
+            },
+            {
+              "title": "leaves the notified KPI at zero when no quote was notified",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-964bf50c7a7b039eb3e5",
+              "file": "materials-status.e2e.js",
+              "line": 155,
+              "column": 3
+            },
+            {
+              "title": "splits a mixed set across all four KPIs",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-f5e1b1fe3b33ec70d24d",
+              "file": "materials-status.e2e.js",
+              "line": 160,
+              "column": 3
+            },
+            {
+              "title": "keeps the KPIs on the filtered set when searching",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-c6775641361a20dac1d9",
+              "file": "materials-status.e2e.js",
+              "line": 175,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "materials status — rows and detail",
+          "file": "materials-status.e2e.js",
+          "line": 186,
+          "column": 6,
+          "specs": [
+            {
+              "title": "prints the quote number, customer, status and quote date",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-c28b69967c705c8533c1",
+              "file": "materials-status.e2e.js",
+              "line": 187,
+              "column": 3
+            },
+            {
+              "title": "shows Complete in the missing-info column for a complete set",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-eaeca91e58a332c5e4f8",
+              "file": "materials-status.e2e.js",
+              "line": 196,
+              "column": 3
+            },
+            {
+              "title": "expands a quote to name the missing fields",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-01ead455ab2dce0aa4f5",
+              "file": "materials-status.e2e.js",
+              "line": 201,
+              "column": 3
+            },
+            {
+              "title": "names an unnamed material as (unnamed) in the detail",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-df4cf854b720ea647af5",
+              "file": "materials-status.e2e.js",
+              "line": 208,
+              "column": 3
+            },
+            {
+              "title": "opens the quote from its row",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-2a49d9e9497a28b5ad9b",
+              "file": "materials-status.e2e.js",
+              "line": 214,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "materials status — scope and filters",
+          "file": "materials-status.e2e.js",
+          "line": 221,
+          "column": 6,
+          "specs": [
+            {
+              "title": "shows only sold quotes",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-2384d5be4e2dd1aaab52",
+              "file": "materials-status.e2e.js",
+              "line": 222,
+              "column": 3
+            },
+            {
+              "title": "includes a job that is sold and paid in full",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-a082d6df75849b6befde",
+              "file": "materials-status.e2e.js",
+              "line": 232,
+              "column": 3
+            },
+            {
+              "title": "limits a rep to their own sold quotes",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-74e91d1a361ced837568",
+              "file": "materials-status.e2e.js",
+              "line": 238,
+              "column": 3
+            },
+            {
+              "title": "finds a quote by customer name",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-1fb4f9886828d1acf8d9",
+              "file": "materials-status.e2e.js",
+              "line": 247,
+              "column": 3
+            },
+            {
+              "title": "finds a quote by its number",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-35f6ece05590177712dd",
+              "file": "materials-status.e2e.js",
+              "line": 257,
+              "column": 3
+            },
+            {
+              "title": "offers the rep filter to an admin and narrows by rep",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-8fee821b23e487ed6b0c",
+              "file": "materials-status.e2e.js",
+              "line": 267,
+              "column": 3
+            },
+            {
+              "title": "hides the rep filter from a rep",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-08c617281376c69b8744",
+              "file": "materials-status.e2e.js",
+              "line": 278,
+              "column": 3
+            },
+            {
+              "title": "shows the empty state when no sold quote matches",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-dc002490c3a62c8a59fd",
+              "file": "materials-status.e2e.js",
+              "line": 283,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "materials status — ETA changes tab",
+          "file": "materials-status.e2e.js",
+          "line": 289,
+          "column": 6,
+          "specs": [
+            {
+              "title": "shows the empty state with no recorded ETA change",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-5ab773481b50384ed297",
+              "file": "materials-status.e2e.js",
+              "line": 290,
+              "column": 3
+            },
+            {
+              "title": "lists a changed ETA with its reason, quote and customer",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-628054adbe7d051416f9",
+              "file": "materials-status.e2e.js",
+              "line": 296,
+              "column": 3
+            },
+            {
+              "title": "ignores a material with no recorded reason for the change",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-95528ac28083cf31945a",
+              "file": "materials-status.e2e.js",
+              "line": 308,
+              "column": 3
+            },
+            {
+              "title": "badges the tab with the number of changed ETAs",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-42f44f4303695a8ff6e8",
+              "file": "materials-status.e2e.js",
+              "line": 314,
+              "column": 3
+            },
+            {
+              "title": "opens the linked quote from an ETA row",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "b4e6a5d06491a6d0c909-7ae77c98811a54ed45c4",
+              "file": "materials-status.e2e.js",
+              "line": 322,
               "column": 3
             }
           ]
@@ -8351,6 +9587,615 @@
               "id": "6968abf07bdf46431260-0b481d72921d62b1e304",
               "file": "permissions-matrix.e2e.js",
               "line": 142,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "po-tracking.e2e.js",
+      "file": "po-tracking.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "po tracking — layout",
+          "file": "po-tracking.e2e.js",
+          "line": 58,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders the heading, subtitle and four KPI labels",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e3dcf01a52f1a19ff08e-b71db57da3aae804197d",
+              "file": "po-tracking.e2e.js",
+              "line": 59,
+              "column": 3
+            },
+            {
+              "title": "renders the search box and the status filter",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e3dcf01a52f1a19ff08e-0db3335d3f7a91d01ccb",
+              "file": "po-tracking.e2e.js",
+              "line": 69,
+              "column": 3
+            },
+            {
+              "title": "renders the table headers",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e3dcf01a52f1a19ff08e-d63521f7216124f4d7dd",
+              "file": "po-tracking.e2e.js",
+              "line": 75,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "po tracking — lifecycle derivation",
+          "file": "po-tracking.e2e.js",
+          "line": 83,
+          "column": 6,
+          "specs": [
+            {
+              "title": "counts every order as a total PO",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e3dcf01a52f1a19ff08e-cda489db47482851cdeb",
+              "file": "po-tracking.e2e.js",
+              "line": 84,
+              "column": 3
+            },
+            {
+              "title": "marks an untouched order as Created",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e3dcf01a52f1a19ff08e-c6aa6ebf35aa4056de89",
+              "file": "po-tracking.e2e.js",
+              "line": 90,
+              "column": 3
+            },
+            {
+              "title": "marks an order as Sent once the PO email date is set",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e3dcf01a52f1a19ff08e-1e278e3fbfcb4203ee87",
+              "file": "po-tracking.e2e.js",
+              "line": 95,
+              "column": 3
+            },
+            {
+              "title": "marks an order as Ordered once po_status is Ordered",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e3dcf01a52f1a19ff08e-afecaec4ce28f14c6d39",
+              "file": "po-tracking.e2e.js",
+              "line": 101,
+              "column": 3
+            },
+            {
+              "title": "treats a materials-arrived date as Fully Received",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e3dcf01a52f1a19ff08e-539b04dc372cc8baca99",
+              "file": "po-tracking.e2e.js",
+              "line": 107,
+              "column": 3
+            },
+            {
+              "title": "lets Received win over an Ordered status",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e3dcf01a52f1a19ff08e-7be63887a13a638ff1d9",
+              "file": "po-tracking.e2e.js",
+              "line": 113,
+              "column": 3
+            },
+            {
+              "title": "leaves a Received order out of the On Order count",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e3dcf01a52f1a19ff08e-66804485e1b0107ab1b2",
+              "file": "po-tracking.e2e.js",
+              "line": 119,
+              "column": 3
+            },
+            {
+              "title": "counts sent and ordered together in Sent / Ordered",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e3dcf01a52f1a19ff08e-4f39f7d9cea5bcb36b37",
+              "file": "po-tracking.e2e.js",
+              "line": 128,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "po tracking — row content",
+          "file": "po-tracking.e2e.js",
+          "line": 138,
+          "column": 6,
+          "specs": [
+            {
+              "title": "prints the order number, vendor and customer",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e3dcf01a52f1a19ff08e-419ab5f2144225203b02",
+              "file": "po-tracking.e2e.js",
+              "line": 139,
+              "column": 3
+            },
+            {
+              "title": "prints the linked quote number under the customer",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e3dcf01a52f1a19ff08e-4ce6edc5c0ef579197dc",
+              "file": "po-tracking.e2e.js",
+              "line": 147,
+              "column": 3
+            },
+            {
+              "title": "formats the order total as currency without a currency symbol",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e3dcf01a52f1a19ff08e-a749298aee2a57b3d284",
+              "file": "po-tracking.e2e.js",
+              "line": 154,
+              "column": 3
+            },
+            {
+              "title": "shows an em dash when the order carries no total",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e3dcf01a52f1a19ff08e-b6dff79ea791d4e2b331",
+              "file": "po-tracking.e2e.js",
+              "line": 159,
+              "column": 3
+            },
+            {
+              "title": "formats the expected delivery date",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e3dcf01a52f1a19ff08e-061098a59ae3cd2fca02",
+              "file": "po-tracking.e2e.js",
+              "line": 164,
+              "column": 3
+            },
+            {
+              "title": "formats the date the PO was sent",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e3dcf01a52f1a19ff08e-f72f24f43a6215559d5e",
+              "file": "po-tracking.e2e.js",
+              "line": 169,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "po tracking — filtering",
+          "file": "po-tracking.e2e.js",
+          "line": 175,
+          "column": 6,
+          "specs": [
+            {
+              "title": "finds an order by its number",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e3dcf01a52f1a19ff08e-736687980c89df214668",
+              "file": "po-tracking.e2e.js",
+              "line": 176,
+              "column": 3
+            },
+            {
+              "title": "finds an order by its vendor",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e3dcf01a52f1a19ff08e-7d01a025a80007947f7a",
+              "file": "po-tracking.e2e.js",
+              "line": 183,
+              "column": 3
+            },
+            {
+              "title": "finds an order by its customer",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e3dcf01a52f1a19ff08e-0fa9bccb7189881aa18d",
+              "file": "po-tracking.e2e.js",
+              "line": 193,
+              "column": 3
+            },
+            {
+              "title": "finds an order by its linked quote number",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e3dcf01a52f1a19ff08e-4867756f04ca9436b0eb",
+              "file": "po-tracking.e2e.js",
+              "line": 202,
+              "column": 3
+            },
+            {
+              "title": "narrows the table to one status",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e3dcf01a52f1a19ff08e-fdb41cc45f65cf5f8f04",
+              "file": "po-tracking.e2e.js",
+              "line": 214,
+              "column": 3
+            },
+            {
+              "title": "offers a vendor filter only once orders carry vendors",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e3dcf01a52f1a19ff08e-ab52cb5bfb4ca24b18ce",
+              "file": "po-tracking.e2e.js",
+              "line": 226,
+              "column": 3
+            },
+            {
+              "title": "filters the table by vendor",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e3dcf01a52f1a19ff08e-dd478c1a01d30de1033f",
+              "file": "po-tracking.e2e.js",
+              "line": 231,
+              "column": 3
+            },
+            {
+              "title": "keeps the KPIs on the full set while the table is filtered",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e3dcf01a52f1a19ff08e-9d98ad79e8221b8779c4",
+              "file": "po-tracking.e2e.js",
+              "line": 242,
+              "column": 3
+            },
+            {
+              "title": "shows the empty state when a search matches nothing",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e3dcf01a52f1a19ff08e-c2682168528c9d0b2f5b",
+              "file": "po-tracking.e2e.js",
+              "line": 250,
+              "column": 3
+            },
+            {
+              "title": "shows the empty state with no orders at all",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e3dcf01a52f1a19ff08e-b7ff5ed6b99ac2ecb21b",
+              "file": "po-tracking.e2e.js",
+              "line": 257,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "po tracking — actions",
+          "file": "po-tracking.e2e.js",
+          "line": 264,
+          "column": 6,
+          "specs": [
+            {
+              "title": "opens the order editor from the View action",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "e3dcf01a52f1a19ff08e-c917e00481180fc44cba",
+              "file": "po-tracking.e2e.js",
+              "line": 265,
               "column": 3
             }
           ]
@@ -14285,6 +16130,367 @@
       ]
     },
     {
+      "title": "subcontractor-invoicing.e2e.js",
+      "file": "subcontractor-invoicing.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "subcontractor invoicing — shell",
+          "file": "subcontractor-invoicing.e2e.js",
+          "line": 64,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders the heading, subtitle and the New Invoice action",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7189ac04f2029512a352-51696da572346423c32b",
+              "file": "subcontractor-invoicing.e2e.js",
+              "line": 65,
+              "column": 3
+            },
+            {
+              "title": "tells an unlinked login there is no subcontractor record",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7189ac04f2029512a352-d59c1d8d8fbe6dcb1d6c",
+              "file": "subcontractor-invoicing.e2e.js",
+              "line": 72,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "subcontractor invoicing — KPIs",
+          "file": "subcontractor-invoicing.e2e.js",
+          "line": 79,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders the four money KPIs from the payload totals",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7189ac04f2029512a352-da22874ea7dc020750f7",
+              "file": "subcontractor-invoicing.e2e.js",
+              "line": 80,
+              "column": 3
+            },
+            {
+              "title": "renders zero KPIs when the payload carries no totals",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7189ac04f2029512a352-f2e6356398594f6c5e09",
+              "file": "subcontractor-invoicing.e2e.js",
+              "line": 92,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "subcontractor invoicing — cost reconciliation",
+          "file": "subcontractor-invoicing.e2e.js",
+          "line": 98,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders the reconciliation section with its column headers",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7189ac04f2029512a352-f456645ed04705566a75",
+              "file": "subcontractor-invoicing.e2e.js",
+              "line": 99,
+              "column": 3
+            },
+            {
+              "title": "groups the trade row under its job quote number and customer",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7189ac04f2029512a352-f930c9e01d1c9f1c33b9",
+              "file": "subcontractor-invoicing.e2e.js",
+              "line": 107,
+              "column": 3
+            },
+            {
+              "title": "marks a priced trade with nothing invoiced as Not invoiced",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7189ac04f2029512a352-9752d639a339c007f6e1",
+              "file": "subcontractor-invoicing.e2e.js",
+              "line": 114,
+              "column": 3
+            },
+            {
+              "title": "marks a trade invoiced above its value as Over-invoiced",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7189ac04f2029512a352-f9d5ca2701195501f2f8",
+              "file": "subcontractor-invoicing.e2e.js",
+              "line": 119,
+              "column": 3
+            },
+            {
+              "title": "shows the empty reconciliation state when no trade is priced",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7189ac04f2029512a352-df8399f00238716fad54",
+              "file": "subcontractor-invoicing.e2e.js",
+              "line": 126,
+              "column": 3
+            },
+            {
+              "title": "opens the New Invoice dialog from a trade row",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7189ac04f2029512a352-dba09aa02e8393718b54",
+              "file": "subcontractor-invoicing.e2e.js",
+              "line": 131,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "subcontractor invoicing — history",
+          "file": "subcontractor-invoicing.e2e.js",
+          "line": 139,
+          "column": 6,
+          "specs": [
+            {
+              "title": "shows the empty invoice history",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7189ac04f2029512a352-3c760aab2d4aa99f0f54",
+              "file": "subcontractor-invoicing.e2e.js",
+              "line": 140,
+              "column": 3
+            },
+            {
+              "title": "lists a submitted invoice with its number, trade and review state",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7189ac04f2029512a352-dd6685fb9dda9da6f9b1",
+              "file": "subcontractor-invoicing.e2e.js",
+              "line": 145,
+              "column": 3
+            },
+            {
+              "title": "labels an approved invoice as Approved",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7189ac04f2029512a352-a0ec5fce186e72bc339b",
+              "file": "subcontractor-invoicing.e2e.js",
+              "line": 165,
+              "column": 3
+            },
+            {
+              "title": "labels a rejected invoice as Rejected",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7189ac04f2029512a352-88d50667ace739942468",
+              "file": "subcontractor-invoicing.e2e.js",
+              "line": 172,
+              "column": 3
+            },
+            {
+              "title": "shows the empty payout history",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7189ac04f2029512a352-8338932b88cbdcaacd9a",
+              "file": "subcontractor-invoicing.e2e.js",
+              "line": 179,
+              "column": 3
+            },
+            {
+              "title": "lists a released payout against its job",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7189ac04f2029512a352-8c1cd777396433e3e65b",
+              "file": "subcontractor-invoicing.e2e.js",
+              "line": 184,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
       "title": "subcontractor-portal.e2e.js",
       "file": "subcontractor-portal.e2e.js",
       "column": 0,
@@ -14792,14 +16998,407 @@
           "column": 1
         }
       ]
+    },
+    {
+      "title": "warranties.e2e.js",
+      "file": "warranties.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "warranties — list",
+          "file": "warranties.e2e.js",
+          "line": 61,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders the heading, subtitle and the New Warranty action",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "5822a83973ca2b0ae4af-9636fc91bf0c00d109ff",
+              "file": "warranties.e2e.js",
+              "line": 62,
+              "column": 3
+            },
+            {
+              "title": "prints the customer, status badge, warranty type and quote number",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "5822a83973ca2b0ae4af-9caf88dbf9213adafdf3",
+              "file": "warranties.e2e.js",
+              "line": 69,
+              "column": 3
+            },
+            {
+              "title": "prints the project address and renovation type",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "5822a83973ca2b0ae4af-0283d6304292bb617d82",
+              "file": "warranties.e2e.js",
+              "line": 77,
+              "column": 3
+            },
+            {
+              "title": "prints the start and expiry dates when both are set",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "5822a83973ca2b0ae4af-2a537c86833840d90ace",
+              "file": "warranties.e2e.js",
+              "line": 83,
+              "column": 3
+            },
+            {
+              "title": "omits the dates when the warranty has none",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "5822a83973ca2b0ae4af-8edb47a7fcf66953e044",
+              "file": "warranties.e2e.js",
+              "line": 89,
+              "column": 3
+            },
+            {
+              "title": "renders one card per warranty",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "5822a83973ca2b0ae4af-6a914ae041acc2796649",
+              "file": "warranties.e2e.js",
+              "line": 94,
+              "column": 3
+            },
+            {
+              "title": "shows the empty state with no warranties",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "5822a83973ca2b0ae4af-e05851ba72d0cf6f0ff3",
+              "file": "warranties.e2e.js",
+              "line": 101,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "warranties — filtering",
+          "file": "warranties.e2e.js",
+          "line": 107,
+          "column": 6,
+          "specs": [
+            {
+              "title": "narrows the list to one status",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "5822a83973ca2b0ae4af-b85c94176e25a5b41249",
+              "file": "warranties.e2e.js",
+              "line": 108,
+              "column": 3
+            },
+            {
+              "title": "returns every warranty on the All filter",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "5822a83973ca2b0ae4af-408830ab13a16b9b25ca",
+              "file": "warranties.e2e.js",
+              "line": 118,
+              "column": 3
+            },
+            {
+              "title": "finds a warranty by customer name",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "5822a83973ca2b0ae4af-d11b8b67d99a25fbfee8",
+              "file": "warranties.e2e.js",
+              "line": 130,
+              "column": 3
+            },
+            {
+              "title": "finds a warranty by quote number",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "5822a83973ca2b0ae4af-9b6a32370cfd48fef467",
+              "file": "warranties.e2e.js",
+              "line": 140,
+              "column": 3
+            },
+            {
+              "title": "shows the empty state when a search matches nothing",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "5822a83973ca2b0ae4af-c36cf0b94b64e61305b3",
+              "file": "warranties.e2e.js",
+              "line": 150,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "warranties — form",
+          "file": "warranties.e2e.js",
+          "line": 157,
+          "column": 6,
+          "specs": [
+            {
+              "title": "opens the New Warranty dialog",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "5822a83973ca2b0ae4af-00b6335e593b764f6f11",
+              "file": "warranties.e2e.js",
+              "line": 158,
+              "column": 3
+            },
+            {
+              "title": "keeps Create disabled until a customer name and classification are set",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "5822a83973ca2b0ae4af-e761a6f3b97c7ce40486",
+              "file": "warranties.e2e.js",
+              "line": 167,
+              "column": 3
+            },
+            {
+              "title": "creates a warranty with an auto-assigned claim number",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "5822a83973ca2b0ae4af-c76b55bb5d0c5d892190",
+              "file": "warranties.e2e.js",
+              "line": 179,
+              "column": 3
+            },
+            {
+              "title": "closes the dialog on Cancel without writing",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "5822a83973ca2b0ae4af-0cd931164671e1ea9b63",
+              "file": "warranties.e2e.js",
+              "line": 196,
+              "column": 3
+            },
+            {
+              "title": "opens an existing warranty for editing with its values filled in",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "5822a83973ca2b0ae4af-a4a17c840be572b71e17",
+              "file": "warranties.e2e.js",
+              "line": 205,
+              "column": 3
+            },
+            {
+              "title": "reveals the claim fields once a warranty is Claimed",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "5822a83973ca2b0ae4af-836376a6fff906979063",
+              "file": "warranties.e2e.js",
+              "line": 214,
+              "column": 3
+            }
+          ]
+        }
+      ]
     }
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-11-16T04:24:45.411Z",
-    "duration": 442.35500000000013,
+    "startTime": "2026-11-16T04:31:19.729Z",
+    "duration": 497.966,
     "expected": 0,
-    "skipped": 652,
+    "skipped": 770,
     "unexpected": 0,
     "flaky": 0
   }
