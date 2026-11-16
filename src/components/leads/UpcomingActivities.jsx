@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
@@ -36,6 +36,28 @@ function setStorage(key, id, expiryMs) {
   const data = getStorage(key);
   data[id] = expiryMs;
   localStorage.setItem(key, JSON.stringify(data));
+}
+
+// ── LocalStorage "seen" tracking (drives the new-item flash) ─────────────────
+const SEEN_KEY = 'lead_actions_seen';
+const SEEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+function getSeen() {
+  try {
+    const raw = localStorage.getItem(SEEN_KEY);
+    if (!raw) return {};
+    const data = JSON.parse(raw);
+    const cutoff = Date.now() - SEEN_TTL_MS;
+    return Object.fromEntries(Object.entries(data).filter(([, ts]) => ts > cutoff));
+  } catch { return {}; }
+}
+
+function markSeenIds(ids) {
+  const data = getSeen();
+  const now = Date.now();
+  ids.forEach(id => { data[id] = now; });
+  try { localStorage.setItem(SEEN_KEY, JSON.stringify(data)); } catch { /* storage unavailable */ }
+  return data;
 }
 
 // ── Type config ──────────────────────────────────────────────────────────────
@@ -246,6 +268,26 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
 
   const leadMap = Object.fromEntries(leads.map(l => [l.id, l]));
 
+  // Items that arrived since this user last looked at the card — they flash
+  // until they have been on screen for a moment.
+  const [seen, setSeen] = useState(() => getSeen());
+  const newIds = useMemo(() => {
+    const ids = [
+      ...actionItems.map(i => i.id),
+      ...overdueActivities.map(a => `overdue-${a.id}`),
+      ...scheduledUpcoming.map(a => `upcoming-${a.id}`),
+    ];
+    return new Set(ids.filter(id => !seen[id]));
+  }, [actionItems, overdueActivities, scheduledUpcoming, seen]);
+
+  // Once the card is open the new rows have been seen: stop the flash a few
+  // seconds later so the next visit starts clean.
+  useEffect(() => {
+    if (cardCollapsed || newIds.size === 0) return;
+    const t = setTimeout(() => setSeen(markSeenIds([...newIds])), 8000);
+    return () => clearTimeout(t);
+  }, [cardCollapsed, newIds]);
+
   if (isLoading) return null;
   // Still show the summary card if there are leads, even if no action items yet
   if (actionItems.length === 0 && scheduledUpcoming.length === 0 && overdueActivities.length === 0) return null;
@@ -255,16 +297,20 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
   // ── Row renderer ──
   const ActionRow = ({ item }) => {
     const Icon = item.icon;
+    const isNew = newIds.has(item.id);
     return (
       <div
-        className="flex items-start gap-3 py-3 px-5 -mx-5 hover:bg-muted/20 cursor-pointer transition-colors group"
+        className={`flex items-start gap-3 py-3 px-5 -mx-5 hover:bg-muted/20 cursor-pointer transition-colors group ${isNew ? 'lead-item-flash' : ''}`}
         onClick={() => onLeadClick?.(item.lead)}
       >
         <div className={`p-1.5 rounded-md ${item.color} shrink-0 mt-0.5`}>
           <Icon className="w-3.5 h-3.5" />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium">{item.title}</p>
+          <p className="text-sm font-medium">
+            {item.title}
+            {isNew && <span className="ml-1.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded-full align-middle">New</span>}
+          </p>
           <p className="text-xs text-muted-foreground">{item.customer}</p>
           <p className="text-xs text-muted-foreground/70 mt-0.5">{item.detail}</p>
           {/* Quick actions */}
@@ -393,6 +439,9 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
               <h3 className="text-sm font-semibold">Action Items & Activities</h3>
             </div>
             <div className="flex gap-1.5 flex-wrap items-center justify-end">
+              {newIds.size > 0 && (
+                <Badge className="bg-amber-100 text-amber-800 text-xs animate-pulse">{newIds.size} new</Badge>
+              )}
               {actionItems.filter(i => i.urgency === 'high').length > 0 && (
                 <Badge className="bg-red-50 text-red-700 text-xs">
                   {actionItems.filter(i => i.urgency === 'high').length} urgent
@@ -436,7 +485,7 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
                       const cfg = TYPE_CONFIG[a.type] || TYPE_CONFIG.follow_up;
                       const Icon = cfg.icon;
                       return (
-                        <div key={`overdue-${a.id}`} className="flex items-start gap-3 py-3">
+                        <div key={`overdue-${a.id}`} className={`flex items-start gap-3 py-3 ${newIds.has(`overdue-${a.id}`) ? 'lead-item-flash' : ''}`}>
                           <div className="p-1.5 rounded-md bg-red-50 text-red-600 shrink-0 mt-0.5">
                             <Icon className="w-3.5 h-3.5" />
                           </div>
@@ -471,7 +520,7 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
                       const Icon = cfg.icon;
                       const dateInfo = getDateLabel(a.follow_up_date);
                       return (
-                        <div key={a.id} className="flex items-start gap-3 py-3">
+                        <div key={a.id} className={`flex items-start gap-3 py-3 ${newIds.has(`upcoming-${a.id}`) ? 'lead-item-flash' : ''}`}>
                           <div className={`p-1.5 rounded-md ${cfg.color} shrink-0 mt-0.5`}>
                             <Icon className="w-3.5 h-3.5" />
                           </div>
