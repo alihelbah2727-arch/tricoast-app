@@ -427,7 +427,7 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
     <div className="space-y-4">
       {/* Action Items & Activities Card — only if there's content */}
       {(actionItems.length > 0 || scheduledUpcoming.length > 0 || overdueActivities.length > 0) && (
-        <Card className="p-5">
+        <Card className={`p-5 ${newIds.size > 0 ? 'lead-card-flash' : ''}`}>
           {/* Header (collapsible) */}
           <button
             type="button"
