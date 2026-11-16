@@ -106,14 +106,9 @@ function useActiveSoldQuotes() {
 function ActionCenter() {
   const navigate = useNavigate();
   const { data: quotes = [] } = useActiveSoldQuotes();
-  const { data: restricted = [] } = useQuery({
-    queryKey: ['finance-restricted-installers'],
-    queryFn: () => base44.entities.Installer.filter({ is_restricted: true }),
-  });
-  const { data: expiredCreds = [] } = useQuery({
-    queryKey: ['finance-expired-credentials'],
-    queryFn: () => base44.entities.VendorCredential.filter({ status: 'Expired' }),
-  });
+  // Compliance actions only count contractors that are still active — a
+  // deactivated subcontractor's expired licence is no longer a finance action.
+  const { restrictedInstallers: restricted = [], expiredCredentials: expiredCreds = [] } = useActiveComplianceIssues();
 
   const unsigned = quotes.filter(q => !q.customer_signature && !q.rep_signature && !q.signed_contract_url).slice(0, 4);
   const overdue = quotes.filter(q => {

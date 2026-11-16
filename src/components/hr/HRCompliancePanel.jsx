@@ -24,6 +24,14 @@ export default function HRCompliancePanel({ regionFilter = 'All Regions' }) {
     queryFn: () => base44.entities.Vendor.list(),
   });
 
+  // Credentials can belong to a subcontractor company, not just a vendor or an
+  // installer — resolving those owners is what lets a deactivated subcontractor
+  // drop out of the active compliance list here too.
+  const { data: subcontractors = [] } = useQuery({
+    queryKey: ['subcontractors'],
+    queryFn: () => base44.entities.Subcontractor.list('name', 500),
+  });
+
   // Filter vendors/installers by region if needed
   const installerIds = new Set(installers.filter(i => regionFilter === 'All Regions' || !regionFilter || i.region === regionFilter).map(i => i.id));
   const vendorIds = new Set(vendors.filter(v => regionFilter === 'All Regions' || !regionFilter || v.region === regionFilter).map(v => v.id));
@@ -31,6 +39,7 @@ export default function HRCompliancePanel({ regionFilter = 'All Regions' }) {
   const ownerMap = Object.fromEntries([
     ...installers.map(i => [i.id, { name: i.name, type: 'Installer', isActive: i.is_active !== false }]),
     ...vendors.map(v => [v.id, { name: v.name, type: 'Vendor', isActive: v.is_active !== false }]),
+    ...subcontractors.map(s => [s.id, { name: s.name, type: 'Subcontractor', isActive: s.is_active !== false }]),
   ]);
 
   const today = new Date();

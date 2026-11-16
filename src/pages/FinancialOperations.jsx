@@ -14,6 +14,7 @@ import { formatCurrency } from '@/lib/quoteUtils';
 import { differenceInDays, format } from 'date-fns';
 import { toast } from 'sonner';
 import { buildContractHTML } from '@/lib/contractUtils';
+import useActiveComplianceIssues from '@/hooks/useActiveComplianceIssues';
 import PaymentAgingBreakdown from '@/components/finance/PaymentAgingBreakdown';
 import SecondPaymentReminders from '@/components/finance/SecondPaymentReminders';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
@@ -117,17 +118,9 @@ export default function FinancialOperations() {
     enabled: activeTab === 'cards',
   });
 
-  const { data: restrictedInstallers = [] } = useQuery({
-    queryKey: ['fin-ops-restricted'],
-    queryFn: () => base44.entities.Installer.filter({ is_restricted: true }),
-    enabled: activeTab === 'holds',
-  });
-
-  const { data: expiredCredentials = [] } = useQuery({
-    queryKey: ['fin-ops-expired-creds'],
-    queryFn: () => base44.entities.VendorCredential.filter({ status: 'Expired' }),
-    enabled: activeTab === 'holds',
-  });
+  // Holds list active contractors only: a deactivated subcontractor's expired
+  // documents remain on its own record but are no longer an active hold.
+  const { restrictedInstallers, expiredCredentials } = useActiveComplianceIssues();
 
   // ==================== Payment Summary Logic ====================
 

@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import moment from 'moment';
 import { useNavigate, Link } from 'react-router-dom';
+import { inactiveOwnerKeys, isCredentialOwnedByInactive } from '@/lib/inactiveOwners';
 
 const ACTIVITY_ICONS = {
   payment_verified: { icon: CheckCircle2, color: 'text-emerald-600', bg: 'bg-emerald-50' },
@@ -113,12 +114,21 @@ export default function FinanceActionsActivity() {
   const { data: actionItems = [] } = useQuery({
     queryKey: ['finance-action-items'],
     queryFn: async () => {
-      const [sold, soldPif, installers, credentials] = await Promise.all([
+      const [sold, soldPif, installers, credentials, subcontractors, vendors] = await Promise.all([
         base44.entities.Quote.filter({ status: 'Sold' }, '-quote_date', 1000),
         base44.entities.Quote.filter({ status: 'Sold Paid in Full' }, '-quote_date', 500),
-        base44.entities.Installer.filter({ is_restricted: true }),
-        base44.entities.VendorCredential.filter({ status: 'Expired' }),
+        base44.entities.Installer.list(null, 2000).catch(() => []),
+        base44.entities.VendorCredential.list(null, 2000).catch(() => []),
+        base44.entities.Subcontractor.list('name', 500).catch(() => []),
+        base44.entities.Vendor.list(null, 500).catch(() => []),
       ]);
+      // Deactivated contractors are left out of the active action items.
+      const inactiveOwners = inactiveOwnerKeys({ subcontractors, vendors, installers });
+      const restricted = installers.filter((i) => i.is_restricted === true
+        && !inactiveOwners.has(`installer:${i.id}`)
+        && !(i.vendor_id && inactiveOwners.has(`vendor:${i.vendor_id}`)));
+      const expired = credentials.filter((c) => c.status === 'Expired'
+        && !isCredentialOwnedByInactive(c, inactiveOwners));
       const quotes = [...sold, ...soldPif];
       
       const items = [];
@@ -155,22 +165,22 @@ export default function FinanceActionsActivity() {
         });
       }
       
-      if (installers.length > 0) {
+      if (restricted.length > 0) {
         items.push({
           type: 'urgent',
           title: 'Restricted Installers',
-          count: installers.length,
+          count: restricted.length,
           description: 'Installers on payment hold',
           path: '/payment-holds',
           actionLabel: 'Resolve Holds',
         });
       }
       
-      if (credentials.length > 0) {
+      if (expired.length > 0) {
         items.push({
           type: 'warning',
           title: 'Expired Credentials',
-          count: credentials.length,
+          count: expired.length,
           description: 'Vendor credentials need renewal',
           path: '/payment-holds',
           actionLabel: 'Review Now',
