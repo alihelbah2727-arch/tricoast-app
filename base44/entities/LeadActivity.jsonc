@@ -10,6 +10,7 @@
       "type": "string",
       "enum": [
         "phone_call",
+        "text",
         "follow_up",
         "email",
         "status_change",

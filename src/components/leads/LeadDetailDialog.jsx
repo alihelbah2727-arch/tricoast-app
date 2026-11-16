@@ -53,6 +53,7 @@ const LEAD_STATUSES = ['New', 'In Progress', 'On Hold', 'Pending', 'Lost', 'Sold
 
 const ACTIVITY_LABELS = {
   phone_call: 'Phone Call',
+  text: 'Text Message',
   follow_up: 'Follow-up Scheduled',
   email: 'Email Sent',
   status_change: 'Status Changed',

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
-  Loader2, PhoneCall, Mail, CalendarClock, MessageSquare, ArrowRight,
+  Loader2, PhoneCall, Mail, MessageSquareText, CalendarClock, MessageSquare, ArrowRight,
   Calendar, CornerUpLeft, ChevronDown, ChevronRight, Search, X,
 } from 'lucide-react';
 import { format, formatDistanceToNow, isToday, isYesterday } from 'date-fns';
@@ -13,6 +13,7 @@ import ActivityLogComposer from '@/components/leads/ActivityLogComposer';
 
 const ACTIVITY_ICONS = {
   phone_call: <PhoneCall className="w-4 h-4 text-blue-500" />,
+  text: <MessageSquareText className="w-4 h-4 text-teal-500" />,
   follow_up: <CalendarClock className="w-4 h-4 text-amber-500" />,
   email: <Mail className="w-4 h-4 text-purple-500" />,
   status_change: <ArrowRight className="w-4 h-4 text-emerald-500" />,
@@ -21,6 +22,7 @@ const ACTIVITY_ICONS = {
 
 const ACTIVITY_LABELS = {
   phone_call: 'Phone Call',
+  text: 'Text Message',
   follow_up: 'Follow-up Scheduled',
   email: 'Email Sent',
   status_change: 'Status Changed',
@@ -29,6 +31,7 @@ const ACTIVITY_LABELS = {
 
 const TYPE_OPTIONS = [
   { value: 'phone_call', label: 'Call' },
+  { value: 'text', label: 'Text' },
   { value: 'follow_up', label: 'Follow-up' },
   { value: 'email', label: 'Email' },
   { value: 'status_change', label: 'Status' },

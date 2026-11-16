@@ -1,13 +1,14 @@
 // Quick activity logging directly on the Lead Overview tab, so a consultant can
 // record an interaction without switching to the Activity Log tab.
 import React from 'react';
-import { PhoneCall, CalendarClock, MessageSquare, Mail, ArrowRight, History } from 'lucide-react';
+import { PhoneCall, CalendarClock, MessageSquare, MessageSquareText, Mail, ArrowRight, History } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { parseServerTimestamp } from '@/lib/dateUtils';
 import ActivityLogComposer from '@/components/leads/ActivityLogComposer';
 
 const TYPE_ICONS = {
   phone_call: PhoneCall,
+  text: MessageSquareText,
   follow_up: CalendarClock,
   note: MessageSquare,
   email: Mail,

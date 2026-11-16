@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Loader2, PhoneCall, CalendarClock, MessageSquare, Plus, X, ChevronDown } from 'lucide-react';
+import { Loader2, PhoneCall, CalendarClock, MessageSquare, MessageSquareText, Mail, Plus, X, ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
 import MentionTextarea from '@/components/quote/MentionTextarea';
@@ -13,6 +13,7 @@ const EMPTY_ACTION = { type: 'phone_call', title: '', notes: '', follow_up_date:
 
 const ACTIVITY_LABELS = {
   phone_call: 'Phone Call',
+  text: 'Text Message',
   follow_up: 'Follow-up Scheduled',
   email: 'Email Sent',
   status_change: 'Status Changed',
@@ -21,6 +22,8 @@ const ACTIVITY_LABELS = {
 
 const TYPE_OPTIONS = [
   { type: 'phone_call', label: 'Phone Call', icon: <PhoneCall className="w-4 h-4" /> },
+  { type: 'text', label: 'Text', icon: <MessageSquareText className="w-4 h-4" /> },
+  { type: 'email', label: 'Email', icon: <Mail className="w-4 h-4" /> },
   { type: 'follow_up', label: 'Schedule Follow-up', icon: <CalendarClock className="w-4 h-4" /> },
   { type: 'note', label: 'Add Note', icon: <MessageSquare className="w-4 h-4" /> },
 ];

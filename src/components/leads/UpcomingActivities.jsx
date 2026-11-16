@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 // QA_CONFIG kept for reference but quick actions are now rendered inline
 import {
-  CalendarClock, Phone, Mail, StickyNote, CheckCircle2, AlertTriangle,
+  CalendarClock, Phone, Mail, MessageSquareText, StickyNote, CheckCircle2, AlertTriangle,
   Clock, UserX, TrendingDown, ChevronDown, ChevronUp, BellOff, X,
   CalendarCheck, FileText, PhoneCall, Check
 } from 'lucide-react';
@@ -65,6 +65,7 @@ function markSeenIds(ids) {
 const TYPE_CONFIG = {
   follow_up: { icon: CalendarClock, label: 'Follow-up', color: 'bg-blue-50 text-blue-700' },
   phone_call: { icon: Phone, label: 'Call', color: 'bg-amber-50 text-amber-700' },
+  text: { icon: MessageSquareText, label: 'Text', color: 'bg-teal-50 text-teal-700' },
   email: { icon: Mail, label: 'Email', color: 'bg-purple-50 text-purple-700' },
   note: { icon: StickyNote, label: 'Note', color: 'bg-slate-100 text-slate-600' },
 };

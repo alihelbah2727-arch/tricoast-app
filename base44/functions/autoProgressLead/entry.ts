@@ -15,7 +15,7 @@ Deno.serve(async (req) => {
     }
 
     // Only advance on interaction activity types
-    const interactionTypes = ['phone_call', 'email', 'follow_up'];
+    const interactionTypes = ['phone_call', 'text', 'email', 'follow_up'];
     if (!interactionTypes.includes(activityType)) {
       return Response.json({ skipped: true, reason: `Activity type "${activityType}" does not trigger progression` });
     }
