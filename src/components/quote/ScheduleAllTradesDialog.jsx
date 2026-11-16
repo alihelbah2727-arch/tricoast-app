@@ -429,6 +429,10 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       // so the job drops out of that subcontractor's portal.
       const services = await base44.entities.ServiceLineItem.filter({ quote_id: quote.id });
       const contractorUpdates = [];
+      // Only a trade the job actually had a contractor on counts as removed.
+      // A trade that never had one on the card must not clear the subcontractors
+      // assigned task by task in the schedule above.
+      const previousContractors = quote?.trade_contractors || {};
       const removedTrades = [];
       for (const trade of selectedTrades) {
         const contractorName = contractorAssignments[trade];
@@ -448,7 +452,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
             );
           }
         } else {
-          removedTrades.push(trade);
+          if (previousContractors[trade]) removedTrades.push(trade);
           for (const service of tradeServices) {
             if (!service.assigned_contractor_name) continue;
             contractorUpdates.push(
