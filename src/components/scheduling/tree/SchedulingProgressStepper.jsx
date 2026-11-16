@@ -40,14 +40,15 @@ export default function SchedulingProgressStepper({
   const byKey = Object.fromEntries(actions.map(a => [a.key, a]));
   const overrideActive = !readOnly && overrideMode && canOverride;
 
+  // A step counts as complete when its action reports done (calls, scope,
+  // project-manager assignment) or, for plain email steps, that it was sent.
+  const isActionDone = (a) => !!a && (!!a.done || !!a.sent);
+
   const stepStates = STEPS.map((s, idx) => {
     const a = byKey[s.key];
-    const isDone = s.isScope ? !!a?.done : (a?.isCall ? !!a?.done : !!a?.sent);
+    const isDone = isActionDone(a);
     const isLocked = !overrideActive && (!!a?.lockedBy || !criticalGate?.gatesMet);
-    const prevDone = idx === 0 || STEPS.slice(0, idx).every((p) => {
-      const pa = byKey[p.key];
-      return p.isScope ? !!pa?.done : (pa?.isCall ? !!pa?.done : !!pa?.sent);
-    });
+    const prevDone = idx === 0 || STEPS.slice(0, idx).every((p) => isActionDone(byKey[p.key]));
     const isCurrent = !isDone && !isLocked && prevDone;
     const state = sending === s.key ? 'sending' : isDone ? 'done' : isLocked ? 'locked' : isCurrent ? 'current' : 'pending';
     return { ...s, action: a, isDone, isLocked, isCurrent, state };
@@ -182,11 +183,12 @@ export default function SchedulingProgressStepper({
 
 function StepRight({ step, sending, overrideActive, readOnly = false }) {
   const a = step.action;
-  if (step.isLocked) return <span className="text-[10px] px-1.5 py-0.5 rounded text-amber-700 bg-amber-100">Locked</span>;
   if (step.isDone) {
+    if (a?.key === 'assign_pm') return <span className="text-[10px] px-1.5 py-0.5 rounded text-teal-700 bg-teal-100">Assigned ✓</span>;
     if (step.isScope || a?.isCall) return <span className="text-[10px] px-1.5 py-0.5 rounded text-teal-700 bg-teal-100">Done ✓</span>;
     return <span className="text-[10px] px-1.5 py-0.5 rounded text-emerald-700 bg-emerald-100">Sent ✓</span>;
   }
+  if (step.isLocked) return <span className="text-[10px] px-1.5 py-0.5 rounded text-amber-700 bg-amber-100">Locked</span>;
   // Read-only: no action buttons — status badges above still show.
   if (readOnly) {
     if (step.isScope) return <span className="text-[10px] px-1.5 py-0.5 rounded text-muted-foreground bg-muted">Not sent</span>;
