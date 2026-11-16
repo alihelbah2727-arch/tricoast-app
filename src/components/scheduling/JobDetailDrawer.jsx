@@ -22,6 +22,7 @@ import { toast } from 'sonner';
 import { getCriticalGates, schedulingErrorMessage } from '@/lib/schedulingGates';
 import { useAllUsers } from '@/lib/useAllUsers';
 import { refreshQuoteCaches } from '@/lib/refreshQuoteCaches';
+import { resolveQuoteCity } from '@/lib/quoteCity';
 import useJobAfsRollup from '@/lib/useJobAfsRollup';
 import AfsChangesCard from '@/components/scheduling/AfsChangesCard';
 import ScopeReviewAckStatus from '@/components/shared/ScopeReviewAckStatus';
@@ -374,6 +375,7 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule, inli
             {lead?.booking_id && <InfoRow label="Booking ID" value={lead.booking_id} />}
             <InfoRow label="Customer" value={quote.customer_name} />
             <InfoRow label="Address" value={quote.customer_address} />
+            <InfoRow label="City" value={resolveQuoteCity(quote, lead)} />
             <InfoRow label="Phone" value={quote.customer_phone} />
             <InfoRow label="Email" value={quote.customer_email} />
             <InfoRow label="Renovation Type" value={quote.renovation_type} />

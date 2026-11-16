@@ -11,6 +11,7 @@ import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import { formatCurrency, computeTradeCosts, computeCondoCharge } from '@/lib/quoteUtils';
 import { applyOriginalTradePricing } from '@/lib/afsTradePricing';
 import useJobAfsRollup from '@/lib/useJobAfsRollup';
+import { resolveQuoteCity } from '@/lib/quoteCity';
 
 function CostBreakdown({ quote, services = [], scopeLineItems = [], quoteReports = [], onAfterDisposalSave }) {
   // AFS change orders on this job roll into its contract total here, so
@@ -352,7 +353,7 @@ export default function ScopeSlidePanel({ quote, materialLineItems, onSendGenera
             <div className="min-w-0">
               <p className="font-bold text-sm leading-tight truncate">Scope Documents</p>
               <p className="text-xs text-muted-foreground truncate">
-                {quote.customer_name} · {quote.quote_number} · {quote.renovation_type}
+                {quote.customer_name}{resolveQuoteCity(quote) ? `, ${resolveQuoteCity(quote)}` : ''} · {quote.quote_number} · {quote.renovation_type}
               </p>
             </div>
           </div>

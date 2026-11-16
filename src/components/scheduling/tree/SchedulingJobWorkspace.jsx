@@ -8,6 +8,7 @@ import JobScheduleFields from '@/components/scheduling/tree/JobScheduleFields';
 import JobActionRow from '@/components/scheduling/tree/JobActionRow';
 import SideBySideCompare from '@/components/scheduling/tree/SideBySideCompare';
 import { getConflictReasons, getAssignedContractorRows } from '@/lib/schedulingCascade';
+import { resolveQuoteCity } from '@/lib/quoteCity';
 import useScopeCardContractors from '@/lib/useScopeCardContractors';
 import ArchiveJobDialog from '@/components/scheduling/tree/ArchiveJobDialog';
 import AfsChangesCard from '@/components/scheduling/AfsChangesCard';
@@ -38,6 +39,7 @@ function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verif
   const conflicts = getConflictReasons(q);
   const eta = materialEtaByQuote[q.id] || { total: 0, withEta: 0, delivered: 0 };
   const urgency = paymentUrgency[q.id];
+  const jobCity = resolveQuoteCity(q);
   const inStockCount = (job.materials || []).filter(m => m.source === 'Stock').length;
   // Required materials sent/delivered counts for the Materials ETA card.
   // `sent` mirrors the tree-row badge (PO-sent + received + online-delivered).
@@ -57,6 +59,9 @@ function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verif
               <span className="text-base font-semibold truncate">{q.customer_name}</span>
               {q.parent_quote_id && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-semibold">Add-On</span>}
             </div>
+            {jobCity && !(q.customer_address || '').toLowerCase().includes(jobCity.toLowerCase()) && (
+              <p className="text-xs font-medium text-foreground/80 mt-0.5">{jobCity}</p>
+            )}
             <p className="text-xs text-muted-foreground mt-0.5">
               {q.renovation_type || '—'}{q.customer_address ? ` · ${q.customer_address}` : ''}
             </p>
