@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { format, differenceInDays, parseISO, isValid } from 'date-fns';
+import { format, differenceInDays } from 'date-fns';
+import { parseLocalDate } from '@/lib/dateUtils';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -17,11 +18,7 @@ const MILESTONE_CONFIG = [
 ];
 
 function parseDateSafe(val) {
-  if (!val) return null;
-  try {
-    const d = new Date(val);
-    return isValid(d) ? d : null;
-  } catch { return null; }
+  return parseLocalDate(val);
 }
 
 function MilestoneDot({ label, color, date, isToday, isPast, isFuture }) {

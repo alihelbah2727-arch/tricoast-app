@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { ExternalLink, MapPin, User, Wrench, Calendar, Phone, Trash2, Link2, Milestone, Pin } from 'lucide-react';
 import { format, differenceInDays } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
+import { parseLocalDate } from '@/lib/dateUtils';
 
 export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, barStyle, barClass, tradeTag, extraBarClass = '', canEdit = false, taskName, taskEntityId, templateId, currentTaskId, taskStatus, allTasks = [], dependsOn = [], onDeleteTask, onDeleteTemplate, onUpdateStatus, onToggleDependency, onPointerDown, isMilestone = false, baselineStart, baselineEnd, onSetBaseline, onToggleMilestone, assignedContractor, contractorOptions = [], onAssignContractor, children }) {
   const navigate = useNavigate();
@@ -88,7 +89,7 @@ export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, ba
                   if (!dateStr) return null;
                   const sub = quote.trade_contractors?.[t];
                   try {
-                    const d = new Date(dateStr.slice(0, 10));
+                    const d = parseLocalDate(dateStr);
                     return (
                       <div key={t} className={t === trade ? 'font-semibold text-foreground' : 'text-muted-foreground'}>
                         <div className="flex items-center justify-between">

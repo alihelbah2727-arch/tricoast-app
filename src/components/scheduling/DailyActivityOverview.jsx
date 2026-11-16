@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { format, isToday, parseISO, isThisWeek } from 'date-fns';
+import { formatLocalDate } from '@/lib/dateUtils';
 import {
   CalendarDays, CheckCircle2, Clock, AlertTriangle, Package,
   ChevronDown, ChevronRight, Zap, CalendarClock, DollarSign, FileText,
@@ -138,7 +139,7 @@ function buildPendingItems({ quotes, payment1VerifiedByQuote, materialEtaByQuote
         color: 'text-blue-600',
         bg: 'bg-blue-50',
         label: `Tentative Start Call needed — ${q.customer_name}`,
-        sub: [jobRef(q, lead), p1Date ? `P1 verified ${format(new Date(p1Date), 'MMM d, yyyy')}` : null].filter(Boolean).join(' · '),
+        sub: [jobRef(q, lead), p1Date ? `P1 verified ${formatLocalDate(p1Date)}` : null].filter(Boolean).join(' · '),
         linkTo: `/quote/${q.id}`,
       });
     }

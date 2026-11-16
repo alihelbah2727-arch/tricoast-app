@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import DashboardAIBriefing from '@/components/dashboard/DashboardAIBriefing';
 import { format, differenceInDays } from 'date-fns';
+import { parseLocalDate } from '@/lib/dateUtils';
 
 /**
  * Subcontractor-specific AI briefing. Builds a compact context string from the
@@ -36,8 +37,9 @@ export default function SubcontractorBriefing({
     // Next task — the most useful single item for "today's focus"
     if (upcomingTasks.length > 0) {
       const next = upcomingTasks[0];
-      const days = differenceInDays(new Date(next.start_date), today);
-      lines.push(`- Next task: "${next.name}" (${next.trade || 'general trade'}) on ${format(new Date(next.start_date), 'MMM d')} — in ${days} day${days === 1 ? '' : 's'}`);
+      const nextStart = parseLocalDate(next.start_date);
+      const days = nextStart ? differenceInDays(nextStart, today) : 0;
+      lines.push(`- Next task: "${next.name}" (${next.trade || 'general trade'}) on ${nextStart ? format(nextStart, 'MMM d') : '—'} — in ${days} day${days === 1 ? '' : 's'}`);
     }
 
     // Customer / renovation mix across assigned jobs

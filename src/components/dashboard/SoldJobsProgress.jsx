@@ -9,6 +9,7 @@ import {
   DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuLabel,
 } from '@/components/ui/dropdown-menu';
 import { formatCurrency } from '@/lib/quoteUtils';
+import { formatLocalDate } from '@/lib/dateUtils';
 import { QUOTE_SORT_OPTIONS, sortQuotesByMode } from '@/lib/quoteSortOptions';
 import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
 import JobGanttSheet from '@/components/dashboard/JobGanttSheet';
@@ -225,9 +226,7 @@ const VOC_CONFIG = {
 };
 
 function fmt(dateStr) {
-  if (!dateStr) return null;
-  try { return new Date(dateStr).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' }); }
-  catch { return null; }
+  return dateStr ? formatLocalDate(dateStr) : null;
 }
 
 function StepsTooltip({ quote, report, onlineOrderDate, materialsArrived, anchorRect, leadCreatedDateByQuote }) {
@@ -330,7 +329,7 @@ function JobProgressRow({ quote, report, onlineOrderDate, materialsArrived, onCl
           {nextDate && (
             <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
               <CalendarClock className="w-3 h-3 shrink-0" />
-              Trade starts {new Date(nextDate).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}
+              Trade starts {formatLocalDate(nextDate, 'MMM d')}
             </p>
           )}
         </div>

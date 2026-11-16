@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { PackagePlus, Package, Loader2, Clock, CheckCircle2, XCircle } from 'lucide-react';
 import { format } from 'date-fns';
+import { formatLocalDate } from '@/lib/dateUtils';
 import MaterialRequestDialog from '@/components/quote/MaterialRequestDialog';
 
 export default function MaterialRequestsPanel({ quotes }) {
@@ -103,7 +104,7 @@ export default function MaterialRequestsPanel({ quotes }) {
                 )}
                 {r.needed_by_date && (
                   <span className="text-muted-foreground">
-                    Need: {format(new Date(r.needed_by_date), 'MMM d')}
+                    Need: {formatLocalDate(r.needed_by_date, 'MMM d')}
                   </span>
                 )}
               </div>

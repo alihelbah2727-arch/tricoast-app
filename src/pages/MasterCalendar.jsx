@@ -27,6 +27,7 @@ import {
   format, isSameDay, isSameMonth, isToday, addMonths, subMonths,
   addWeeks, subWeeks, addDays, subDays
 } from 'date-fns';
+import { formatLocalDate } from '@/lib/dateUtils';
 
 const ALLOWED_ROLES = ['admin', 'sales_manager', 'finance', 'scheduling', 'po_orderer', 'project_manager', 'data_admin', 'contractor', 'subcontractor', 'contract_admin', 'user'];
 
@@ -400,7 +401,7 @@ export default function MasterCalendar() {
       } else if (meta.kind === 'report') {
         await base44.entities.QuoteReport.update(meta.id, { [meta.field]: newDateStr });
       }
-      toast.success(`Rescheduled to ${format(new Date(newDateStr), 'MMM d, yyyy')}`);
+      toast.success(`Rescheduled to ${formatLocalDate(newDateStr)}`);
       await refetch();
     } catch (e) {
       console.error('reschedule error', e);

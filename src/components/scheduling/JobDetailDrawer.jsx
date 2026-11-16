@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { format, formatDistanceToNow } from 'date-fns';
+import { formatLocalDate } from '@/lib/dateUtils';
 import { X, User, FileText, Eye, DollarSign, CheckCircle2, Clock, Package, CalendarDays, Activity, HardHat, AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, AlertCircle, MessageSquare, Send, Loader2, Image, ExternalLink, PenLine, UserCog, Save, PhoneCall, CalendarClock, Mail, ArrowRight, ClipboardList, KeyRound, PackagePlus } from 'lucide-react';
 import JobMessagingThread from '@/components/scheduling/JobMessagingThread';
 import JobCommunicationsPanel from '@/components/scheduling/JobCommunicationsPanel';
@@ -129,7 +130,7 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule, inli
         url: quote.signed_contract_url,
         name: 'Signed contract (on file)',
         meta: quote.signed_contract_uploaded_date
-          ? format(new Date(quote.signed_contract_uploaded_date), 'MMM d, yyyy')
+          ? formatLocalDate(quote.signed_contract_uploaded_date)
           : 'Signed contract',
       });
     }
@@ -489,8 +490,8 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule, inli
             />
             <InfoRow label="Region" value={quote.region} />
             <InfoRow label="District" value={quote.district} />
-            <InfoRow label="Quote Date" value={quote.quote_date ? format(new Date(quote.quote_date), 'MMM d, yyyy') : null} />
-            <InfoRow label="Site Visit" value={quote.site_visit_date ? format(new Date(quote.site_visit_date), 'MMM d, yyyy') : null} />
+            <InfoRow label="Quote Date" value={quote.quote_date ? formatLocalDate(quote.quote_date) : null} />
+            <InfoRow label="Site Visit" value={quote.site_visit_date ? formatLocalDate(quote.site_visit_date) : null} />
             <InfoRow label="Lead Created" value={lead?.created_date ? format(new Date(lead.created_date), 'MMM d, yyyy') : null} />
             <InfoRow
               label="Sold Date"
@@ -498,7 +499,7 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule, inli
                 (quote.status === 'Sold' || quote.status === 'Sold Paid in Full')
                   ? (() => {
                       const soldDate = quote.sold_date || quote.updated_date;
-                      return soldDate ? format(new Date(soldDate), 'MMM d, yyyy') : null;
+                      return soldDate ? formatLocalDate(soldDate) : null;
                     })()
                   : null
               }
@@ -596,7 +597,7 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule, inli
                       <span className="text-muted-foreground">Payment {n} ({n === 1 ? '40%' : n === 2 ? '40%' : '20%'})</span>
                       <div className="flex items-center gap-2">
                         <span className="font-medium">{formatCurrency(amt)}</span>
-                        {date && <span className="text-muted-foreground">{format(new Date(date), 'MMM d, yyyy')}</span>}
+                        {date && <span className="text-muted-foreground">{formatLocalDate(date)}</span>}
                         {verified
                           ? <span className="flex items-center gap-0.5 text-emerald-600"><CheckCircle2 className="w-3 h-3" /> Verified</span>
                           : <span className="flex items-center gap-0.5 text-amber-600"><Clock className="w-3 h-3" /> Pending</span>
@@ -618,14 +619,14 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule, inli
             <InfoRow
               label="Rep Signature"
               value={quote.rep_signature
-                ? <span className="flex items-center gap-1 text-emerald-600"><CheckCircle2 className="w-3 h-3" /> Signed{quote.rep_signature_date ? ` · ${format(new Date(quote.rep_signature_date), 'MMM d, yyyy')}` : ''}</span>
+                ? <span className="flex items-center gap-1 text-emerald-600"><CheckCircle2 className="w-3 h-3" /> Signed{quote.rep_signature_date ? ` · ${formatLocalDate(quote.rep_signature_date)}` : ''}</span>
                 : <span className="flex items-center gap-1 text-amber-600"><Clock className="w-3 h-3" /> Awaiting</span>
               }
             />
             <InfoRow
               label="Customer Signature"
               value={(quote.customer_signature || quote.customer_signature_date)
-                ? <span className="flex items-center gap-1 text-emerald-600"><CheckCircle2 className="w-3 h-3" /> Signed{quote.customer_signature_date ? ` · ${format(new Date(quote.customer_signature_date), 'MMM d, yyyy')}` : ''}</span>
+                ? <span className="flex items-center gap-1 text-emerald-600"><CheckCircle2 className="w-3 h-3" /> Signed{quote.customer_signature_date ? ` · ${formatLocalDate(quote.customer_signature_date)}` : ''}</span>
                 : <span className="flex items-center gap-1 text-amber-600"><Clock className="w-3 h-3" /> Awaiting</span>
               }
             />
@@ -649,7 +650,7 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule, inli
               }
             />
             {quote.signed_contract_uploaded_by && <InfoRow label="Uploaded By" value={quote.signed_contract_uploaded_by} />}
-            {quote.signed_contract_uploaded_date && <InfoRow label="Upload Date" value={format(new Date(quote.signed_contract_uploaded_date), 'MMM d, yyyy')} />}
+            {quote.signed_contract_uploaded_date && <InfoRow label="Upload Date" value={formatLocalDate(quote.signed_contract_uploaded_date)} />}
             <InfoRow
               label="Documentation Status"
               value={
@@ -1011,7 +1012,7 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule, inli
                     </div>
                     {e.description && <p className="text-muted-foreground mt-0.5 line-clamp-2">{e.description}</p>}
                     {e.assigned_to && <p className="mt-1 text-slate-500">Assigned: {e.assigned_to}</p>}
-                    {e.date_raised && <p className="mt-0.5 text-slate-400">Raised: {format(new Date(e.date_raised), 'MMM d, yyyy')}</p>}
+                    {e.date_raised &&                 <p className="mt-0.5 text-slate-400">Raised: {formatLocalDate(e.date_raised)}</p>}
                     {e.resolution_notes && <p className="mt-1 text-emerald-700 italic">Resolution: {e.resolution_notes}</p>}
                   </button>
                 ))}
@@ -1044,7 +1045,7 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule, inli
                       }`}>{w.status}</span>
                     </div>
                     {w.start_date && w.end_date && (
-                      <p className="text-muted-foreground">{format(new Date(w.start_date), 'MMM d, yyyy')} → {format(new Date(w.end_date), 'MMM d, yyyy')}</p>
+                      <p className="text-muted-foreground">{formatLocalDate(w.start_date)} → {formatLocalDate(w.end_date)}</p>
                     )}
                     {w.claim_description && <p className="mt-1 text-amber-700">Claim: {w.claim_description}</p>}
                     {w.notes && <p className="mt-0.5 text-muted-foreground italic">{w.notes}</p>}
@@ -1129,7 +1130,7 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule, inli
                       <span className="font-medium text-foreground">{formatCurrency(q.total)}</span>
                     </div>
                     <div className="flex items-center justify-between mt-0.5">
-                      {q.quote_date ? <p className="text-muted-foreground/70">{format(new Date(q.quote_date), 'MMM d, yyyy')}</p> : <span />}
+                      {q.quote_date ? <p className="text-muted-foreground/70">{formatLocalDate(q.quote_date)}</p> : <span />}
                       {q.signed_contract_url && (
                         <button
                           type="button"

@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { format, isToday, isTomorrow, differenceInCalendarDays } from 'date-fns';
+import { parseLocalDate } from '@/lib/dateUtils';
 import { Hammer, MapPin } from 'lucide-react';
 
 export default function DashboardCalendarView({ soldQuotes = [], leads = [] }) {
@@ -22,22 +23,22 @@ export default function DashboardCalendarView({ soldQuotes = [], leads = [] }) {
       }
     });
     return list
-      .filter(e => new Date(e.date) >= today)
-      .sort((a, b) => new Date(a.date) - new Date(b.date))
+      .filter(e => parseLocalDate(e.date) >= today)
+      .sort((a, b) => parseLocalDate(a.date) - parseLocalDate(b.date))
       .slice(0, 30);
   }, [soldQuotes, leads]);
 
   const grouped = useMemo(() => {
     const map = {};
     events.forEach(e => {
-      const key = format(new Date(e.date), 'yyyy-MM-dd');
+      const key = format(parseLocalDate(e.date), 'yyyy-MM-dd');
       (map[key] = map[key] || []).push(e);
     });
     return Object.entries(map);
   }, [events]);
 
   const dayLabel = (d) => {
-    const dt = new Date(d);
+    const dt = parseLocalDate(d);
     if (isToday(dt)) return 'Today';
     if (isTomorrow(dt)) return 'Tomorrow';
     const diff = differenceInCalendarDays(dt, new Date());
@@ -67,7 +68,7 @@ export default function DashboardCalendarView({ soldQuotes = [], leads = [] }) {
                       <p className="truncate text-[13px] font-semibold text-[#17243a]">{e.label}</p>
                       <p className="text-[12px] text-[#5b6577]">{e.type} · {e.sub}</p>
                     </div>
-                    <span className="shrink-0 text-[12px] text-[#8a8f99]">{format(new Date(e.date), 'MMM d')}</span>
+                    <span className="shrink-0 text-[12px] text-[#8a8f99]">{format(parseLocalDate(e.date), 'MMM d')}</span>
                   </Link>
                 ))}
               </div>

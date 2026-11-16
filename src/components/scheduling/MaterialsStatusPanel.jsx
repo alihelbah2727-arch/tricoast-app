@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { AlertCircle, CheckCircle2, Search, Package, ExternalLink, ChevronDown, BellRing } from 'lucide-react';
 import StatusPill from '@/components/StatusPill';
 import { format } from 'date-fns';
+import { formatLocalDate } from '@/lib/dateUtils';
 
 const isMaterialComplete = (m) =>
   m.material && m.material.trim() !== '' &&
@@ -238,7 +239,7 @@ export default function MaterialsStatusPanel() {
                         )}
                       </td>
                       <td className="px-4 py-3 text-sm text-muted-foreground whitespace-nowrap">
-                        {row.quote_date ? format(new Date(row.quote_date), 'MMM d, yyyy') : '—'}
+                        {row.quote_date ? formatLocalDate(row.quote_date) : '—'}
                       </td>
                       <td className="px-4 py-3 text-right">
                         <Button
