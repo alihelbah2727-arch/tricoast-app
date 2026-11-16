@@ -4,9 +4,9 @@
       "/usr/bin/node",
       "/app/node_modules/.bin/playwright",
       "test",
-      "--list",
       "--config",
-      "playwright.traffic.config.js"
+      "playwright.traffic.config.js",
+      "--list"
     ],
     "configFile": "/app/playwright.traffic.config.js",
     "rootDir": "/app/tests/e2e",
@@ -60,6 +60,7 @@
           "quote-duplicate.e2e.js",
           "quote-line-save.e2e.js",
           "quote-merge.e2e.js",
+          "quote-builder-multi-renovation.e2e.js",
           "afs-adjustments.e2e.js",
           "afs-trade-credits.e2e.js",
           "afs-cancellation-alerts.e2e.js",
@@ -79,7 +80,9 @@
           "stale-quotes.e2e.js",
           "tax-rate-settings.e2e.js",
           "installer-matching.e2e.js",
-          "escalations-hub.e2e.js"
+          "escalations-hub.e2e.js",
+          "finance-collections.e2e.js",
+          "mobile-layouts.e2e.js"
         ],
         "timeout": 45000
       }
@@ -125,6 +128,7 @@
           "quote-duplicate.e2e.js",
           "quote-line-save.e2e.js",
           "quote-merge.e2e.js",
+          "quote-builder-multi-renovation.e2e.js",
           "afs-adjustments.e2e.js",
           "afs-trade-credits.e2e.js",
           "afs-cancellation-alerts.e2e.js",
@@ -144,7 +148,9 @@
           "stale-quotes.e2e.js",
           "tax-rate-settings.e2e.js",
           "installer-matching.e2e.js",
-          "escalations-hub.e2e.js"
+          "escalations-hub.e2e.js",
+          "finance-collections.e2e.js",
+          "mobile-layouts.e2e.js"
         ],
         "timeout": 45000,
         "use": {
@@ -3418,6 +3424,611 @@
       ]
     },
     {
+      "title": "finance-collections.e2e.js",
+      "file": "finance-collections.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "overdue payments register",
+          "file": "finance-collections.e2e.js",
+          "line": 79,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders the heading, KPI strip and filter bar",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4801383469ab379c5d11-6c20ee443a058fd5732c",
+              "file": "finance-collections.e2e.js",
+              "line": 80,
+              "column": 3
+            },
+            {
+              "title": "counts one row per unpaid milestone, not per project",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4801383469ab379c5d11-52915ce2311cb998e765",
+              "file": "finance-collections.e2e.js",
+              "line": 88,
+              "column": 3
+            },
+            {
+              "title": "sums the outstanding amount across the unpaid milestones",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4801383469ab379c5d11-d17790f237f2477eb54b",
+              "file": "finance-collections.e2e.js",
+              "line": 94,
+              "column": 3
+            },
+            {
+              "title": "counts the affected projects once per quote",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4801383469ab379c5d11-48e01d3419417a76f339",
+              "file": "finance-collections.e2e.js",
+              "line": 99,
+              "column": 3
+            },
+            {
+              "title": "drops a milestone once its payment date is recorded",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4801383469ab379c5d11-e40f3a983a5c561dd4e9",
+              "file": "finance-collections.e2e.js",
+              "line": 104,
+              "column": 3
+            },
+            {
+              "title": "ignores a milestone that carries no amount",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4801383469ab379c5d11-745240a4419fe136ba62",
+              "file": "finance-collections.e2e.js",
+              "line": 112,
+              "column": 3
+            },
+            {
+              "title": "ignores a sold quote that has no payment report",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4801383469ab379c5d11-dedc9bd5813a9b323de5",
+              "file": "finance-collections.e2e.js",
+              "line": 120,
+              "column": 3
+            },
+            {
+              "title": "ignores a quote that has not been sold",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4801383469ab379c5d11-aecbc20bee5bdfe9e7f4",
+              "file": "finance-collections.e2e.js",
+              "line": 126,
+              "column": 3
+            },
+            {
+              "title": "includes a job that is sold and paid in full",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4801383469ab379c5d11-c5431c27772ce2b09dc2",
+              "file": "finance-collections.e2e.js",
+              "line": 134,
+              "column": 3
+            },
+            {
+              "title": "flags a site visit that happened today as Due Today",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4801383469ab379c5d11-fd0a884285c3d60f61fa",
+              "file": "finance-collections.e2e.js",
+              "line": 143,
+              "column": 3
+            },
+            {
+              "title": "shows how many days a milestone is overdue",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4801383469ab379c5d11-d03b0afa66729f8f0110",
+              "file": "finance-collections.e2e.js",
+              "line": 150,
+              "column": 3
+            },
+            {
+              "title": "prints the row identity: quote number, customer, rep, renovation and milestone",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4801383469ab379c5d11-e181c11ff816db094346",
+              "file": "finance-collections.e2e.js",
+              "line": 157,
+              "column": 3
+            },
+            {
+              "title": "summarises how many rows are shown of the total",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4801383469ab379c5d11-7621e429121b59a29a76",
+              "file": "finance-collections.e2e.js",
+              "line": 170,
+              "column": 3
+            },
+            {
+              "title": "narrows the rows and the KPIs when searching a customer",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4801383469ab379c5d11-adc8d2366f02068e14a4",
+              "file": "finance-collections.e2e.js",
+              "line": 175,
+              "column": 3
+            },
+            {
+              "title": "finds a milestone by its quote number",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4801383469ab379c5d11-fb86eb80d4454797cd3f",
+              "file": "finance-collections.e2e.js",
+              "line": 190,
+              "column": 3
+            },
+            {
+              "title": "shows the empty state when a search matches nothing",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4801383469ab379c5d11-06550eb8d5307aa4a321",
+              "file": "finance-collections.e2e.js",
+              "line": 203,
+              "column": 3
+            },
+            {
+              "title": "shows the empty state and zero KPIs when nothing is overdue",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4801383469ab379c5d11-bfd7f4f57b8ea709562a",
+              "file": "finance-collections.e2e.js",
+              "line": 210,
+              "column": 3
+            },
+            {
+              "title": "disables Download and Print when there are no rows",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4801383469ab379c5d11-c21ddac0367451f3631e",
+              "file": "finance-collections.e2e.js",
+              "line": 218,
+              "column": 3
+            },
+            {
+              "title": "keeps a sales rep out of the register",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4801383469ab379c5d11-6567b9d11b3e500bbb5f",
+              "file": "finance-collections.e2e.js",
+              "line": 224,
+              "column": 3
+            },
+            {
+              "title": "lets a finance user read the register",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4801383469ab379c5d11-f823f8274842f38fe388",
+              "file": "finance-collections.e2e.js",
+              "line": 232,
+              "column": 3
+            },
+            {
+              "title": "lets a contract admin read the register",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4801383469ab379c5d11-050db731e25715e2d519",
+              "file": "finance-collections.e2e.js",
+              "line": 240,
+              "column": 3
+            },
+            {
+              "title": "lists the oldest site visit first",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4801383469ab379c5d11-fa4d05aaa4b24d98a32a",
+              "file": "finance-collections.e2e.js",
+              "line": 247,
+              "column": 3
+            },
+            {
+              "title": "uses the most recently updated payment report for a quote",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4801383469ab379c5d11-f24920541ca02da23b01",
+              "file": "finance-collections.e2e.js",
+              "line": 259,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "payment holds",
+          "file": "finance-collections.e2e.js",
+          "line": 272,
+          "column": 6,
+          "specs": [
+            {
+              "title": "counts every restriction and expiry in the total",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4801383469ab379c5d11-b52486f49ca9ed124b71",
+              "file": "finance-collections.e2e.js",
+              "line": 295,
+              "column": 3
+            },
+            {
+              "title": "splits the total into restricted installers and expired credentials",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4801383469ab379c5d11-55f22b498e9331346e8a",
+              "file": "finance-collections.e2e.js",
+              "line": 301,
+              "column": 3
+            },
+            {
+              "title": "names each restricted installer with its trade, contact and reason",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4801383469ab379c5d11-de3c09d08da04cf42d17",
+              "file": "finance-collections.e2e.js",
+              "line": 314,
+              "column": 3
+            },
+            {
+              "title": "names each expired credential with its type, expiry and issuer",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4801383469ab379c5d11-c8a0e834a0c151761d63",
+              "file": "finance-collections.e2e.js",
+              "line": 324,
+              "column": 3
+            },
+            {
+              "title": "shows both empty states when nobody is on hold",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4801383469ab379c5d11-5b56f165620c062b7087",
+              "file": "finance-collections.e2e.js",
+              "line": 333,
+              "column": 3
+            },
+            {
+              "title": "offers the two follow-up destinations",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4801383469ab379c5d11-6f39925aa48f37c5ae8c",
+              "file": "finance-collections.e2e.js",
+              "line": 340,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
       "title": "finance-credits-payables.e2e.js",
       "file": "finance-credits-payables.e2e.js",
       "column": 0,
@@ -6483,6 +7094,323 @@
       ]
     },
     {
+      "title": "mobile-layouts.e2e.js",
+      "file": "mobile-layouts.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "mobile bottom tab bar",
+          "file": "mobile-layouts.e2e.js",
+          "line": 75,
+          "column": 6,
+          "specs": [
+            {
+              "title": "is absent on a desktop viewport",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "02acf4b17eb3b5db903b-5c49f0f3c401f4f2aaa8",
+              "file": "mobile-layouts.e2e.js",
+              "line": 76,
+              "column": 3
+            },
+            {
+              "title": "appears on a phone viewport with the four primary tabs",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "02acf4b17eb3b5db903b-8452d4f68db2de2b8104",
+              "file": "mobile-layouts.e2e.js",
+              "line": 83,
+              "column": 3
+            },
+            {
+              "title": "is pinned to the bottom of the phone screen",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "02acf4b17eb3b5db903b-433b876cda837ea0a3ea",
+              "file": "mobile-layouts.e2e.js",
+              "line": 91,
+              "column": 3
+            },
+            {
+              "title": "marks Dashboard as the current tab on the dashboard route",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "02acf4b17eb3b5db903b-517a5665157ee44d0cb0",
+              "file": "mobile-layouts.e2e.js",
+              "line": 100,
+              "column": 3
+            },
+            {
+              "title": "marks Quotes as the current tab on the quotes list",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "02acf4b17eb3b5db903b-ac057e5b20ef5c63ad15",
+              "file": "mobile-layouts.e2e.js",
+              "line": 106,
+              "column": 3
+            },
+            {
+              "title": "marks Quotes as current while editing a single quote",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "02acf4b17eb3b5db903b-781b3bfb7e32f8c315b4",
+              "file": "mobile-layouts.e2e.js",
+              "line": 111,
+              "column": 3
+            },
+            {
+              "title": "marks Leads as the current tab on the leads list",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "02acf4b17eb3b5db903b-5633d2f2aaf58235acbb",
+              "file": "mobile-layouts.e2e.js",
+              "line": 116,
+              "column": 3
+            },
+            {
+              "title": "navigates to the quotes list when the Quotes tab is tapped",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "02acf4b17eb3b5db903b-14289a3cb9dbcd16e7d6",
+              "file": "mobile-layouts.e2e.js",
+              "line": 121,
+              "column": 3
+            },
+            {
+              "title": "navigates to the leads list when the Leads tab is tapped",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "02acf4b17eb3b5db903b-fe971d0268b9a3f40024",
+              "file": "mobile-layouts.e2e.js",
+              "line": 128,
+              "column": 3
+            },
+            {
+              "title": "navigates to the profile when the Profile tab is tapped",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "02acf4b17eb3b5db903b-63e92083641460a500bb",
+              "file": "mobile-layouts.e2e.js",
+              "line": 134,
+              "column": 3
+            },
+            {
+              "title": "remembers the route visited inside a tab",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "02acf4b17eb3b5db903b-787722a425f4ffcb5f3b",
+              "file": "mobile-layouts.e2e.js",
+              "line": 140,
+              "column": 3
+            },
+            {
+              "title": "restores the nested route saved under a tab",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "02acf4b17eb3b5db903b-f2d6aec047256654f513",
+              "file": "mobile-layouts.e2e.js",
+              "line": 147,
+              "column": 3
+            },
+            {
+              "title": "tapping the active tab resets it to the tab root",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "02acf4b17eb3b5db903b-43ace3141978f9036425",
+              "file": "mobile-layouts.e2e.js",
+              "line": 156,
+              "column": 3
+            },
+            {
+              "title": "keeps the bar visible after moving between tabs",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "02acf4b17eb3b5db903b-59600093098c8e4437d3",
+              "file": "mobile-layouts.e2e.js",
+              "line": 165,
+              "column": 3
+            },
+            {
+              "title": "survives an unreadable tab stack instead of breaking navigation",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "02acf4b17eb3b5db903b-c02e83420523f33384bf",
+              "file": "mobile-layouts.e2e.js",
+              "line": 173,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
       "title": "payroll-hub.e2e.js",
       "file": "payroll-hub.e2e.js",
       "column": 0,
@@ -9383,6 +10311,123 @@
               "id": "ab5d3c4e5e75123e16b0-c858786b185547c23555",
               "file": "qa-dashboard.e2e.js",
               "line": 194,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "quote-builder-multi-renovation.e2e.js",
+      "file": "quote-builder-multi-renovation.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Quote Builder — multiple renovation types",
+          "file": "quote-builder-multi-renovation.e2e.js",
+          "line": 102,
+          "column": 6,
+          "specs": [
+            {
+              "title": "shows every section of the quote with its own renovation type",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "23cceee25a8a8b8b0563-54be245f21f55dca5a03",
+              "file": "quote-builder-multi-renovation.e2e.js",
+              "line": 103,
+              "column": 3
+            },
+            {
+              "title": "adding a renovation type adds a second section to the same quote",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "23cceee25a8a8b8b0563-0d67a02c542d034013c5",
+              "file": "quote-builder-multi-renovation.e2e.js",
+              "line": 127,
+              "column": 3
+            },
+            {
+              "title": "saving writes both sections onto the one quote and never duplicates a section",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "23cceee25a8a8b8b0563-55000cbdb324dd12fc45",
+              "file": "quote-builder-multi-renovation.e2e.js",
+              "line": 152,
+              "column": 3
+            },
+            {
+              "title": "each section keeps its own services and materials when the quote saves",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "23cceee25a8a8b8b0563-da21b10f87ac8fd3f1f9",
+              "file": "quote-builder-multi-renovation.e2e.js",
+              "line": 191,
+              "column": 3
+            },
+            {
+              "title": "selecting a section scopes the services editor to that section",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "23cceee25a8a8b8b0563-2a50a09a72c0fa68c276",
+              "file": "quote-builder-multi-renovation.e2e.js",
+              "line": 219,
               "column": 3
             }
           ]
@@ -13751,10 +14796,10 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-11-15T07:53:00.027Z",
-    "duration": 847.7989999999999,
+    "startTime": "2026-11-16T04:24:45.411Z",
+    "duration": 442.35500000000013,
     "expected": 0,
-    "skipped": 603,
+    "skipped": 652,
     "unexpected": 0,
     "flaky": 0
   }

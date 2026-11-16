@@ -77,6 +77,10 @@ export default defineConfig({
     'tax-rate-settings.e2e.js',
     'installer-matching.e2e.js',
     'escalations-hub.e2e.js',
+    // Batch F3 — the overdue-payment register and the payment-hold list.
+    'finance-collections.e2e.js',
+    // Batch M1 — the mobile bottom tab bar (phone vs desktop viewport).
+    'mobile-layouts.e2e.js',
   ],
   // Specs are fully hermetic (every /api/ call is answered in-memory and any
   // non-localhost request is aborted), so they can run in parallel across

@@ -1,6 +1,49 @@
 # Playwright Regression Coverage Tracker
 
-## Status: 603 collected; NO verdict for the 347 newest tests; CI cancels before finishing
+## Status: 652 collected; NO browser verdict on any of them
+
+> **Everything below this block is the previous record — read this first.**
+>
+> **Counts (2026-11-16):** `npx playwright test --config playwright.traffic.config.js
+> --list` collects **652 tests in 51 files** (baseline before this batch: 608 in
+> 49 files). New in this batch: **44 tests**
+> — `finance-collections.e2e.js` (29: overdue-payment register + payment holds)
+> and `mobile-layouts.e2e.js` (15: bottom tab bar at a phone viewport vs a
+> desktop viewport, the app's first viewport-driven coverage).
+>
+> **Verdict: NONE. Do not describe this suite as passing.** The builder sandbox
+> cannot install a browser (`npx playwright install` is refused as a package
+> installation) and Chromium is absent, so no local browser run is possible.
+> GitHub Actions is also blocked: on commit `5271d1a` both jobs and the deploy
+> were annotated *"The job was not started because an Actions budget is
+> preventing further use"* — 0 steps ran. Every run since `2026-11-15T18:27Z`
+> failed the same way, so **no shard can produce a result until the repo's
+> Actions budget/spending limit is raised**.
+>
+> **Fixed in this batch (unit suite, verified locally):** `backupPlan.ts` did
+> not list five live data sets — `InstallerScopeLink`,
+> `JobSchedulerAssignment`, `ScheduleRescheduleAlert`, `ScopeReviewAck`,
+> `TradeInstallerPricing` — so they would have been silently missing from every
+> backup. Added. Full unit suite: **519 passed / 519, 48 files** (was 517/519,
+> 2 failing). `npm run build` succeeds.
+>
+> **CI sharding (ready, not yet in the live workflow):**
+> `docs/ci/regression.workflow.yml` now runs the suite in **4 parallel shards**
+> (`--shard=n/4`, `fail-fast: false`), keeps one JSON report per shard, and
+> merges them in a reporting-only job (`scripts/mergePlaywrightReports.mjs`, 3
+> jobs: regression ×4, merge-results, unit-tests) before a **single** QA import —
+> so shards can never overwrite each other's results. Deploy stays independent:
+> no deploy step lives in that file. `.github/workflows/regression.yml` **cannot
+> be edited from the builder** (GitHub app lacks the `workflows` permission), so
+> the owner must commit that file from GitHub.
+>
+> **Remaining to 500:** 456 tests. Planned batches, one file each, all in the
+> mocked harness: quotes (detail/versions/attachments), multi-renovation
+> sections, contracts/AFS, leads routing/activities, scheduling hub, purchasing
+> and POs, subcontractor compliance, permissions writes, and mobile list/card
+> layouts. Each needs a browser verdict before it can be called green.
+
+## Historical status (superseded): 603 collected; no verdict for the 347 newest tests
 
 > **Read this before quoting a number.** Three different things are true at once
 > and must not be blurred:
