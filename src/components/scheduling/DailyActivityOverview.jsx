@@ -141,6 +141,8 @@ function buildPendingItems({ quotes, payment1VerifiedByQuote, materialEtaByQuote
         label: `Tentative Start Call needed — ${q.customer_name}`,
         sub: [jobRef(q, lead), p1Date ? `P1 verified ${formatLocalDate(p1Date)}` : null].filter(Boolean).join(' · '),
         linkTo: `/quote/${q.id}`,
+        // A customer waiting on the tentative-start call pulses until they are called.
+        pulse: true,
       });
     }
 

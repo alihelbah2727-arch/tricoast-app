@@ -133,6 +133,23 @@
 .rich-message-editor .ql-editor.ql-snow { min-height: 80px; padding: 6px 8px; line-height: 1.4; }
 .rich-message-editor .ql-editor.ql-snow p { margin: 0 0 4px; }
 
+/* Scheduling Today's Overview — a customer waiting on the tentative-start call
+   keeps a soft, repeating highlight until they are marked as called. */
+@keyframes call-pulse {
+  0%, 100% {
+    background-color: rgba(239, 246, 255, 0.65);
+    box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.35);
+  }
+  50% {
+    background-color: rgba(219, 234, 254, 0.9);
+    box-shadow: inset 0 0 0 2px rgba(37, 99, 235, 0.6), 0 0 0 3px rgba(59, 130, 246, 0.12);
+  }
+}
+.call-pulse { animation: call-pulse 2.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .call-pulse { animation: none; background-color: rgba(219, 234, 254, 0.9); box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.6); }
+}
+
 /* Animations for the AI Calling live-monitoring panel */
 @keyframes rise {
   from { opacity: 0; transform: translateY(14px); }

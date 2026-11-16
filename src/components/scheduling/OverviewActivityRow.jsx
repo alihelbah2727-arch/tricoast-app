@@ -9,7 +9,7 @@ export default function OverviewActivityRow({ item, schedulerLabelByQuoteId = {}
   const schedulerLabel = item.quoteId ? schedulerLabelByQuoteId[item.quoteId] : null;
   const badge = item.addOnType ? ADD_ON_TYPE_BADGES[item.addOnType] : null;
   return (
-    <div className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-muted/40 transition-colors group">
+    <div className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors group ${item.pulse ? 'call-pulse' : 'hover:bg-muted/40'}`}>
       {chevron ? (
         <button
           onClick={e => { e.stopPropagation(); chevron.onToggle(); }}
