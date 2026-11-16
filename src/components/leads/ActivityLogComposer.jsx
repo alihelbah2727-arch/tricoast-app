@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
 import MentionTextarea from '@/components/quote/MentionTextarea';
 import { useAllUsers } from '@/lib/useAllUsers';
+import { markCallPreQualified } from '@/lib/leadPreQualification';
 
 const EMPTY_ACTION = { type: 'phone_call', title: '', notes: '', follow_up_date: '' };
 
@@ -43,6 +44,10 @@ export default function ActivityLogComposer({ lead, currentUser, onLogged, defau
         actor_email: currentUser?.email || '',
         actor_name: currentUser?.full_name || '',
       });
+
+      if (actionForm.type === 'phone_call') {
+        await markCallPreQualified(lead);
+      }
 
       // Notify the assigned rep + any @mentioned teammates (skips the actor).
       try {

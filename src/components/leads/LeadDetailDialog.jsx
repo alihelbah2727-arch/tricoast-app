@@ -18,6 +18,7 @@ import QuoteEngagementWidget from '@/components/quote/QuoteEngagementWidget';
 import { Switch } from '@/components/ui/switch';
 import { format, formatDistanceToNow } from 'date-fns';
 import { parseServerTimestamp } from '@/lib/dateUtils';
+import { markCallPreQualified } from '@/lib/leadPreQualification';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 import { formatCurrency } from '@/lib/quoteUtils';
@@ -279,6 +280,9 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
       actor_email: currentUser?.email || '',
       actor_name: currentUser?.full_name || '',
     });
+    if (activityData.type === 'phone_call' && await markCallPreQualified(lead)) {
+      onLeadUpdate();
+    }
     queryClient.invalidateQueries({ queryKey: ['leadActivities', lead.id] });
   };
 

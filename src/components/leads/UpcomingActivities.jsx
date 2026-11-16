@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { format, isToday, isTomorrow, isPast, differenceInDays, addHours } from 'date-fns';
 import { useToast } from '@/components/ui/use-toast';
+import { markCallPreQualified } from '@/lib/leadPreQualification';
 
 // ── LocalStorage snooze/dismiss ──────────────────────────────────────────────
 const SNOOZE_KEY = 'lead_actions_snoozed';
@@ -214,6 +215,7 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
       actor_email: currentUser?.email,
       actor_name: currentUser?.full_name,
     });
+    await markCallPreQualified(lead);
     setSaving(p => ({ ...p, [key]: false }));
     setCallNotes(p => ({ ...p, [lead.id]: '' }));
     setPopoverOpen(key, false);

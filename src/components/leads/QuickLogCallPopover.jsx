@@ -8,6 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
 import { PhoneCall, Check, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { markCallPreQualified } from '@/lib/leadPreQualification';
 
 // Quick "Log Call" action that creates a phone_call LeadActivity in place —
 // the same mechanism used by the Action Items & Activities section. Mirrors
@@ -32,8 +33,10 @@ export default function QuickLogCallPopover({ lead, onAfterLog, className = '' }
         actor_email: actor.email,
         actor_name: actor.name,
       });
+      await markCallPreQualified(lead);
       setNotes('');
       setOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
       queryClient.invalidateQueries({ queryKey: ['leadActivities', lead.id] });
       queryClient.invalidateQueries({ queryKey: ['upcomingActivities'] });
       queryClient.invalidateQueries({ queryKey: ['lead-activities-for-flag'] });
