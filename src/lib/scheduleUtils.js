@@ -165,6 +165,7 @@ export const TRADE_STYLES = {
   HVAC: 'bg-cyan-100 text-cyan-700',
   Tile: 'bg-purple-100 text-purple-700',
   Carpentry: 'bg-orange-100 text-orange-700',
+  'Project Start': 'bg-slate-200 text-slate-700',
 };
 
 export const STATUS_VALUES = ['Not Started', 'In Progress', 'Completed', 'Delayed'];
