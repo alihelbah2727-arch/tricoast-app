@@ -347,9 +347,27 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
     }
   };
 
+  // Applies the subcontractor picked on a trade card to every task of that
+  // trade, so the trade is assigned once instead of task by task. Already-saved
+  // tasks are updated straight away; a task added in this session is covered
+  // when the list is saved.
+  const assignTradeContractor = async (trade, name) => {
+    const next = generatedTasks.map(t => (
+      t.trade === trade ? { ...t, assigned_contractor_name: name || '' } : t
+    ));
+    setGeneratedTasks(next);
+    const tradeTasks = next.filter(t => t.trade === trade);
+    if (tradeTasks.length === 0 || !tradeTasks.every(t => t.id)) return;
+    await base44.entities.ScheduleTask.bulkUpdate(
+      tradeTasks.map(t => ({ id: t.id, assigned_contractor_name: name || '' }))
+    );
+    queryClient.invalidateQueries({ queryKey: ['job-schedule-tasks', quote.id] });
+    setBaseline(fingerprintTasks(next));
+  };
+
   // Lets the parent dialog save this task list from its own Save Schedule button.
   useEffect(() => {
-    if (saveApiRef) saveApiRef.current = { saveTasks: saveSchedule };
+    if (saveApiRef) saveApiRef.current = { saveTasks: saveSchedule, assignTradeContractor };
   });
 
   const buttonDisabled = !canEdit || generating || !projectStart || !selectedTemplate;

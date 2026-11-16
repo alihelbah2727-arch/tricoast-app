@@ -293,6 +293,10 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       }
       if (updates.length > 0) await Promise.all(updates);
 
+      // The trade card assigns the whole trade: every task of this trade takes
+      // the same subcontractor, so the schedule never has to be assigned twice.
+      await taskSaveRef.current?.assignTradeContractor?.(trade, contractorName || '');
+
       refreshQuoteCaches(queryClient);
       toast.success(contractorName ? `${contractorName} assigned to ${trade}` : `${trade} contractor removed`);
     } catch (e) {
