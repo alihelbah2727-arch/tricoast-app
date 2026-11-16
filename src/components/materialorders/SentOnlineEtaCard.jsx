@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Truck } from 'lucide-react';
+import { Truck, ChevronDown } from 'lucide-react';
 
 const SOURCE_OPTIONS = ['N/A', 'Stock', 'Online'];
 
@@ -13,18 +13,26 @@ const SOURCE_OPTIONS = ['N/A', 'Stock', 'Online'];
  * handled by the parent's useMaterialSourceUpdates.
  */
 export default function SentOnlineEtaCard({ materials, onEtaChange, onSourceChange }) {
+  // Open automatically when an online material is still missing its ETA.
+  const needsAttention = (materials || []).some((m) => m.source === 'Online' && !m.eta);
+  const [open, setOpen] = useState(needsAttention);
+
   if (!materials || materials.length === 0) return null;
 
   return (
-    <Card className="p-4 mt-4">
-      <div className="flex items-center gap-2 mb-1">
-        <Truck className="w-4 h-4 text-blue-600" />
-        <h4 className="text-sm font-semibold">Sent Materials — Online ETAs</h4>
-      </div>
-      <p className="text-xs text-muted-foreground mb-3">
+    <Card className="px-4 py-2.5 mt-3">
+      <button onClick={() => setOpen((v) => !v)} className="w-full flex items-center justify-between gap-2 text-left">
+        <span className="flex items-center gap-2">
+          <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${open ? '' : '-rotate-90'}`} />
+          <Truck className="w-4 h-4 text-blue-600" />
+          <span className="text-sm font-semibold">Sent materials — online ETAs</span>
+          <span className="text-xs text-muted-foreground">{materials.length}</span>
+        </span>
+      </button>
+      <p className={`text-xs text-muted-foreground ${open ? 'mt-1 mb-2' : 'hidden'}`}>
         Set a sent material's source to Online to enter its ETA. Changing an existing ETA requires a reason.
       </p>
-      <div className="space-y-2">
+      <div className={`space-y-2 ${open ? 'mt-2' : 'hidden'}`}>
         {materials.map((m) => {
           const isOnline = m.source === 'Online';
           return (

@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, Printer, Package, Wrench, Hammer, MessageSquare, Loader2, Store, Send, RefreshCw, Sparkles } from 'lucide-react';
+import { ArrowLeft, Printer, Package, Wrench, Hammer, MessageSquare, Loader2, Store, Send, RefreshCw, Sparkles, ChevronDown, ListChecks } from 'lucide-react';
 import { generateFinishedPOHtml } from '@/lib/poHtmlUtils';
 import { getPOBrandHeaderHtml } from '@/lib/poBrands';
 import { formatCurrency } from '@/lib/quoteUtils';
@@ -30,14 +30,11 @@ import PreviouslySentPOs from '@/components/materialorders/PreviouslySentPOs';
 import SendPODialog from '@/components/materialorders/SendPODialog';
 import MaterialOrderEditTab from '@/components/materialorders/MaterialOrderEditTab';
 import AfsChangesSection from '@/components/materialorders/AfsChangesSection';
-import AfsInlineChangeDetail, { AfsChangeToggle } from '@/components/materialorders/AfsInlineChangeDetail';
 import { useAfsChanges } from '@/lib/useAfsChanges';
-import { buildAfsChangeMap, summarizeAfsChanges } from '@/lib/afsInlineChanges';
+import { buildAfsChangeMap } from '@/lib/afsInlineChanges';
 import { useFinalPoItems } from '@/lib/useFinalPoItems';
-import MaterialOriginTag from '@/components/materialorders/MaterialOriginTag';
-import AfsMaterialOverview from '@/components/materialorders/AfsMaterialOverview';
 import RemovedAfsItemsTable from '@/components/materialorders/RemovedAfsItemsTable';
-import SentMaterialsTable from '@/components/materialorders/SentMaterialsTable';
+import PoMaterialsTable from '@/components/materialorders/PoMaterialsTable';
 import CombinedPOView from '@/components/materialorders/CombinedPOView';
 import { combinedPOTotal } from '@/lib/combinedPOHtml';
 import useCombinedPO from '@/components/materialorders/useCombinedPO';
@@ -70,6 +67,7 @@ export default function MaterialOrder() {
   const [showSendDialog, setShowSendDialog] = useState(false);
   const [sendingPO, setSendingPO] = useState(false);
   const [selectedMaterialIds, setSelectedMaterialIds] = useState(new Set());
+  const [showSendPanel, setShowSendPanel] = useState(false);
   const [sendOverrides, setSendOverrides] = useState({});
   const [selectedRoughIds, setSelectedRoughIds] = useState(new Set());
   const [highlightedRoughIds, setHighlightedRoughIds] = useState(new Set());
@@ -258,7 +256,7 @@ export default function MaterialOrder() {
   );
   // Final item list after every AFS change, plus the removed lines the PO
   // tables do not carry (shown there as "do not order").
-  const { finalItems, removedTableRows } = useFinalPoItems({
+  const { removedTableRows } = useFinalPoItems({
     materials: validMaterials,
     afsChangeRows,
     afsChangeMap,
@@ -799,118 +797,61 @@ export default function MaterialOrder() {
       {/* ─── Finished Materials PO ─────────────────────────────────────── */}
       {poType === 'finished' && (
         <>
-        <Card className="p-8" ref={printRef}>
+        <Card className="p-5" ref={printRef}>
           <PrintHeader />
-          <AfsMaterialOverview rows={afsChangeRows} changeMap={afsChangeMap} items={finalItems} />
-          {validMaterials.length === 0 ? (
-            <p className="text-center text-muted-foreground py-12">No materials on this quote</p>
-          ) : (
-            <>
-              {/* Already Sent Materials */}
-              <SentMaterialsTable
-                materials={alreadySentMaterials}
-                afsChangeMap={afsChangeMap}
-                expandedIds={expandedAfsIds}
-                onToggle={toggleAfsChange}
-                canUndo={isPurchasing}
-                onUndo={handleMarkNotSent}
-              />
-
-              {/* Not Yet Sent Materials */}
-              {sendableMaterials.length > 0 && (
-                <>
-                  {alreadySentMaterials.length > 0 && (
-                    <h3 style={{ fontSize: '14px', fontWeight: '700', color: '#1B2A4A', marginTop: '24px', marginBottom: '12px' }}>Not Yet Sent ({sendableMaterials.length})</h3>
-                  )}
-                  <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '16px' }}>
-                    <thead>
-                      <tr>
-                        <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Material</th>
-                        <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>SKU</th>
-                        <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Store</th>
-                        <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Description</th>
-                        <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'center', padding: '8px 12px', fontSize: '11px' }}>Qty / Unit</th>
-                        <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>Unit Price</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {sendableMaterials.map((m, i) => {
-                        const afsChange = afsChangeMap.get(m.id);
-                        return (
-                        <React.Fragment key={m.id}>
-                        <tr style={{ background: afsChange ? '#FFF8ED' : (highlightedIds.has(m.id) ? '#fef08a' : (i % 2 === 0 ? 'white' : '#f8f9fa')), borderLeft: afsChange ? '4px solid #F26522' : (highlightedIds.has(m.id) ? '4px solid #eab308' : 'none') }}>
-                          <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee', fontWeight: '500' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                              <span>{m.material}</span>
-                              <MaterialOriginTag
-                                afs={!!afsChange || !!m._afs}
-                                label={m._afs ? (m._afsType === 'added' ? 'Added by AFS' : 'Changed by AFS') : undefined}
-                              />
-                              {afsChange && (
-                                <AfsChangeToggle
-                                  count={afsChange.changes.length}
-                                  open={expandedAfsIds.has(m.id)}
-                                  onToggle={() => toggleAfsChange(m.id)}
-                                />
-                              )}
-                            </div>
-                            {afsChange && (
-                              <div style={{ fontSize: '10px', color: '#B4460F', marginTop: '2px', lineHeight: 1.35 }}>
-                                {summarizeAfsChanges(afsChange.changes)}
-                              </div>
-                            )}
-                          </td>
-                          <td style={{ padding: '8px 12px', fontSize: '11px', borderBottom: '1px solid #eee', fontFamily: 'monospace', color: '#555' }}>{m.sku || '—'}</td>
-                          <td style={{ padding: '8px 12px', fontSize: '11px', borderBottom: '1px solid #eee', color: '#555' }}>{m.store || '—'}</td>
-                          <td style={{ padding: '8px 12px', fontSize: '11px', color: '#666', borderBottom: '1px solid #eee' }}>{m.description}</td>
-                          <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'center', borderBottom: '1px solid #eee' }}>{m.quantity}<span style={{ fontSize: '10px', color: '#888', marginLeft: '2px' }}>{m.qty_unit || 'Each'}</span></td>
-                          <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee', fontWeight: '600' }}>{formatCurrency(m.unit_price)}</td>
-                        </tr>
-                        {afsChange && expandedAfsIds.has(m.id) && <AfsInlineChangeDetail colSpan={6} change={afsChange} />}
-                        </React.Fragment>
-                        );
-                      })}
-                    </tbody>
-                    <tfoot>
-                      <tr>
-                        <td colSpan={5} style={{ padding: '10px 12px', fontWeight: '700', background: '#1B2A4A', color: 'white', fontSize: '12px' }}>Total</td>
-                        <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: '700', background: '#1B2A4A', color: 'white', fontSize: '12px' }}>
-                          {formatCurrency(sendableMaterials.reduce((s, m) => s + ((m.unit_price || 0) * (m.quantity || 1)), 0))}
-                        </td>
-                      </tr>
-                    </tfoot>
-                  </table>
-                </>
-              )}
-
-              <RemovedAfsItemsTable rows={removedTableRows} />
-            </>
-          )}
+          <PoMaterialsTable
+            toSend={sendableMaterials}
+            alreadySent={alreadySentMaterials}
+            afsChangeMap={afsChangeMap}
+            expandedIds={expandedAfsIds}
+            onToggle={toggleAfsChange}
+            highlightedIds={highlightedIds}
+            canUndo={isPurchasing}
+            onUndo={handleMarkNotSent}
+          />
+          {validMaterials.length > 0 && <RemovedAfsItemsTable rows={removedTableRows} />}
           </Card>
 
           {sendableMaterials.length > 0 && (
-          <Card className="p-4 mt-4">
-            <div className="flex items-center justify-between mb-3">
+          <Card className="mt-4 overflow-hidden">
+            <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+              <button
+                onClick={() => setShowSendPanel(v => !v)}
+                className="flex items-center gap-2 text-left"
+              >
+                <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${showSendPanel ? '' : '-rotate-90'}`} />
+                <ListChecks className="w-4 h-4 text-primary" />
+                <span className="text-sm font-semibold">Select &amp; prepare materials</span>
+                <span className="text-xs text-muted-foreground">
+                  {selectedMaterialIds.size > 0
+                    ? `${selectedMaterialIds.size} of ${sendableMaterials.length} selected`
+                    : `${sendableMaterials.length} items`}
+                </span>
+              </button>
               <div className="flex items-center gap-3">
-                <input
-                  type="checkbox"
-                  checked={selectedMaterialIds.size === sendableMaterials.length}
-                  onChange={(e) => {
-                    setSelectedMaterialIds(e.target.checked ? new Set(sendableMaterials.map(m => m.id)) : new Set());
-                  }}
-                  className="w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary"
-                />
-                <h4 className="text-sm font-semibold">Select Materials to Send</h4>
+                {selectedMaterialIds.size > 0 && (
+                  <button
+                    className="text-xs text-muted-foreground hover:text-foreground hover:underline"
+                    onClick={() => setSelectedMaterialIds(new Set())}
+                  >
+                    Clear
+                  </button>
+                )}
+                <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <input
+                    type="checkbox"
+                    checked={selectedMaterialIds.size === sendableMaterials.length}
+                    onChange={(e) => {
+                      setSelectedMaterialIds(e.target.checked ? new Set(sendableMaterials.map(m => m.id)) : new Set());
+                    }}
+                    className="w-3.5 h-3.5 rounded border-gray-300 text-primary focus:ring-primary"
+                  />
+                  All
+                </label>
               </div>
-              {selectedMaterialIds.size > 0 && (
-                <button
-                  className="text-xs text-muted-foreground hover:text-foreground hover:underline"
-                  onClick={() => setSelectedMaterialIds(new Set())}
-                >
-                  {selectedMaterialIds.size} selected · Clear
-                </button>
-              )}
             </div>
+            {showSendPanel && (
+            <div className="px-4 pb-4">
             <BulkSourceBar
               count={selectedRealIds.length}
               onSetSource={(s) => sourceUpdates.setSource(selectedRealIds, s)}
@@ -944,6 +885,8 @@ export default function MaterialOrder() {
                 />
               ))}
             </div>
+            </div>
+            )}
           </Card>
           )}
 

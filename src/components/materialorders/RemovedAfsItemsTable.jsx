@@ -24,23 +24,23 @@ export default function RemovedAfsItemsTable({ rows = [] }) {
   if (!rows.length) return null;
 
   return (
-    <div className="mb-4">
-      <h3 style={{ fontSize: '14px', fontWeight: '700', color: '#991B1B', marginTop: '24px', marginBottom: '12px' }}>
+    <div className="mt-3">
+      <h3 style={{ fontSize: '12px', fontWeight: '700', color: '#991B1B', marginBottom: '6px' }}>
         Excluded by AFS — do not order ({rows.length})
       </h3>
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead>
           <tr>
-            <th style={{ background: '#991B1B', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Material</th>
-            <th style={{ background: '#991B1B', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>SKU</th>
-            <th style={{ background: '#991B1B', color: 'white', textAlign: 'center', padding: '8px 12px', fontSize: '11px' }}>Qty</th>
-            <th style={{ background: '#991B1B', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Reason</th>
+            <th style={{ background: '#991B1B', color: 'white', textAlign: 'left', padding: '5px 10px', fontSize: '10px', textTransform: 'uppercase' }}>Material</th>
+            <th style={{ background: '#991B1B', color: 'white', textAlign: 'left', padding: '5px 10px', fontSize: '10px', textTransform: 'uppercase' }}>SKU</th>
+            <th style={{ background: '#991B1B', color: 'white', textAlign: 'center', padding: '5px 10px', fontSize: '10px', textTransform: 'uppercase' }}>Qty</th>
+            <th style={{ background: '#991B1B', color: 'white', textAlign: 'left', padding: '5px 10px', fontSize: '10px', textTransform: 'uppercase' }}>Reason</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.id} style={{ background: '#FEF2F2', borderLeft: '4px solid #DC2626' }}>
-              <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee' }}>
+              <td style={{ padding: '5px 10px', fontSize: '11px', borderBottom: '1px solid #eee' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                   <span style={{ textDecoration: 'line-through', color: '#7F1D1D', fontWeight: 500 }}>{r.material || '—'}</span>
                   <span style={CHIP}>Removed by AFS</span>
@@ -49,9 +49,9 @@ export default function RemovedAfsItemsTable({ rows = [] }) {
                   <div style={{ fontSize: '10px', color: '#991B1B', marginTop: '2px' }}>{r.addonNumber}</div>
                 )}
               </td>
-              <td style={{ padding: '8px 12px', fontSize: '11px', borderBottom: '1px solid #eee', fontFamily: 'monospace', color: '#7F1D1D' }}>{r.sku || '—'}</td>
-              <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'center', borderBottom: '1px solid #eee', color: '#991B1B', textDecoration: 'line-through' }}>{r.qty || '—'}</td>
-              <td style={{ padding: '8px 12px', fontSize: '11px', borderBottom: '1px solid #eee', color: '#991B1B' }}>Removed after signing</td>
+              <td style={{ padding: '5px 10px', fontSize: '10.5px', borderBottom: '1px solid #eee', fontFamily: 'monospace', color: '#7F1D1D' }}>{r.sku || '—'}</td>
+              <td style={{ padding: '5px 10px', fontSize: '11px', textAlign: 'center', borderBottom: '1px solid #eee', color: '#991B1B', textDecoration: 'line-through' }}>{r.qty || '—'}</td>
+              <td style={{ padding: '5px 10px', fontSize: '10.5px', borderBottom: '1px solid #eee', color: '#991B1B' }}>Removed after signing</td>
             </tr>
           ))}
         </tbody>

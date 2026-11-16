@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
-import { GitBranch, ExternalLink, Send, Printer } from 'lucide-react';
+import { GitBranch, ExternalLink, Send, Printer, ChevronDown } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { useToast } from '@/components/ui/use-toast';
 
@@ -98,6 +98,9 @@ function parseChange(line) {
 export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  // Collapsed by default: the counts, net total and actions stay visible, the
+  // per-line table only opens when purchasing needs to review or edit it.
+  const [open, setOpen] = useState(false);
 
   const { data: addons = [] } = useQuery({
     queryKey: ['afs-addons-for-material-order', quoteId],
@@ -257,21 +260,23 @@ export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
   const poRows = rows.filter((r) => r.amount > 0);
 
   return (
-    <Card className="p-4 mb-4 border-amber-200 bg-amber-50/40">
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
+    <Card className="px-3 py-2.5 mb-3 border-amber-200 bg-amber-50/40">
+      <div className="flex items-center justify-between">
+        <button onClick={() => setOpen((v) => !v)} className="flex items-center gap-2 text-left">
+          <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${open ? '' : '-rotate-90'}`} />
           <div className="p-1.5 rounded-md bg-amber-100">
             <GitBranch className="w-4 h-4 text-amber-700" />
           </div>
           <div>
             <h3 className="text-sm font-semibold text-foreground">AFS Material Changes</h3>
             <p className="text-xs text-muted-foreground">
-              {addons.length} AFS add-on{addons.length !== 1 ? 's' : ''} · Added: <span className="font-semibold text-emerald-700">{typeCounts.added}</span>
-              {' · '}Price / scope changed: <span className="font-semibold text-blue-700">{typeCounts.adjusted}</span>
+              Added: <span className="font-semibold text-emerald-700">{typeCounts.added}</span>
+              {' · '}Changed: <span className="font-semibold text-blue-700">{typeCounts.adjusted}</span>
               {' · '}Removed: <span className="font-semibold text-red-700">{typeCounts.removed}</span>
+              {' · '}{addons.length} add-on{addons.length !== 1 ? 's' : ''} · {open ? 'hide lines' : 'show lines'}
             </p>
           </div>
-        </div>
+        </button>
         <div className="text-right flex items-end gap-3">
           <div>
             <div className="text-[10px] uppercase tracking-wide text-muted-foreground">Net AFS total</div>
@@ -297,7 +302,7 @@ export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className={open ? 'overflow-x-auto' : 'hidden'}>
         <table className="w-full text-xs">
           <thead>
             <tr className="text-muted-foreground border-b">
@@ -391,7 +396,9 @@ export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
         </table>
       </div>
 
-      <AfsContractNotesPreview rows={rows} serviceLines={allServiceAdjustments} />
+      <div className={open ? '' : 'hidden'}>
+        <AfsContractNotesPreview rows={rows} serviceLines={allServiceAdjustments} />
+      </div>
     </Card>
   );
 }
