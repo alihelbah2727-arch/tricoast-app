@@ -34,7 +34,7 @@ const fingerprintTasks = (tasks = []) => JSON.stringify(tasks.map(t => [
   t.start_date, t.end_date, t.start_time, t.end_time, t.assigned_contractor_name,
 ]));
 
-export default function ScheduleTemplateGenerator({ quote, onSaved, startOverride, tradeContractors: liveTradeContractors }) {
+export default function ScheduleTemplateGenerator({ quote, onSaved, startOverride, tradeContractors: liveTradeContractors, saveApiRef }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const canEdit = user?.role === 'admin' || user?.role === 'scheduling' || user?.role === 'project_manager';
@@ -254,16 +254,20 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
 
   const [savingSchedule, setSavingSchedule] = useState(false);
 
-  const saveSchedule = async () => {
-    if (!canEdit || generatedTasks.length === 0) return;
+  // Returns the number of tasks written when the list is persisted (0 when there
+  // is nothing to save), false when the save failed — so the dialog's Save
+  // Schedule can save the task list too and know whether to carry on. Silent
+  // skips the toast it would normally show, because the dialog reports the
+  // combined result itself.
+  const saveSchedule = async ({ silent = false } = {}) => {
+    if (!canEdit || generatedTasks.length === 0) return 0;
     const tpl = selectedTemplate;
     setSavingSchedule(true);
     try {
       const valid = generatedTasks.filter(t => t.start_date && t.end_date);
       if (valid.length === 0) {
         setStatus({ type: 'error', msg: 'No valid tasks to save.' });
-        setSavingSchedule(false);
-        return;
+        return false;
       }
       const existing = await base44.entities.ScheduleTask.filter({ quote_id: quote.id });
       const byId = new Map(existing.map(r => [r.id, r]));
@@ -333,12 +337,20 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
         type: 'success',
         msg: `Saved ${valid.length} tasks${removeFailed ? ` (${removeFailed} task${removeFailed !== 1 ? 's' : ''} from the old schedule could not be removed)` : ''}. Reopen this panel any time to edit them.`,
       });
-      toast.success(`Schedule saved (${valid.length} tasks)`);
+      if (!silent) toast.success(`Schedule saved (${valid.length} tasks)`);
+      return valid.length;
     } catch (e) {
       setStatus({ type: 'error', msg: e?.message || 'Failed to save schedule.' });
+      return false;
+    } finally {
+      setSavingSchedule(false);
     }
-    setSavingSchedule(false);
   };
+
+  // Lets the parent dialog save this task list from its own Save Schedule button.
+  useEffect(() => {
+    if (saveApiRef) saveApiRef.current = { saveTasks: saveSchedule };
+  });
 
   const buttonDisabled = !canEdit || generating || !projectStart || !selectedTemplate;
   // A saved schedule fills the list; the Generate button only comes back when

@@ -49,6 +49,8 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   const [tradeTimes, setTradeTimes] = useState({});
   const [dateType, setDateType] = useState('tentative');
   const [saving, setSaving] = useState(false);
+  // Handle onto the task panel's save, so Save Schedule persists the task list too.
+  const taskSaveRef = useRef(null);
   const [contractorAssignments, setContractorAssignments] = useState({});
   // Per-trade installer picked from the chosen subcontractor's installers.
   // Persisted to quote.job_installers at scope-send time ("attach when sending").
@@ -365,6 +367,16 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
     }
     setSaving(true);
     try {
+      // The task list in the template panel is part of the schedule, so this one
+      // Save button persists it too instead of leaving it for a second click.
+      const tasksSaved = await taskSaveRef.current?.saveTasks?.({ silent: true });
+      if (tasksSaved === false) {
+        toast.error('Could not save the task list — fix it in the schedule panel and try again');
+        setSaving(false);
+        return;
+      }
+      const savedTaskCount = typeof tasksSaved === 'number' ? tasksSaved : 0;
+
       const existing = quote?.trade_start_dates || {};
       const newDates = { ...existing };
       selectedTrades.forEach(t => {
@@ -481,6 +493,9 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       }
       if (chosenPM) {
         successMsg += ` • PM ${chosenPM.full_name || chosenPM.email} assigned`;
+      }
+      if (savedTaskCount > 0) {
+        successMsg += ` • ${savedTaskCount} task${savedTaskCount !== 1 ? 's' : ''} scheduled`;
       }
       toast.success(successMsg);
       onSaved?.(newDates);
@@ -813,6 +828,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
               startOverride={generateStart}
               tradeContractors={contractorAssignments}
               onSaved={() => {}}
+              saveApiRef={taskSaveRef}
             />
 
             {suggestedDate && (
