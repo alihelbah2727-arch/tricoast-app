@@ -92,6 +92,15 @@ export default defineConfig({
     // Batch S3 — the scheduling view of sold-job material readiness, including
     // the ETA-change register and its per-quote missing-field drill-down.
     'materials-status.e2e.js',
+    // Batch L1 — store-to-rep routing on Lead Automation: the store table,
+    // its search, and the add/edit/delete writes it issues.
+    'leads-routing.e2e.js',
+    // Batch S4 — the scheduling hub header, quick views, search and the
+    // district scoping a scheduler gets.
+    'scheduling-hub.e2e.js',
+    // Batch P10 — page-level role gates (Lead Automation) and the admin-only
+    // maintenance control on the purchasing hub.
+    'permissions-write-gates.e2e.js',
   ],
   // Specs are fully hermetic (every /api/ call is answered in-memory and any
   // non-localhost request is aborted), so they can run in parallel across

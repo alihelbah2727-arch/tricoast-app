@@ -1,20 +1,29 @@
 # Playwright Regression Coverage Tracker
 
-## Status: 652 collected; NO browser verdict on any of them
+## Status: 838 collected; NO browser verdict on any of them
 
 > **Everything below this block is the previous record — read this first.**
 >
 > **Counts (2026-11-16):** `npx playwright test --config playwright.traffic.config.js
-> --list` collects **652 tests in 51 files** (baseline before this batch: 608 in
-> 49 files). New in this batch: **44 tests**
-> — `finance-collections.e2e.js` (29: overdue-payment register + payment holds)
-> and `mobile-layouts.e2e.js` (15: bottom tab bar at a phone viewport vs a
-> desktop viewport, the app's first viewport-driven coverage).
+> --list` collects **838 tests in 59 files** (baseline before the current run of
+> batches: 608 in 49 files). Latest batches:
+> — `finance-collections.e2e.js` (29), `mobile-layouts.e2e.js` (15),
+>   `po-tracking.e2e.js` (28), `invoice-reconciliation.e2e.js` (23),
+>   `subcontractor-invoicing.e2e.js` (16), `warranties.e2e.js` (18),
+>   `materials-status.e2e.js` (33), and this batch:
+>   `leads-routing.e2e.js` (29: store-to-rep routing table, search, add/edit/delete),
+>   `scheduling-hub.e2e.js` (22: header counter, six quick views, search, district
+>   scoping) and `permissions-write-gates.e2e.js` (17: /lead-automation role gate
+>   across nine roles, admin-only purchasing backfill).
 >
-> **Verdict: NONE. Do not describe this suite as passing.** The builder sandbox
-> cannot install a browser (`npx playwright install` is refused as a package
-> installation) and Chromium is absent, so no local browser run is possible.
-> GitHub Actions is also blocked: on commit `5271d1a` both jobs and the deploy
+> **Verdict: NONE locally. Do not describe this suite as passing.** The builder
+> sandbox cannot install a browser (`npx playwright install` is refused as a
+> package installation) and Chromium is absent, so no local browser run is
+> possible. CI is live again as of commit `7bf783c` (Vitest job green, Playwright
+> job running), but that run's `testMatch` collects only ~128 tests — it is not
+> this traffic suite, so it gives no verdict on the 838 above.
+>
+> **Previous record (superseded):** on commit `5271d1a` both jobs and the deploy
 > were annotated *"The job was not started because an Actions budget is
 > preventing further use"* — 0 steps ran. Every run since `2026-11-15T18:27Z`
 > failed the same way, so **no shard can produce a result until the repo's

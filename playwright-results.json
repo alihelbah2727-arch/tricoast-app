@@ -87,7 +87,10 @@
           "invoice-reconciliation.e2e.js",
           "subcontractor-invoicing.e2e.js",
           "warranties.e2e.js",
-          "materials-status.e2e.js"
+          "materials-status.e2e.js",
+          "leads-routing.e2e.js",
+          "scheduling-hub.e2e.js",
+          "permissions-write-gates.e2e.js"
         ],
         "timeout": 45000
       }
@@ -160,7 +163,10 @@
           "invoice-reconciliation.e2e.js",
           "subcontractor-invoicing.e2e.js",
           "warranties.e2e.js",
-          "materials-status.e2e.js"
+          "materials-status.e2e.js",
+          "leads-routing.e2e.js",
+          "scheduling-hub.e2e.js",
+          "permissions-write-gates.e2e.js"
         ],
         "timeout": 45000,
         "use": {
@@ -6906,6 +6912,635 @@
       ]
     },
     {
+      "title": "leads-routing.e2e.js",
+      "file": "leads-routing.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Lead Automation — tab shell",
+          "file": "leads-routing.e2e.js",
+          "line": 61,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders the Lead Automation heading and subtitle",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "88e7a98390bc0f0a591b-bced0f9f49243bb77294",
+              "file": "leads-routing.e2e.js",
+              "line": 62,
+              "column": 3
+            },
+            {
+              "title": "exposes all eight automation tabs",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "88e7a98390bc0f0a591b-3786fc622a435c112435",
+              "file": "leads-routing.e2e.js",
+              "line": 73,
+              "column": 3
+            },
+            {
+              "title": "links back to the Leads dashboard",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "88e7a98390bc0f0a591b-5bef4a5b041c85aa5267",
+              "file": "leads-routing.e2e.js",
+              "line": 92,
+              "column": 3
+            },
+            {
+              "title": "serves data_admin as well as admin",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "88e7a98390bc0f0a591b-c5fdc93b1b4937fa7ae7",
+              "file": "leads-routing.e2e.js",
+              "line": 102,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Routing Rules — store table",
+          "file": "leads-routing.e2e.js",
+          "line": 112,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders the routing explanation",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "88e7a98390bc0f0a591b-ab33954ddb2fac4e9882",
+              "file": "leads-routing.e2e.js",
+              "line": 113,
+              "column": 3
+            },
+            {
+              "title": "renders all six routing columns",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "88e7a98390bc0f0a591b-0adfd89add9807b8500f",
+              "file": "leads-routing.e2e.js",
+              "line": 122,
+              "column": 3
+            },
+            {
+              "title": "renders seeded stores with number, name and district",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "88e7a98390bc0f0a591b-50bc435d82bc714934fd",
+              "file": "leads-routing.e2e.js",
+              "line": 133,
+              "column": 3
+            },
+            {
+              "title": "marks an inactive store with the Inactive pill",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "88e7a98390bc0f0a591b-a2a7cdd72b539a3e21e5",
+              "file": "leads-routing.e2e.js",
+              "line": 144,
+              "column": 3
+            },
+            {
+              "title": "shows the store address under its name",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "88e7a98390bc0f0a591b-56f8ee1a3e7b75bba81c",
+              "file": "leads-routing.e2e.js",
+              "line": 154,
+              "column": 3
+            },
+            {
+              "title": "lists the configured lead types per store",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "88e7a98390bc0f0a591b-033d0ca1eaabd02a9b92",
+              "file": "leads-routing.e2e.js",
+              "line": 160,
+              "column": 3
+            },
+            {
+              "title": "sorts rows by store number",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "88e7a98390bc0f0a591b-7d653703a528214da8a5",
+              "file": "leads-routing.e2e.js",
+              "line": 169,
+              "column": 3
+            },
+            {
+              "title": "reads the StoreCatalog entity through the SDK",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "88e7a98390bc0f0a591b-28715bd98505f6534312",
+              "file": "leads-routing.e2e.js",
+              "line": 177,
+              "column": 3
+            },
+            {
+              "title": "shows the empty state when no stores are configured",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "88e7a98390bc0f0a591b-f75493eb1107588de338",
+              "file": "leads-routing.e2e.js",
+              "line": 184,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Routing Rules — search",
+          "file": "leads-routing.e2e.js",
+          "line": 192,
+          "column": 6,
+          "specs": [
+            {
+              "title": "narrows the table by store number",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "88e7a98390bc0f0a591b-f0f1c641598bda2eeabd",
+              "file": "leads-routing.e2e.js",
+              "line": 193,
+              "column": 3
+            },
+            {
+              "title": "narrows the table by store name",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "88e7a98390bc0f0a591b-3226b6d2ac6278d2362a",
+              "file": "leads-routing.e2e.js",
+              "line": 203,
+              "column": 3
+            },
+            {
+              "title": "narrows the table by district",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "88e7a98390bc0f0a591b-30469444ef3a85f5c773",
+              "file": "leads-routing.e2e.js",
+              "line": 212,
+              "column": 3
+            },
+            {
+              "title": "search is case-insensitive",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "88e7a98390bc0f0a591b-3c9a45fd1ade2e2a6c6d",
+              "file": "leads-routing.e2e.js",
+              "line": 221,
+              "column": 3
+            },
+            {
+              "title": "shows the empty state for a search that matches nothing",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "88e7a98390bc0f0a591b-c7ac8d62dcfd6f9fc883",
+              "file": "leads-routing.e2e.js",
+              "line": 230,
+              "column": 3
+            },
+            {
+              "title": "clearing the search restores every store",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "88e7a98390bc0f0a591b-6205d0016e4e61bd2b1c",
+              "file": "leads-routing.e2e.js",
+              "line": 238,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Routing Rules — add store",
+          "file": "leads-routing.e2e.js",
+          "line": 249,
+          "column": 6,
+          "specs": [
+            {
+              "title": "opens the Add Store dialog",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "88e7a98390bc0f0a591b-b7237a35122433125824",
+              "file": "leads-routing.e2e.js",
+              "line": 250,
+              "column": 3
+            },
+            {
+              "title": "renders the routing fields on the new-store form",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "88e7a98390bc0f0a591b-1c11979041e4b140427c",
+              "file": "leads-routing.e2e.js",
+              "line": 260,
+              "column": 3
+            },
+            {
+              "title": "closing the dialog writes nothing",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "88e7a98390bc0f0a591b-bd5dc550d7af074823fc",
+              "file": "leads-routing.e2e.js",
+              "line": 273,
+              "column": 3
+            },
+            {
+              "title": "creates a StoreCatalog record with the typed routing values",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "88e7a98390bc0f0a591b-1cf3aa95b34d3f460318",
+              "file": "leads-routing.e2e.js",
+              "line": 285,
+              "column": 3
+            },
+            {
+              "title": "the new store row appears in the table after saving",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "88e7a98390bc0f0a591b-3e6c67b89f1201fcf649",
+              "file": "leads-routing.e2e.js",
+              "line": 302,
+              "column": 3
+            },
+            {
+              "title": "offers the configured reps in the Representatives picker",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "88e7a98390bc0f0a591b-515516922bf4ace8dcf8",
+              "file": "leads-routing.e2e.js",
+              "line": 314,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Routing Rules — edit and delete",
+          "file": "leads-routing.e2e.js",
+          "line": 325,
+          "column": 6,
+          "specs": [
+            {
+              "title": "opens the Edit dialog pre-filled with the store values",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "88e7a98390bc0f0a591b-8b241943dd7829ddb292",
+              "file": "leads-routing.e2e.js",
+              "line": 326,
+              "column": 3
+            },
+            {
+              "title": "saving an edit updates the StoreCatalog record",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "88e7a98390bc0f0a591b-ac9c5ab8c78341a944fa",
+              "file": "leads-routing.e2e.js",
+              "line": 337,
+              "column": 3
+            },
+            {
+              "title": "deleting a store asks for confirmation and issues the delete",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "88e7a98390bc0f0a591b-e47c0c8d01de8ad1b3fb",
+              "file": "leads-routing.e2e.js",
+              "line": 353,
+              "column": 3
+            },
+            {
+              "title": "cancelling the delete confirmation leaves the store in place",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "88e7a98390bc0f0a591b-aeb3f4432502d383fb43",
+              "file": "leads-routing.e2e.js",
+              "line": 364,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
       "title": "lifecycle-ui.e2e.js",
       "file": "lifecycle-ui.e2e.js",
       "column": 0,
@@ -9587,6 +10222,371 @@
               "id": "6968abf07bdf46431260-0b481d72921d62b1e304",
               "file": "permissions-matrix.e2e.js",
               "line": 142,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "permissions-write-gates.e2e.js",
+      "file": "permissions-write-gates.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Lead Automation — role gate",
+          "file": "permissions-write-gates.e2e.js",
+          "line": 41,
+          "column": 6,
+          "specs": [
+            {
+              "title": "an admin reaches the automation tabs",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "598b62482b627bcca8ae-c25981b1a8118d107dff",
+              "file": "permissions-write-gates.e2e.js",
+              "line": 42,
+              "column": 3
+            },
+            {
+              "title": "a data_admin reaches the automation tabs",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "598b62482b627bcca8ae-023b8aedcaaa1c4eee94",
+              "file": "permissions-write-gates.e2e.js",
+              "line": 52,
+              "column": 3
+            },
+            {
+              "title": "a user is refused access",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "598b62482b627bcca8ae-444a64fd883878031312",
+              "file": "permissions-write-gates.e2e.js",
+              "line": 62,
+              "column": 5
+            },
+            {
+              "title": "a sales_manager is refused access",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "598b62482b627bcca8ae-e1e45740cae1df49b4ed",
+              "file": "permissions-write-gates.e2e.js",
+              "line": 62,
+              "column": 5
+            },
+            {
+              "title": "a finance is refused access",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "598b62482b627bcca8ae-10542b44814cd7307af7",
+              "file": "permissions-write-gates.e2e.js",
+              "line": 62,
+              "column": 5
+            },
+            {
+              "title": "a scheduling is refused access",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "598b62482b627bcca8ae-0b4b194f58c2bf884f3e",
+              "file": "permissions-write-gates.e2e.js",
+              "line": 62,
+              "column": 5
+            },
+            {
+              "title": "a po_orderer is refused access",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "598b62482b627bcca8ae-d1de3077d7fd31164ba1",
+              "file": "permissions-write-gates.e2e.js",
+              "line": 62,
+              "column": 5
+            },
+            {
+              "title": "a project_manager is refused access",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "598b62482b627bcca8ae-ed178fba0c784eaf02cd",
+              "file": "permissions-write-gates.e2e.js",
+              "line": 62,
+              "column": 5
+            },
+            {
+              "title": "a contract_admin is refused access",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "598b62482b627bcca8ae-209db237df6a46bdd6a8",
+              "file": "permissions-write-gates.e2e.js",
+              "line": 62,
+              "column": 5
+            },
+            {
+              "title": "a hr is refused access",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "598b62482b627bcca8ae-9b2aeb8f1b148e767c00",
+              "file": "permissions-write-gates.e2e.js",
+              "line": 62,
+              "column": 5
+            },
+            {
+              "title": "a subcontractor is refused access",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "598b62482b627bcca8ae-5af8a5e343fd544727f7",
+              "file": "permissions-write-gates.e2e.js",
+              "line": 62,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "title": "Purchasing hub — admin-only maintenance action",
+          "file": "permissions-write-gates.e2e.js",
+          "line": 75,
+          "column": 6,
+          "specs": [
+            {
+              "title": "an admin sees the Link add-on POs backfill",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "598b62482b627bcca8ae-0d026cf61af03320c31e",
+              "file": "permissions-write-gates.e2e.js",
+              "line": 83,
+              "column": 3
+            },
+            {
+              "title": "a po_orderer does not see it",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "598b62482b627bcca8ae-e14a7980d1831fcab1cc",
+              "file": "permissions-write-gates.e2e.js",
+              "line": 89,
+              "column": 3
+            },
+            {
+              "title": "a contract_admin does not see it",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "598b62482b627bcca8ae-855a870b7c20333df3ed",
+              "file": "permissions-write-gates.e2e.js",
+              "line": 95,
+              "column": 3
+            },
+            {
+              "title": "a finance user does not see it",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "598b62482b627bcca8ae-57d07862c08ec2f6813f",
+              "file": "permissions-write-gates.e2e.js",
+              "line": 101,
+              "column": 3
+            },
+            {
+              "title": "a po_orderer still gets the hub view toggles",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "598b62482b627bcca8ae-0e7ee9ff21ea9f19a82a",
+              "file": "permissions-write-gates.e2e.js",
+              "line": 107,
+              "column": 3
+            },
+            {
+              "title": "a po_orderer can open the Hub Manual",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "598b62482b627bcca8ae-765d6963e2bf7c6ad5c1",
+              "file": "permissions-write-gates.e2e.js",
+              "line": 116,
               "column": 3
             }
           ]
@@ -15268,6 +16268,487 @@
       ]
     },
     {
+      "title": "scheduling-hub.e2e.js",
+      "file": "scheduling-hub.e2e.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Scheduling hub — header",
+          "file": "scheduling-hub.e2e.js",
+          "line": 66,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders the hub title and subtitle",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "bc48bd84dd87443893dc-ea2bc4ce3b2260f180c2",
+              "file": "scheduling-hub.e2e.js",
+              "line": 67,
+              "column": 3
+            },
+            {
+              "title": "reports how many jobs are on the tree",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "bc48bd84dd87443893dc-4d031537484acf6029ec",
+              "file": "scheduling-hub.e2e.js",
+              "line": 75,
+              "column": 3
+            },
+            {
+              "title": "shows a zero count when there are no sold jobs",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "bc48bd84dd87443893dc-94bdf43ee8337d8ee2ec",
+              "file": "scheduling-hub.e2e.js",
+              "line": 81,
+              "column": 3
+            },
+            {
+              "title": "reads only sold / signed jobs from the Quote entity",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "bc48bd84dd87443893dc-da601fe288768140ae5d",
+              "file": "scheduling-hub.e2e.js",
+              "line": 87,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Scheduling hub — quick views",
+          "file": "scheduling-hub.e2e.js",
+          "line": 98,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders all six quick-view chips",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "bc48bd84dd87443893dc-35b1fb46fe9c22d607a3",
+              "file": "scheduling-hub.e2e.js",
+              "line": 99,
+              "column": 3
+            },
+            {
+              "title": "shows the matching job counter before any chip is chosen",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "bc48bd84dd87443893dc-6bc7596506d743a9360f",
+              "file": "scheduling-hub.e2e.js",
+              "line": 115,
+              "column": 3
+            },
+            {
+              "title": "selecting a quick view reveals Clear all",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "bc48bd84dd87443893dc-4d13e542863a2adcb8bc",
+              "file": "scheduling-hub.e2e.js",
+              "line": 121,
+              "column": 3
+            },
+            {
+              "title": "clicking the active quick view again clears it",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "bc48bd84dd87443893dc-9cdbf06bb689b94ac890",
+              "file": "scheduling-hub.e2e.js",
+              "line": 130,
+              "column": 3
+            },
+            {
+              "title": "Clear all restores the full match count",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "bc48bd84dd87443893dc-3408d636a40d513759a8",
+              "file": "scheduling-hub.e2e.js",
+              "line": 142,
+              "column": 3
+            },
+            {
+              "title": "renders the project manager and subcontractor pickers",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "bc48bd84dd87443893dc-dca12961b8c3fc34d666",
+              "file": "scheduling-hub.e2e.js",
+              "line": 151,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Scheduling hub — search",
+          "file": "scheduling-hub.e2e.js",
+          "line": 161,
+          "column": 6,
+          "specs": [
+            {
+              "title": "narrows the tree by customer name",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "bc48bd84dd87443893dc-0a81bb0377b541b30156",
+              "file": "scheduling-hub.e2e.js",
+              "line": 162,
+              "column": 3
+            },
+            {
+              "title": "narrows the tree by quote number",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "bc48bd84dd87443893dc-428b696a3b6fa0a759f1",
+              "file": "scheduling-hub.e2e.js",
+              "line": 171,
+              "column": 3
+            },
+            {
+              "title": "narrows the tree by address",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "bc48bd84dd87443893dc-854bd15602f35269c08f",
+              "file": "scheduling-hub.e2e.js",
+              "line": 179,
+              "column": 3
+            },
+            {
+              "title": "shows the empty state when nothing matches",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "bc48bd84dd87443893dc-5ee48b474662b666e885",
+              "file": "scheduling-hub.e2e.js",
+              "line": 187,
+              "column": 3
+            },
+            {
+              "title": "clearing the search restores the full tree",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "bc48bd84dd87443893dc-9fb1beedba29b5224026",
+              "file": "scheduling-hub.e2e.js",
+              "line": 196,
+              "column": 3
+            },
+            {
+              "title": "an empty tree shows the no-match message",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "bc48bd84dd87443893dc-a5efd77141e10df08593",
+              "file": "scheduling-hub.e2e.js",
+              "line": 206,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "Scheduling hub — district scoping",
+          "file": "scheduling-hub.e2e.js",
+          "line": 213,
+          "column": 6,
+          "specs": [
+            {
+              "title": "a scheduler with assigned districts sees the district block",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "bc48bd84dd87443893dc-4cf4709a08f07b5d5a22",
+              "file": "scheduling-hub.e2e.js",
+              "line": 214,
+              "column": 3
+            },
+            {
+              "title": "the district chips list the assigned districts",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "bc48bd84dd87443893dc-2073be87f589f2816770",
+              "file": "scheduling-hub.e2e.js",
+              "line": 222,
+              "column": 3
+            },
+            {
+              "title": "the district block toggles between Select and Hide",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "bc48bd84dd87443893dc-c9439a08847873addc19",
+              "file": "scheduling-hub.e2e.js",
+              "line": 231,
+              "column": 3
+            },
+            {
+              "title": "an admin without assigned districts does not see the block",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "bc48bd84dd87443893dc-03ac67a88f7e078eb22e",
+              "file": "scheduling-hub.e2e.js",
+              "line": 241,
+              "column": 3
+            },
+            {
+              "title": "a scheduler with no assigned districts does not see the block",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "bc48bd84dd87443893dc-ed5faf090384c7226f4b",
+              "file": "scheduling-hub.e2e.js",
+              "line": 247,
+              "column": 3
+            },
+            {
+              "title": "data_admin is scoped like a scheduler",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "bc48bd84dd87443893dc-a6214942d3d3ac2678cb",
+              "file": "scheduling-hub.e2e.js",
+              "line": 253,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
       "title": "scheduling-templates.e2e.js",
       "file": "scheduling-templates.e2e.js",
       "column": 0,
@@ -17395,10 +18876,10 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-11-16T04:31:19.729Z",
-    "duration": 497.966,
+    "startTime": "2026-11-16T04:43:06.045Z",
+    "duration": 504.75299999999993,
     "expected": 0,
-    "skipped": 770,
+    "skipped": 838,
     "unexpected": 0,
     "flaky": 0
   }
