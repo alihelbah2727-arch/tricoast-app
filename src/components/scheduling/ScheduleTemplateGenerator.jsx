@@ -172,7 +172,7 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
         return;
       }
       setGeneratedTasks(schedulable);
-      setStatus({ type: 'success', msg: `${schedulable.length} tasks generated starting ${projectStart}. Review and edit the dates below, then click Save Schedule.` });
+      setStatus({ type: 'success', msg: `${schedulable.length} tasks generated starting ${projectStart}. Review and edit the dates below, then click Save Tasks.` });
     } catch (e) {
       setStatus({ type: 'error', msg: e?.message || 'Failed to generate schedule.' });
     }
@@ -410,7 +410,7 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
       {generatedTasks.length > 0 && (
         <div className="rounded-lg border border-teal-200 bg-white overflow-hidden">
           <p className="px-2.5 py-1.5 text-[11px] font-semibold text-teal-800 bg-teal-50/60 border-b border-teal-100 flex items-center gap-1.5">
-            <CheckCircle2 className="w-3 h-3" /> {generatedTasks.length} tasks{dirty ? '' : ' saved'} — edit names, days, dates, the time frame or the subcontractor (or add tasks) then click <span className="font-semibold underline">Save Schedule</span>
+            <CheckCircle2 className="w-3 h-3" /> {generatedTasks.length} tasks{dirty ? '' : ' saved'} — edit names, days, dates, the time frame or the subcontractor (or add tasks) then click <span className="font-semibold underline">Save Tasks</span>
           </p>
           <div className="max-h-56 overflow-y-auto divide-y divide-border/60">
             <div className="flex items-center gap-2 px-2.5 py-1 text-[10px] font-medium text-muted-foreground bg-muted/30 border-b border-border/60">
@@ -546,7 +546,7 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
                 disabled={savingSchedule}
               >
                 {savingSchedule ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
-                {savingSchedule ? 'Saving...' : 'Save Schedule'}
+                {savingSchedule ? 'Saving...' : 'Save Tasks'}
               </Button>
             </div>
           </div>
