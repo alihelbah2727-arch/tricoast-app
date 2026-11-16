@@ -24,7 +24,7 @@ function metaAssignmentEmailHtml(lead) {
 ${rows.map(([label, value]) => `  <tr><td style="padding:6px 12px;background:#f3f4f6;font-weight:bold;width:150px;">${esc(label)}</td><td style="padding:6px 12px;border-bottom:1px solid #e5e7eb;">${esc(value)}</td></tr>`).join('\n')}
 </table>
 <p style="margin-top:16px;">Please contact this customer to book their site visit.</p>
-<p><a href="https://tricoast-os.com/leads" style="display:inline-block;padding:10px 20px;background-color:#f35f20;color:#000000;text-decoration:none;border-radius:10px;font-weight:bold;">Open the lead in Tri Coast OS</a></p>
+<p><a href="https://tricoast-os.com/leads?leadId=${lead.id}" style="display:inline-block;padding:10px 20px;background-color:#f35f20;color:#000000;text-decoration:none;border-radius:10px;font-weight:bold;">Open the lead in Tri Coast OS</a></p>
 <p>— ${esc(lead.company || 'Tri Coast Renovations')}</p>`;
 }
 
