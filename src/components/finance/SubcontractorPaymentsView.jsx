@@ -18,6 +18,9 @@ export default function SubcontractorPaymentsView() {
   const [search, setSearch] = useState('');
   const [tradeFilter, setTradeFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
+  // Deactivated subcontractors keep their ledger (money still owed or already paid)
+  // and are filtered here instead, so "Active only" gives active-only totals.
+  const [scopeFilter, setScopeFilter] = useState('all');
   const [expanded, setExpanded] = useState(null);
 
   const { data: payablesResponse, isLoading } = useQuery({
@@ -36,8 +39,10 @@ export default function SubcontractorPaymentsView() {
       p.jobs?.some((job) => job.customerName?.toLowerCase().includes(term));
     const matchTrade = tradeFilter === 'all' || p.trade === tradeFilter;
     const matchStatus = statusFilter === 'all' || p.status === statusFilter;
-    return matchSearch && matchTrade && matchStatus;
-  }), [payables, search, tradeFilter, statusFilter]);
+    const matchScope = scopeFilter === 'all'
+      || (scopeFilter === 'active' ? p.isActive !== false : p.isActive === false);
+    return matchSearch && matchTrade && matchStatus && matchScope;
+  }), [payables, search, tradeFilter, statusFilter, scopeFilter]);
 
   const summary = useMemo(() => ({
     totalOwed: filtered.reduce((s, p) => s + p.totalOwed, 0),
@@ -101,6 +106,14 @@ export default function SubcontractorPaymentsView() {
             <SelectItem value="all">All Status</SelectItem>
             <SelectItem value="Paid">Paid</SelectItem>
             <SelectItem value="Pending">Pending</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={scopeFilter} onValueChange={setScopeFilter}>
+          <SelectTrigger className="h-9 text-sm w-full sm:w-44"><SelectValue placeholder="All Subcontractors" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Subcontractors</SelectItem>
+            <SelectItem value="active">Active only</SelectItem>
+            <SelectItem value="inactive">Inactive only</SelectItem>
           </SelectContent>
         </Select>
       </div>

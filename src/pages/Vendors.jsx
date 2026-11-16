@@ -254,7 +254,7 @@ export default function Vendors() {
                 <div className="flex items-center gap-2">
                   <Building2 className="w-4 h-4 text-slate-700" />
                   <div>
-                    <p className="text-xs font-medium text-slate-700">Total Subcontractors</p>
+                    <p className="text-xs font-medium text-slate-700">Active Subcontractors</p>
                     <p className="text-lg font-bold text-slate-700">{subcontractors.filter(s => !s.archived && s.is_active !== false).length}</p>
                   </div>
                 </div>

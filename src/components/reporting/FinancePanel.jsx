@@ -330,7 +330,14 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
                   {subcontractorRows.map((c) => (
                     <tr key={c.name} className="border-b hover:bg-muted/20 transition-colors">
                       <td className="py-2 px-3 font-medium">
-                        {c.name}
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span>{c.name}</span>
+                          {c.isActive === false && (
+                            <span className="text-[10px] font-medium px-1.5 py-0 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                              Inactive
+                            </span>
+                          )}
+                        </div>
                         {c.trade && (
                           <span className="block text-[11px] text-muted-foreground font-normal">{c.trade}</span>
                         )}

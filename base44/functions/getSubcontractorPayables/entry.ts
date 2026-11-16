@@ -51,8 +51,12 @@ export default async function (req) {
 
     const db = base44.asServiceRole.entities;
 
-    const [subcontractors, soldQuotes, soldPaidQuotes] = await Promise.all([
-      readAll(db.Subcontractor, { is_active: true }, '-created_date', 500, 4),
+    // Inactive subcontractors stay in the ledger: deactivating a company must never
+    // hide money it is still owed or has already been paid. Each row carries its
+    // is_active flag so the Finance views can badge it and filter it out of active
+    // totals, while archived companies (removed from the directory) drop off.
+    const [allSubcontractors, soldQuotes, soldPaidQuotes] = await Promise.all([
+      readAll(db.Subcontractor, {}, '-created_date', 500, 4),
       readAll(db.Quote, { status: 'Sold' }, '-created_date', 500, 10),
       readAll(db.Quote, { status: 'Sold Paid in Full' }, '-created_date', 500, 10),
     ]);
@@ -120,6 +124,7 @@ export default async function (req) {
     });
     applyTradeMinimums(tradeTotalsByJob);
 
+    const subcontractors = allSubcontractors.filter((sub) => sub && sub.archived !== true);
     const subByName = new Map();
     subcontractors.forEach((sub) => subByName.set(nameKey(sub.name), sub));
 
@@ -292,6 +297,7 @@ export default async function (req) {
       rows.push({
         subcontractorId: sub.id,
         name: sub.name,
+        isActive: sub.is_active !== false,
         trade: sub.trade,
         email: sub.email,
         phone: sub.phone,

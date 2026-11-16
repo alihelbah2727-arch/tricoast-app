@@ -1,6 +1,7 @@
 import { useKpiSoldQuotes } from '@/lib/useKpiQuotes';
 import { useScopedQuoteReports } from '@/lib/useScopedQuoteReports';
 import { countUnsignedSold, countNonCompliant, overdueSoldQuery } from '@/lib/financeReadQueries';
+import useActiveComplianceIssues from '@/hooks/useActiveComplianceIssues';
 import React, { useState, useMemo, useEffect, useRef, Suspense } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
@@ -475,14 +476,12 @@ function PaymentsTab() {
 // Unified Subcontractors tab — compliance + invoices + holds/payments links.
 function SubcontractorsTab({ nonCompliantCount }) {
   const navigate = useNavigate();
-  const { data: restricted = [] } = useQuery({
-    queryKey: ['finance-restricted-installers'],
-    queryFn: () => base44.entities.Installer.filter({ is_restricted: true }),
-  });
-  const { data: expiredCreds = [] } = useQuery({
-    queryKey: ['finance-expired-credentials'],
-    queryFn: () => base44.entities.VendorCredential.filter({ status: 'Expired' }),
-  });
+  // Inactive subcontractors are left out of the active compliance counts here, the
+  // same way the Holds page and the finance KPI leave them out.
+  const {
+    restrictedInstallers: restricted = [],
+    expiredCredentials: expiredCreds = [],
+  } = useActiveComplianceIssues();
 
   return (
     <div className="space-y-4">

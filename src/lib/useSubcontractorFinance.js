@@ -48,6 +48,7 @@ export default function useSubcontractorFinance(soldQuoteIds) {
       });
       return {
         name: r.name,
+        isActive: r.isActive !== false,
         trade: r.trade,
         trades,
         jobRows,

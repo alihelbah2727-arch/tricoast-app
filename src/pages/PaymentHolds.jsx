@@ -6,24 +6,15 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ShieldAlert, AlertTriangle, FileText, ExternalLink } from 'lucide-react';
+import useActiveComplianceIssues from '@/hooks/useActiveComplianceIssues';
 
 export default function PaymentHolds() {
   const navigate = useNavigate();
 
-  const { data: restrictedInstallers = [] } = useQuery({
-    queryKey: ['restricted-installers'],
-    queryFn: () => base44.entities.Installer.filter({ is_restricted: true }),
-  });
-
-  const { data: expiredCredentials = [] } = useQuery({
-    queryKey: ['expired-credentials'],
-    queryFn: () => base44.entities.VendorCredential.filter({ status: 'Expired' }),
-  });
-
-  const { data: vendors = [] } = useQuery({
-    queryKey: ['vendors'],
-    queryFn: () => base44.entities.Vendor.list(),
-  });
+  // Holds only apply to contractors that are still active — a deactivated
+  // subcontractor's expired licence is not an active hold, and its history stays
+  // on the subcontractor record itself.
+  const { restrictedInstallers, expiredCredentials } = useActiveComplianceIssues();
 
   const { data: quotes = [] } = useQuery({
     queryKey: ['sold-quotes'],

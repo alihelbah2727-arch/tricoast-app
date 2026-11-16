@@ -26,6 +26,9 @@ export default function SubcontractorPayablesRow({ payable, isOpen, onToggle }) 
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <p className="text-sm font-medium truncate">{payable.name}</p>
+              {payable.isActive === false && (
+                <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-700 border-amber-200">Inactive</Badge>
+              )}
               <Badge className={`text-[10px] ${TRADE_COLORS[payable.trade] || 'bg-slate-50 text-slate-700'}`}>{payable.trade}</Badge>
               <Badge variant="outline" className={`text-[10px] ${STATUS_COLORS[payable.status]}`}>{payable.status}</Badge>
             </div>

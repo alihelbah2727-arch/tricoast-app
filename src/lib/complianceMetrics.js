@@ -1,4 +1,5 @@
 import { differenceInDays } from 'date-fns';
+import { inactiveOwnerKeys, isCredentialOwnedByInactive } from '@/lib/inactiveOwners';
 
 // Single source of truth for the contractor-compliance percentage, so the
 // Dashboard KPI and the Subcontractors page can never disagree.
@@ -17,17 +18,24 @@ export function getComplianceStatus(expiryStr) {
 }
 
 export function computeComplianceMetrics({ subcontractors = [], credentials = [], installers = [] } = {}) {
+  // Deactivated companies and installers keep their documents on their own record
+  // as history, but no longer count toward active compliance.
+  const activeSubcontractors = subcontractors.filter((s) => s && s.is_active !== false && !s.archived);
+  const activeInstallers = installers.filter((i) => i && i.is_active !== false);
+  const inactiveOwners = inactiveOwnerKeys({ subcontractors, installers });
+  const activeCredentials = credentials.filter((c) => !isCredentialOwnedByInactive(c, inactiveOwners));
+
   const totalInstallers =
-    installers.length || subcontractors.reduce((sum, s) => sum + (s.installers?.length || 0), 0);
+    activeInstallers.length || activeSubcontractors.reduce((sum, s) => sum + (s.installers?.length || 0), 0);
 
   const statuses = [];
-  subcontractors.forEach((s) => {
+  activeSubcontractors.forEach((s) => {
     statuses.push(getComplianceStatus(s.liability_insurance_expiry));
     statuses.push(getComplianceStatus(s.wsib_expiry));
     (s.home_depot_badges || []).forEach((b) => statuses.push(getComplianceStatus(b.expiry_date)));
   });
-  credentials.forEach((c) => statuses.push(getComplianceStatus(c.expiry_date)));
-  installers.forEach((inst) => {
+  activeCredentials.forEach((c) => statuses.push(getComplianceStatus(c.expiry_date)));
+  activeInstallers.forEach((inst) => {
     statuses.push(getComplianceStatus(inst.liability_insurance_expiry));
     statuses.push(getComplianceStatus(inst.wsib_expiry));
     statuses.push(getComplianceStatus(inst.license_expiry));
