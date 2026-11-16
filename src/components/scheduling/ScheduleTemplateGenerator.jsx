@@ -5,7 +5,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { readTemplateDraft, saveTemplateDraft, clearTemplateDraft } from '@/lib/scheduleTemplateDraft';
 import { generateSchedule, TRADE_STYLES, TRADES, formatRange, addWorkdays, formatDate } from '@/lib/scheduleUtils';
 import { effectiveRenoType } from '@/lib/quoteUtils';
-import { CalendarPlus, Loader2, CheckCircle2, AlertCircle, Clock, UserCheck, RefreshCw } from 'lucide-react';
+import { CalendarPlus, Loader2, CheckCircle2, AlertCircle, Clock, UserCheck, RefreshCw, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 
@@ -204,6 +204,13 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
   // Rename a generated task before saving.
   const renameTask = (idx, name) => {
     setGeneratedTasks(prev => prev.map((t, i) => (i === idx ? { ...t, name } : t)));
+  };
+
+  // Drop a single task from the schedule. A saved task leaves the saved
+  // schedule on the next Save Tasks / Save Schedule; an unsaved one just
+  // disappears from the list.
+  const removeTask = (idx) => {
+    setGeneratedTasks(prev => prev.filter((_, i) => i !== idx));
   };
 
   // Edit a task's duration: the end date is recomputed from its start date in
@@ -496,6 +503,15 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
                   title="Duration in workdays"
                   className="shrink-0 w-11 h-7 text-[11px] text-right border border-input rounded px-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
                 />
+                <button
+                  type="button"
+                  onClick={() => removeTask(i)}
+                  disabled={!canEdit}
+                  title="Delete this task"
+                  className="shrink-0 h-7 w-7 inline-flex items-center justify-center rounded border border-transparent text-muted-foreground/60 hover:text-destructive hover:bg-destructive/5 transition-colors disabled:opacity-40 disabled:hover:text-muted-foreground/60 disabled:hover:bg-transparent"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
                 </div>
                 <div className="flex items-center gap-1.5 mt-1 pl-6 text-[10px] text-muted-foreground">
                   <Clock className="w-3 h-3 shrink-0" />
