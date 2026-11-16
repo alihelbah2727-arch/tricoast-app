@@ -1,4 +1,5 @@
 import React from 'react';
+import AfsFinalItemList from './AfsFinalItemList';
 
 /**
  * Plain-language header for a job's material changes, shown above the PO table.
@@ -10,7 +11,7 @@ import React from 'react';
 
 const CHIP = 'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide';
 
-export default function AfsMaterialOverview({ rows = [], changeMap }) {
+export default function AfsMaterialOverview({ rows = [], changeMap, items = [] }) {
   if (!rows.length) return null;
 
   const added = rows.filter((r) => r.type === 'added' && Number(r.amount) > 0);
@@ -55,6 +56,8 @@ export default function AfsMaterialOverview({ rows = [], changeMap }) {
           </ul>
         </div>
       )}
+
+      {items.length > 0 && <AfsFinalItemList items={items} />}
     </div>
   );
 }
