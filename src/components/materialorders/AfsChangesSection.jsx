@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/card';
 import { GitBranch, ExternalLink, Send, Printer, ChevronDown } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { useToast } from '@/components/ui/use-toast';
+import usePersistentToggle from '@/lib/usePersistentToggle';
 
 // Builds a clean, print-ready HTML document for the AFS material changes and
 // opens it in a new window so the browser print dialog prints only the change
@@ -100,7 +101,8 @@ export default function AfsChangesSection({ quoteId, onSendAfsPO }) {
   const { toast } = useToast();
   // Collapsed by default: the counts, net total and actions stay visible, the
   // per-line table only opens when purchasing needs to review or edit it.
-  const [open, setOpen] = useState(false);
+  // The user's last choice is remembered.
+  const [open, setOpen] = usePersistentToggle('material-order-afs-changes', false);
 
   const { data: addons = [] } = useQuery({
     queryKey: ['afs-addons-for-material-order', quoteId],

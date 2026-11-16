@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Truck, ChevronDown } from 'lucide-react';
+import usePersistentToggle from '@/lib/usePersistentToggle';
 
 const SOURCE_OPTIONS = ['N/A', 'Stock', 'Online'];
 
@@ -13,9 +14,10 @@ const SOURCE_OPTIONS = ['N/A', 'Stock', 'Online'];
  * handled by the parent's useMaterialSourceUpdates.
  */
 export default function SentOnlineEtaCard({ materials, onEtaChange, onSourceChange }) {
-  // Open automatically when an online material is still missing its ETA.
+  // Open automatically when an online material is still missing its ETA,
+  // otherwise remember whatever the user last chose.
   const needsAttention = (materials || []).some((m) => m.source === 'Online' && !m.eta);
-  const [open, setOpen] = useState(needsAttention);
+  const [open, setOpen] = usePersistentToggle('material-order-sent-etas', needsAttention);
 
   if (!materials || materials.length === 0) return null;
 

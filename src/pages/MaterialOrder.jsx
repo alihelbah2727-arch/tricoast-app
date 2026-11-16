@@ -18,6 +18,7 @@ import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import VendorPOView from '@/components/materialorders/VendorPOView';
+import usePersistentToggle from '@/lib/usePersistentToggle';
 import MaterialOrderHistory from '@/components/materialorders/MaterialOrderHistory';
 import MaterialOrderActivitySummary from '@/components/materialorders/MaterialOrderActivitySummary';
 import SendMaterialRow from '@/components/materialorders/SendMaterialRow';
@@ -67,7 +68,7 @@ export default function MaterialOrder() {
   const [showSendDialog, setShowSendDialog] = useState(false);
   const [sendingPO, setSendingPO] = useState(false);
   const [selectedMaterialIds, setSelectedMaterialIds] = useState(new Set());
-  const [showSendPanel, setShowSendPanel] = useState(false);
+  const [showSendPanel, setShowSendPanel] = usePersistentToggle('material-order-send-panel', false);
   const [sendOverrides, setSendOverrides] = useState({});
   const [selectedRoughIds, setSelectedRoughIds] = useState(new Set());
   const [highlightedRoughIds, setHighlightedRoughIds] = useState(new Set());
