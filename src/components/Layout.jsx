@@ -65,6 +65,7 @@ const NAV_GROUPS = [
       { path: '/scheduling', label: 'Scheduling Hub', labelKey: 'nav.schedulingHub', icon: CalendarClock },
       { path: '/purchasing', label: 'Purchasing Hub', labelKey: 'nav.purchasingHub', icon: PackageSearch },
       { path: '/project-manager', label: 'Project Manager', labelKey: 'nav.projectManager', icon: UserCog },
+      { path: '/my-jobs', label: 'Subcontractors', labelKey: 'nav.subcontractors', icon: HardHat },
     ],
   },
   { type: 'link', path: '/approvals', label: 'Approvals', labelKey: 'nav.approvals', icon: ShieldCheck, adminOrEstimator: true },
@@ -87,7 +88,6 @@ const NAV_GROUPS = [
     ],
   },
   { type: 'link', path: '/hr', label: 'HR Portal', labelKey: 'nav.hrPortal', icon: UserCog, adminOrDataAdminOrFinance: true },
-  { type: 'link', path: '/my-jobs', label: 'My Jobs', labelKey: 'nav.myJobs', icon: HardHat, subcontractorOnly: true },
   { type: 'link', path: '/invoicing', label: 'Invoicing', labelKey: 'nav.invoicing', icon: FileText, contractorOnly: true },
   { type: 'link', path: '/email-logs', label: 'Email Logs', labelKey: 'nav.emailLogs', icon: Mail, hideFromAdmin: true, hideFromContractor: true },
   { type: 'link', path: '/support', label: 'Support', labelKey: 'nav.support', icon: Headphones, hideFromAdmin: true },
@@ -257,6 +257,11 @@ export default function Layout() {
         }
         if (isProjectManager) {
           return { type: 'link', path: '/project-manager', label: 'Project Manager Hub', labelKey: 'nav.projectManagerHub', icon: UserCog };
+        }
+        // A subcontractor only reaches their own jobs here, so it stays a
+        // plain link instead of a one-item dropdown.
+        if (isSubcontractor && !isAdmin) {
+          return { type: 'link', path: '/my-jobs', label: 'Subcontractors', labelKey: 'nav.subcontractors', icon: HardHat };
         }
       }
       return group.type === 'dropdown' ? { ...group, items: group.items.filter(filterItem) } : group;
