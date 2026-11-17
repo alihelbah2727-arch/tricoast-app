@@ -1,0 +1,45 @@
+{
+  "name": "What's New Auto Sync",
+  "description": "Daily at 7am, mirrors any recent software update announcement into the in-app What's New feed so the popover always lists the latest changes. Entries are linked to the update they came from, so nothing is ever published twice.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 7 * * *",
+      "one_time_date": null,
+      "timezone": "America/Toronto",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "whats_new_auto_sync",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "sync_whats_new": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "syncWhatsNewFromUpdates",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Publish latest updates to What's New",
+            "description": "Mirrors recent update announcements into the feed"
+          }
+        }
+      }
+    ]
+  }
+}

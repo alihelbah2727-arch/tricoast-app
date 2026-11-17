@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Plus, Pencil, Trash2, Sparkles } from 'lucide-react';
+import { Plus, Pencil, Trash2, Sparkles, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 
@@ -64,6 +64,18 @@ export default function WhatsNewSettings() {
     onError: (e) => toast.error('Failed: ' + (e?.message || 'unknown')),
   });
 
+  // Pulls the newest software update announcements into the feed on demand.
+  const syncMutation = useMutation({
+    mutationFn: () => base44.functions.invoke('syncWhatsNewFromUpdates', {}),
+    onSuccess: (res) => {
+      const created = res?.data?.created ?? 0;
+      queryClient.invalidateQueries({ queryKey: ['whats-new-features-admin'] });
+      queryClient.invalidateQueries({ queryKey: ['whats-new-features'] });
+      toast.success(created ? `Published ${created} update${created === 1 ? '' : 's'}` : 'Already up to date');
+    },
+    onError: () => toast.error('Could not sync the latest updates'),
+  });
+
   const deleteMutation = useMutation({
     mutationFn: (id) => base44.entities.WhatsNewFeature.delete(id),
     onSuccess: () => {
@@ -107,10 +119,15 @@ export default function WhatsNewSettings() {
           </div>
           <div>
             <h2 className="text-lg font-semibold">What's New</h2>
-            <p className="text-sm text-muted-foreground">Feature announcements shown to users in the navbar</p>
+            <p className="text-sm text-muted-foreground">Every software update is published here automatically. You can also add your own.</p>
           </div>
         </div>
-        <Button onClick={openAdd} className="gap-1.5"><Plus className="w-4 h-4" /> Add Feature</Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => syncMutation.mutate()} disabled={syncMutation.isPending} className="gap-1.5">
+            <RefreshCw className={`w-4 h-4 ${syncMutation.isPending ? 'animate-spin' : ''}`} /> Sync now
+          </Button>
+          <Button onClick={openAdd} className="gap-1.5"><Plus className="w-4 h-4" /> Add Feature</Button>
+        </div>
       </div>
 
       {isLoading ? (
@@ -136,7 +153,14 @@ export default function WhatsNewSettings() {
               <tbody className="divide-y divide-border">
                 {features.map(f => (
                   <tr key={f.id}>
-                    <td className="px-4 py-3 font-medium">{f.title}</td>
+                    <td className="px-4 py-3 font-medium">
+                      <div className="flex items-center gap-2">
+                        <span>{f.title}</span>
+                        {f.source === 'update_log' && (
+                          <span className="text-[10px] font-semibold uppercase tracking-wide text-primary bg-primary/10 px-1.5 py-0.5 rounded">Auto</span>
+                        )}
+                      </div>
+                    </td>
                     <td className="px-4 py-3 text-muted-foreground max-w-xs truncate">{f.description}</td>
                     <td className="px-4 py-3 text-muted-foreground">{f.link_route || '—'}</td>
                     <td className="px-4 py-3 text-muted-foreground">{f.published_at ? format(new Date(f.published_at), 'MMM d, yyyy') : '—'}</td>
@@ -159,7 +183,12 @@ export default function WhatsNewSettings() {
             {features.map(f => (
               <div key={f.id} className="p-4 rounded-lg border border-border bg-muted/30">
                 <div className="flex items-start justify-between gap-2">
-                  <p className="font-semibold text-sm">{f.title}</p>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <p className="font-semibold text-sm">{f.title}</p>
+                    {f.source === 'update_log' && (
+                      <span className="text-[10px] font-semibold uppercase tracking-wide text-primary bg-primary/10 px-1.5 py-0.5 rounded shrink-0">Auto</span>
+                    )}
+                  </div>
                   <Switch checked={f.is_active !== false} onCheckedChange={() => toggleActive(f)} />
                 </div>
                 {f.description && <p className="text-xs text-muted-foreground mt-1">{f.description}</p>}

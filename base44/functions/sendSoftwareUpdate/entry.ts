@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { normalizeEmailList } from '../../shared/normalizeEmail.ts';
+import { syncWhatsNewFromUpdateLogs } from '../../shared/whatsNewSync.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 const FROM_ADDRESS = 'Tri Coast OS <noreply@tricoast-os.com>';
@@ -106,6 +107,13 @@ Deno.serve(async (req) => {
       });
     } catch (logError) {
       console.error('Failed to log update:', logError);
+    }
+
+    // Publish the same update into the in-app "What's New" feed straight away.
+    try {
+      await syncWhatsNewFromUpdateLogs(base44.asServiceRole);
+    } catch (syncError) {
+      console.error('Failed to sync What\'s New:', syncError);
     }
 
     return Response.json({

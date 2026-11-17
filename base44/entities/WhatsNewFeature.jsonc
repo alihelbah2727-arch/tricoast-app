@@ -1,7 +1,7 @@
 {
   "name": "WhatsNewFeature",
   "type": "object",
-  "description": "Admin-managed 'What's New' feature announcement surfaced to users via the navbar hover popover. Users see entries whose published_at is after their last_seen_whats_new_at timestamp (stored on the User profile). visible_roles optionally restricts which roles see a given entry; empty = visible to all roles.",
+  "description": "Feature announcement shown in the navbar 'What's New' popover. Entries are created automatically from every software update emailed to the team (source = 'update_log', linked by source_id) and can also be written by hand in Settings. Users see entries whose published_at is after their last_seen_whats_new_at timestamp; visible_roles optionally restricts which roles see a given entry (empty = all roles).",
   "properties": {
     "title": {
       "type": "string",
@@ -18,7 +18,7 @@
     "published_at": {
       "type": "string",
       "format": "date-time",
-      "description": "When this feature was published; compared against user.last_seen_whats_new_at to determine which entries are unseen"
+      "description": "When this feature was published; compared against user.last_seen_whats_new_at to determine which entries are unseen. Auto-created entries use the update's send time."
     },
     "is_active": {
       "type": "boolean",
@@ -49,7 +49,24 @@
     },
     "created_by_email": {
       "type": "string",
-      "description": "Email of the admin who created this entry"
+      "description": "Email of the admin who created this entry (the sender of the update, for auto-created entries)"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "manual",
+        "update_log"
+      ],
+      "enumColors": [
+        "gray",
+        "blue"
+      ],
+      "default": "manual",
+      "description": "How the entry was created: 'manual' = written by an admin in Settings, 'update_log' = mirrored automatically from a software update announcement."
+    },
+    "source_id": {
+      "type": "string",
+      "description": "SystemUpdateLog record this entry was generated from. Used to keep the sync idempotent so the same announcement is never published twice."
     }
   },
   "required": [
