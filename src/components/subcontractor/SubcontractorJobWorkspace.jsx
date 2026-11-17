@@ -183,6 +183,7 @@ export default function SubcontractorJobWorkspace({
           quote={quote}
           assignedItems={assignedItems}
           contractorName={contractorLookupName}
+          resolvedSubcontractor={resolvedSubcontractor}
           onClose={() => setScopesOpen(false)}
         />
       )}

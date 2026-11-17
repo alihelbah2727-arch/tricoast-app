@@ -7,6 +7,7 @@ import { getScopeDesc } from '@/lib/getScopeDesc';
 import { approvedInstallerPrice } from '@/lib/installerScopePricing';
 import { useTradeInstallerPricing } from '@/lib/useTradeInstallerPricing';
 import { scopePricingOptions } from '@/lib/installerPricingModes';
+import AssignInstallerLink from '@/components/subcontractor/AssignInstallerLink';
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
@@ -37,7 +38,7 @@ function belongsToTrade(s, trade) {
   return false;
 }
 
-function TradeCard({ trade, items, showPrices = true, showLineAmounts = true }) {
+function TradeCard({ trade, items, showPrices = true, showLineAmounts = true, footer = null }) {
   const [expanded, setExpanded] = useState(false);
   const colors = TRADE_COLORS[trade];
   const rows = items.map((item, i) => {
@@ -130,6 +131,8 @@ function TradeCard({ trade, items, showPrices = true, showLineAmounts = true }) 
           )}
         </div>
       )}
+
+      {footer}
     </div>
   );
 }
@@ -139,7 +142,7 @@ function TradeCard({ trade, items, showPrices = true, showLineAmounts = true }) 
  * opens, showing this job's scope documents by trade, read only. Pricing on each
  * trade is the installer price scheduling approved for it.
  */
-export default function SubcontractorScopeDrawer({ quote, assignedItems = [], contractorName, onClose }) {
+export default function SubcontractorScopeDrawer({ quote, assignedItems = [], contractorName, resolvedSubcontractor, onClose }) {
   const { data: panelData, isLoading } = useQuery({
     queryKey: ['scope-panel-data', quote.id],
     queryFn: async () => {
@@ -147,6 +150,33 @@ export default function SubcontractorScopeDrawer({ quote, assignedItems = [], co
       return res?.data;
     },
     refetchOnMount: 'always',
+  });
+
+  // The crew this company can hand a trade to.
+  const installers = useMemo(() => {
+    const list = [];
+    if (resolvedSubcontractor?.installer_name) {
+      list.push({
+        name: resolvedSubcontractor.installer_name,
+        trade: resolvedSubcontractor.installer_trade,
+        phone: resolvedSubcontractor.installer_phone || '',
+        email: resolvedSubcontractor.installer_email || '',
+      });
+    }
+    (resolvedSubcontractor?.installers || []).forEach(i => {
+      if (i.name && !list.find(x => x.name === i.name)) {
+        list.push({ name: i.name, trade: i.trade, phone: i.phone || '', email: i.email || '' });
+      }
+    });
+    return list;
+  }, [resolvedSubcontractor]);
+
+  // The scope links already handed out for this job, so an installer stays
+  // assigned and the same link is reused rather than reissued.
+  const { data: links = [], refetch: refetchLinks } = useQuery({
+    queryKey: ['installer-scope-links', quote.id],
+    queryFn: () => base44.entities.InstallerScopeLink.filter({ quote_id: quote.id }, '-created_date', 100),
+    staleTime: 15000,
   });
 
   const myName = (contractorName || '').toLowerCase();
@@ -210,6 +240,16 @@ export default function SubcontractorScopeDrawer({ quote, assignedItems = [], co
                   items={g.items}
                   showPrices={pricing.showPrices}
                   showLineAmounts={pricing.showLineAmounts}
+                  footer={
+                    <AssignInstallerLink
+                      quote={quote}
+                      trade={g.trade}
+                      installers={installers.filter(i => !i.trade || i.trade === g.trade || g.trade === 'Labour')}
+                      pricingOptions={byTrade[g.trade]?.pricing_options || byTrade[g.trade]?.pricing_mode}
+                      links={links.filter(l => l.trade === g.trade && !l.revoked)}
+                      onCreated={refetchLinks}
+                    />
+                  }
                 />
               );
             })
