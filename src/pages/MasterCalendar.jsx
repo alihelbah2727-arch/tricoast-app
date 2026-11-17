@@ -435,7 +435,27 @@ export default function MasterCalendar() {
       } else if (meta.kind === 'report') {
         await base44.entities.QuoteReport.update(meta.id, { [meta.field]: newDateStr });
       } else if (meta.kind === 'meeting') {
+        const meeting = meetingMap[meta.id] || await base44.entities.CalendarMeeting.get(meta.id);
+        const previousDate = meeting?.meeting_date || event.date;
         await base44.entities.CalendarMeeting.update(meta.id, { meeting_date: newDateStr });
+        if ((meeting?.invitee_emails || []).length) {
+          try {
+            const res = await base44.functions.invoke('notifyMeetingRescheduled', {
+              meeting_id: meta.id,
+              previous_date: previousDate,
+            });
+            const sent = res?.data?.sent ?? 0;
+            const failed = res?.data?.failed ?? 0;
+            if (failed > 0) {
+              toast.warning(`Meeting moved — ${sent} invitee${sent === 1 ? '' : 's'} notified, ${failed} failed`);
+            } else if (sent > 0) {
+              toast.success(`${sent} invitee${sent === 1 ? '' : 's'} notified of the new date`);
+            }
+          } catch (err) {
+            console.error('meeting reschedule notify error', err);
+            toast.warning('Meeting moved, but the invitees could not be emailed');
+          }
+        }
       }
       toast.success(`Rescheduled to ${formatLocalDate(newDateStr)}`);
       await refetch();

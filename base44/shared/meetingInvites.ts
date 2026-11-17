@@ -1,0 +1,146 @@
+// Shared virtual-meeting email: one template for the first invitation and the
+// "meeting moved" notice, plus the paced Resend delivery both senders use.
+import { getTriCoastLogoImg } from './triCoastLogo.ts';
+
+export const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+export function esc(v: any): string {
+  if (v === null || v === undefined) return '';
+  return String(v)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+export function prettyTime(t: string): string {
+  const m = /^(\d{1,2}):(\d{2})$/.exec((t || '').trim());
+  if (!m) return (t || '').trim();
+  let h = parseInt(m[1], 10);
+  const minutes = m[2];
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return `${h}:${minutes} ${suffix}`;
+}
+
+export function longDate(iso: string): string {
+  const d = new Date(`${iso}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString('en-CA', {
+    weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC',
+  });
+}
+
+export function inviteSubject(meeting: any, previousDate?: string): string {
+  const when = longDate(meeting.meeting_date);
+  return previousDate
+    ? `Meeting moved: ${meeting.title} — now ${when}`
+    : `Meeting invite: ${meeting.title} — ${when}`;
+}
+
+export function inviteHtml(meeting: any, previousDate?: string): string {
+  const timeRange = [prettyTime(meeting.start_time), prettyTime(meeting.end_time)]
+    .filter(Boolean).join(' – ');
+  const cells = (k: string, v: any, style = '') => `<tr><td style="padding: 6px 12px; background: #f3f4f6; font-weight: bold; width: 140px;">${esc(k)}</td><td style="padding: 6px 12px; border-bottom: 1px solid #e5e7eb;${style}">${esc(v)}</td></tr>`;
+
+  const rows = [
+    previousDate ? cells('Previous date', longDate(previousDate), 'text-decoration: line-through; color: #888;') : '',
+    cells('Meeting', meeting.title),
+    cells(previousDate ? 'New date' : 'Date', longDate(meeting.meeting_date), previousDate ? 'font-weight: bold; color: #ea580c;' : ''),
+    timeRange ? cells('Time', timeRange) : '',
+    cells('Organizer', meeting.organizer_name || meeting.organizer_email || ''),
+  ].join('');
+
+  const headline = previousDate ? 'This meeting has been moved' : "You're invited to a virtual meeting";
+  const subline = previousDate
+    ? 'The date below has changed. Your video link is the same — there is no new link to save.'
+    : 'The details are below.';
+
+  return `<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"/></head>
+<body style="font-family:Arial,sans-serif;font-size:15px;color:#333;max-width:600px;margin:0 auto;padding:24px;">
+  <div style="margin-bottom:24px;padding-bottom:16px;border-bottom:3px solid #F26522;">
+    ${getTriCoastLogoImg('max-width:180px;height:auto;display:block;')}
+    <div style="font-size:11px;color:#F26522;font-weight:700;margin-top:6px;">The Home Depot's Trusted National Renovator</div>
+    <div style="font-size:11px;color:#555;">1-888-510-RENO (7366)</div>
+  </div>
+
+  <p style="font-size:16px;font-weight:bold;margin:0 0 6px;">${esc(headline)}</p>
+  <p style="margin:0;">${esc(subline)}</p>
+
+  <table style="border-collapse: collapse; width: 100%; max-width: 600px; margin-top: 12px;">
+    ${rows}
+  </table>
+
+  ${meeting.description ? `<p style="margin-top:16px;white-space:pre-wrap;">${esc(meeting.description)}</p>` : ''}
+
+  <p style="margin-top: 20px;">
+    <a href="${esc(meeting.meeting_link)}" style="display: inline-block; padding: 12px 22px; background-color: #ea580c; color: #ffffff; text-decoration: none; border-radius: 6px; font-weight: bold;">Join video meeting →</a>
+  </p>
+
+  <p style="margin-top: 16px; font-size: 13px; color: #555;">
+    Or open this link in your browser:<br/>
+    <a href="${esc(meeting.meeting_link)}" style="color:#ea580c; word-break: break-all;">${esc(meeting.meeting_link)}</a>
+  </p>
+  <p style="font-size: 13px; color: #555;">No app or download needed — the meeting opens in your browser.</p>
+  <p style="margin-top: 24px; font-size: 12px; color: #888;">Sent from Tri Coast OS on behalf of ${esc(meeting.organizer_name || meeting.organizer_email)}.</p>
+</body>
+</html>`;
+}
+
+export type DeliveryResult = { email: string; status: string; error?: string };
+
+export async function sendMeetingEmail(
+  apiKey: string,
+  to: string,
+  meeting: any,
+  previousDate?: string,
+): Promise<DeliveryResult> {
+  const replyTo = (meeting.organizer_email || '').trim();
+  const payload: Record<string, any> = {
+    from: 'Tri Coast OS <noreply@tricoast-os.com>',
+    to,
+    subject: inviteSubject(meeting, previousDate),
+    html: inviteHtml(meeting, previousDate),
+  };
+  if (EMAIL_RE.test(replyTo)) payload.reply_to = replyTo;
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) {
+      const detail = await res.text();
+      return { email: to, status: 'failed', error: detail.slice(0, 200) };
+    }
+    return { email: to, status: 'sent' };
+  } catch (e) {
+    return { email: to, status: 'failed', error: (e as Error).message };
+  }
+}
+
+// Resend throttles to 10 requests per second. Firing several sends in parallel
+// blows through that limit, so emails go out one at a time, paced just under the
+// limit, with one retry for anything the provider rate-limited.
+export async function deliverMeetingEmails(
+  apiKey: string,
+  recipients: string[],
+  meeting: any,
+  previousDate?: string,
+): Promise<DeliveryResult[]> {
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  const delivery: DeliveryResult[] = [];
+  for (const to of recipients) {
+    let result = await sendMeetingEmail(apiKey, to, meeting, previousDate);
+    if (result.status === 'failed' && /rate.?limit|too many request/i.test(result.error || '')) {
+      await wait(1500);
+      result = await sendMeetingEmail(apiKey, to, meeting, previousDate);
+    }
+    delivery.push(result);
+    await wait(150);
+  }
+  return delivery;
+}
