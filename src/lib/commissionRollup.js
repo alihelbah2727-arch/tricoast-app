@@ -2,11 +2,9 @@
  * AFS / add-on commission roll-up.
  *
  * An AFS change order (and any other add-on contract) is a document on a job
- * that is already sold, not a job of its own. Its consultant commission belongs
- * to the job it was raised against, so every commission view reports ONE figure
- * per job: the parent's own commission plus the commission earned on its
- * add-ons. The add-on row itself never carries a commission, which is what keeps
- * the totals from double-counting.
+ * that is already sold, not a job of its own. Commission is paid on the sold
+ * contract only, so an add-on never adds to it. The add-on row itself carries no
+ * commission of its own either, which keeps the job's figure counting once.
  *
  * Nested add-ons (an add-on raised against an add-on) resolve up to the root
  * parent job. An add-on whose parent is not in the loaded set is left standing,
@@ -93,7 +91,7 @@ export function buildCommissionRollup(quotes = []) {
     addOnsFor,
     addOnCountFor: (id) => addOnsFor(id).length,
     addOnAmountFor,
-    /** Consolidated job commission: own + add-ons (0 on an add-on row). */
-    amountFor: (q) => (!q?.id || parentIdOf[q.id] ? 0 : resolveOwnCommission(q) + addOnAmountFor(q.id)),
+    /** The job's contract commission (0 on an add-on row): add-ons are not paid. */
+    amountFor: (q) => (!q?.id || parentIdOf[q.id] ? 0 : resolveOwnCommission(q)),
   };
 }

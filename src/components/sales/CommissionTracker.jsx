@@ -113,12 +113,11 @@ export default function CommissionTracker() {
 
     // Stored commission_amount (backend-recomputed with the scoped T2S floor) is
     // authoritative; fall back to the projected whole-quote figure only for
-    // quotes with no stored amount yet. Add-on commission is added on top for
-    // the parent job.
+    // quotes with no stored amount yet. Commission is paid on the sold contract
+    // only, so add-ons raised against the job never add to it.
     const commissionOf = (q) => {
       const stored = q.commission_amount || 0;
-      const own = stored > 0 ? stored : getCommission(q.total, slabs, customRate, q.subtotal, q.afsDifference || 0, q.renovation_type).amount;
-      return own + rollup.addOnAmountFor(q.id);
+      return stored > 0 ? stored : getCommission(q.total, slabs, customRate, q.subtotal, q.afsDifference || 0, q.renovation_type).amount;
     };
 
     const allTimeCommission = sold.reduce((sum, q) => sum + commissionOf(q), 0);
@@ -147,7 +146,6 @@ export default function CommissionTracker() {
           ...q,
           commissionAmount: commissionOf(q),
           commissionSlab: slab,
-          addOnAmount: rollup.addOnAmountFor(q.id),
           addOnCount: rollup.addOnCountFor(q.id),
           report: reportByQuote[q.id],
         };

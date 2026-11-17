@@ -241,7 +241,8 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
   };
 
   // AFS change orders and other add-on contracts report their commission on the
-  // parent job, so each job carries exactly one commission figure.
+  // parent job, so each job carries exactly one commission figure. Add-ons do
+  // not earn commission: a job pays commission on its sold contract only.
   const rollup = useMemo(() => buildCommissionRollup(soldQuotes), [soldQuotes]);
 
   const deductionByQuote = useMemo(() => {
@@ -295,12 +296,11 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
       if (!map[key]) map[key] = { rep, quotes: [], totalCommission: 0, verifiedCommission: 0, pendingCommission: 0, deductions: 0, netCommission: 0 };
 
       const report = reportMap[q.id] || {};
-      const addOnCommission = rollup.addOnAmountFor(q.id);
       const onAddOn = isAddOnQuote(q);
       // An add-on row carries no commission of its own: it is consolidated into
-      // the parent job above. The parent's figure is its own entitlement plus
-      // every add-on raised against it.
-      const commissionTotal = onAddOn ? 0 : resolveOwnCommission(q) + addOnCommission;
+      // the parent job. The job's figure is its sold contract's commission, so
+      // add-ons raised against it never add to what the consultant is paid.
+      const commissionTotal = onAddOn ? 0 : resolveOwnCommission(q);
       const ded = deductionByQuote[q.id] || 0;
 
       // Split commission across milestones proportionally based on payment amounts
@@ -348,7 +348,6 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
         total: q.total || 0,
         commissionTotal,
         onAddOn,
-        addOnCommission,
         addOnCount: rollup.addOnCountFor(q.id),
         milestones,
         verifiedCommission,
@@ -644,7 +643,7 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                                     <span>{formatCurrency(q.commissionTotal)}</span>
                                     {q.addOnCount > 0 && (
                                       <span className="text-[10px] font-normal text-muted-foreground">
-                                        incl. {formatCurrency(q.addOnCommission)} from add-ons
+                                        contract only · {q.addOnCount} add-on{q.addOnCount > 1 ? 's' : ''} excluded
                                       </span>
                                     )}
                                   </div>

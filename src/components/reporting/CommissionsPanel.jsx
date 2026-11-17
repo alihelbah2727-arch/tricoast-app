@@ -10,7 +10,7 @@ import MonthlyCommissionsChart from './MonthlyCommissionsChart';
 import ConsultantInvoicesPanel from '@/components/finance/ConsultantInvoicesPanel';
 import { exportToExcel } from '@/lib/exportExcel';
 import ExcelExportButton from './ExcelExportButton';
-import { buildCommissionRollup, isAddOnQuote } from '@/lib/commissionRollup';
+import { isAddOnQuote } from '@/lib/commissionRollup';
 
 const COLORS = [
   '#f97316', '#3b82f6', '#10b981', '#8b5cf6', '#f59e0b',
@@ -59,10 +59,10 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {}, deduction
 
   // AFS change orders and other add-on contracts report their commission on the
   // parent job, so the summary counts it once — on the job it belongs to.
-  const rollup = useMemo(() => buildCommissionRollup(soldQuotes), [soldQuotes]);
+  // Commission is paid on the sold contract only, never on an add-on.
   const rolledCommission = (q) => {
     if (isAddOnQuote(q)) return 0;
-    return (q.commission_amount || 0) + rollup.addOnAmountFor(q.id);
+    return q.commission_amount || 0;
   };
 
   // Sum deductions per quote so net commission = commission_amount - deductions.
