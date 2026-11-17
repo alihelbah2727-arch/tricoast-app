@@ -102,6 +102,8 @@ Deno.serve(async (req) => {
       region: lead.region,
       address: lead.address,
       store_name: lead.store_name,
+      renovation_type: lead.renovation_type,
+      lead_type: lead.lead_type,
     });
     const cc = Array.from(new Set([
       ...(assigned_by_email ? [assigned_by_email] : []),

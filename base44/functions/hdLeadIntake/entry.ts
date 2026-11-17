@@ -397,6 +397,8 @@ Deno.serve(async (req) => {
           region: province,
           address: fullAddress,
           store_name: storeName,
+          renovation_type: leadType,
+          lead_type: leadType,
         });
         for (const watcherEmail of watchers) {
           if (watcherEmail === notifyEmail) continue;

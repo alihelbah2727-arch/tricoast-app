@@ -598,6 +598,8 @@ Deno.serve(async (req) => {
             region: leadData.region,
             address: leadData.address,
             store_name: (leadData as any).store_name,
+            renovation_type: leadData.renovation_type,
+            lead_type: (leadData as any).lead_type,
           });
           const repCc = Array.from(new Set([
             ...watchers,

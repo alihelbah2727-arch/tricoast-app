@@ -50,6 +50,8 @@ Deno.serve(async (req) => {
             region: data.region,
             address: data.address,
             store_name: data.store_name,
+            renovation_type: data.renovation_type,
+            lead_type: data.lead_type,
           });
           const repCc = Array.from(new Set([
             notifyEmail,
