@@ -41,7 +41,13 @@ export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, ba
           )}
         </div>
       </PopoverTrigger>
-      <PopoverContent className="w-72 p-0 z-50" side="top" align="start">
+      <PopoverContent
+        className="w-72 p-0 z-50 max-h-[var(--radix-popover-content-available-height,70vh)] overflow-y-auto overscroll-contain"
+        side="top"
+        align="start"
+        sideOffset={6}
+        collisionPadding={12}
+      >
         <div className="p-3 border-b bg-muted/40">
           <div className="flex items-center justify-between gap-2">
             <div>
