@@ -533,6 +533,29 @@ Deno.serve(async (req) => {
           }
         }
 
+        // INSTALL leads from a parsed email always go to Tamara. This is applied
+        // after the duplicate-client and repeat-customer checks so it overrides
+        // "keep the original rep" and the sales-manager repeat routing, as well
+        // as the general auto-assignment rules.
+        if (String(extracted.lead_type || '').trim().toUpperCase() === 'INSTALL') {
+          const INSTALL_ASSIGNEE_EMAIL = 'tamara@tricoastrenos.com';
+          let installAssigneeName = 'Tamara';
+          try {
+            const allUsersForInstall = await base44.asServiceRole.entities.User.list();
+            const tamara = allUsersForInstall.find(
+              (u: any) => String(u.email || '').toLowerCase() === INSTALL_ASSIGNEE_EMAIL
+            );
+            if (tamara?.full_name) installAssigneeName = tamara.full_name;
+          } catch (e) {
+            console.log('INSTALL assignee lookup failed:', (e as Error).message);
+          }
+          assignedEmail = INSTALL_ASSIGNEE_EMAIL;
+          assignedName = installAssigneeName;
+          matchedRule = 'install_fixed_assignee';
+          assignmentError = null;
+          console.log(`INSTALL lead — routed to ${assignedName} (${assignedEmail})`);
+        }
+
         // Fetch and upload any files attached to the email, then route them
         // into project_photos (images) and email_attachments (all files).
         const { uploadedPhotos, uploadedAttachments } = await fetchEmailAttachments(base44, accessToken, message, messageId);
