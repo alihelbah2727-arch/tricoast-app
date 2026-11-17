@@ -31,6 +31,65 @@ export function summarizeAfsChanges(changes) {
     .join(' · ');
 }
 
+const makeMatcher = (parents) => (name, sku) => {
+  const nm = low(name);
+  const sk = low(sku);
+  if (!nm && !sk) return null;
+  return (nm && sk ? parents.find((m) => low(m.material) === nm && low(m.sku) === sk) : null)
+    || (nm ? parents.find((m) => low(m.material) === nm) : null)
+    || (sk ? parents.find((m) => low(m.sku) === sk) : null)
+    || null;
+};
+
+const matchRowParent = (matchParent, row) => (row.origMaterial || row.origSku ? matchParent(row.origMaterial, row.origSku) : null)
+  || matchParent(row.material, row.sku);
+
+/** AFS rows applied oldest → newest, so the most recent add-on wins. */
+const sortOldestFirst = (rows) => [...rows].sort((a, b) => String(a.addonCreated || '').localeCompare(String(b.addonCreated || '')));
+
+/**
+ * The job's material lines at their FINAL values: each parent line with the
+ * latest AFS change applied (material, SKU, description, quantity, unit price),
+ * so the PO shows and sends what is actually being ordered instead of the
+ * pre-AFS contract line. A line whose latest AFS change removed it is flagged
+ * `_afsRemoved` and kept out of the orderable list.
+ *
+ * @param {array} afsRows        rows from useAfsChanges (archive-backed)
+ * @param {array} parentMaterials the job's own MaterialLineItems (original values)
+ * @returns {array} the same lines, carrying their final values
+ */
+export function applyAfsChangesToMaterials(afsRows, parentMaterials) {
+  const parents = parentMaterials || [];
+  if (!afsRows?.length || !parents.length) return parents;
+
+  const matchParent = makeMatcher(parents);
+  const patches = new Map();
+
+  sortOldestFirst(afsRows).forEach((row) => {
+    const parent = matchRowParent(matchParent, row);
+    if (!parent?.id) return;
+
+    if (row.type === 'removed') {
+      patches.set(parent.id, { _afsRemoved: true, _afsRowIds: [row.id] });
+      return;
+    }
+
+    const patch = { _afsRowIds: [row.id] };
+    if (str(row.material) && low(row.material) !== low(parent.material)) patch.material = row.material;
+    if (str(row.sku) && low(row.sku) !== low(parent.sku)) patch.sku = row.sku;
+    if (str(row.description) && str(row.description) !== str(parent.description)) patch.description = row.description;
+    if (num(row.qty) > 0 && num(row.qty) !== num(parent.quantity)) patch.quantity = num(row.qty);
+    const unit = num(row.newUnitPrice) || (num(row.qty) > 0 ? num(row.amount) / num(row.qty) : 0);
+    if (unit > 0 && Math.abs(unit - num(parent.unit_price)) >= 0.005) patch.unit_price = unit;
+
+    // A row that changed nothing on the line stays a separate PO row (it is its own charge).
+    if (Object.keys(patch).length > 1) patches.set(parent.id, patch);
+  });
+
+  if (!patches.size) return parents;
+  return parents.map((m) => (patches.has(m.id) ? { ...m, ...patches.get(m.id), _afsUpdated: true } : m));
+}
+
 /**
  * @param {array} afsRows        rows from useAfsChanges (archive-backed)
  * @param {array} parentMaterials the job's own MaterialLineItems
@@ -41,19 +100,10 @@ export function buildAfsChangeMap(afsRows, parentMaterials) {
   const parents = parentMaterials || [];
   if (!afsRows?.length || !parents.length) return map;
 
-  const matchParent = (name, sku) => {
-    const nm = low(name);
-    const sk = low(sku);
-    if (!nm && !sk) return null;
-    return (nm && sk ? parents.find((m) => low(m.material) === nm && low(m.sku) === sk) : null)
-      || (nm ? parents.find((m) => low(m.material) === nm) : null)
-      || (sk ? parents.find((m) => low(m.sku) === sk) : null)
-      || null;
-  };
+  const matchParent = makeMatcher(parents);
 
   afsRows.forEach((row) => {
-    const parent = (row.origMaterial || row.origSku ? matchParent(row.origMaterial, row.origSku) : null)
-      || matchParent(row.material, row.sku);
+    const parent = matchRowParent(matchParent, row);
     if (!parent?.id) return;
 
     const origQty = num(row.origQty) || num(parent.quantity) || 1;

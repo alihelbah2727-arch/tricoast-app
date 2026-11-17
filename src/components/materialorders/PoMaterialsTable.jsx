@@ -85,6 +85,7 @@ export default function PoMaterialsTable({
             </span>
             {afsChange && (
               <div style={{ fontSize: '10px', color: '#B4460F', marginTop: '1px', lineHeight: 1.3 }}>
+                <span style={{ fontWeight: 700 }}>Final:&nbsp;</span>
                 {summarizeAfsChanges(afsChange.changes)}
               </div>
             )}

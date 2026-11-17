@@ -99,6 +99,9 @@ export function useAfsChanges(quoteId) {
         archiveId: archive ? archive.id : null,
         addonId: a.id,
         addonNumber: a.quote_number,
+        // Which add-on created this change, so the final PO list can apply the
+        // changes oldest → newest and let the latest one win on a line.
+        addonCreated: a.created_date || '',
         type,
         material,
         sku: (archive && archive.sku) || sku || '',
@@ -121,6 +124,9 @@ export function useAfsChanges(quoteId) {
       });
     });
   });
+
+  // Oldest add-on first: when several add-ons touch the same line, the newest wins.
+  rows.sort((a, b) => String(a.addonCreated).localeCompare(String(b.addonCreated)));
 
   return { addons, rows };
 }

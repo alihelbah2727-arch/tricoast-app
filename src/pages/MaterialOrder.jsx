@@ -32,7 +32,7 @@ import SendPODialog from '@/components/materialorders/SendPODialog';
 import MaterialOrderEditTab from '@/components/materialorders/MaterialOrderEditTab';
 import AfsChangesSection from '@/components/materialorders/AfsChangesSection';
 import { useAfsChanges } from '@/lib/useAfsChanges';
-import { buildAfsChangeMap } from '@/lib/afsInlineChanges';
+import { buildAfsChangeMap, applyAfsChangesToMaterials } from '@/lib/afsInlineChanges';
 import { useFinalPoItems } from '@/lib/useFinalPoItems';
 import RemovedAfsItemsTable from '@/components/materialorders/RemovedAfsItemsTable';
 import PoMaterialsTable from '@/components/materialorders/PoMaterialsTable';
@@ -213,24 +213,44 @@ export default function MaterialOrder() {
   const validMaterials = materials.filter(m => m.material && !m.is_optional);
   const validServices = services.filter(s => s.line_item_name);
 
-  // Separate materials into already sent and not yet sent
-  const alreadySentMaterials = useMemo(() => 
-    validMaterials.filter(m => m.po_sent_date),
-    [validMaterials]
-  );
-  const notSentMaterials = useMemo(() => 
-    validMaterials.filter(m => !m.po_sent_date),
-    [validMaterials]
-  );
-
   // AFS material changes live on the AFS add-on child quote (archived
   // MaterialLineItems + AFS Adjustment ServiceLineItems). Surface the
   // sendable ones (additions & price increases) as selectable, editable rows
   // in the "Select Materials to Send" list so purchasing can edit & send
   // them through the standard PO flow alongside the parent's materials.
   const { rows: afsChangeRows } = useAfsChanges(id);
+
+  // The final material list: every parent line with its latest AFS change
+  // applied (name, SKU, description, qty, price), so purchasing orders what the
+  // job actually needs rather than the pre-AFS contract line. Lines an AFS
+  // removed drop out of the orderable list and show as "do not order".
+  const finalMaterials = useMemo(
+    () => applyAfsChangesToMaterials(afsChangeRows, validMaterials),
+    [afsChangeRows, validMaterials]
+  );
+  const orderableMaterials = useMemo(
+    () => finalMaterials.filter(m => !m._afsRemoved),
+    [finalMaterials]
+  );
+
+  // Separate materials into already sent and not yet sent
+  const alreadySentMaterials = useMemo(() => 
+    orderableMaterials.filter(m => m.po_sent_date),
+    [orderableMaterials]
+  );
+  const notSentMaterials = useMemo(() => 
+    orderableMaterials.filter(m => !m.po_sent_date),
+    [orderableMaterials]
+  );
+
+  // AFS rows already folded into a parent line (its final qty/price) are not
+  // listed again, so the PO never orders the same material twice.
+  const afsAppliedRowIds = useMemo(
+    () => new Set(finalMaterials.flatMap(m => m._afsRowIds || [])),
+    [finalMaterials]
+  );
   const afsSendMaterials = useMemo(() => afsChangeRows
-    .filter(r => r.amount > 0 && !r.archiveSent)
+    .filter(r => r.amount > 0 && !r.archiveSent && r.type !== 'removed' && !afsAppliedRowIds.has(r.id))
     .map(r => ({
       id: `afs:${r.id}`,
       _afs: true,
@@ -245,7 +265,7 @@ export default function MaterialOrder() {
       source: 'AFS',
       _afsType: r.type,
       _afsAddon: r.addonNumber,
-    })), [afsChangeRows]);
+    })), [afsChangeRows, afsAppliedRowIds]);
   const sendableMaterials = useMemo(() => [...notSentMaterials, ...afsSendMaterials], [notSentMaterials, afsSendMaterials]);
 
   // AFS changes attached to the original material lines of the final PO list.
@@ -275,11 +295,15 @@ export default function MaterialOrder() {
   };
 
   // Transient per-material edits applied ONLY to the outgoing PO; never written back to the order.
+  // A row keeps the user's own edits, but follows the AFS final value when the
+  // user has not touched that field (e.g. an AFS changed the qty after load).
+  const sendBaseRef = useRef({});
   useEffect(() => {
     setSendOverrides(prev => {
       const next = {};
+      const nextBase = {};
       for (const m of sendableMaterials) {
-        next[m.id] = prev[m.id] || {
+        const base = {
           material: m.material,
           sku: m.sku || '',
           store: m.store || '',
@@ -287,7 +311,21 @@ export default function MaterialOrder() {
           unit_price: m.unit_price ?? 0,
           description: m.description || '',
         };
+        nextBase[m.id] = base;
+        const existing = prev[m.id];
+        const prevBase = sendBaseRef.current[m.id];
+        if (!existing) {
+          next[m.id] = base;
+          continue;
+        }
+        const merged = { ...existing };
+        Object.keys(base).forEach(k => {
+          const untouched = !prevBase || String(existing[k] ?? '') === String(prevBase[k] ?? '');
+          if (untouched && String(base[k] ?? '') !== String(prevBase?.[k] ?? '')) merged[k] = base[k];
+        });
+        next[m.id] = merged;
       }
+      sendBaseRef.current = nextBase;
       return next;
     });
   }, [sendableMaterials]);
@@ -512,9 +550,13 @@ export default function MaterialOrder() {
         staleTime: 0,
       });
       const freshNotSent = (freshAll || []).filter(m => m.material && !m.po_sent_date);
+      // Apply the latest AFS changes to the freshly fetched lines and drop the
+      // ones an AFS removed, so the sent PO carries the same final list the
+      // purchasing screen shows.
+      const freshFinal = applyAfsChangesToMaterials(afsChangeRows, freshNotSent).filter(m => !m._afsRemoved);
       // Merge in the AFS change rows (they live on the add-on quote, so the
       // parent-materials refetch above won't include them).
-      const combined = [...freshNotSent, ...afsSendMaterials];
+      const combined = [...freshFinal, ...afsSendMaterials];
       const itemsToSend = buildItemsToSend(combined);
 
       if (itemsToSend.length === 0) {
