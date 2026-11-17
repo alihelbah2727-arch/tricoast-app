@@ -94,15 +94,7 @@
     },
     "assigned_contractor_name": {
       "type": "string",
-      "description": "Contractor/subcontractor assigned to this task. When more than one crew shares the task this holds their names as a comma-separated list for display; assigned_contractor_names is the authoritative list."
-    },
-    "assigned_contractor_names": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      },
-      "default": [],
-      "description": "Every contractor/subcontractor assigned to this task, so one task can be split between more than one crew. Kept in step with assigned_contractor_name, which mirrors this list as display text."
+      "description": "Contractor/subcontractor assigned to this task"
     },
     "due_reminder_end_date": {
       "type": "string",
