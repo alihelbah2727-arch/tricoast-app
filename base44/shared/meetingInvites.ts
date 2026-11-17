@@ -243,3 +243,63 @@ export async function deliverReminderEmails(
 ): Promise<DeliveryResult[]> {
   return deliverPaced(apiKey, recipients, (to) => reminderPayload(to, meeting, window));
 }
+
+// ── Cancellation email (the meeting was deleted) ─────────────────────────────
+
+export function cancelSubject(meeting: any): string {
+  return `Cancelled: ${meeting.title} — ${longDate(meeting.meeting_date)}`;
+}
+
+export function cancelHtml(meeting: any, reason?: string): string {
+  const timeRange = [prettyTime(meeting.start_time), prettyTime(meeting.end_time)]
+    .filter(Boolean).join(' – ');
+  const cells = (k: string, v: any) => `<tr><td style="padding: 6px 12px; background: #f3f4f6; font-weight: bold; width: 140px;">${esc(k)}</td><td style="padding: 6px 12px; border-bottom: 1px solid #e5e7eb;">${esc(v)}</td></tr>`;
+
+  const rows = [
+    cells('Meeting', meeting.title),
+    cells('Was scheduled for', longDate(meeting.meeting_date)),
+    timeRange ? cells('Time', timeRange) : '',
+    cells('Organizer', meeting.organizer_name || meeting.organizer_email || ''),
+  ].join('');
+
+  return `<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"/></head>
+<body style="font-family:Arial,sans-serif;font-size:15px;color:#333;max-width:600px;margin:0 auto;padding:24px;">
+  <div style="margin-bottom:24px;padding-bottom:16px;border-bottom:3px solid #F26522;">
+    ${getTriCoastLogoImg('max-width:180px;height:auto;display:block;')}
+    <div style="font-size:11px;color:#F26522;font-weight:700;margin-top:6px;">The Home Depot's Trusted National Renovator</div>
+    <div style="font-size:11px;color:#555;">1-888-510-RENO (7366)</div>
+  </div>
+
+  <p style="font-size:16px;font-weight:bold;margin:0 0 6px;">This meeting has been cancelled</p>
+  <p style="margin:0;">The organizer has cancelled the meeting below. No action is needed on your part, and the video link is no longer active.</p>
+
+  <table style="border-collapse: collapse; width: 100%; max-width: 600px; margin-top: 12px;">
+    ${rows}
+  </table>
+
+  ${reason ? `<p style="margin-top:16px;white-space:pre-wrap;"><strong>Reason:</strong> ${esc(reason)}</p>` : ''}
+
+  <p style="margin-top: 24px; font-size: 12px; color: #888;">Sent from Tri Coast OS on behalf of ${esc(meeting.organizer_name || meeting.organizer_email)}.</p>
+</body>
+</html>`;
+}
+
+function cancellationPayload(to: string, meeting: any, reason?: string): Record<string, any> {
+  return {
+    to,
+    subject: cancelSubject(meeting),
+    html: cancelHtml(meeting, reason),
+    replyTo: meeting.organizer_email || '',
+  };
+}
+
+export async function deliverCancellationEmails(
+  apiKey: string,
+  recipients: string[],
+  meeting: any,
+  reason?: string,
+): Promise<DeliveryResult[]> {
+  return deliverPaced(apiKey, recipients, (to) => cancellationPayload(to, meeting, reason));
+}

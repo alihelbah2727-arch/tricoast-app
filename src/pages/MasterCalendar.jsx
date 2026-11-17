@@ -473,13 +473,14 @@ export default function MasterCalendar() {
     const isActivity = meta.kind === 'activity';
     const isBlock = meta.kind === 'block';
     const isMeeting = meta.kind === 'meeting';
+    let cancelNotice = null;
     const label = EVENT_TYPES[event.type]?.label || 'event';
     const msg = isActivity
       ? `Delete this follow-up? This permanently removes the activity record.`
       : isBlock
       ? `Delete this blocked time? AI calling will be able to schedule into it again.`
       : isMeeting
-      ? `Delete this meeting? The meeting, its video link and its invitation record are removed.`
+      ? `Delete this meeting? The meeting, its video link and its invitation record are removed, and everyone invited is emailed a cancellation.`
       : `Remove this ${label} from the calendar? The underlying record is kept — only its date is cleared.`;
     if (!window.confirm(msg)) return;
     setDeleting(event.title);
@@ -505,9 +506,29 @@ export default function MasterCalendar() {
       } else if (meta.kind === 'block') {
         await base44.entities.CallingAvailabilityBlock.delete(meta.id);
       } else if (meta.kind === 'meeting') {
+        // Notify invitees before the record goes away — the invitee list lives on it.
+        const meeting = meetingMap[meta.id] || await base44.entities.CalendarMeeting.get(meta.id).catch(() => null);
+        if ((meeting?.invitee_emails || []).length) {
+          try {
+            const res = await base44.functions.invoke('notifyMeetingCancelled', { meeting_id: meta.id });
+            cancelNotice = { sent: res?.data?.sent ?? 0, failed: res?.data?.failed ?? 0 };
+          } catch (err) {
+            console.error('meeting cancellation notify error', err);
+            cancelNotice = { error: true };
+          }
+        }
         await base44.entities.CalendarMeeting.delete(meta.id);
       }
       toast.success(isActivity ? 'Follow-up deleted' : isBlock ? 'Blocked time removed' : isMeeting ? 'Meeting deleted' : `${label} removed from calendar`);
+      if (isMeeting && cancelNotice) {
+        if (cancelNotice.error) {
+          toast.warning('Meeting deleted, but the invitees could not be emailed');
+        } else if (cancelNotice.failed > 0) {
+          toast.warning(`Cancellation sent to ${cancelNotice.sent} invitee${cancelNotice.sent === 1 ? '' : 's'}, ${cancelNotice.failed} failed`);
+        } else if (cancelNotice.sent > 0) {
+          toast.success(`${cancelNotice.sent} invitee${cancelNotice.sent === 1 ? '' : 's'} notified the meeting was cancelled`);
+        }
+      }
       await refetch();
     } catch (e) {
       console.error('delete event error', e);
