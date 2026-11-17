@@ -8,7 +8,6 @@ import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/component
 import JobNotesThread from '@/components/contractors/JobNotesThread';
 import JobDocuments from '@/components/contractors/JobDocuments';
 import JobInstallerScopeSection from '@/components/contractors/JobInstallerScopeSection';
-import { getContractorAssignedTrades, getContractorScopeItems } from '@/lib/contractorScopeTrades';
 import InstallerPricingSummary from '@/components/contractors/InstallerPricingSummary';
 import JobCompletionChecklist from '@/components/contractors/JobCompletionChecklist';
 import DailyWorkLog from '@/components/contractors/DailyWorkLog';
@@ -32,7 +31,6 @@ export default function ContractorJobDetail({
   handleDeletePhoto,
   setPreviewScope,
   handleToggleRequired,
-  hideInstallerScope = false,
 }) {
   const queryClient = useQueryClient();
   const [messagesOpen, setMessagesOpen] = useState(false);
@@ -48,14 +46,28 @@ export default function ContractorJobDetail({
   // Trades this contractor holds on the job. Scheduling can assign a trade from
   // the job's trade cards (quote.trade_contractors) or from a trade's scope card,
   // which saves the contractor onto that trade's line items — both count.
-  const assignedTrades = useMemo(
-    () => getContractorAssignedTrades(quote, items, contractorLookupName),
-    [quote, contractorLookupName, items]
-  );
-  const scopeItems = useMemo(
-    () => getContractorScopeItems(items, contractorLookupName),
-    [items, contractorLookupName]
-  );
+  const assignedTrades = useMemo(() => {
+    const trades = new Set(
+      Object.entries(quote.trade_contractors || {})
+        .filter(([, name]) => name && name.toLowerCase() === contractorLookupName?.toLowerCase())
+        .map(([trade]) => trade)
+    );
+    items
+      .filter(item => (item.assigned_contractor_name || '').toLowerCase() === contractorLookupName?.toLowerCase())
+      .forEach(item => {
+        const cat = item.service_type || item.category || '';
+        const trade = item.assigned_contractor_trade
+          || (['Plumbing', 'Electrical', 'HVAC'].includes(cat) ? cat : 'Labour');
+        trades.add(trade);
+      });
+    return Array.from(trades);
+  }, [quote.trade_contractors, contractorLookupName, items]);
+  // Scope items this contractor owns — anything unassigned stays in, so a trade
+  // assigned from the trade cards still shows its full scope.
+  const scopeItems = items.filter(item => {
+    const name = (item.assigned_contractor_name || '').toLowerCase();
+    return !name || name === contractorLookupName?.toLowerCase();
+  });
   const quoteMaterials = allMaterials.filter(m => m.quote_id === quote.id && m.material);
   const quotePhotos = allAttachments.filter(a => a.quote_id === quote.id);
   const isUploading = uploadingQuoteId === quote.id;
@@ -99,11 +111,8 @@ export default function ContractorJobDetail({
       {/* Job Overview */}
       <JobOverviewPanel quote={quote} allMaterials={allMaterials} />
 
-      {/* Scope of work, installer, document options, send and share link — one section.
-          The Subcontractor Hub shows it in its own Scopes panel instead. */}
-      {!hideInstallerScope && (
-        <JobInstallerScopeSection quote={quote} assignedTrades={assignedTrades} resolvedSubcontractor={resolvedSubcontractor} items={scopeItems} />
-      )}
+      {/* Scope of work, installer, document options, send and share link — one section */}
+      <JobInstallerScopeSection quote={quote} assignedTrades={assignedTrades} resolvedSubcontractor={resolvedSubcontractor} items={scopeItems} />
 
       {/* Scope review acknowledgement — confirm you have reviewed this job's scope */}
       <div className="px-5 py-3 border-b">
