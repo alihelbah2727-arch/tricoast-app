@@ -37,6 +37,7 @@ import AICallHistorySummary from '@/components/leads/AICallHistorySummary';
 import LeadPrintReport from '@/components/leads/LeadPrintReport';
 import LeadEmailThread from '@/components/leads/LeadEmailThread';
 import LeadAddressLink from '@/components/leads/LeadAddressLink';
+import LeadJobAccessInfo from '@/components/leads/LeadJobAccessInfo';
 import { LEAD_TYPES, renovationTypesForLeadType } from '@/lib/leadTypeMap';
 import { canAssignLeads, withoutLeadAssignment } from '@/lib/leadAssignment';
 
@@ -522,7 +523,10 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-7xl max-h-[88dvh] flex flex-col p-0 overflow-y-auto overscroll-contain md:overflow-hidden">
+      {/* Adaptive scrolling: the whole panel scrolls on short laptop screens so nothing
+          is cut off, while on taller screens the header + tabs stay pinned and only the
+          tab content scrolls. */}
+      <DialogContent className="max-w-7xl max-h-[92dvh] flex flex-col p-0 overflow-y-auto overscroll-contain [@media(min-height:900px)]:overflow-hidden">
         {/* Header */}
         <div className="shrink-0 px-6 pt-5 pb-4 border-b">
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
@@ -705,73 +709,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
 
           {/* Job Access Info — right column, editable site access details */}
           <div className="lg:col-span-2">
-          <div className="rounded-lg border border-border bg-muted/20 p-3">
-            <p className="text-xs font-semibold mb-2 flex items-center gap-1.5">
-              <KeyRound className="w-3.5 h-3.5 text-muted-foreground" /> Job Access Info
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <Label className="text-[10px] text-muted-foreground">Buzz Code</Label>
-                <input
-                  type="text"
-                  defaultValue={lead.buzz_code || ''}
-                  onBlur={e => handleJobAccessSave('buzz_code', e.target.value)}
-                  placeholder="e.g. 1234"
-                  className="w-full text-xs border border-input rounded-md px-2 py-1 bg-white focus:outline-none focus:ring-1 focus:ring-ring"
-                />
-              </div>
-              <div>
-                <Label className="text-[10px] text-muted-foreground">Lockbox Code</Label>
-                <input
-                  type="text"
-                  defaultValue={lead.lockbox_code || ''}
-                  onBlur={e => handleJobAccessSave('lockbox_code', e.target.value)}
-                  placeholder="e.g. 5678"
-                  className="w-full text-xs border border-input rounded-md px-2 py-1 bg-white focus:outline-none focus:ring-1 focus:ring-ring"
-                />
-              </div>
-              <div>
-                <Label className="text-[10px] text-muted-foreground">Concierge?</Label>
-                <div className="flex items-center gap-2 h-[26px]">
-                  <Switch
-                    checked={!!lead.has_concierge}
-                    onCheckedChange={(checked) => handleJobAccessSave('has_concierge', checked)}
-                  />
-                  <span className="text-xs text-muted-foreground">{lead.has_concierge ? 'Yes' : 'No'}</span>
-                </div>
-              </div>
-              <div className={lead.has_concierge ? 'col-span-2 md:col-span-1' : 'col-span-2 md:col-span-1'}>
-                <Label className="text-[10px] text-muted-foreground">Concierge Info</Label>
-                <input
-                  type="text"
-                  defaultValue={lead.concierge_info || ''}
-                  onBlur={e => handleJobAccessSave('concierge_info', e.target.value)}
-                  placeholder="Name, phone, hours..."
-                  className="w-full text-xs border border-input rounded-md px-2 py-1 bg-white focus:outline-none focus:ring-1 focus:ring-ring"
-                />
-              </div>
-              <div>
-                <Label className="text-[10px] text-muted-foreground">Secondary Contact</Label>
-                <input
-                  type="text"
-                  defaultValue={lead.secondary_contact || ''}
-                  onBlur={e => handleJobAccessSave('secondary_contact', e.target.value)}
-                  placeholder="Name + phone"
-                  className="w-full text-xs border border-input rounded-md px-2 py-1 bg-white focus:outline-none focus:ring-1 focus:ring-ring"
-                />
-              </div>
-              <div className="col-span-2 md:col-span-1">
-                <Label className="text-[10px] text-muted-foreground">Parking Instructions</Label>
-                <input
-                  type="text"
-                  defaultValue={lead.parking_instructions || ''}
-                  onBlur={e => handleJobAccessSave('parking_instructions', e.target.value)}
-                  placeholder="e.g. Driveway, street only"
-                  className="w-full text-xs border border-input rounded-md px-2 py-1 bg-white focus:outline-none focus:ring-1 focus:ring-ring"
-                />
-              </div>
-            </div>
-          </div>
+            <LeadJobAccessInfo lead={lead} onSave={handleJobAccessSave} />
         </div>{/* end right column */}
         </div>{/* end grid */}
         </div>
@@ -806,7 +744,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
         </div>
 
         {/* Tab Content */}
-        <div className="p-6 pb-28 sm:pb-6 md:min-h-0 md:flex-1 md:overflow-y-auto">
+        <div className="p-6 pb-28 sm:pb-6 min-h-0 flex-1 [@media(min-height:900px)]:overflow-y-auto [@media(min-height:900px)]:overscroll-contain">
 
           {/* Lead Overview */}
           {activeTab === 'overview' && (
