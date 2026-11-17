@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { Loader2, X, GitBranch, ArrowRight, MinusCircle, Plus, Trash2, Search, ChevronDown, ChevronRight, Lock, ArrowUpLeft, RotateCcw, HelpCircle } from 'lucide-react';
+import { Loader2, X, GitBranch, ArrowRight, MinusCircle, Plus, Search, ChevronDown, ChevronRight, Lock, ArrowUpLeft, RotateCcw, HelpCircle } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -13,6 +13,13 @@ import CatalogPanel from '@/components/quote/catalog/CatalogPanel';
 import { useAfsDraft } from '@/lib/useAfsDraft';
 import AfsContingencyControl from '@/components/quote/AfsContingencyControl';
 import AfsConsultantGuide from '@/components/quote/AfsConsultantGuide';
+import {
+  AfsContractNotesPreview,
+  AfsRemovedItemsBlock,
+  AfsClearConfirmCard,
+  AfsClearAllCard,
+} from '@/components/quote/afs/AfsConfiguratorBlocks';
+import { useAfsLabels } from '@/lib/i18n/afsFr';
 import { usePersonalMaterials } from '@/lib/usePersonalMaterials';
 import { useMaterialCatalog } from '@/lib/useMaterialCatalog';
 
@@ -333,6 +340,7 @@ export default function AfsConfiguratorPanel({
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const tx = useAfsLabels();
   const [rows, setRows] = useState([]);
   const [serviceRows, setServiceRows] = useState([]);
   const [removedServiceRows, setRemovedServiceRows] = useState([]);
@@ -754,18 +762,18 @@ export default function AfsConfiguratorPanel({
       const afs = num(r.price_per_unit_sold);
       if (afs <= 0) return; // rows without an AFS price are not adjustments
       const missing = [];
-      if (!String(r.material || '').trim()) missing.push('material name');
-      if (!Number.isFinite(num(r.quantity)) || num(r.quantity) <= 0) missing.push('quantity');
-      if (!Number.isFinite(afs) || afs <= 0) missing.push('AFS sold unit price');
-      if (missing.length) errors.push(`${r.material || `Row ${i + 1}`}: ${missing.join(', ')}`);
+      if (!String(r.material || '').trim()) missing.push(tx('material name'));
+      if (!Number.isFinite(num(r.quantity)) || num(r.quantity) <= 0) missing.push(tx('quantity'));
+      if (!Number.isFinite(afs) || afs <= 0) missing.push(tx('AFS sold unit price'));
+      if (missing.length) errors.push(`${r.material || tx('Row {n}', { n: i + 1 })}: ${missing.join(', ')}`);
     });
     serviceRows.forEach((r, i) => {
       const afs = num(r.price_per_unit_sold);
       if (afs <= 0) return;
       const missing = [];
-      if (!String(r.line_item_name || '').trim()) missing.push('service name');
-      if (!Number.isFinite(num(r.quantity)) || num(r.quantity) <= 0) missing.push('quantity');
-      if (missing.length) errors.push(`Service ${r.line_item_name || `Row ${i + 1}`}: ${missing.join(', ')}`);
+      if (!String(r.line_item_name || '').trim()) missing.push(tx('service name'));
+      if (!Number.isFinite(num(r.quantity)) || num(r.quantity) <= 0) missing.push(tx('quantity'));
+      if (missing.length) errors.push(`${tx('Service {name}', { name: r.line_item_name || tx('Row {n}', { n: i + 1 }) })}: ${missing.join(', ')}`);
     });
     // Custom line items require a name and a positive price before they can be
     // submitted for approval (price_per_unit_sold is 0 on added service rows,
@@ -773,9 +781,9 @@ export default function AfsConfiguratorPanel({
     serviceRows.forEach((r, i) => {
       if (!r.is_custom) return;
       const missing = [];
-      if (!String(r.line_item_name || '').trim()) missing.push('line item name');
-      if (!Number.isFinite(num(r.unit_price)) || num(r.unit_price) <= 0) missing.push('unit price');
-      if (missing.length) errors.push(`Custom item ${r.line_item_name || `Row ${i + 1}`}: ${missing.join(', ')}`);
+      if (!String(r.line_item_name || '').trim()) missing.push(tx('line item name'));
+      if (!Number.isFinite(num(r.unit_price)) || num(r.unit_price) <= 0) missing.push(tx('unit price'));
+      if (missing.length) errors.push(`${tx('Custom item {name}', { name: r.line_item_name || tx('Row {n}', { n: i + 1 }) })}: ${missing.join(', ')}`);
     });
 
     // Collapse rows that are the same product at the same price (e.g. a
@@ -882,7 +890,7 @@ export default function AfsConfiguratorPanel({
         },
       });
       const data = result?.data || result;
-      if (!data || data.error) throw new Error(data?.error || 'Failed');
+      if (!data || data.error) throw new Error(data?.error || tx('Failed'));
 
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
       queryClient.invalidateQueries({ queryKey: ['childAddOnQuotes', quoteId] });
@@ -923,8 +931,8 @@ export default function AfsConfiguratorPanel({
     } catch (e) {
       // Prefer the reason the backend sent over axios's generic "status code 500"
       // so a temporarily busy app reads as such instead of looking like a crash.
-      const detail = e?.response?.data?.error || e?.message || 'Unknown error';
-      toast.error('Failed to create AFS add-on: ' + detail);
+      const detail = e?.response?.data?.error || e?.message || tx('Unknown error');
+      toast.error(tx('Failed to create AFS add-on: ') + detail);
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -933,7 +941,7 @@ export default function AfsConfiguratorPanel({
 
   const handleCreate = async () => {
     if (isLocked) {
-      toast.error('This AFS contract is sold and locked — admins can still edit');
+      toast.error(tx('AFS contract is sold and locked — admins can still edit'));
       return;
     }
     if (!parentQuote || !quoteId || quoteId === 'new') return;
@@ -941,7 +949,7 @@ export default function AfsConfiguratorPanel({
 
     const { errors, afsItems, materialLines, removedItems, serviceAfsItems, removedServiceItems } = buildPayload();
     if (errors.length) {
-      toast.error('Cannot create AFS add-on — missing fields', { description: errors.join(' · '), duration: 8000 });
+      toast.error(tx('Cannot create AFS add-on — missing fields'), { description: errors.join(' · '), duration: 8000 });
       return;
     }
 
@@ -950,7 +958,7 @@ export default function AfsConfiguratorPanel({
     // configurator still archives the material/service lines (net $0). Only
     // block a truly empty save (no rows, no removals, nothing to archive).
     if (afsItems.length === 0 && removedItems.length === 0 && !hasServiceDiffs && rows.length === 0 && serviceRows.length === 0) {
-      toast.info('Nothing to save — add a line or set an AFS sold unit price.');
+      toast.info(tx('Nothing to save — add a line or set an AFS sold unit price.'));
       return;
     }
 
@@ -1003,20 +1011,20 @@ export default function AfsConfiguratorPanel({
           },
         });
         const data = result?.data || result;
-        if (!data || data.error) throw new Error(data?.error || 'Failed');
+        if (!data || data.error) throw new Error(data?.error || tx('Failed'));
         queryClient.invalidateQueries({ queryKey: ['quotes'] });
         queryClient.invalidateQueries({ queryKey: ['childAddOnQuotes', quoteId] });
         queryClient.removeQueries({ queryKey: ['quote', existingAfsAddOn.id] });
         queryClient.invalidateQueries({ queryKey: ['serviceLines', existingAfsAddOn.id] });
         queryClient.invalidateQueries({ queryKey: ['materialLines', existingAfsAddOn.id] });
-        toast.success('All AFS adjustments cleared.');
+        toast.success(tx('All AFS adjustments cleared.'));
       } catch (e) {
-        toast.error('Failed to clear AFS adjustments: ' + (e?.message || 'Unknown error'));
+        toast.error(tx('Failed to clear AFS adjustments: ') + (e?.message || tx('Unknown error')));
       } finally {
         setClearing(false);
       }
     } else {
-      toast.success('All AFS adjustments cleared.');
+      toast.success(tx('All AFS adjustments cleared.'));
     }
     // Reset the configurator to the parent baseline IN PLACE (do NOT call
     // onSaved — that closes the panel, which would prevent the user from
@@ -1046,15 +1054,19 @@ export default function AfsConfiguratorPanel({
         const diff = afsTotal - originalVal;
         const sign = diff >= 0 ? '+' : '-';
         const adj = [];
-        if (r._orig_material && String(r._orig_material) !== String(r.material || '')) adj.push(`Name: "${r._orig_material}"→"${r.material || ''}"`);
-        if (r._orig_sku && String(r._orig_sku) !== String(r.sku || '')) adj.push(`SKU: "${r._orig_sku}"→"${r.sku || ''}"`);
-        if (r._orig_description && String(r._orig_description) !== String(r.description || '')) adj.push(`Description changed`);
-        if (r._orig_quantity != null && String(r.quantity ?? '').trim() !== '' && Math.abs(num(r._orig_quantity) - num(r.quantity)) > 0.0001) adj.push(`Qty: ${num(r._orig_quantity)} → ${num(r.quantity)}`);
+        if (r._orig_material && String(r._orig_material) !== String(r.material || '')) adj.push(tx('Name: "{from}"→"{to}"', { from: r._orig_material, to: r.material || '' }));
+        if (r._orig_sku && String(r._orig_sku) !== String(r.sku || '')) adj.push(tx('SKU: "{from}"→"{to}"', { from: r._orig_sku, to: r.sku || '' }));
+        if (r._orig_description && String(r._orig_description) !== String(r.description || '')) adj.push(tx('Description changed'));
+        if (r._orig_quantity != null && String(r.quantity ?? '').trim() !== '' && Math.abs(num(r._orig_quantity) - num(r.quantity)) > 0.0001) adj.push(tx('Qty: {from} → {to}', { from: num(r._orig_quantity), to: num(r.quantity) }));
         // A replacement shows the credit + charge even with a blank AFS price
         // (the charge is then $0); a non-replacement only shows it when priced.
         const showPricing = num(r.price_per_unit_sold) > 0 || isReplacement(r);
         const priceDetail = showPricing
-          ? `Credit -$${originalVal.toFixed(2)} → Charge +$${afsTotal.toFixed(2)} (net ${sign}$${Math.abs(diff).toFixed(2)})`
+          ? tx('Credit -${credit} → Charge +${charge} (net {net})', {
+              credit: originalVal.toFixed(2),
+              charge: afsTotal.toFixed(2),
+              net: `${sign}$${Math.abs(diff).toFixed(2)}`,
+            })
           : '';
         const detail = [priceDetail, ...adj].filter(Boolean).join(' · ');
         return { label: `${r.material || '—'} (${r.sku || 'N/A'})`, detail, net: showPricing ? `${sign}$${Math.abs(diff).toFixed(2)}` : '—', diff: showPricing ? diff : 0 };
@@ -1063,11 +1075,11 @@ export default function AfsConfiguratorPanel({
       .filter((r) => r._origin === 'added' && num(r.price_per_unit_sold) > 0)
       .map((r) => {
         const afsTotal = num(r.price_per_unit_sold) * (num(r.quantity) || 1);
-        return { label: `${r.material || '—'} (${r.sku || 'N/A'})`, detail: `Added · Qty ${num(r.quantity).toFixed(2)} @ $${num(r.price_per_unit_sold).toFixed(2)}`, net: `+$${afsTotal.toFixed(2)}`, diff: afsTotal };
+        return { label: `${r.material || '—'} (${r.sku || 'N/A'})`, detail: tx('Added · Qty {qty} @ ${price}', { qty: num(r.quantity).toFixed(2), price: num(r.price_per_unit_sold).toFixed(2) }), net: `+$${afsTotal.toFixed(2)}`, diff: afsTotal };
       });
     const removals = removedRows.map((r) => {
       const originalVal = num(r.retail) > 0 ? num(r.retail) : num(r.total_allowance);
-      return { label: `${r.material || '—'} (${r.sku || 'N/A'})`, detail: `Removed · credit back`, net: `-$${originalVal.toFixed(2)}`, diff: -originalVal };
+      return { label: `${r.material || '—'} (${r.sku || 'N/A'})`, detail: tx('Removed · credit back'), net: `-$${originalVal.toFixed(2)}`, diff: -originalVal };
     });
     const svcChanges = serviceRows
       .filter((r) => r._origin !== 'added' && r.is_custom && num(r.price_per_unit_sold) > 0)
@@ -1076,20 +1088,20 @@ export default function AfsConfiguratorPanel({
         const afsTotal = num(r.price_per_unit_sold) * (num(r.quantity) || 1);
         const diff = afsTotal - originalVal;
         const sign = diff >= 0 ? '+' : '-';
-        return { label: `${r.line_item_name || '—'}`, detail: `Adjusted · Original $${originalVal.toFixed(2)} → AFS $${afsTotal.toFixed(2)}`, net: `${sign}$${Math.abs(diff).toFixed(2)}`, diff };
+        return { label: `${r.line_item_name || '—'}`, detail: tx('Adjusted · Original ${orig} → AFS ${afs}', { orig: originalVal.toFixed(2), afs: afsTotal.toFixed(2) }), net: `${sign}$${Math.abs(diff).toFixed(2)}`, diff };
       });
     const svcAdditions = serviceRows
       .filter((r) => r._origin === 'added' && num(r.unit_price) > 0)
       .map((r) => {
         const addTotal = num(r.unit_price) * (num(r.quantity) || 1);
-        return { label: `${r.line_item_name || '—'}`, detail: `Added service · Qty ${num(r.quantity).toFixed(2)} @ $${num(r.unit_price).toFixed(2)}`, net: `+$${addTotal.toFixed(2)}`, diff: addTotal };
+        return { label: `${r.line_item_name || '—'}`, detail: tx('Added service · Qty {qty} @ ${price}', { qty: num(r.quantity).toFixed(2), price: num(r.unit_price).toFixed(2) }), net: `+$${addTotal.toFixed(2)}`, diff: addTotal };
       });
     const svcRemovals = removedServiceRows.map((r) => {
       const originalVal = num(r.total_price) > 0 ? num(r.total_price) : num(r.unit_price) * (num(r.quantity) || 1);
-      return { label: `${r.line_item_name || '—'}`, detail: `Removed service · credit back`, net: `-$${originalVal.toFixed(2)}`, diff: -originalVal };
+      return { label: `${r.line_item_name || '—'}`, detail: tx('Removed service · credit back'), net: `-$${originalVal.toFixed(2)}`, diff: -originalVal };
     });
     return { changes, additions, removals, svcChanges, svcAdditions, svcRemovals };
-  }, [rows, removedRows, serviceRows, removedServiceRows]);
+  }, [rows, removedRows, serviceRows, removedServiceRows, tx]);
 
   const previewCount = preview.changes.length + preview.additions.length + preview.removals.length + preview.svcChanges.length + preview.svcAdditions.length + preview.svcRemovals.length;
 
@@ -1107,124 +1119,6 @@ export default function AfsConfiguratorPanel({
 
   const hasAfsDiffs = rows.some(r => num(r.price_per_unit_sold) > 0 && Math.abs(rowDiff(r)) > 0) || removedRows.length > 0 || serviceRows.some(r => r._origin === 'added' && num(r.unit_price) > 0) || removedServiceRows.length > 0;
 
-  // Structured "what changed" preview — shown in both mobile and desktop layouts.
-  const previewBlock = (
-    <div className="rounded-md border px-3 py-2.5" style={{ background: C.subtle, borderColor: C.border }}>
-      <div className="text-[10px] uppercase tracking-wide font-semibold mb-1.5" style={{ color: C.textSecondary }}>Contract notes preview · what changed</div>
-      {previewCount === 0 ? (
-        <div className="text-[11px] py-1.5" style={{ color: C.textSecondary }}>No contract notes yet — adjustments will appear here as you make changes.</div>
-      ) : (
-      <div className="space-y-2">
-        {preview.changes.length > 0 && (
-          <div>
-            <div className="text-[10px] font-semibold mb-0.5" style={{ color: C.amberBadgeText }}>Price changes ({preview.changes.length})</div>
-            {preview.changes.map((c, i) => (
-              <div key={`c${i}`} className="text-[11px] leading-snug flex justify-between gap-2" style={{ color: C.textPrimary }}>
-                <span className="min-w-0 truncate">{c.label} — {c.detail}</span>
-                <span className="shrink-0 font-semibold" style={{ color: c.diff >= 0 ? C.emerald : '#dc2626' }}>{c.net}</span>
-              </div>
-            ))}
-          </div>
-        )}
-        {preview.additions.length > 0 && (
-          <div>
-            <div className="text-[10px] font-semibold mb-0.5" style={{ color: C.emerald }}>Added ({preview.additions.length})</div>
-            {preview.additions.map((a, i) => (
-              <div key={`a${i}`} className="text-[11px] leading-snug flex justify-between gap-2" style={{ color: C.textPrimary }}>
-                <span className="min-w-0 truncate">{a.label} — {a.detail}</span>
-                <span className="shrink-0 font-semibold" style={{ color: C.emerald }}>{a.net}</span>
-              </div>
-            ))}
-          </div>
-        )}
-        {preview.removals.length > 0 && (
-          <div>
-            <div className="text-[10px] font-semibold mb-0.5" style={{ color: '#dc2626' }}>Removed ({preview.removals.length})</div>
-            {preview.removals.map((rm, i) => (
-              <div key={`r${i}`} className="text-[11px] leading-snug flex justify-between gap-2" style={{ color: C.textPrimary }}>
-                <span className="min-w-0 truncate">{rm.label} — {rm.detail}</span>
-                <span className="shrink-0 font-semibold" style={{ color: '#dc2626' }}>{rm.net}</span>
-              </div>
-            ))}
-          </div>
-        )}
-        {preview.svcChanges.length > 0 && (
-          <div>
-            <div className="text-[10px] font-semibold mb-0.5" style={{ color: C.amberBadgeText }}>Service changes ({preview.svcChanges.length})</div>
-            {preview.svcChanges.map((c, i) => (
-              <div key={`sc${i}`} className="text-[11px] leading-snug flex justify-between gap-2" style={{ color: C.textPrimary }}>
-                <span className="min-w-0 truncate">{c.label} — {c.detail}</span>
-                <span className="shrink-0 font-semibold" style={{ color: c.diff >= 0 ? C.emerald : '#dc2626' }}>{c.net}</span>
-              </div>
-            ))}
-          </div>
-        )}
-        {preview.svcAdditions.length > 0 && (
-          <div>
-            <div className="text-[10px] font-semibold mb-0.5" style={{ color: C.emerald }}>Services added ({preview.svcAdditions.length})</div>
-            {preview.svcAdditions.map((a, i) => (
-              <div key={`sa${i}`} className="text-[11px] leading-snug flex justify-between gap-2" style={{ color: C.textPrimary }}>
-                <span className="min-w-0 truncate">{a.label} — {a.detail}</span>
-                <span className="shrink-0 font-semibold" style={{ color: C.emerald }}>{a.net}</span>
-              </div>
-            ))}
-          </div>
-        )}
-        {preview.svcRemovals.length > 0 && (
-          <div>
-            <div className="text-[10px] font-semibold mb-0.5" style={{ color: '#dc2626' }}>Services removed ({preview.svcRemovals.length})</div>
-            {preview.svcRemovals.map((rm, i) => (
-              <div key={`sr${i}`} className="text-[11px] leading-snug flex justify-between gap-2" style={{ color: C.textPrimary }}>
-                <span className="min-w-0 truncate">{rm.label} — {rm.detail}</span>
-                <span className="shrink-0 font-semibold" style={{ color: '#dc2626' }}>{rm.net}</span>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-      )}
-    </div>
-  );
-
-  // Removed-items list with restore — shown alongside the editable rows.
-  const removedBlock = removedRows.length === 0 ? null : (
-    <div className="rounded-md border px-3 py-2.5" style={{ borderColor: '#fecaca', background: '#fef2f2' }}>
-      <div className="text-[10px] uppercase tracking-wide font-semibold mb-1.5" style={{ color: '#dc2626' }}>Removed materials ({removedRows.length}) — credited back</div>
-      <div className="space-y-1">
-        {removedRows.map((r, i) => {
-          const originalVal = num(r.retail) > 0 ? num(r.retail) : num(r.total_allowance);
-          return (
-            <div key={i} className="text-[11px] leading-snug flex items-center justify-between gap-2" style={{ color: C.textPrimary }}>
-              <span className="min-w-0 truncate">{r.material || '—'} ({r.sku || 'N/A'})</span>
-              <span className="shrink-0 flex items-center gap-2">
-                <span className="font-semibold" style={{ color: '#dc2626' }}>-${originalVal.toFixed(2)}</span>
-                {!isLocked && <button onClick={() => restoreRemoved(i)} className="text-[10px] text-emerald-600 hover:underline">Restore</button>}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-  const removedServiceBlock = removedServiceRows.length === 0 ? null : (
-    <div className="rounded-md border px-3 py-2.5" style={{ borderColor: '#fecaca', background: '#fef2f2' }}>
-      <div className="text-[10px] uppercase tracking-wide font-semibold mb-1.5" style={{ color: '#dc2626' }}>Removed services ({removedServiceRows.length}) — credited back</div>
-      <div className="space-y-1">
-        {removedServiceRows.map((r, i) => {
-          const originalVal = num(r.total_price) > 0 ? num(r.total_price) : num(r.unit_price) * (num(r.quantity) || 1);
-          return (
-            <div key={i} className="text-[11px] leading-snug flex items-center justify-between gap-2" style={{ color: C.textPrimary }}>
-              <span className="min-w-0 truncate">{r.line_item_name || '—'}</span>
-              <span className="shrink-0 flex items-center gap-2">
-                <span className="font-semibold" style={{ color: '#dc2626' }}>-${originalVal.toFixed(2)}</span>
-                {!isLocked && <button onClick={() => restoreRemovedService(i)} className="text-[10px] text-emerald-600 hover:underline">Restore</button>}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
   const contingencyControl = (compact) => (
     <AfsContingencyControl
       compact={compact}
@@ -1236,8 +1130,8 @@ export default function AfsConfiguratorPanel({
     />
   );
   const actionLabel = saving
-    ? (mode === 'update' ? 'Updating AFS Add-on...' : 'Creating AFS Add-on...')
-    : (mode === 'update' ? 'Update AFS Add-on' : 'Create AFS Add-on');
+    ? tx(mode === 'update' ? 'Updating AFS Add-on...' : 'Creating AFS Add-on...')
+    : tx(mode === 'update' ? 'Update AFS Add-on' : 'Create AFS Add-on');
 
   const servicesCatalogDialog = (
     <CatalogPanel
@@ -1262,18 +1156,18 @@ export default function AfsConfiguratorPanel({
       >
         <div className="flex items-center gap-2 min-w-0">
           {servicesExpanded ? <ChevronDown className="w-4 h-4 shrink-0" style={{ color: C.textSecondary }} /> : <ChevronRight className="w-4 h-4 shrink-0" style={{ color: C.textSecondary }} />}
-          <span className="text-xs uppercase tracking-wide font-semibold" style={{ color: C.textPrimary }}>Services</span>
+          <span className="text-xs uppercase tracking-wide font-semibold" style={{ color: C.textPrimary }}>{tx('Services')}</span>
           <span className="text-xs" style={{ color: C.textSecondary }}>({serviceRows.length})</span>
           <span className="text-xs font-semibold truncate" style={{ color: C.emerald }}>${originalServiceTotal.toFixed(2)}</span>
         </div>
-        <span className="text-[10px] shrink-0" style={{ color: C.textSecondary }}>{servicesExpanded ? 'Collapse' : 'Expand'}</span>
+        <span className="text-[10px] shrink-0" style={{ color: C.textSecondary }}>{servicesExpanded ? tx('Collapse') : tx('Expand')}</span>
       </button>
       {servicesExpanded && (
         <div className="px-3 pb-3 space-y-2.5 border-t" style={{ borderColor: C.border }}>
           {serviceRows.length === 0 ? (
-            <p className="text-xs py-4 text-center" style={{ color: C.textSecondary }}>No services on this quote — add one below.</p>
+            <p className="text-xs py-4 text-center" style={{ color: C.textSecondary }}>{tx('No services on this quote — add one below.')}</p>
           ) : visibleServiceRows.length === 0 ? (
-            <p className="text-xs text-center py-6" style={{ color: C.textSecondary }}>No services match "{filter}".</p>
+            <p className="text-xs text-center py-6" style={{ color: C.textSecondary }}>{tx('No services match "{q}".', { q: filter })}</p>
           ) : visibleServiceRows.map((r) => (
             <AfsServiceRow key={r._key} row={r} index={serviceRows.indexOf(r)} onUpdate={setServiceRow} onDelete={deleteServiceRow} isMobile={isMobile || inline} initiallyEditing={r._key === newSvcKey} />
           ))}
@@ -1285,7 +1179,7 @@ export default function AfsConfiguratorPanel({
               className="flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold rounded-md border transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
               style={{ borderColor: '#f35f20', color: '#ffffff', background: '#f35f20' }}
             >
-              <Plus className="w-3.5 h-3.5" /> Add from Catalog
+              <Plus className="w-3.5 h-3.5" /> {tx('Add from Catalog')}
             </button>
             <button
               type="button"
@@ -1294,7 +1188,7 @@ export default function AfsConfiguratorPanel({
               className="flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold rounded-md border border-dashed transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               style={{ borderColor: C.inputBorder, color: C.textSecondary }}
             >
-              <Plus className="w-3.5 h-3.5" /> Custom line
+              <Plus className="w-3.5 h-3.5" /> {tx('Custom line')}
             </button>
           </div>
         </div>
@@ -1311,18 +1205,18 @@ export default function AfsConfiguratorPanel({
       >
         <div className="flex items-center gap-2 min-w-0">
           {materialsExpanded ? <ChevronDown className="w-4 h-4 shrink-0" style={{ color: C.textSecondary }} /> : <ChevronRight className="w-4 h-4 shrink-0" style={{ color: C.textSecondary }} />}
-          <span className="text-xs uppercase tracking-wide font-semibold" style={{ color: C.textPrimary }}>Material</span>
+          <span className="text-xs uppercase tracking-wide font-semibold" style={{ color: C.textPrimary }}>{tx('Material')}</span>
           <span className="text-xs" style={{ color: C.textSecondary }}>({rows.length})</span>
           <span className="text-xs font-semibold truncate" style={{ color: C.emerald }}>${originalTotal.toFixed(2)}</span>
         </div>
-        <span className="text-[10px] shrink-0" style={{ color: C.textSecondary }}>{materialsExpanded ? 'Collapse' : 'Expand'}</span>
+        <span className="text-[10px] shrink-0" style={{ color: C.textSecondary }}>{materialsExpanded ? tx('Collapse') : tx('Expand')}</span>
       </button>
       {materialsExpanded && (
         <div className="px-3 pb-3 space-y-2.5 border-t" style={{ borderColor: C.border }}>
           {rows.length === 0 ? (
-            <p className="text-xs py-4 text-center" style={{ color: C.textSecondary }}>No material lines on this quote — add one below.</p>
+            <p className="text-xs py-4 text-center" style={{ color: C.textSecondary }}>{tx('No material lines on this quote — add one below.')}</p>
           ) : visibleRows.length === 0 ? (
-            <p className="text-xs text-center py-6" style={{ color: C.textSecondary }}>No lines match "{filter}".</p>
+            <p className="text-xs text-center py-6" style={{ color: C.textSecondary }}>{tx('No lines match "{q}".', { q: filter })}</p>
           ) : visibleRows.map((r) => (
             <AfsLineRow key={r._key} row={r} index={rows.indexOf(r)} onUpdate={setRow} onDelete={deleteRow} isMobile={isMobile || inline} materials={materials} onCreateMaterial={savePersonalMaterial} initiallyEditing={r._key === newKey} />
           ))}
@@ -1332,54 +1226,10 @@ export default function AfsConfiguratorPanel({
             className="w-full flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold rounded-md border-2 border-dashed transition-colors"
             style={{ borderColor: C.emerald, color: C.emerald, background: '#ecfdf5' }}
           >
-            <Plus className="w-3.5 h-3.5" /> Add Add-on Item
+            <Plus className="w-3.5 h-3.5" /> {tx('Add Add-on Item')}
           </button>
         </div>
       )}
-    </div>
-  );
-
-  const clearConfirmCard = pendingClear && (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center" style={{ background: 'rgba(15,23,42,0.5)' }}>
-      <div className="mx-4 w-full max-w-sm rounded-lg border shadow-xl p-5" style={{ background: C.white, borderColor: C.border }}>
-        <div className="text-sm font-semibold" style={{ color: C.textPrimary }}>Clear all AFS adjustments?</div>
-        <div className="text-xs mt-1.5" style={{ color: C.textSecondary }}>
-          Every AFS sold price has been removed. Saving will clear the existing add-on contract and remove all recorded adjustments.
-        </div>
-        <div className="flex gap-2 mt-4">
-          <Button variant="outline" onClick={() => setPendingClear(null)} className="flex-1 h-9 text-xs font-semibold" style={{ borderRadius: 6 }}>
-            Cancel
-          </Button>
-          <Button onClick={confirmClear} className="flex-1 h-9 text-xs font-semibold gap-1.5" style={{ background: '#dc2626', color: '#fff', borderRadius: 6 }}>
-            <Trash2 className="w-3.5 h-3.5" /> Clear add-on
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-
-  // Explicit "Clear All" confirmation (top toolbar). Clears both unsaved
-  // draft edits and any saved adjustments on an existing add-on, then resets
-  // the configurator to the parent baseline so the user can start over.
-  const clearAllCard = clearAllOpen && (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center" style={{ background: 'rgba(15,23,42,0.5)' }}>
-      <div className="mx-4 w-full max-w-sm rounded-lg border shadow-xl p-5" style={{ background: C.white, borderColor: C.border }}>
-        <div className="flex items-center gap-2">
-          <RotateCcw className="w-4 h-4" style={{ color: '#dc2626' }} />
-          <div className="text-sm font-semibold" style={{ color: C.textPrimary }}>Clear all AFS adjustments?</div>
-        </div>
-        <div className="text-xs mt-1.5" style={{ color: C.textSecondary }}>
-          This removes every AFS adjustment{existingAfsAddOn ? ' — including the ones already saved on this add-on —' : ''} and resets the configurator to the original contract so you can start over. This cannot be undone.
-        </div>
-        <div className="flex gap-2 mt-4">
-          <Button variant="outline" onClick={() => setClearAllOpen(false)} disabled={clearing} className="flex-1 h-9 text-xs font-semibold" style={{ borderRadius: 6 }}>
-            Cancel
-          </Button>
-          <Button onClick={handleClearAllConfirm} disabled={clearing} className="flex-1 h-9 text-xs font-semibold gap-1.5" style={{ background: '#dc2626', color: '#fff', borderRadius: 6 }}>
-            {clearing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />} Yes, clear all
-          </Button>
-        </div>
-      </div>
     </div>
   );
 
@@ -1392,7 +1242,7 @@ export default function AfsConfiguratorPanel({
         <div className="sticky top-0 z-10 px-4 pt-3 pb-3 border-b" style={{ background: C.slate, borderColor: C.slate }}>
           <div className="flex items-center justify-between">
             <div>
-              <div className="text-[11px] uppercase tracking-[0.05em] font-semibold" style={{ color: '#94a3b8' }}>AFS Add-on</div>
+              <div className="text-[11px] uppercase tracking-[0.05em] font-semibold" style={{ color: '#94a3b8' }}>{tx('AFS Add-on')}</div>
               <div className="text-base font-semibold" style={{ color: C.white, fontFamily: 'Plus Jakarta Sans, Inter, sans-serif' }}>
                 {parentQuote?.customer_name || '—'}{parentQuote?.quote_number ? <span className="font-mono"> · {parentQuote.quote_number}</span> : null}
               </div>
@@ -1403,9 +1253,9 @@ export default function AfsConfiguratorPanel({
                 onClick={() => setHelpOpen(true)}
                 className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md text-xs font-semibold transition-colors"
                 style={{ color: '#e2e8f0', background: 'rgba(148,163,184,0.15)', border: '1px solid rgba(148,163,184,0.35)' }}
-                title="How to use the AFS configurator"
+                title={tx('How to use the AFS configurator')}
               >
-                <HelpCircle className="w-3.5 h-3.5" /> Help
+                <HelpCircle className="w-3.5 h-3.5" /> {tx('Help')}
               </button>
               <button
                 type="button"
@@ -1413,9 +1263,9 @@ export default function AfsConfiguratorPanel({
                 disabled={isLocked || clearing || saving || loading}
                 className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 style={{ color: '#fecaca', background: 'rgba(220,38,38,0.12)', border: '1px solid rgba(220,38,38,0.3)' }}
-                title="Remove all AFS adjustments and start over"
+                title={tx('Remove all AFS adjustments and start over')}
               >
-                <RotateCcw className="w-3.5 h-3.5" /> Clear All
+                <RotateCcw className="w-3.5 h-3.5" /> {tx('Clear All')}
               </button>
               <button onClick={onClose} className="w-9 h-9 flex items-center justify-center rounded-md" style={{ color: '#cbd5e1' }}>
                 <X className="w-5 h-5" />
@@ -1424,7 +1274,7 @@ export default function AfsConfiguratorPanel({
           </div>
           <div className="mt-2 flex items-center gap-2 text-xs">
             <span className="px-2 py-0.5 rounded-full" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>
-              Δ Subtotal ${(totals.subtotal || 0).toFixed(2)}
+              {tx('Δ Subtotal')} ${(totals.subtotal || 0).toFixed(2)}
             </span>
             <button
               type="button"
@@ -1435,30 +1285,30 @@ export default function AfsConfiguratorPanel({
                 color: pricingVisible ? C.emerald : C.textSecondary,
                 border: `1px solid ${pricingVisible ? C.emerald : C.border}`,
               }}
-              title="Show or hide service pricing on the AFS contract (material pricing always shows)"
+              title={tx('Show or hide service pricing on the AFS contract (material pricing always shows)')}
             >
               <span className="w-1.5 h-1.5 rounded-full" style={{ background: pricingVisible ? C.emerald : '#94a3b8' }} />
-              {pricingVisible ? 'Service pricing shown' : 'Service pricing hidden'}
+              {pricingVisible ? tx('Service pricing shown') : tx('Service pricing hidden')}
             </button>
             {contingencyControl(true)}
             {isDirty && (
               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full" style={{ background: C.amberBadgeBg }}>
                 <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: C.amber }} />
-                <span className="text-[10px] font-semibold" style={{ color: C.amberBadgeText }}>Unsaved</span>
+                <span className="text-[10px] font-semibold" style={{ color: C.amberBadgeText }}>{tx('Unsaved')}</span>
               </span>
             )}
             {draftStatus === 'saving' && (
               <span className="inline-flex items-center gap-1 text-[10px]" style={{ color: C.textSecondary }}>
-                <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: C.textSecondary }} /> Saving draft…
+                <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: C.textSecondary }} /> {tx('Saving draft…')}
               </span>
             )}
             {draftStatus === 'saved' && (
               <span className="inline-flex items-center gap-1 text-[10px]" style={{ color: C.emerald }}>
-                <span className="w-1.5 h-1.5 rounded-full" style={{ background: C.emerald }} /> Draft saved
+                <span className="w-1.5 h-1.5 rounded-full" style={{ background: C.emerald }} /> {tx('Draft saved')}
               </span>
             )}
             <span className="ml-auto font-semibold" style={{ color: C.emerald }}>
-              Total ${(totals.subtotal || 0).toFixed(2)}
+              {tx('Total')} ${(totals.subtotal || 0).toFixed(2)}
             </span>
           </div>
         </div>
@@ -1474,7 +1324,7 @@ export default function AfsConfiguratorPanel({
                 <input
                   value={filter}
                   onChange={(e) => setFilter(e.target.value)}
-                  placeholder="Filter services & materials"
+                  placeholder={tx('Filter services & materials')}
                   className="w-full h-8 pl-8 pr-8 text-xs rounded-md border bg-white"
                   style={{ borderColor: C.inputBorder, color: C.textPrimary }}
                 />
@@ -1492,9 +1342,13 @@ export default function AfsConfiguratorPanel({
               {servicesSection}
             </>
           )}
-          {!loading && removedBlock && <div className="mt-2">{removedBlock}</div>}
-          {!loading && removedServiceBlock && <div className="mt-2">{removedServiceBlock}</div>}
-          {!loading && <div className="mt-2">{previewBlock}</div>}
+          {!loading && removedRows.length > 0 && (
+            <div className="mt-2"><AfsRemovedItemsBlock rows={removedRows} isLocked={isLocked} onRestore={restoreRemoved} /></div>
+          )}
+          {!loading && removedServiceRows.length > 0 && (
+            <div className="mt-2"><AfsRemovedItemsBlock kind="service" rows={removedServiceRows} isLocked={isLocked} onRestore={restoreRemovedService} /></div>
+          )}
+          {!loading && <div className="mt-2"><AfsContractNotesPreview preview={preview} previewCount={previewCount} /></div>}
         </div>
 
         {/* sticky action bar */}
@@ -1503,11 +1357,11 @@ export default function AfsConfiguratorPanel({
             <div className="mb-2 space-y-2">
               <div className="flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px]" style={{ borderColor: '#fecaca', background: '#fef2f2', color: '#b91c1c' }}>
                 <Lock className="w-3 h-3 shrink-0" />
-                AFS contract is sold and locked — admins can still edit.
+                {tx('AFS contract is sold and locked — admins can still edit.')}
               </div>
               {onCreateNewAfs && (
                 <Button onClick={onCreateNewAfs} className="w-full h-9 text-xs font-semibold gap-1.5" style={{ background: C.emerald, color: C.white, borderRadius: 6 }}>
-                  <Plus className="w-3.5 h-3.5" /> Create New AFS Add-on
+                  <Plus className="w-3.5 h-3.5" /> {tx('Create New AFS Add-on')}
                 </Button>
               )}
             </div>
@@ -1528,13 +1382,19 @@ export default function AfsConfiguratorPanel({
                 onClick={onRequestMaterialAddon}
                 className="h-11 px-3 text-sm font-semibold gap-1.5 border-amber-300 text-amber-700 hover:bg-amber-50"
               >
-                <MinusCircle className="w-4 h-4" /> Add-on / Credit
+                <MinusCircle className="w-4 h-4" /> {tx('Add-on / Credit')}
               </Button>
             )}
           </div>
         </div>
-        {clearConfirmCard}
-        {clearAllCard}
+        <AfsClearConfirmCard open={!!pendingClear} onCancel={() => setPendingClear(null)} onConfirm={confirmClear} />
+        <AfsClearAllCard
+          open={clearAllOpen}
+          onCancel={() => setClearAllOpen(false)}
+          onConfirm={handleClearAllConfirm}
+          hasSavedAddon={!!existingAfsAddOn}
+          clearing={clearing}
+        />
         <AfsConsultantGuide open={helpOpen} onClose={() => setHelpOpen(false)} />
       </div>
     );
@@ -1562,7 +1422,7 @@ export default function AfsConfiguratorPanel({
         {/* Header: original vs add-on comparison */}
         <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: C.border, background: C.slate }}>
           <div>
-            <div className="text-[11px] uppercase tracking-[0.05em] font-semibold" style={{ color: '#94a3b8' }}>AFS Add-on Configurator</div>
+            <div className="text-[11px] uppercase tracking-[0.05em] font-semibold" style={{ color: '#94a3b8' }}>{tx('AFS Add-on Configurator')}</div>
             <div className="text-base font-semibold" style={{ color: C.white, fontFamily: 'Plus Jakarta Sans, Inter, sans-serif' }}>
               {parentQuote?.customer_name || '—'} · <span className="font-mono">{parentQuote?.quote_number || ''}</span>
             </div>
@@ -1573,19 +1433,19 @@ export default function AfsConfiguratorPanel({
               onClick={() => setHelpOpen(true)}
               className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-xs font-semibold transition-colors"
               style={{ color: '#e2e8f0', background: 'rgba(148,163,184,0.15)', border: '1px solid rgba(148,163,184,0.35)' }}
-              title="How to use the AFS configurator"
-            >
-              <HelpCircle className="w-3.5 h-3.5" /> Help
-            </button>
+              title={tx('How to use the AFS configurator')}
+              >
+              <HelpCircle className="w-3.5 h-3.5" /> {tx('Help')}
+              </button>
             <button
               type="button"
               onClick={() => setClearAllOpen(true)}
               disabled={isLocked || clearing || saving || loading}
               className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               style={{ color: '#fecaca', background: 'rgba(220,38,38,0.12)', border: '1px solid rgba(220,38,38,0.3)' }}
-              title="Remove all AFS adjustments and start over"
+              title={tx('Remove all AFS adjustments and start over')}
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Clear All
+              <RotateCcw className="w-3.5 h-3.5" /> {tx('Clear All')}
             </button>
             <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-md" style={{ color: '#cbd5e1' }}>
               <X className="w-4 h-4" />
@@ -1596,18 +1456,18 @@ export default function AfsConfiguratorPanel({
         {/* Sticky comparison banner */}
         <div className="flex items-center gap-3 px-5 py-3 border-b" style={{ borderColor: C.border, background: C.subtle }}>
           <div className="flex-1">
-            <div className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>Original Total</div>
+            <div className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>{tx('Original Total')}</div>
             <div className="text-lg font-semibold" style={{ color: C.textPrimary, fontFamily: 'Plus Jakarta Sans, Inter, sans-serif' }}>${((originalTotal || 0) + (originalServiceTotal || 0)).toFixed(2)}</div>
           </div>
           <ArrowRight className="w-4 h-4" style={{ color: C.textSecondary }} />
           <div className="flex-1">
-            <div className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>Cost Difference</div>
+            <div className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>{tx('Cost Difference')}</div>
             <div className="inline-flex items-center gap-1.5">
               <div className="text-lg font-semibold" style={{ color: C.emerald, fontFamily: 'Plus Jakarta Sans, Inter, sans-serif' }}>
                 {totals.subtotal >= 0 ? '+' : '-'}${Math.abs(totals.subtotal).toFixed(2)}
               </div>
               <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>
-                pre-tax
+                {tx('pre-tax')}
               </span>
             </div>
           </div>
@@ -1625,7 +1485,7 @@ export default function AfsConfiguratorPanel({
                   <input
                     value={filter}
                     onChange={(e) => setFilter(e.target.value)}
-                    placeholder="Filter services & materials"
+                    placeholder={tx('Filter services & materials')}
                     className="w-full h-8 pl-8 pr-8 text-xs rounded-md border bg-white"
                     style={{ borderColor: C.inputBorder, color: C.textPrimary }}
                   />
@@ -1643,13 +1503,17 @@ export default function AfsConfiguratorPanel({
               <div className="px-5 py-3 space-y-2.5">
                 {materialsSection}
                 {servicesSection}
-                {!loading && removedBlock && <div className="mt-2">{removedBlock}</div>}
-                {!loading && removedServiceBlock && <div className="mt-2">{removedServiceBlock}</div>}
+                {!loading && removedRows.length > 0 && (
+                  <div className="mt-2"><AfsRemovedItemsBlock rows={removedRows} isLocked={isLocked} onRestore={restoreRemoved} /></div>
+                )}
+                {!loading && removedServiceRows.length > 0 && (
+                  <div className="mt-2"><AfsRemovedItemsBlock kind="service" rows={removedServiceRows} isLocked={isLocked} onRestore={restoreRemovedService} /></div>
+                )}
               </div>
             </>
           )}
           {!loading && (
-            <div className="mx-5 mb-3">{previewBlock}</div>
+            <div className="mx-5 mb-3"><AfsContractNotesPreview preview={preview} previewCount={previewCount} /></div>
           )}
         </div>
 
@@ -1658,8 +1522,8 @@ export default function AfsConfiguratorPanel({
           <div className="flex-1 flex items-center gap-5 text-xs">
             <div>
               <div className="flex items-center gap-1.5">
-                <div className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>Final Add-on Total</div>
-                <span className="text-[9px] font-medium px-1 py-0.5 rounded" style={{ background: '#e2e8f0', color: C.textSecondary }}>pre-tax</span>
+                <div className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>{tx('Final Add-on Total')}</div>
+                <span className="text-[9px] font-medium px-1 py-0.5 rounded" style={{ background: '#e2e8f0', color: C.textSecondary }}>{tx('pre-tax')}</span>
               </div>
               <div className="text-base font-semibold" style={{ color: C.emerald, fontFamily: 'Plus Jakarta Sans, Inter, sans-serif' }}>
                 {totals.subtotal >= 0 ? '+' : '-'}${Math.abs(totals.subtotal).toFixed(2)}
@@ -1674,26 +1538,26 @@ export default function AfsConfiguratorPanel({
                 color: pricingVisible ? C.emerald : C.textSecondary,
                 border: `1px solid ${pricingVisible ? C.emerald : C.border}`,
               }}
-              title="Show or hide service pricing on the AFS contract (material pricing always shows)"
+              title={tx('Show or hide service pricing on the AFS contract (material pricing always shows)')}
             >
               <span className="w-1.5 h-1.5 rounded-full" style={{ background: pricingVisible ? C.emerald : '#94a3b8' }} />
-              {pricingVisible ? 'Service pricing shown' : 'Service pricing hidden'}
+              {pricingVisible ? tx('Service pricing shown') : tx('Service pricing hidden')}
             </button>
             {contingencyControl(false)}
             {isDirty && (
               <div className="flex items-center gap-1.5 px-2 py-1 rounded-full" style={{ background: C.amberBadgeBg }}>
                 <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: C.amber }} />
-                <span className="text-[10px] font-semibold" style={{ color: C.amberBadgeText }}>Unsaved changes</span>
+                <span className="text-[10px] font-semibold" style={{ color: C.amberBadgeText }}>{tx('Unsaved changes')}</span>
               </div>
             )}
             {draftStatus === 'saving' && (
               <span className="inline-flex items-center gap-1 text-[10px]" style={{ color: C.textSecondary }}>
-                <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: C.textSecondary }} /> Saving draft…
+                <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: C.textSecondary }} /> {tx('Saving draft…')}
               </span>
             )}
             {draftStatus === 'saved' && (
               <span className="inline-flex items-center gap-1 text-[10px]" style={{ color: C.emerald }}>
-                <span className="w-1.5 h-1.5 rounded-full" style={{ background: C.emerald }} /> Draft saved
+                <span className="w-1.5 h-1.5 rounded-full" style={{ background: C.emerald }} /> {tx('Draft saved')}
               </span>
             )}
           </div>
@@ -1702,11 +1566,11 @@ export default function AfsConfiguratorPanel({
               <div className="flex items-center gap-2">
                 <div className="flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px]" style={{ borderColor: '#fecaca', background: '#fef2f2', color: '#b91c1c' }}>
                   <Lock className="w-3 h-3 shrink-0" />
-                  AFS contract is sold and locked — admins can still edit.
+                  {tx('AFS contract is sold and locked — admins can still edit.')}
                 </div>
                 {onCreateNewAfs && (
                   <Button onClick={onCreateNewAfs} className="h-10 px-4 text-sm font-semibold gap-1.5" style={{ background: C.emerald, color: C.white, borderRadius: 6 }}>
-                    <Plus className="w-3.5 h-3.5" /> Create New AFS Add-on
+                    <Plus className="w-3.5 h-3.5" /> {tx('Create New AFS Add-on')}
                   </Button>
                 )}
               </div>
@@ -1726,13 +1590,19 @@ export default function AfsConfiguratorPanel({
                 onClick={onRequestMaterialAddon}
                 className="h-10 px-4 text-sm font-semibold gap-1.5 border-amber-300 text-amber-700 hover:bg-amber-50"
               >
-                <MinusCircle className="w-4 h-4" /> Create Add-on / Credit
+                <MinusCircle className="w-4 h-4" /> {tx('Create Add-on / Credit')}
               </Button>
             )}
           </div>
         </div>
-        {clearConfirmCard}
-        {clearAllCard}
+        <AfsClearConfirmCard open={!!pendingClear} onCancel={() => setPendingClear(null)} onConfirm={confirmClear} />
+        <AfsClearAllCard
+          open={clearAllOpen}
+          onCancel={() => setClearAllOpen(false)}
+          onConfirm={handleClearAllConfirm}
+          hasSavedAddon={!!existingAfsAddOn}
+          clearing={clearing}
+        />
         <AfsConsultantGuide open={helpOpen} onClose={() => setHelpOpen(false)} />
       </div>
     </div>

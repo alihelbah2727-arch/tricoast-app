@@ -14,6 +14,7 @@
  *  - Terminology follows the app's French: soumission (quote), poste (line
  *    item), avenant (add-on contract), provision (allowance).
  */
+import { useCallback } from 'react';
 import { useLanguage } from '@/lib/LanguageContext';
 
 export const AFS_FR = {
@@ -308,5 +309,7 @@ export function afsLabel(text, isFrench, params) {
 /** `tx('Some label')` inside the AFS screens — French only in Quebec + French. */
 export function useAfsLabels() {
   const { isFrench } = useLanguage();
-  return (text, params) => afsLabel(text, isFrench, params);
+  // Stable per language so it can sit in a useMemo/useCallback dependency list
+  // without invalidating the memo on every render.
+  return useCallback((text, params) => afsLabel(text, isFrench, params), [isFrench]);
 }
