@@ -526,7 +526,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
       {/* Adaptive scrolling: the whole panel scrolls on short laptop screens so nothing
           is cut off, while on taller screens the header + tabs stay pinned and only the
           tab content scrolls. */}
-      <DialogContent className="max-w-7xl max-h-[92dvh] flex flex-col p-0 overflow-y-auto overscroll-contain [@media(min-height:900px)]:overflow-hidden">
+      <DialogContent className="w-[95vw] max-w-[1520px] max-h-[92dvh] flex flex-col p-0 overflow-y-auto overscroll-contain [@media(min-height:900px)]:overflow-hidden">
         {/* Header */}
         <div className="shrink-0 px-6 pt-3.5 pb-2.5 border-b">
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
