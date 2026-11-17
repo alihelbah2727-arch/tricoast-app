@@ -5,9 +5,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
-import { Video, Loader2, Copy, Check, X, UserPlus, Mail, CalendarCheck } from 'lucide-react';
+import { Video, Loader2, Copy, Check, X, Mail, CalendarCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAllUsers } from '@/lib/useAllUsers';
+import TeamInviteePicker, { emailsForRoles } from '@/components/calendar/TeamInviteePicker';
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -24,17 +25,16 @@ export default function VirtualMeetingForm({ date, onCreated }) {
   const [guestInput, setGuestInput] = useState('');
   const [guests, setGuests] = useState([]);
   const [teamEmails, setTeamEmails] = useState([]);
+  const [inviteeRoles, setInviteeRoles] = useState([]);
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState(null);
   const [copied, setCopied] = useState(false);
 
   const { data: users = [] } = useAllUsers();
-  const teamOptions = (users || []).filter(u => u?.email && !teamEmails.includes(u.email));
-
-  const addTeamMember = (email) => {
-    if (!email) return;
-    setTeamEmails(prev => (prev.includes(email) ? prev : [...prev, email]));
-  };
+  // Everyone invited as a team member: picked individually plus everyone the
+  // selected roles pull in (deduped, case-insensitive).
+  const roleEmails = emailsForRoles(users, inviteeRoles);
+  const teamInvitees = [...new Set([...teamEmails, ...roleEmails].map(e => e.toLowerCase()))];
 
   const addGuest = () => {
     const value = guestInput.trim().toLowerCase();
@@ -74,7 +74,7 @@ export default function VirtualMeetingForm({ date, onCreated }) {
         start_time: startTime,
         end_time: endTime,
         description: description.trim(),
-        invitee_emails: [...teamEmails, ...guests],
+        invitee_emails: [...teamInvitees, ...guests],
       });
       const payload = res?.data || {};
       if (!payload.meeting) throw new Error(payload.error || 'Failed to create the meeting');
@@ -165,29 +165,13 @@ export default function VirtualMeetingForm({ date, onCreated }) {
         </div>
       </div>
 
-      <div>
-        <Label className="text-xs flex items-center gap-1.5"><UserPlus className="w-3.5 h-3.5" /> Team members</Label>
-        <Select value="" onValueChange={addTeamMember}>
-          <SelectTrigger className="mt-1"><SelectValue placeholder="Add an app user…" /></SelectTrigger>
-          <SelectContent>
-            {teamOptions.length === 0 ? (
-              <SelectItem value="_none" disabled>No more users</SelectItem>
-            ) : teamOptions.map(u => (
-              <SelectItem key={u.id || u.email} value={u.email}>{u.full_name || u.email}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {teamEmails.length > 0 && (
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {teamEmails.map(email => (
-              <span key={email} className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground border border-border">
-                {email}
-                <button type="button" onClick={() => setTeamEmails(prev => prev.filter(e => e !== email))} className="hover:text-destructive"><X className="w-3 h-3" /></button>
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
+      <TeamInviteePicker
+        users={users}
+        members={teamEmails}
+        roles={inviteeRoles}
+        onMembersChange={setTeamEmails}
+        onRolesChange={setInviteeRoles}
+      />
 
       <div>
         <Label className="text-xs flex items-center gap-1.5"><Mail className="w-3.5 h-3.5" /> Guest emails</Label>
