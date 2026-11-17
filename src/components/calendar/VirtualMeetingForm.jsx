@@ -14,6 +14,14 @@ import { SEARCH_DAYS, addDaysIso, findConflicts, todayIso } from '@/lib/meetingA
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
+// A meeting is always one hour long: the end time follows the start time.
+const plusOneHour = (time) => {
+  const [h, m] = String(time || '').split(':').map(Number);
+  if (Number.isNaN(h) || Number.isNaN(m)) return time;
+  if (h >= 23) return '23:59';
+  return `${String(h + 1).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+};
+
 /**
  * Virtual meeting form used inside the calendar's event form.
  * Submits to sendMeetingInvites, which creates the video link and emails the
@@ -76,7 +84,7 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
 
   const pickSlot = (slot) => {
     setStartTime(slot.start_time);
-    setEndTime(slot.end_time);
+    setEndTime(plusOneHour(slot.start_time));
     if (slot.date !== date) onDateChange?.(slot.date);
   };
 
@@ -221,7 +229,16 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
       <div className="grid grid-cols-2 gap-2">
         <div>
           <Label className="text-xs">Start time</Label>
-          <input type="time" value={startTime} onChange={e => setStartTime(e.target.value)} className="mt-1 flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring" />
+          <input
+            type="time"
+            value={startTime}
+            onChange={e => {
+              const value = e.target.value;
+              setStartTime(value);
+              if (value) setEndTime(plusOneHour(value));
+            }}
+            className="mt-1 flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+          />
         </div>
         <div>
           <Label className="text-xs">End time</Label>
