@@ -1,5 +1,5 @@
 // Lead detail dialog — full lead workspace (summary, activity, call history, quotes).
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -11,11 +11,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import {
   Phone, Mail, Calendar, MessageSquare, MapPin, UserCheck,
-  Loader2, Send, PhoneCall, CalendarClock, CalendarCheck, Clock, ArrowRight, Pencil,
+  Loader2, Send, PhoneCall, ArrowRight, Pencil,
   User, FileText, ExternalLink, Image, Paperclip, Hammer, Inbox, Copy, Check, KeyRound, Eye, FilePlus2, CalendarPlus
 } from 'lucide-react';
 import QuoteEngagementWidget from '@/components/quote/QuoteEngagementWidget';
-import { Switch } from '@/components/ui/switch';
 import { format, formatDistanceToNow } from 'date-fns';
 import { parseServerTimestamp } from '@/lib/dateUtils';
 import { markCallPreQualified } from '@/lib/leadPreQualification';
@@ -36,8 +35,9 @@ import AICallHistory from '@/components/leads/AICallHistory';
 import AICallHistorySummary from '@/components/leads/AICallHistorySummary';
 import LeadPrintReport from '@/components/leads/LeadPrintReport';
 import LeadEmailThread from '@/components/leads/LeadEmailThread';
-import LeadAddressLink from '@/components/leads/LeadAddressLink';
-import LeadJobAccessInfo from '@/components/leads/LeadJobAccessInfo';
+import LeadWorkflowStrip from '@/components/leads/LeadWorkflowStrip';
+import LeadOverviewSidebar from '@/components/leads/LeadOverviewSidebar';
+import { deriveLeadWorkflow } from '@/lib/leadWorkflow';
 import { LEAD_TYPES, renovationTypesForLeadType } from '@/lib/leadTypeMap';
 import { canAssignLeads, withoutLeadAssignment } from '@/lib/leadAssignment';
 
@@ -64,6 +64,13 @@ const ACTIVITY_LABELS = {
 
 const EMPTY_ACTION = { type: 'phone_call', title: '', notes: '', follow_up_date: '' };
 const EMPTY_EMAIL = { subject: '', body: '' };
+
+// Private leads track who captured them; other leads have no creator shown.
+function creatorNameFromUser(allUsers, lead) {
+  if (!lead?.is_private || !lead.created_by_id) return '';
+  const user = (allUsers || []).find(u => u.id === lead.created_by_id);
+  return user?.full_name || user?.email || '';
+}
 
 export default function LeadDetailDialog({ lead, open, onClose, currentUser, onLeadUpdate, allLeads = [], initialTab = 'overview' }) {
   const [activeTab, setActiveTab] = useState(initialTab);
@@ -264,6 +271,13 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     },
     enabled: !!linkedCustomer?.id,
   });
+
+  // Milestones + next action for the workflow strip, derived from the lead,
+  // its activity history and its linked quotes.
+  const workflow = useMemo(
+    () => deriveLeadWorkflow(lead, activities, customerQuotes),
+    [lead, activities, customerQuotes]
+  );
 
   // Fetch email logs for all customer quotes
   const quoteIds = customerQuotes.map(q => q.id);
@@ -521,197 +535,133 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
 
   if (!lead) return null;
 
+  const handlePrivateChange = async (checked) => {
+    try {
+      await base44.entities.Lead.update(lead.id, { is_private: checked });
+      onLeadUpdate();
+      toast.success(checked ? 'Lead marked private — new quotes will use the TriCoast contract.' : 'Lead no longer private.');
+    } catch (err) {
+      toast.error('Could not update lead: ' + (err?.message || err));
+    }
+  };
+
+  // The workflow strip's call to action routes straight to the matching action.
+  const handleWorkflowAction = (kind) => {
+    if (kind === 'book') setBookApptOpen(true);
+    else if (kind === 'quote') handleCreateQuote();
+    else if (kind === 'engagement') setActiveTab('engagement');
+    else if (kind === 'emails') setActiveTab('emails');
+    else if (kind === 'email') setActiveTab('email');
+    else setActiveTab('overview');
+  };
+
+  const initials = (lead.customer_name || '?')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(w => w[0])
+    .join('')
+    .toUpperCase();
+
+  const createdLabel = lead.date_lead_captured
+    ? format(new Date(`${String(lead.date_lead_captured).slice(0, 10)}T00:00:00`), 'MMM d, yyyy')
+    : lead.created_date ? format(new Date(lead.created_date), 'MMM d, yyyy') : '';
+  const creatorName = creatorNameFromUser(allUsers, lead);
+
   return (
     <Dialog open={open} onOpenChange={onClose}>
       {/* Adaptive scrolling: the whole panel scrolls on short laptop screens so nothing
           is cut off, while on taller screens the header + tabs stay pinned and only the
           tab content scrolls. */}
       <DialogContent className="w-[95vw] max-w-[1520px] max-h-[92dvh] flex flex-col p-0 overflow-y-auto overscroll-contain [@media(min-height:900px)]:overflow-hidden">
-        {/* Header */}
-        <div className="shrink-0 px-6 pt-3.5 pb-2.5 border-b">
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-          <div className="lg:col-span-3">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg font-bold">{lead.customer_name}</h2>
-                {lead.booking_id && (
-                  <span className="text-xs font-mono font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded">#{lead.booking_id}</span>
-                )}
+        {/* Header — compact identity, status, assignment and primary actions */}
+        <div className="shrink-0 border-b">
+          <div className="px-6 pt-3 pb-2.5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-sm font-bold shrink-0">
+                  {initials}
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h2 className="text-lg font-bold leading-tight">{lead.customer_name}</h2>
+                    {lead.booking_id && (
+                      <span className="text-[11px] font-mono font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded">#{lead.booking_id}</span>
+                    )}
+                    <Select value={lead.status} onValueChange={handleStatusChange}>
+                      <SelectTrigger className={`h-6 w-auto gap-1 rounded-full border-0 px-2.5 text-[11px] font-semibold ${STATUS_COLORS[lead.status] || 'bg-muted text-muted-foreground'}`}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {LEAD_STATUSES.map(s => (
+                          <SelectItem key={s} value={s}>{s}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {lead.is_private && (
+                      <span className="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-medium">Private</span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
+                    {lead.email && (
+                      <a href={`mailto:${lead.email}`} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary">
+                        <Mail className="w-3.5 h-3.5" /> {lead.email}
+                      </a>
+                    )}
+                    {lead.phone && (
+                      <a href={`tel:${lead.phone}`} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary">
+                        <Phone className="w-3.5 h-3.5" /> {lead.phone}
+                      </a>
+                    )}
+                    {lead.assigned_to_name || lead.assigned_to_email ? (
+                      <span className="flex items-center gap-1.5 text-xs font-medium text-secondary bg-secondary/10 px-2 py-0.5 rounded-full">
+                        <UserCheck className="w-3 h-3" /> {lead.assigned_to_name || lead.assigned_to_email}
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-1.5 text-xs font-medium text-amber-700">
+                        <UserCheck className="w-3 h-3" /> Unassigned
+                      </span>
+                    )}
+                  </div>
+                </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2 mt-0.5">
-                {(metaLeadType(lead) || lead.renovation_type) && (
-                  <span className="text-xs text-muted-foreground">{metaLeadType(lead) || lead.renovation_type}</span>
-                )}
-                {lead.source && (
-                  <span className="text-xs text-muted-foreground">· {lead.source}</span>
-                )}
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setBookApptOpen(true)}
-                title="Book an appointment with this lead — it appears on the Master Calendar"
-                className="h-8 gap-1.5 text-xs font-semibold"
-              >
-                <CalendarPlus className="w-3.5 h-3.5" />
-                Book appointment
-              </Button>
-              <Button
-                size="sm"
-                onClick={handleCreateQuote}
-                disabled={creatingQuote}
-                title="Create a quote pre-filled with this lead's details"
-                className="h-8 gap-1.5 text-xs font-semibold"
-              >
-                {creatingQuote
-                  ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  : <FilePlus2 className="w-3.5 h-3.5" />}
-                Create Quote
-              </Button>
-              <LeadPrintReport
-                lead={lead}
-                linkedCustomer={linkedCustomer}
-                customerQuotes={customerQuotes}
-                activities={activities}
-                emailLogs={allEmailLogs}
-              />
-              <Select value={lead.status} onValueChange={handleStatusChange}>
-                <SelectTrigger className={`w-36 h-8 text-xs font-medium border-0 ${STATUS_COLORS[lead.status]}`}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {LEAD_STATUSES.map(s => (
-                    <SelectItem key={s} value={s}>{s}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
 
-          {/* Contact info */}
-          <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1.5">
-            {lead.email && (
-              <a href={`mailto:${lead.email}`} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary">
-                <Mail className="w-3.5 h-3.5" /> {lead.email}
-              </a>
-            )}
-            {lead.phone && (
-              <a href={`tel:${lead.phone}`} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary">
-                <Phone className="w-3.5 h-3.5" /> {lead.phone}
-              </a>
-            )}
-            <LeadAddressLink
-              address={lead.address}
-              city={lead.city}
-              region={lead.region}
-              postalCode={lead.postal_code}
-            />
-            {lead.assigned_to_name && (
-              <span className="flex items-center gap-1.5 text-xs font-medium text-secondary bg-secondary/10 px-2 py-0.5 rounded-full">
-                <UserCheck className="w-3 h-3" /> {lead.assigned_to_name}
-              </span>
-            )}
-          </div>
-
-          {/* Lead Created Date & Creator — date shown on every lead */}
-          {(lead.date_lead_captured || lead.created_date) && (
-            <div className="flex items-center gap-1.5 mt-1">
-              <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
-              <span className="text-xs text-muted-foreground">Lead Created: <strong>
-                {lead.date_lead_captured
-                  ? format(new Date(`${String(lead.date_lead_captured).slice(0, 10)}T00:00:00`), 'MMM d, yyyy')
-                  : format(new Date(lead.created_date), 'MMM d, yyyy h:mm a')}
-              </strong></span>
-              {lead.is_private && lead.created_by_id && (() => {
-                const creator = allUsers.find(u => u.id === lead.created_by_id);
-                const creatorName = creator?.full_name || creator?.email || '';
-                return creatorName ? (
-                  <span className="text-xs text-muted-foreground">by <strong>{creatorName}</strong></span>
-                ) : null;
-              })()}
-            </div>
-          )}
-
-          {/* Pre-qualifying & site visit dates — one compact row */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-1.5">
-            <span className="flex items-center gap-1.5">
-              <CalendarCheck className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-              <span className="text-xs text-muted-foreground">Pre-qualifying:</span>
-              <input
-                type="date"
-                value={lead.pre_qualifying_date || ''}
-                onChange={e => handlePreQualifyingDateChange(e.target.value)}
-                className="text-xs border border-input rounded-md px-2 py-0.5 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
-              />
-            </span>
-            <span className="flex items-center gap-1.5 flex-wrap">
-              <CalendarClock className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-              <span className="text-xs text-muted-foreground">Site Visit:</span>
-              <input
-                type="date"
-                value={lead.site_visit_date || ''}
-                onChange={e => handleSiteVisitDateChange(e.target.value)}
-                className="text-xs border border-input rounded-md px-2 py-0.5 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
-              />
-              {lead.site_visit_time_window && (
-                <span className="text-xs text-muted-foreground inline-flex items-center gap-1">
-                  <Clock className="w-3 h-3" />
-                  {formatSiteVisitWindow(lead.site_visit_time_window, lead.site_visit_start_time, lead.site_visit_end_time)}
-                  <button type="button" onClick={() => setShowSiteVisitTimePrompt(true)} className="text-primary hover:underline">edit</button>
-                </span>
-              )}
-              {lead.site_visit_date && lead.quote_created_from_site_visit && (
-                <span className="text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-medium">Quote Created ✓</span>
-              )}
-              {currentUser?.role !== 'user' && (
+              <div className="flex items-center gap-2 shrink-0">
                 <Button
-                  type="button"
                   size="sm"
                   variant="outline"
-                  disabled={!lead.site_visit_date || !lead.assigned_to_email || notifyingRep}
-                  onClick={handleNotifySiteVisit}
-                  className="h-6 px-2 text-xs gap-1.5"
+                  onClick={() => setBookApptOpen(true)}
+                  title="Book an appointment with this lead — it appears on the Master Calendar"
+                  className="h-8 gap-1.5 text-xs font-semibold"
                 >
-                  {notifyingRep ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
-                  Notify Rep
+                  <CalendarPlus className="w-3.5 h-3.5" />
+                  Book appointment
                 </Button>
-              )}
-            </span>
+                <Button
+                  size="sm"
+                  onClick={handleCreateQuote}
+                  disabled={creatingQuote}
+                  title="Create a quote pre-filled with this lead's details"
+                  className="h-8 gap-1.5 text-xs font-semibold"
+                >
+                  {creatingQuote
+                    ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    : <FilePlus2 className="w-3.5 h-3.5" />}
+                  Create Quote
+                </Button>
+                <LeadPrintReport
+                  lead={lead}
+                  linkedCustomer={linkedCustomer}
+                  customerQuotes={customerQuotes}
+                  activities={activities}
+                  emailLogs={allEmailLogs}
+                />
+              </div>
+            </div>
           </div>
 
-          {/* Private Lead toggle — drives which contract template is used */}
-          <div className="flex items-center gap-2 mt-1.5">
-            <Switch
-              id={`lead-private-${lead.id}`}
-              checked={!!lead.is_private}
-              onCheckedChange={async (checked) => {
-                try {
-                  await base44.entities.Lead.update(lead.id, { is_private: checked });
-                  onLeadUpdate();
-                  toast.success(checked ? 'Lead marked private — new quotes will use the TriCoast contract.' : 'Lead no longer private.');
-                } catch (err) {
-                  toast.error('Could not update lead: ' + (err?.message || err));
-                }
-              }}
-            />
-            <Label htmlFor={`lead-private-${lead.id}`} className="text-xs font-medium cursor-pointer">
-              Private Lead
-            </Label>
-            {lead.is_private && (
-              <span className="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-medium">Uses TriCoast contract</span>
-            )}
-          </div>
-          {currentUser?.role !== 'user' && <AICallActions lead={lead} />}
-        </div>{/* end left column */}
-
-          {/* Job Access Info — right column, editable site access details */}
-          <div className="lg:col-span-2">
-            <LeadJobAccessInfo lead={lead} onSave={handleJobAccessSave} />
-        </div>{/* end right column */}
-        </div>{/* end grid */}
+          {/* Combined workflow strip — milestones plus the next useful action */}
+          <LeadWorkflowStrip workflow={workflow} onAction={handleWorkflowAction} />
         </div>
 
         {/* Tabs */}
@@ -748,7 +698,8 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
 
           {/* Lead Overview */}
           {activeTab === 'overview' && (
-            <div className="space-y-3">
+            <div className="grid grid-cols-1 xl:grid-cols-3 gap-3 items-start">
+              <div className="xl:col-span-2 space-y-3 min-w-0">
               {/* Quick activity logging right on the overview */}
               <LeadOverviewActivityCard
                 lead={lead}
@@ -756,6 +707,9 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                 activities={activities}
                 onLogged={() => queryClient.invalidateQueries({ queryKey: ['leadActivities', lead?.id, (allLeads || []).map(l => l.id).join(',')] })}
               />
+
+              {/* Linked quotes and jobs — the lead's commercial status up front */}
+              <LeadProjectSummary lead={lead} linkedCustomer={linkedCustomer} customerQuotes={customerQuotes} childLeads={childLeads} isParentLead={isParentLead} onClose={onClose} />
 
               {/* Win / Loss Reason — moved from header */}
               {(lead.status === 'Sold' || lead.status === 'Lost' || lead.status === 'No Opportunity') && (
@@ -814,7 +768,24 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
 
               <AICallHistorySummary lead={lead} allLeads={allLeads} />
 
-              <LeadProjectSummary lead={lead} linkedCustomer={linkedCustomer} customerQuotes={customerQuotes} childLeads={childLeads} isParentLead={isParentLead} onClose={onClose} />
+              </div>
+
+              <div className="xl:col-span-1 min-w-0">
+                <LeadOverviewSidebar
+                  lead={lead}
+                  createdLabel={createdLabel}
+                  creatorName={creatorName}
+                  onSaveAccess={handleJobAccessSave}
+                  onPreQualifyingChange={handlePreQualifyingDateChange}
+                  onSiteVisitChange={handleSiteVisitDateChange}
+                  onEditWindow={() => setShowSiteVisitTimePrompt(true)}
+                  onNotifyRep={handleNotifySiteVisit}
+                  notifyingRep={notifyingRep}
+                  canNotifyRep={currentUser?.role !== 'user'}
+                  onPrivateChange={handlePrivateChange}
+                  showAiActions={currentUser?.role !== 'user'}
+                />
+              </div>
             </div>
           )}
 
