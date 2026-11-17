@@ -115,7 +115,13 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     return 0;
   });
   const afsRowColor = (s: any) => isRemovalRow(s) ? '#DC2626' : (isAdditionRow(s) ? '#059669' : '#1f2937');
-  const afsRowHtml = (s: any, hide: boolean) => {
+  // A service line shows the wording customized in the AFS configurator
+  // (its description) in place of the original catalog line item name.
+  const afsServiceRowTitle = (s: any) => {
+    const custom = (s?.description || '').split(' || ')[0].trim();
+    return custom || s?.line_item_name || '';
+  };
+  const afsRowHtml = (s: any, hide: boolean, isServiceRow = false) => {
     const lineAmt = Number(s.total_price != null ? s.total_price : (s.unit_price || 0));
     const hasNew = typeof s.approved_unit_price === 'number' && (s.approved_unit_price !== 0 || isRemovalRow(s));
     const newPrice = hasNew ? Number(s.approved_unit_price) : null;
@@ -134,20 +140,21 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     const rawSku = skuMatch ? skuMatch[1].trim() : '';
     const sku = /^n\/a$/i.test(rawSku) ? '' : rawSku;
     const esc = (v: any) => String(v || '').replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>');
-    const detailHtml = (sku || matDesc)
+    const detailHtml = (!isServiceRow && (sku || matDesc))
       ? `<div style="font-size:9px;color:#6B7280;font-weight:400;line-height:1.3;margin-top:2px;">${sku ? `SKU: ${esc(sku)}` : ''}${sku && matDesc ? ' &middot; ' : ''}${matDesc ? `Desc: ${esc(matDesc)}` : ''}</div>`
       : '';
+    const rowTitle = isServiceRow ? afsServiceRowTitle(s) : s.line_item_name;
     if (hide) {
       return `
     <tr style="color:${color};">
       <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.quantity || 1}</td>
-      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${stripAfterSigning(s.line_item_name)}${detailHtml}</td>
+      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${stripAfterSigning(rowTitle)}${detailHtml}</td>
     </tr>`;
     }
     return `
     <tr style="color:${color};">
       <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${s.quantity || 1}</td>
-      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${stripAfterSigning(s.line_item_name)}${detailHtml}</td>
+      <td style="border:1px solid #999; padding:4px 6px; vertical-align:top;">${stripAfterSigning(rowTitle)}${detailHtml}</td>
       <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${newPrice != null ? formatCurrency(newPrice) : '—'}</td>
       <td style="border:1px solid #999; padding:4px 6px; text-align:right; vertical-align:top;">${fmtLineAmt(lineAmt)}</td>
     </tr>`;
@@ -193,7 +200,7 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
       ? sectionHeaderHtml('MATERIAL CHANGES / ADD-ONS') + afsColumnHeaderHtml(false) + materialItems.map((s: any) => afsRowHtml(s, false)).join('')
       : '';
     const svcSection = serviceItems.length > 0
-      ? sectionHeaderHtml('SERVICE LINE CHANGES / ADD-ONS') + afsColumnHeaderHtml(hideServicePricing) + serviceItems.map((s: any) => afsRowHtml(s, hideServicePricing)).join('')
+      ? sectionHeaderHtml('SERVICE LINE CHANGES / ADD-ONS') + afsColumnHeaderHtml(hideServicePricing) + serviceItems.map((s: any) => afsRowHtml(s, hideServicePricing, true)).join('')
       : '';
     lineItemsBodyHtml = matSection + svcSection;
   } else {

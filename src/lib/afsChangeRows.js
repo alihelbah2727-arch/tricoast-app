@@ -29,6 +29,14 @@ export const afsRowColor = (s) => (
 export const stripAfterSigning = (str) =>
   (str || '').replace(/\s*after signing\s*/gi, ' ').replace(/\s{2,}/g, ' ').trim();
 
+// A service line's wording is whatever was customized in the AFS configurator.
+// The change row keeps the original catalog name in line_item_name, so the
+// customized description replaces it whenever one was saved.
+export const afsServiceRowTitle = (s) => {
+  const custom = (s?.description || '').split(' || ')[0].trim();
+  return custom || s?.line_item_name || '';
+};
+
 // The AFS configurator writes a change line's description as
 // "<note> (SKU: <sku>) · <basis> || <material description>".
 export const splitAfsLineDescription = (s) => {

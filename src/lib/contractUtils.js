@@ -1,6 +1,6 @@
 import { formatCurrency, CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { buildMergedGroups } from '@/lib/mergedQuoteGroups';
-import { afsSortChangeRows, afsRowColor, isAfsRemovalRow, stripAfterSigning } from '@/lib/afsChangeRows';
+import { afsSortChangeRows, afsRowColor, isAfsRemovalRow, stripAfterSigning, afsServiceRowTitle } from '@/lib/afsChangeRows';
 import { sectionGroups, sectionBandHtml, sectionRowHtml, sectionedRows } from '@/lib/quoteSectionsDisplay';
 import { renovationTotalsHtml } from '@/lib/quoteSectionTotals';
 
@@ -74,7 +74,7 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
   // existing material/service section split — ordering is applied within each.
   // (Row ordering/colour helpers live in @/lib/afsChangeRows so the customer
   // quote link renders the change lines exactly like this contract.)
-  const afsRowHtml = (s, hide) => {
+  const afsRowHtml = (s, hide, isServiceRow = false) => {
     const lineAmt = Number(s.total_price != null ? s.total_price : (s.unit_price || 0));
     const hasNew = typeof s.approved_unit_price === 'number' && (s.approved_unit_price !== 0 || isAfsRemovalRow(s));
     const newPrice = hasNew ? Number(s.approved_unit_price) : null;
@@ -92,12 +92,16 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
     const skuMatch = mainDesc.match(/\(SKU:\s*([^)]+)\)/i);
     const rawSku = skuMatch ? skuMatch[1].trim() : '';
     const sku = /^n\/a$/i.test(rawSku) ? '' : rawSku;
-    const detailHtml = (sku || matDesc)
+    const detailHtml = (!isServiceRow && (sku || matDesc))
       ? `<div style="font-size:9px;color:#6B7280;font-weight:400;line-height:1.3;margin-top:2px;">${sku ? `SKU: ${sku}` : ''}${sku && matDesc ? ' &middot; ' : ''}${matDesc ? `Desc: ${matDesc}` : ''}</div>`
       : '';
     // A custom line carries its wording in the description (its name is just
-    // "Custom"), so the customer must see the description on the row.
-    const rowTitle = s.is_custom ? (mainDesc || s.line_item_name) : s.line_item_name;
+    // "Custom"), so the customer must see the description on the row. A service
+    // row shows the description customized in the AFS configurator in place of
+    // the original catalog line item name.
+    const rowTitle = isServiceRow
+      ? afsServiceRowTitle(s)
+      : (s.is_custom ? (mainDesc || s.line_item_name) : s.line_item_name);
     if (hide) {
       return `
     <tr style="color:${color};">
@@ -153,7 +157,7 @@ export const buildAddOnContractHTML = (quote, services, materials, signatureData
       ? sectionHeaderHtml('MATERIAL CHANGES / ADD-ONS') + afsColumnHeaderHtml(false) + materialItems.map((s) => afsRowHtml(s, false)).join('')
       : '';
     const svcSection = serviceItems.length > 0
-      ? sectionHeaderHtml('SERVICE LINE CHANGES / ADD-ONS') + afsColumnHeaderHtml(hideServicePricing) + serviceItems.map((s) => afsRowHtml(s, hideServicePricing)).join('')
+      ? sectionHeaderHtml('SERVICE LINE CHANGES / ADD-ONS') + afsColumnHeaderHtml(hideServicePricing) + serviceItems.map((s) => afsRowHtml(s, hideServicePricing, true)).join('')
       : '';
     lineItemsBodyHtml = matSection + svcSection;
   } else {

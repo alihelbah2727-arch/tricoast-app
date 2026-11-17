@@ -1,6 +1,6 @@
 import React from 'react';
 import { formatCurrency } from '@/lib/quoteUtils';
-import { afsSortChangeRows, afsRowColor, splitAfsLineDescription, stripAfterSigning } from '@/lib/afsChangeRows';
+import { afsSortChangeRows, afsRowColor, splitAfsLineDescription, stripAfterSigning, afsServiceRowTitle } from '@/lib/afsChangeRows';
 
 // Mirror of the AFS contract's section split: material changes are the
 // ServiceLineItems the AFS configurator writes with the 'AFS Adjustment'
@@ -12,10 +12,14 @@ const fmtAmount = (v) => {
   return n < 0 ? `($${Math.abs(n).toFixed(2)})` : formatCurrency(n);
 };
 
-function ChangeRow({ line, showAmount }) {
+function ChangeRow({ line, showAmount, isServiceRow = false }) {
   const { mainDesc, matDesc, sku } = splitAfsLineDescription(line);
-  // A custom line carries its wording in the description, so show it as the title.
-  const title = line.is_custom ? (mainDesc || line.line_item_name) : line.line_item_name;
+  // A custom line carries its wording in the description, so show it as the
+  // title. A service row shows the description customized in the AFS
+  // configurator in place of the original catalog line item name.
+  const title = isServiceRow
+    ? afsServiceRowTitle(line)
+    : (line.is_custom ? (mainDesc || line.line_item_name) : line.line_item_name);
   const amount = Number(line.total_price != null ? line.total_price : (line.unit_price || 0));
   return (
     <tr style={{ color: afsRowColor(line) }}>
@@ -24,7 +28,7 @@ function ChangeRow({ line, showAmount }) {
       </td>
       <td style={{ padding: '7px 10px', borderBottom: '1px solid #eee', verticalAlign: 'top', wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
         <div style={{ fontWeight: '600' }}>{stripAfterSigning(title)}</div>
-        {(sku || matDesc) && (
+        {!isServiceRow && (sku || matDesc) && (
           <div style={{ fontSize: '11px', color: '#6B7280', fontWeight: '400', marginTop: '2px', wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
             {sku ? `SKU: ${sku}` : ''}{sku && matDesc ? ' · ' : ''}{matDesc ? `Desc: ${matDesc}` : ''}
           </div>
@@ -39,7 +43,7 @@ function ChangeRow({ line, showAmount }) {
   );
 }
 
-function ChangeSection({ label, items, showAmount }) {
+function ChangeSection({ label, items, showAmount, isServiceSection = false }) {
   return (
     <div style={{ marginBottom: '16px' }}>
       <div style={{ background: '#4a5568', color: 'white', padding: '6px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '700', letterSpacing: '0.3px' }}>
@@ -52,7 +56,7 @@ function ChangeSection({ label, items, showAmount }) {
           {showAmount && <col style={{ width: '120px' }} />}
         </colgroup>
         <tbody>
-          {items.map((line, i) => <ChangeRow key={line.id || i} line={line} showAmount={showAmount} />)}
+          {items.map((line, i) => <ChangeRow key={line.id || i} line={line} showAmount={showAmount} isServiceRow={isServiceSection} />)}
         </tbody>
       </table>
     </div>
@@ -78,7 +82,7 @@ export default function AfsPublicChangeTables({ services = [], pricingVisible = 
         <ChangeSection label="MATERIAL CHANGES / ADD-ONS" items={materialItems} showAmount />
       )}
       {serviceItems.length > 0 && (
-        <ChangeSection label="SERVICE LINE CHANGES / ADD-ONS" items={serviceItems} showAmount={pricingVisible !== false} />
+        <ChangeSection label="SERVICE LINE CHANGES / ADD-ONS" items={serviceItems} showAmount={pricingVisible !== false} isServiceSection />
       )}
     </div>
   );
