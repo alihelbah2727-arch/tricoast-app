@@ -94,7 +94,15 @@
     },
     "assigned_contractor_name": {
       "type": "string",
-      "description": "Contractor/subcontractor assigned to this task"
+      "description": "Primary contractor/subcontractor assigned to this task \u2014 the first name in assigned_contractor_names, kept in sync so Gantt, portal and notification code that reads a single name keeps working."
+    },
+    "assigned_contractor_names": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Every subcontractor assigned to this task. A task can be shared by more than one crew (e.g. Labour and Garbage Pickup on the same day); scheduled through the template task list. assigned_contractor_name mirrors the first entry."
     },
     "due_reminder_end_date": {
       "type": "string",

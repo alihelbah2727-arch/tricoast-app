@@ -289,7 +289,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
         const tasks = await base44.entities.ScheduleTask.filter({ quote_id: quote.id });
         tasks
           .filter(tk => tk.assigned_contractor_name && tk.trade === trade)
-          .forEach(tk => updates.push(base44.entities.ScheduleTask.update(tk.id, { assigned_contractor_name: null })));
+          .forEach(tk => updates.push(base44.entities.ScheduleTask.update(tk.id, { assigned_contractor_name: null, assigned_contractor_names: [] })));
       }
       if (updates.length > 0) await Promise.all(updates);
 
@@ -478,7 +478,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
         const tasks = await base44.entities.ScheduleTask.filter({ quote_id: quote.id });
         const taskUpdates = tasks
           .filter(tk => tk.assigned_contractor_name && removedTrades.includes(tk.trade))
-          .map(tk => base44.entities.ScheduleTask.update(tk.id, { assigned_contractor_name: null }));
+          .map(tk => base44.entities.ScheduleTask.update(tk.id, { assigned_contractor_name: null, assigned_contractor_names: [] }));
         if (taskUpdates.length > 0) await Promise.all(taskUpdates);
       }
 

@@ -5,9 +5,10 @@ import { useAuth } from '@/lib/AuthContext';
 import { readTemplateDraft, saveTemplateDraft, clearTemplateDraft } from '@/lib/scheduleTemplateDraft';
 import { generateSchedule, TRADE_STYLES, TRADES, formatRange, addWorkdays, formatDate } from '@/lib/scheduleUtils';
 import { effectiveRenoType } from '@/lib/quoteUtils';
-import { CalendarPlus, Loader2, CheckCircle2, AlertCircle, Clock, UserCheck, RefreshCw, Trash2 } from 'lucide-react';
+import { CalendarPlus, Loader2, CheckCircle2, AlertCircle, Clock, RefreshCw, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import TaskContractorPicker from '@/components/scheduling/TaskContractorPicker';
 
 // Editable shape of one task. Saved tasks keep their record id so a later save
 // updates the same row instead of replacing the whole schedule.
@@ -26,6 +27,11 @@ const toEditableTask = (r) => ({
   same_day_with_prev: !!r.same_day_with_prev,
   is_milestone: !!r.is_milestone,
   assigned_contractor_name: r.assigned_contractor_name || '',
+  // A task can be covered by several crews, so the full list is what the panel
+  // edits; a task saved with a single name reads as a one-name list.
+  assigned_contractor_names: Array.isArray(r.assigned_contractor_names) && r.assigned_contractor_names.length
+    ? r.assigned_contractor_names
+    : (r.assigned_contractor_name ? [r.assigned_contractor_name] : []),
 });
 
 // Saved tasks come back from the database in no particular order, so the list is
@@ -39,7 +45,7 @@ const inSequenceOrder = (tasks = []) => [...tasks].sort((a, b) =>
 // The fields the panel can change, so an edit can be told apart from a saved state.
 const fingerprintTasks = (tasks = []) => JSON.stringify(tasks.map(t => [
   t.task_id, t.name, t.trade, t.sequence, t.duration_days,
-  t.start_date, t.end_date, t.start_time, t.end_time, t.assigned_contractor_name,
+  t.start_date, t.end_date, t.start_time, t.end_time, (t.assigned_contractor_names || []).join('|'),
 ]));
 
 export default function ScheduleTemplateGenerator({ quote, onSaved, startOverride, tradeContractors: liveTradeContractors, saveApiRef }) {
@@ -171,7 +177,11 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
       // Each generated task starts with the subcontractor assigned to its own
       // trade card, so scheduling only adjusts where it differs.
       const scheduled = generateSchedule(tpl.tasks || [], projectStart)
-        .map(t => ({ ...t, assigned_contractor_name: tradeContractorMap[t.trade] || '' }));
+        .map(t => ({
+          ...t,
+          assigned_contractor_names: tradeContractorMap[t.trade] ? [tradeContractorMap[t.trade]] : [],
+          assigned_contractor_name: tradeContractorMap[t.trade] || '',
+        }));
       const schedulable = scheduled.filter(t => t.start_date && t.end_date);
       if (schedulable.length === 0) {
         setStatus({ type: 'error', msg: 'Template has no schedulable tasks.' });
@@ -233,9 +243,13 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
     }));
   };
 
-  // Subcontractor the crew belongs to for this task.
-  const setTaskContractor = (idx, name) => {
-    setGeneratedTasks(prev => prev.map((t, i) => (i === idx ? { ...t, assigned_contractor_name: name } : t)));
+  // Subcontractors covering this task — one or several crews. The single-name
+  // field mirrors the first entry so every other view keeps reading it.
+  const setTaskContractors = (idx, names) => {
+    const list = Array.isArray(names) ? names : [];
+    setGeneratedTasks(prev => prev.map((t, i) => (i === idx
+      ? { ...t, assigned_contractor_names: list, assigned_contractor_name: list[0] || '' }
+      : t)));
   };
 
   // Time frame the crew is on site for this task (optional, e.g. 08:00–16:00).
@@ -308,7 +322,8 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
           depends_on: t.depends_on || [],
           same_day_with_prev: !!t.same_day_with_prev,
           is_milestone: !!t.is_milestone,
-          assigned_contractor_name: t.assigned_contractor_name || '',
+          assigned_contractor_names: t.assigned_contractor_names || [],
+          assigned_contractor_name: (t.assigned_contractor_names || [])[0] || '',
         };
         if (match) {
           keep.add(match.id);
@@ -368,13 +383,19 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
   // when the list is saved.
   const assignTradeContractor = async (trade, name) => {
     const next = generatedTasks.map(t => (
-      t.trade === trade ? { ...t, assigned_contractor_name: name || '' } : t
+      t.trade === trade
+        ? { ...t, assigned_contractor_names: name ? [name] : [], assigned_contractor_name: name || '' }
+        : t
     ));
     setGeneratedTasks(next);
     const tradeTasks = next.filter(t => t.trade === trade);
     if (tradeTasks.length === 0 || !tradeTasks.every(t => t.id)) return;
     await base44.entities.ScheduleTask.bulkUpdate(
-      tradeTasks.map(t => ({ id: t.id, assigned_contractor_name: name || '' }))
+      tradeTasks.map(t => ({
+        id: t.id,
+        assigned_contractor_names: name ? [name] : [],
+        assigned_contractor_name: name || '',
+      }))
     );
     queryClient.invalidateQueries({ queryKey: ['job-schedule-tasks', quote.id] });
     setBaseline(fingerprintTasks(next));
@@ -455,7 +476,7 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
       {generatedTasks.length > 0 && (
         <div className="rounded-lg border border-teal-200 bg-white overflow-hidden">
           <p className="px-2.5 py-1.5 text-[11px] font-semibold text-teal-800 bg-teal-50/60 border-b border-teal-100 flex items-center gap-1.5">
-            <CheckCircle2 className="w-3 h-3" /> {generatedTasks.length} tasks{dirty ? '' : ' saved'} — edit names, days, dates, the time frame or the subcontractor (or add tasks) then click <span className="font-semibold underline">Save Tasks</span>
+            <CheckCircle2 className="w-3 h-3" /> {generatedTasks.length} tasks{dirty ? '' : ' saved'} — edit names, days, dates, the time frame or the subcontractors (or add tasks) then click <span className="font-semibold underline">Save Tasks</span>
           </p>
           <div className="max-h-56 overflow-y-auto divide-y divide-border/60">
             <div className="flex items-center gap-2 px-2.5 py-1 text-[10px] font-medium text-muted-foreground bg-muted/30 border-b border-border/60">
@@ -539,20 +560,13 @@ export default function ScheduleTemplateGenerator({ quote, onSaved, startOverrid
                     title="Crew on site until"
                     className="h-6 w-[82px] text-[10px] border border-input rounded px-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
                   />
-                  <span className="ml-2 shrink-0 flex items-center gap-1">
-                    <UserCheck className="w-3 h-3 shrink-0" />
-                    <select
-                      value={t.assigned_contractor_name || ''}
-                      onChange={e => setTaskContractor(i, e.target.value)}
-                      title="Subcontractor assigned to this task"
-                      className="h-6 max-w-[160px] text-[10px] border border-input rounded px-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
-                    >
-                      <option value="">Unassigned</option>
-                      {contractorOptions.map(name => <option key={name} value={name}>{name}</option>)}
-                      {t.assigned_contractor_name && !contractorOptions.includes(t.assigned_contractor_name) && (
-                        <option value={t.assigned_contractor_name}>{t.assigned_contractor_name}</option>
-                      )}
-                    </select>
+                  <span className="ml-2 shrink-0">
+                    <TaskContractorPicker
+                      value={t.assigned_contractor_names || []}
+                      options={contractorOptions}
+                      onChange={names => setTaskContractors(i, names)}
+                      disabled={!canEdit}
+                    />
                   </span>
                 </div>
               </div>
