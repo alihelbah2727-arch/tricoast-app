@@ -1,13 +1,11 @@
 import React from 'react';
-import { Button } from '@/components/ui/button';
-import { Layers, Plus } from 'lucide-react';
+import { Layers } from 'lucide-react';
 import RenovationSectionCard from '@/components/quote/RenovationSectionCard';
 import { rowsForSection, sectionRenoType } from '@/lib/quoteSections';
 import { calculateQuoteTotals } from '@/lib/quoteUtils';
 
 /**
- * The renovation sections of one quote: a compact list of collapsible cards with
- * an "Add Renovation Type" action at the top and at the bottom.
+ * The renovation sections of one quote: a compact list of collapsible cards.
  *
  * Selecting a card makes that section the one being edited — the Services and
  * Materials cards below always show the active section only.
@@ -22,7 +20,6 @@ export default function RenovationSectionsPanel({
   readOnly = false,
   onSelect,
   onToggleCollapse,
-  onAdd,
   onRename,
   onMove,
   onDuplicate,
@@ -48,20 +45,6 @@ export default function RenovationSectionsPanel({
     return totals.serviceTotal + totals.materialTotal;
   };
 
-  const addButton = (size) => (
-    <Button
-      type="button"
-      variant="outline"
-      size={size}
-      onClick={onAdd}
-      disabled={readOnly}
-      className="gap-1.5 text-xs"
-      data-testid="add-renovation-type"
-    >
-      <Plus className="w-3.5 h-3.5" /> Add Renovation Type
-    </Button>
-  );
-
   return (
     <div className="space-y-1.5" data-testid="renovation-sections">
       <div className="flex items-center justify-between gap-2">
@@ -76,7 +59,6 @@ export default function RenovationSectionsPanel({
             </p>
           </div>
         </div>
-        {!readOnly && addButton('sm')}
       </div>
 
       <div className="space-y-1">
@@ -103,12 +85,6 @@ export default function RenovationSectionsPanel({
           />
         ))}
       </div>
-
-      {!readOnly && (
-        <Button type="button" variant="ghost" size="sm" onClick={onAdd} className="w-full gap-1.5 text-xs border border-dashed">
-          <Plus className="w-3.5 h-3.5" /> Add Renovation Type
-        </Button>
-      )}
     </div>
   );
 }
