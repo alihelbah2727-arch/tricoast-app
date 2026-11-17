@@ -152,6 +152,7 @@ export async function resolveConsultant(base44: any, lead: any): Promise<{
     };
   }
   const result = await autoAssignRep(base44, {
+    lead_type: lead.lead_type,
     renovation_type: lead.renovation_type,
     project_type: lead.project_type,
     store_number: lead.store_number,

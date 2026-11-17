@@ -248,6 +248,7 @@ export async function assignMetaLeadByNearestStore(
   // Reuse the standard store routing for the nearest store so rep percentages,
   // capacity and round-robin behave exactly as for a store-number match.
   const assignment = await autoAssignRep(base44, {
+    lead_type: (ctx as any).lead_type || null,
     renovation_type: ctx.renovation_type || null,
     region: ctx.region || null,
     store_number: nearest.store.store_number,

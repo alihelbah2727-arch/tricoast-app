@@ -62,29 +62,53 @@ function storeCoversRenovation(types: string[], renovationType: string | null | 
   return types.some((t) => leadTypeCoversRenovation(t, String(renovationType)));
 }
 
-// Resolve each store rep's effective target percentage (0-100) for a given
-// renovation type: a per-lead-type override (lead_type_rep_percentages) takes
-// precedence over the store's default rep_percentages. Both arrays are parallel
-// to representative_emails. Returns one entry per rep with { email, pct }.
-function resolveStoreRepPercents(store: any, renovationType: string | null | undefined) {
+// Categories that "cover" almost every renovation subtype. They must never
+// match a store override implicitly — a Measure allocation would otherwise be
+// applied to every Bathroom / Tub-to-Shower / Basement lead and hand them all
+// to the Measure rep. They only apply to leads whose own lead type is that
+// category (matched exactly below).
+const CATCH_ALL_CATEGORIES = new Set(['measure', 'install']);
+
+// Resolve each store rep's effective target percentage (0-100) for a lead: a
+// per-lead-type override (lead_type_rep_percentages) takes precedence over the
+// store's default rep_percentages. Both arrays are parallel to
+// representative_emails. Returns one entry per rep with { email, pct }.
+// An override key matches, in order: the lead's own lead_type (the sales
+// category the allocation is configured against), the lead's exact renovation
+// subtype, then a category that covers the subtype (catch-alls excluded).
+function resolveStoreRepPercents(
+  store: any,
+  renovationType: string | null | undefined,
+  leadType?: string | null
+) {
   const emails: string[] = Array.isArray(store.representative_emails) ? store.representative_emails.filter(Boolean) : [];
   const n = emails.length;
   let pcts: (number | undefined)[] = Array.isArray(store.rep_percentages) ? store.rep_percentages.slice(0, n) : [];
   while (pcts.length < n) pcts.push(undefined);
-  if (renovationType) {
+  if (renovationType || leadType) {
     const overrides = store.lead_type_rep_percentages || {};
-    for (const [key, arr] of Object.entries(overrides)) {
-      if (Array.isArray(arr) && leadTypeCoversRenovation(key, renovationType)) {
-        pcts = (arr as any[]).slice(0, n);
-        while (pcts.length < n) pcts.push(undefined);
-        break; // first matching per-lead-type override wins
-      }
+    const keys = Object.keys(overrides);
+    const lt = String(leadType || '').trim().toLowerCase();
+    const rt = String(renovationType || '').trim().toLowerCase();
+    let matched = lt ? keys.find((k) => k.trim().toLowerCase() === lt) : undefined;
+    if (!matched && rt) matched = keys.find((k) => k.trim().toLowerCase() === rt);
+    if (!matched && renovationType) {
+      matched = keys.find(
+        (k) =>
+          !CATCH_ALL_CATEGORIES.has(k.trim().toLowerCase()) &&
+          leadTypeCoversRenovation(k, renovationType)
+      );
+    }
+    if (matched) {
+      pcts = ((overrides as any)[matched] || []).slice(0, n);
+      while (pcts.length < n) pcts.push(undefined);
     }
   }
   return emails.map((e, i) => ({ email: e, pct: Number(pcts[i]) || 0 }));
 }
 
 export interface LeadRouteContext {
+  lead_type?: string | null;
   renovation_type?: string | null;
   project_type?: string | null;
   store_number?: string | null;
@@ -270,7 +294,7 @@ export async function autoAssignRep(
         // default) is 0 — but only when at least one rep on the store holds a
         // positive share (all-zero / empty means even split).
         if (ctx.renovation_type && storeReps.length > 0) {
-          const resolved = resolveStoreRepPercents(store, ctx.renovation_type);
+          const resolved = resolveStoreRepPercents(store, ctx.renovation_type, ctx.lead_type);
           const hasPositive = resolved.some((r) => r.pct > 0);
           if (hasPositive) {
             const blocked = new Set<string>();

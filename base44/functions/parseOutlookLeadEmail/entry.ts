@@ -515,6 +515,7 @@ Deno.serve(async (req) => {
         if (!assignedEmail) {
           try {
             const assignment = await autoAssignRep(base44, {
+              lead_type: extracted.lead_type || null,
               renovation_type: extracted.renovation_type || null,
               project_type: extracted.service_name || null,
               store_number: extracted.store_number || null,
