@@ -1,3 +1,5 @@
+import { getLeadAssignmentWatchers } from './leadAssignmentWatchers.ts';
+
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => (
   { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
 ));
@@ -109,6 +111,22 @@ export async function importMetaLead(req, { key, client, assign }) {
         });
         if (sent && sent.success === false) throw new Error(sent.reason || 'send refused');
         email_status = 'sent';
+        // Copy anyone who watches this rep's leads of this type (e.g. Tamara on
+        // Benny's Tile leads). A failed copy never undoes the assignment email.
+        try {
+          const watchers = getLeadAssignmentWatchers(assignment.rep_email, {
+            city, region, address, store_name: assignment.store_name,
+            renovation_type: renovation, lead_type: renovation,
+          });
+          for (const watcherEmail of watchers) {
+            if (watcherEmail === assignment.rep_email.toLowerCase()) continue;
+            await base44.asServiceRole.integrations.Core.SendEmail({
+              to: watcherEmail,
+              subject: `[CC] New Meta Lead Assigned: ${name}`,
+              body: metaAssignmentEmailHtml(lead),
+            });
+          }
+        } catch (watchErr) { console.error('meta-import watcher copy failed', lead.id, watchErr?.message); }
         try { await entities.Lead.update(lead.id, { assignment_email_sent_at: new Date().toISOString() }); }
         catch (err) { console.error('meta-import could not mark email sent', lead.id, err?.message); }
       } catch (err) { email_status = 'failed'; console.error('meta-import assignment email failed', lead.id, err?.message); }
