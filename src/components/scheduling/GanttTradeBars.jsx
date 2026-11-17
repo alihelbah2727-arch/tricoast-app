@@ -391,6 +391,12 @@ export default function GanttTradeBars({
                       </span>
                     )}
                     <span className="whitespace-nowrap">{label}</span>
+                    {/* Subcontractor assigned in the scheduling hub — shown right on the bar */}
+                    {tr.contractor && (
+                      <span className="shrink-0 whitespace-nowrap rounded-sm bg-white/20 px-1 text-[9px] font-medium leading-tight">
+                        {tr.contractor}
+                      </span>
+                    )}
                   </span>
                 </GanttJobPopover>
               </div>

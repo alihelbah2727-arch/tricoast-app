@@ -54,6 +54,9 @@ function buildRows(quotes, tasksByQuote = {}) {
           baselineStart: parseDate(t.baseline_start_date),
           baselineEnd: parseDate(t.baseline_end_date),
           isMilestone: !!t.is_milestone,
+          // Subcontractor assigned to this task, else the trade's contractor
+          // assigned on the job (scheduling hub / scope panel).
+          contractor: t.assigned_contractor_name || (q.trade_contractors?.[t.trade] || ''),
           };
       }).filter(Boolean);
     } else {
@@ -72,6 +75,7 @@ function buildRows(quotes, tasksByQuote = {}) {
           trade,
           start,
           end: addDays(start, DEFAULT_DURATION_DAYS - 1),
+          contractor: (q.trade_contractors?.[trade] || ''),
         };
       }).filter(Boolean);
     }
