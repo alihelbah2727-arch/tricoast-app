@@ -63,7 +63,7 @@ export default function BookAppointmentDialog({ open, onClose, lead, currentUser
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose && onClose()}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="w-[calc(100%-1rem)] max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
             <CalendarPlus className="w-4 h-4 text-primary" /> Book an appointment
@@ -74,14 +74,14 @@ export default function BookAppointmentDialog({ open, onClose, lead, currentUser
         </DialogHeader>
 
         <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <Label className="text-xs">Date</Label>
               <input
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="mt-1 flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                className="mt-1 flex h-11 sm:h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base sm:text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
               />
             </div>
             <div>
@@ -90,7 +90,7 @@ export default function BookAppointmentDialog({ open, onClose, lead, currentUser
                 type="time"
                 value={time}
                 onChange={(e) => setTime(e.target.value)}
-                className="mt-1 flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                className="mt-1 flex h-11 sm:h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base sm:text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
               />
             </div>
           </div>

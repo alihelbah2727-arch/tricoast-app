@@ -76,12 +76,16 @@ export function deriveLeadWorkflow(lead, activities = [], quotes = []) {
 
   const keys = ['contacted', 'qualified', 'site_visit', 'quote', 'outcome'];
   const firstOpen = keys.find(k => !states[k]);
+  // A sold or closed lead is finished, so the Outcome stage is the active one even
+  // when an earlier step (e.g. a site visit) was skipped. Otherwise the active stage
+  // is the first one still open.
+  const currentKey = sold || closed ? 'outcome' : (firstOpen || 'outcome');
   const milestones = keys.map(key => ({
     key,
     label: labels[key],
     dateLabel: dates[key],
     done: states[key],
-    current: key === firstOpen,
+    current: key === currentKey,
   }));
 
   const sentQuote = quoteList.find(q => ['Sent', 'Sold', 'Sold Paid in Full'].includes(q.status));

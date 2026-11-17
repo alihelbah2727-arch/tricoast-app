@@ -25,11 +25,11 @@ function QuoteRow({ quote, materialOrders, navigate }) {
   const quoteOrder = materialOrders.find(o => o.quote_id === quote.id);
   return (
     <div
-      className="flex items-center justify-between p-3 bg-muted/30 rounded-lg hover:bg-muted/50 cursor-pointer transition-colors border"
+      className="flex flex-wrap items-center justify-between gap-2 p-3 bg-muted/30 rounded-lg hover:bg-muted/50 cursor-pointer transition-colors border"
       onClick={() => navigate(`/quote/${quote.id}`)}
     >
-      <div className="flex-1">
-        <div className="flex items-center gap-2 mb-1">
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2 mb-1">
           <span className="text-sm font-mono font-medium text-primary">
             {quote.status === 'Sold' || quote.status === 'Sold Paid in Full' ? 'Job' : 'Quote'} {quote.quote_number}
           </span>
@@ -37,7 +37,7 @@ function QuoteRow({ quote, materialOrders, navigate }) {
             {quote.status}
           </Badge>
         </div>
-        <div className="flex items-center gap-4 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
           <span>{quote.renovation_type}</span>
           {quote.site_visit_date && (
             <span className="flex items-center gap-1">
@@ -127,11 +127,11 @@ export default function LeadProjectSummary({ lead, linkedCustomer, customerQuote
 
   if (allQuotes.length === 0) {
     return (
-      <div className="text-center py-12 text-muted-foreground">
-        <FileText className="w-12 h-12 mx-auto mb-3 opacity-30" />
+      <div className="text-center py-6 sm:py-12 text-muted-foreground">
+        <FileText className="w-9 h-9 sm:w-12 sm:h-12 mx-auto mb-2 sm:mb-3 opacity-30" />
         <p className="text-sm">No quotes or projects associated with this lead yet.</p>
-        <p className="text-xs mt-1 mb-4">Create a quote whenever you're ready — it will be filled in with this lead's details.</p>
-        <Button onClick={handleAddQuote} disabled={creatingQuote} className="gap-2">
+        <p className="text-xs mt-1 mb-3 sm:mb-4">Create a quote whenever you're ready — it will be filled in with this lead's details.</p>
+        <Button onClick={handleAddQuote} disabled={creatingQuote} className="gap-2 h-11 sm:h-9">
           {creatingQuote ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
           {creatingQuote ? 'Creating...' : 'Create Quote'}
         </Button>
@@ -140,9 +140,9 @@ export default function LeadProjectSummary({ lead, linkedCustomer, customerQuote
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-4">
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-xs font-medium text-muted-foreground flex items-center gap-2">
@@ -264,17 +264,17 @@ export default function LeadProjectSummary({ lead, linkedCustomer, customerQuote
             {signedContracts.map(quote => (
               <div
                 key={quote.id}
-                className="flex items-center justify-between p-3 bg-emerald-50 border border-emerald-100 rounded-lg hover:bg-emerald-100 cursor-pointer transition-colors"
+                className="flex flex-wrap items-center justify-between gap-2 p-3 bg-emerald-50 border border-emerald-100 rounded-lg hover:bg-emerald-100 cursor-pointer transition-colors"
                 onClick={() => navigate(`/quote/${quote.id}`)}
               >
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-center gap-2 mb-1">
                     <span className="text-sm font-mono font-medium text-emerald-700">
                       Job {quote.quote_number}
                     </span>
                     <Badge className="text-xs bg-emerald-600 text-white">Signed</Badge>
                   </div>
-                  <div className="flex items-center gap-4 text-xs text-emerald-600">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-emerald-600">
                     <span>{quote.renovation_type}</span>
                     {quote.customer_signature_date && (
                       <span>Signed: {format(new Date(quote.customer_signature_date), 'MMM d, yyyy')}</span>
@@ -301,17 +301,17 @@ export default function LeadProjectSummary({ lead, linkedCustomer, customerQuote
             {materialOrders.map(order => (
               <div
                 key={order.id}
-                className="flex items-center justify-between p-3 bg-muted/30 rounded-lg border"
+                className="flex flex-wrap items-center justify-between gap-2 p-3 bg-muted/30 rounded-lg border"
                 onClick={() => navigate(`/material-order/${order.id}`)}
               >
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-center gap-2 mb-1">
                     <span className="text-sm font-medium">{order.order_number || 'Draft Order'}</span>
                     <Badge className="text-xs bg-slate-50 text-slate-700">
                       {order.status || 'Draft'}
                     </Badge>
                   </div>
-                  <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                     <span>Quote: {order.quote_id}</span>
                     {order.created_date && (
                       <span>Created: {format(new Date(order.created_date), 'MMM d, yyyy')}</span>

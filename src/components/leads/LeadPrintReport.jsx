@@ -22,7 +22,7 @@ const fmtDateTime = (d) => {
   try { return format(new Date(d), 'MMM d, yyyy h:mm a'); } catch { return esc(d); }
 };
 
-function buildReportHtml({ lead, linkedCustomer, customerQuotes = [], activities = [], emailLogs = [] }) {
+export function buildReportHtml({ lead, linkedCustomer, customerQuotes = [], activities = [], emailLogs = [] }) {
   const addressParts = [lead.address, [lead.city, lead.region].filter(Boolean).join(', '), lead.postal_code].filter(Boolean).join(' · ');
   const windowLabel = lead.site_visit_time_window
     ? formatSiteVisitWindow(lead.site_visit_time_window, lead.site_visit_start_time, lead.site_visit_end_time)
@@ -133,17 +133,19 @@ function buildReportHtml({ lead, linkedCustomer, customerQuotes = [], activities
   </body></html>`;
 }
 
+export function printLeadReport({ lead, linkedCustomer, customerQuotes = [], activities = [], emailLogs = [] }) {
+  const html = buildReportHtml({ lead, linkedCustomer, customerQuotes, activities, emailLogs });
+  const w = window.open('', '_blank', 'width=900,height=700');
+  if (!w) return;
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+  w.focus();
+  setTimeout(() => { w.print(); }, 350);
+}
+
 export default function LeadPrintReport({ lead, linkedCustomer, customerQuotes = [], activities = [], emailLogs = [], disabled }) {
-  const handlePrint = () => {
-    const html = buildReportHtml({ lead, linkedCustomer, customerQuotes, activities, emailLogs });
-    const w = window.open('', '_blank', 'width=900,height=700');
-    if (!w) return;
-    w.document.open();
-    w.document.write(html);
-    w.document.close();
-    w.focus();
-    setTimeout(() => { w.print(); }, 350);
-  };
+  const handlePrint = () => printLeadReport({ lead, linkedCustomer, customerQuotes, activities, emailLogs });
 
   return (
     <Button

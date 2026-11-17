@@ -33,7 +33,8 @@ import BookAppointmentDialog from '@/components/leads/BookAppointmentDialog';
 import AICallActions from '@/components/leads/AICallActions';
 import AICallHistory from '@/components/leads/AICallHistory';
 import AICallHistorySummary from '@/components/leads/AICallHistorySummary';
-import LeadPrintReport from '@/components/leads/LeadPrintReport';
+import LeadPrintReport, { printLeadReport } from '@/components/leads/LeadPrintReport';
+import LeadMoreMenu from '@/components/leads/LeadMoreMenu';
 import LeadEmailThread from '@/components/leads/LeadEmailThread';
 import LeadWorkflowStrip from '@/components/leads/LeadWorkflowStrip';
 import LeadOverviewSidebar from '@/components/leads/LeadOverviewSidebar';
@@ -556,6 +557,15 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     else setActiveTab('overview');
   };
 
+  // Print the same lead report the desktop Print button produces.
+  const handlePrintReport = () => printLeadReport({
+    lead,
+    linkedCustomer,
+    customerQuotes,
+    activities,
+    emailLogs: allEmailLogs,
+  });
+
   const initials = (lead.customer_name || '?')
     .split(' ')
     .filter(Boolean)
@@ -574,23 +584,23 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
       {/* Adaptive scrolling: the whole panel scrolls on short laptop screens so nothing
           is cut off, while on taller screens the header + tabs stay pinned and only the
           tab content scrolls. */}
-      <DialogContent className="w-[95vw] max-w-[1520px] max-h-[92dvh] flex flex-col p-0 overflow-y-auto overscroll-contain [@media(min-height:900px)]:overflow-hidden">
+      <DialogContent className="w-full sm:w-[95vw] max-w-[1520px] h-[100dvh] sm:h-auto max-h-[100dvh] sm:max-h-[92dvh] flex flex-col gap-0 p-0 overflow-y-auto overscroll-contain rounded-none sm:rounded-lg [@media(min-height:900px)]:overflow-hidden">
         {/* Header — compact identity, status, assignment and primary actions */}
-        <div className="shrink-0 border-b">
-          <div className="px-6 pt-3 pb-2.5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="flex items-start gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-sm font-bold shrink-0">
+        <div className="shrink-0 border-b [padding-top:env(safe-area-inset-top)] sm:[padding-top:0]">
+          <div className="px-4 pb-2.5 pt-3 sm:px-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+              <div className="flex min-w-0 items-start gap-3 pr-8 sm:pr-0">
+                <div className="hidden w-9 h-9 rounded-xl bg-primary/10 text-primary items-center justify-center text-sm font-bold shrink-0 sm:flex">
                   {initials}
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="text-lg font-bold leading-tight">{lead.customer_name}</h2>
+                    <h2 className="min-w-0 break-words text-base font-bold leading-tight sm:text-lg">{lead.customer_name}</h2>
                     {lead.booking_id && (
                       <span className="text-[11px] font-mono font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded">#{lead.booking_id}</span>
                     )}
                     <Select value={lead.status} onValueChange={handleStatusChange}>
-                      <SelectTrigger className={`h-6 w-auto gap-1 rounded-full border-0 px-2.5 text-[11px] font-semibold ${STATUS_COLORS[lead.status] || 'bg-muted text-muted-foreground'}`}>
+                      <SelectTrigger className={`h-8 w-auto gap-1 rounded-full border-0 px-2.5 text-xs font-semibold sm:h-6 sm:text-[11px] ${STATUS_COLORS[lead.status] || 'bg-muted text-muted-foreground'}`}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -603,15 +613,15 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                       <span className="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-medium">Private</span>
                     )}
                   </div>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
+                  <div className="mt-1 flex flex-col gap-0.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3 sm:gap-y-1">
                     {lead.email && (
-                      <a href={`mailto:${lead.email}`} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary">
-                        <Mail className="w-3.5 h-3.5" /> {lead.email}
+                      <a href={`mailto:${lead.email}`} className="flex min-h-[44px] items-center gap-1.5 text-xs text-muted-foreground hover:text-primary sm:min-h-0">
+                        <Mail className="w-3.5 h-3.5 shrink-0" /> <span className="min-w-0 break-all sm:break-normal">{lead.email}</span>
                       </a>
                     )}
                     {lead.phone && (
-                      <a href={`tel:${lead.phone}`} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary">
-                        <Phone className="w-3.5 h-3.5" /> {lead.phone}
+                      <a href={`tel:${lead.phone}`} className="flex min-h-[44px] items-center gap-1.5 text-xs text-muted-foreground hover:text-primary sm:min-h-0">
+                        <Phone className="w-3.5 h-3.5 shrink-0" /> {lead.phone}
                       </a>
                     )}
                     <LeadAddressLink
@@ -619,10 +629,11 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                       city={lead.city}
                       region={lead.region}
                       postalCode={lead.postal_code}
+                      className="min-h-[44px] py-1 sm:min-h-0 sm:py-0"
                     />
                     {lead.assigned_to_name || lead.assigned_to_email ? (
-                      <span className="flex items-center gap-1.5 text-xs font-medium text-secondary bg-secondary/10 px-2 py-0.5 rounded-full">
-                        <UserCheck className="w-3 h-3" /> {lead.assigned_to_name || lead.assigned_to_email}
+                      <span className="flex max-w-full items-center gap-1.5 text-xs font-medium text-secondary bg-secondary/10 px-2 py-0.5 rounded-full">
+                        <UserCheck className="w-3 h-3 shrink-0" /> <span className="min-w-0 break-words">{lead.assigned_to_name || lead.assigned_to_email}</span>
                       </span>
                     ) : (
                       <span className="flex items-center gap-1.5 text-xs font-medium text-amber-700">
@@ -633,36 +644,44 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex w-full items-center gap-2 sm:w-auto sm:shrink-0">
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={() => setBookApptOpen(true)}
                   title="Book an appointment with this lead — it appears on the Master Calendar"
-                  className="h-8 gap-1.5 text-xs font-semibold"
+                  className="h-11 flex-1 gap-1.5 text-xs font-semibold sm:h-8 sm:flex-none"
                 >
-                  <CalendarPlus className="w-3.5 h-3.5" />
-                  Book appointment
+                  <CalendarPlus className="w-3.5 h-3.5 shrink-0" />
+                  <span className="sm:hidden">Book</span>
+                  <span className="hidden sm:inline">Book appointment</span>
                 </Button>
                 <Button
                   size="sm"
                   onClick={handleCreateQuote}
                   disabled={creatingQuote}
                   title="Create a quote pre-filled with this lead's details"
-                  className="h-8 gap-1.5 text-xs font-semibold"
+                  className="h-11 flex-1 gap-1.5 text-xs font-semibold sm:h-8 sm:flex-none"
                 >
                   {creatingQuote
                     ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     : <FilePlus2 className="w-3.5 h-3.5" />}
-                  Create Quote
+                  <span className="sm:hidden">Quote</span>
+                  <span className="hidden sm:inline">Create Quote</span>
                 </Button>
-                <LeadPrintReport
-                  lead={lead}
-                  linkedCustomer={linkedCustomer}
-                  customerQuotes={customerQuotes}
-                  activities={activities}
-                  emailLogs={allEmailLogs}
-                />
+                <div className="hidden sm:block">
+                  <LeadPrintReport
+                    lead={lead}
+                    linkedCustomer={linkedCustomer}
+                    customerQuotes={customerQuotes}
+                    activities={activities}
+                    emailLogs={allEmailLogs}
+                  />
+                </div>
+                {/* Secondary actions collapse into a menu on phones */}
+                <div className="sm:hidden">
+                  <LeadMoreMenu onSelect={setActiveTab} onPrint={handlePrintReport} />
+                </div>
               </div>
             </div>
           </div>
@@ -672,7 +691,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
         </div>
 
         {/* Tabs */}
-        <div className="shrink-0 flex border-b px-6 overflow-x-auto">
+        <div className="flex w-full min-w-0 max-w-full shrink-0 overflow-x-auto border-b px-2 sm:px-6">
           {[
             { key: 'overview', label: 'Lead Overview', icon: <FileText className="w-3.5 h-3.5" /> },
             { key: 'edit', label: 'Edit Info', icon: <Pencil className="w-3.5 h-3.5" /> },
@@ -686,7 +705,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key)}
-              className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border-b-2 whitespace-nowrap transition-colors ${
+              className={`flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 border-b-2 px-3 py-2.5 text-xs font-medium whitespace-nowrap transition-colors sm:min-h-0 sm:px-3.5 sm:py-2 ${
                 activeTab === tab.key
                   ? 'border-primary text-primary'
                   : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -701,26 +720,38 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
         </div>
 
         {/* Tab Content */}
-        <div className="px-5 pt-4 pb-28 sm:pb-5 min-h-0 flex-1 [@media(min-height:900px)]:overflow-y-auto [@media(min-height:900px)]:overscroll-contain">
+        <div className="min-h-0 flex-1 px-4 pt-3 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-5 sm:pt-4 sm:pb-5 [@media(min-height:900px)]:overflow-y-auto [@media(min-height:900px)]:overscroll-contain">
 
           {/* Lead Overview */}
           {activeTab === 'overview' && (
-            <div className="grid grid-cols-1 xl:grid-cols-3 gap-3 items-start">
-              <div className="xl:col-span-2 space-y-3 min-w-0">
+            <div className="grid grid-cols-1 items-start gap-3 xl:grid-cols-3">
+              <div className="flex min-w-0 flex-col gap-3 xl:col-span-2">
               {/* Quick activity logging right on the overview */}
-              <LeadOverviewActivityCard
-                lead={lead}
-                currentUser={currentUser}
-                activities={activities}
-                onLogged={() => queryClient.invalidateQueries({ queryKey: ['leadActivities', lead?.id, (allLeads || []).map(l => l.id).join(',')] })}
-              />
+              <div className="sm:order-1">
+                <LeadOverviewActivityCard
+                  lead={lead}
+                  currentUser={currentUser}
+                  activities={activities}
+                  onLogged={() => queryClient.invalidateQueries({ queryKey: ['leadActivities', lead?.id, (allLeads || []).map(l => l.id).join(',')] })}
+                />
+              </div>
 
-              {/* Linked quotes and jobs — the lead's commercial status up front */}
-              <LeadProjectSummary lead={lead} linkedCustomer={linkedCustomer} customerQuotes={customerQuotes} childLeads={childLeads} isParentLead={isParentLead} onClose={onClose} />
+              {/* Facebook / Instagram form answers — part of how the lead was qualified */}
+              <MetaLeadAnswers lead={lead} className="sm:order-5" />
+
+              {/* AI call outcomes — also part of the qualification story */}
+              <div className="sm:order-6">
+                <AICallHistorySummary lead={lead} allLeads={allLeads} />
+              </div>
+
+              {/* Linked quotes and jobs — the lead's commercial status */}
+              <div className="sm:order-2">
+                <LeadProjectSummary lead={lead} linkedCustomer={linkedCustomer} customerQuotes={customerQuotes} childLeads={childLeads} isParentLead={isParentLead} onClose={onClose} />
+              </div>
 
               {/* Win / Loss Reason — moved from header */}
               {(lead.status === 'Sold' || lead.status === 'Lost' || lead.status === 'No Opportunity') && (
-                <div className={`rounded-lg border p-3 ${lead.status === 'Sold' ? 'bg-emerald-50 border-emerald-200' : lead.status === 'No Opportunity' ? 'bg-slate-50 border-slate-200' : 'bg-red-50 border-red-200'}`}>
+                <div className={`rounded-lg border p-3 sm:order-3 ${lead.status === 'Sold' ? 'bg-emerald-50 border-emerald-200' : lead.status === 'No Opportunity' ? 'bg-slate-50 border-slate-200' : 'bg-red-50 border-red-200'}`}>
                   <p className={`text-xs font-semibold mb-2 ${lead.status === 'Sold' ? 'text-emerald-700' : lead.status === 'No Opportunity' ? 'text-slate-600' : 'text-red-700'}`}>
                     {lead.status === 'Sold' ? '🏆 Reason for Win' : lead.status === 'No Opportunity' ? '🚫 Reason — No Opportunity' : '📋 Reason for Loss'}
                   </p>
@@ -729,7 +760,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                       value={lead.closing_reason_category || ''}
                       onValueChange={v => handleClosingReasonSave('closing_reason_category', v)}
                     >
-                      <SelectTrigger className="h-8 text-xs bg-white">
+                      <SelectTrigger className="h-11 bg-white text-base sm:h-8 sm:text-xs">
                         <SelectValue placeholder="Select a reason..." />
                       </SelectTrigger>
                       <SelectContent>
@@ -751,7 +782,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                       onBlur={e => handleClosingReasonSave('closing_reason_notes', e.target.value)}
                       placeholder={lead.closing_reason_category === 'Other' ? 'Please specify the reason...' : 'Add notes (optional)...'}
                       rows={2}
-                      className={`w-full text-xs rounded-md border px-3 py-2 resize-none focus:outline-none focus:ring-1 focus:ring-ring bg-white ${lead.closing_reason_category === 'Other' && !lead.closing_reason_notes ? 'border-amber-400' : 'border-input'}`}
+                      className={`w-full text-base sm:text-xs rounded-md border px-3 py-2 resize-none focus:outline-none focus:ring-1 focus:ring-ring bg-white ${lead.closing_reason_category === 'Other' && !lead.closing_reason_notes ? 'border-amber-400' : 'border-input'}`}
                     />
                   </div>
                 </div>
@@ -759,7 +790,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
 
               {/* Project Photo Links — moved from header */}
               {lead.project_photo_urls?.length > 0 && (
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2 sm:order-4">
                   <span className="flex items-center gap-1 text-xs text-muted-foreground">
                     <Image className="w-3.5 h-3.5" /> Project Photos:
                   </span>
@@ -770,10 +801,6 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                   ))}
                 </div>
               )}
-
-              <MetaLeadAnswers lead={lead} />
-
-              <AICallHistorySummary lead={lead} allLeads={allLeads} />
 
               </div>
 
@@ -798,8 +825,8 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
 
           {/* Edit Lead Info */}
           {activeTab === 'edit' && editForm && (
-            <div className="space-y-4 max-w-3xl">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="max-w-3xl space-y-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
                 <div className="sm:col-span-2">
                   <Label className="text-xs text-muted-foreground mb-1.5 block">Customer Name *</Label>
                   <Input value={editForm.customer_name} onChange={e => setEditForm(p => ({ ...p, customer_name: e.target.value }))} />
@@ -930,9 +957,9 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                   <Textarea value={editForm.notes} onChange={e => setEditForm(p => ({ ...p, notes: e.target.value }))} rows={3} />
                 </div>
               </div>
-              <div className="flex justify-end gap-2 pt-2 border-t">
-                <Button variant="outline" onClick={() => { setActiveTab('overview'); }}>Cancel</Button>
-                <Button onClick={handleSaveEdit} disabled={savingEdit || !editForm.customer_name?.trim()} className="gap-2">
+              <div className="flex flex-col-reverse gap-2 border-t pt-2 sm:flex-row sm:justify-end">
+                <Button variant="outline" onClick={() => { setActiveTab('overview'); }} className="h-11 w-full sm:h-9 sm:w-auto">Cancel</Button>
+                <Button onClick={handleSaveEdit} disabled={savingEdit || !editForm.customer_name?.trim()} className="h-11 w-full gap-2 sm:h-9 sm:w-auto">
                   {savingEdit ? <Loader2 className="w-4 h-4 animate-spin" /> : <Pencil className="w-4 h-4" />}
                   {savingEdit ? 'Saving...' : 'Save Changes'}
                 </Button>
@@ -949,7 +976,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
           {activeTab === 'email' && (
             <div className="space-y-4">
               {!lead.email && !lead.assigned_to_email ? (
-                <div className="text-center py-10 text-muted-foreground">
+                <div className="text-center py-6 sm:py-10 text-muted-foreground">
                   <Mail className="w-8 h-8 mx-auto mb-2 opacity-30" />
                   <p className="text-sm">No email address on file for this lead or its assigned rep.</p>
                 </div>
@@ -1026,7 +1053,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
           {activeTab === 'engagement' && (
             <div className="space-y-3">
               {customerQuotes.length === 0 ? (
-                <div className="text-center py-10 text-muted-foreground">
+                <div className="text-center py-6 sm:py-10 text-muted-foreground">
                   <Eye className="w-8 h-8 mx-auto mb-2 opacity-30" />
                   <p className="text-sm">No quotes yet — engagement data appears once a quote is sent.</p>
                 </div>

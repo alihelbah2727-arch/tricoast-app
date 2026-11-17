@@ -85,7 +85,7 @@ export default function ActivityLogComposer({ lead, currentUser, onLogged, defau
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="w-full flex items-center justify-center gap-2 border-2 border-dashed rounded-lg p-2.5 text-xs font-medium text-primary hover:bg-primary/5 transition-colors"
+        className="w-full min-h-[44px] flex items-center justify-center gap-2 border-2 border-dashed rounded-lg p-2.5 text-xs font-medium text-primary hover:bg-primary/5 transition-colors"
       >
         <Plus className="w-4 h-4" /> Log new activity
       </button>
@@ -116,7 +116,7 @@ export default function ActivityLogComposer({ lead, currentUser, onLogged, defau
               key={opt.type}
               type="button"
               onClick={() => setActionForm(p => ({ ...p, type: opt.type }))}
-              className={`flex flex-col items-center gap-1.5 p-2.5 rounded-lg border-2 text-xs font-medium transition-all ${
+              className={`flex min-h-[44px] flex-col items-center justify-center gap-1.5 p-2.5 rounded-lg border-2 text-xs font-medium transition-all ${
                 actionForm.type === opt.type
                   ? 'border-primary bg-primary/10 text-primary'
                   : 'border-border text-muted-foreground hover:border-muted-foreground'
@@ -137,7 +137,7 @@ export default function ActivityLogComposer({ lead, currentUser, onLogged, defau
           onMentionsChange={setMentions}
           users={mentionUsers}
           placeholder="What was discussed? Use @ to mention a teammate..."
-          className="text-xs min-h-[72px]"
+          className="text-base sm:text-xs min-h-[72px]"
         />
       </div>
 
@@ -148,12 +148,12 @@ export default function ActivityLogComposer({ lead, currentUser, onLogged, defau
             type="date"
             value={actionForm.follow_up_date}
             onChange={e => setActionForm(p => ({ ...p, follow_up_date: e.target.value }))}
-            className="text-xs"
+            className="text-base sm:text-xs"
           />
         </div>
       )}
 
-      <Button onClick={handleLog} disabled={logging} className="w-full gap-2">
+      <Button onClick={handleLog} disabled={logging} className="h-11 w-full gap-2 sm:h-9">
         {logging ? <Loader2 className="w-4 h-4 animate-spin" /> : <PhoneCall className="w-4 h-4" />}
         {logging ? 'Logging...' : 'Log Activity'}
       </Button>

@@ -3,14 +3,15 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Facebook } from 'lucide-react';
 import { parseMetaLead } from '@/lib/metaLead';
+import { cn } from '@/lib/utils';
 
-export default function MetaLeadAnswers({ lead }) {
+export default function MetaLeadAnswers({ lead, className = '' }) {
   const data = parseMetaLead(lead);
   if (!data) return null;
   if (!data.answers.length && !data.details.length) return null;
 
   return (
-    <Card className="border-blue-200/70 bg-blue-50/40">
+    <Card className={cn('border-blue-200/70 bg-blue-50/40', className)}>
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between gap-2">
           <CardTitle className="text-sm flex items-center gap-2">
