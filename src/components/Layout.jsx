@@ -16,6 +16,7 @@ import AIAssistantWidget from '@/components/AIAssistantWidget';
 import GlobalUndoSendBar from '@/components/email/GlobalUndoSendBar';
 import ReadOnlySystemBanner from '@/components/ReadOnlySystemBanner';
 import RequiredUpdateBanner from '@/components/RequiredUpdateBanner';
+import MeetingReminderBanner from '@/components/MeetingReminderBanner';
 import AnimatedOutlet from '@/components/AnimatedOutlet';
 import PageErrorBoundary from '@/components/PageErrorBoundary';
 import MobileTabBar from '@/components/MobileTabBar';
@@ -490,6 +491,8 @@ export default function Layout() {
           className="flex-1 min-w-0 w-full overflow-x-clip"
           style={{ paddingTop: `${headerHeight + (isReadOnlyActive ? 40 : 0)}px` }}
         >
+          {/* Virtual meeting reminder — 24h before, 1h before, and at start */}
+          <MeetingReminderBanner offsetTop={headerHeight + (isReadOnlyActive ? 40 : 0)} />
           {/* Required refresh — pinned under the top navigation when a newer build is live */}
           <RequiredUpdateBanner offsetTop={headerHeight + (isReadOnlyActive ? 40 : 0)} />
           <div className="w-full min-w-0 p-4 sm:p-6 lg:p-8 pb-24 md:pb-6 lg:pb-8">
