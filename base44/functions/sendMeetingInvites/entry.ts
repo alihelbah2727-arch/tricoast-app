@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.43';
 import { EMAIL_RE, deliverMeetingEmails } from '../../shared/meetingInvites.ts';
+import { ensureMeetingRsvps } from '../../shared/meetingRsvp.ts';
 
 export default async function (req) {
   try {
@@ -56,7 +57,10 @@ export default async function (req) {
       return Response.json({ meeting: failed, delivery: [], error: 'Email service is not configured' });
     }
 
-    const delivery = await deliverMeetingEmails(apiKey, invitees, meeting);
+    // Give every invitee their own RSVP token before the invitation goes out, so
+    // each email carries Accept / Decline links that answer for that person only.
+    const rsvpTokens = await ensureMeetingRsvps(base44, meeting);
+    const delivery = await deliverMeetingEmails(apiKey, invitees, meeting, undefined, rsvpTokens);
     const sentCount = delivery.filter((d) => d.status === 'sent').length;
     const failedCount = delivery.length - sentCount;
     const status = failedCount === 0 ? 'Sent' : sentCount > 0 ? 'Partial' : 'Failed';

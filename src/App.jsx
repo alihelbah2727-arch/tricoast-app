@@ -42,6 +42,7 @@ const Users = lazy(() => import('@/pages/Users'));
 const ReassignmentTool = lazy(() => import('@/pages/ReassignmentTool'));
 const Profile = lazy(() => import('@/pages/Profile'));
 const SignContract = lazy(() => import('@/pages/SignContract'));
+const MeetingRsvp = lazy(() => import('@/pages/MeetingRsvp'));
 const PublicQuoteView = lazy(() => import('@/pages/PublicQuoteView'));
 const ContractorReport = lazy(() => import('@/pages/ContractorReport.jsx'));
 const OverduePayments = lazy(() => import('@/pages/OverduePayments'));
@@ -242,6 +243,7 @@ function App() {
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/installer-scope/:token" element={<InstallerScopeView />} />
+            <Route path="/rsvp/:token" element={<MeetingRsvp />} />
             <Route path="/passcode-gate" element={
               <AuthProvider>
                 <PasscodeGate />

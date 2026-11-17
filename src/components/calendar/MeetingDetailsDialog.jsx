@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Video, Copy, Check, ExternalLink, Users, User } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatLocalDate } from '@/lib/dateUtils';
+import { base44 } from '@/api/base44Client';
 
 const prettyTime = (t) => {
   const m = /^(\d{1,2}):(\d{2})$/.exec((t || '').trim());
@@ -21,8 +22,32 @@ const STATUS_STYLE = {
   Pending: 'bg-muted text-muted-foreground border-border',
 };
 
+const RSVP_STYLE = {
+  Accepted: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  Declined: 'bg-red-50 text-red-700 border-red-200',
+  Pending: 'bg-muted text-muted-foreground border-border',
+};
+
 export default function MeetingDetailsDialog({ open, meeting, onClose }) {
   const [copied, setCopied] = useState(false);
+  const [rsvps, setRsvps] = useState([]);
+
+  // Each invitee's own Accept / Decline answer, read fresh every time the card opens.
+  useEffect(() => {
+    if (!open || !meeting?.id) return;
+    let cancelled = false;
+    setRsvps([]);
+    base44.functions.invoke('listMeetingRsvps', { meeting_id: meeting.id })
+      .then((res) => { if (!cancelled) setRsvps(res.data?.rsvps || []); })
+      .catch(() => { if (!cancelled) setRsvps([]); });
+    return () => { cancelled = true; };
+  }, [open, meeting?.id]);
+
+  const rsvpByEmail = useMemo(
+    () => Object.fromEntries(rsvps.map((r) => [String(r.email || '').toLowerCase(), r])),
+    [rsvps],
+  );
+
   if (!meeting) return null;
 
   const timeRange = [prettyTime(meeting.start_time), prettyTime(meeting.end_time)].filter(Boolean).join(' – ');
@@ -87,10 +112,19 @@ export default function MeetingDetailsDialog({ open, meeting, onClose }) {
             {invitees.length === 0 ? (
               <p className="text-xs text-muted-foreground mt-1">No invitees were added.</p>
             ) : (
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {invitees.map(email => (
-                  <span key={email} className="text-[11px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground border border-border">{email}</span>
-                ))}
+              <div className="mt-1.5 space-y-1">
+                {invitees.map(email => {
+                  const rsvp = rsvpByEmail[String(email || '').toLowerCase()];
+                  const status = rsvp?.status || 'Pending';
+                  return (
+                    <div key={email} className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted/20 px-2 py-1">
+                      <span className="text-[11px] text-muted-foreground truncate">{email}</span>
+                      <span className={`shrink-0 text-[10px] px-1.5 py-0.5 rounded-full border ${RSVP_STYLE[status] || RSVP_STYLE.Pending}`}>
+                        {status === 'Pending' ? 'No response' : status}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             )}
             {meeting.invite_error && (

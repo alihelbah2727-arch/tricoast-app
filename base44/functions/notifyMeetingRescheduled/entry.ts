@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.43';
 import { EMAIL_RE, longDate, deliverMeetingEmails } from '../../shared/meetingInvites.ts';
+import { ensureMeetingRsvps } from '../../shared/meetingRsvp.ts';
 
 // Emails everyone invited to a meeting that its date moved, from the same
 // template as the original invite (previous date struck, new date highlighted).
@@ -36,7 +37,10 @@ export default async function (req) {
       return Response.json({ error: 'Email service is not configured' }, { status: 500 });
     }
 
-    const delivery = await deliverMeetingEmails(apiKey, invitees, meeting, previousDate);
+    // Same RSVP tokens as the original invite — responses already given stay, and
+    // the new date can be answered straight from this email.
+    const rsvpTokens = await ensureMeetingRsvps(base44, meeting);
+    const delivery = await deliverMeetingEmails(apiKey, invitees, meeting, previousDate, rsvpTokens);
     const sentCount = delivery.filter((d) => d.status === 'sent').length;
     const failedCount = delivery.length - sentCount;
     const errors = delivery.filter((d) => d.status === 'failed')

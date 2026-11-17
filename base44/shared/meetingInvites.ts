@@ -1,6 +1,7 @@
 // Shared virtual-meeting email: one template for the first invitation and the
 // "meeting moved" notice, plus the paced Resend delivery both senders use.
 import { getTriCoastLogoImg } from './triCoastLogo.ts';
+import { rsvpLinks } from './meetingRsvp.ts';
 
 export const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -38,7 +39,23 @@ export function inviteSubject(meeting: any, previousDate?: string): string {
     : `Meeting invite: ${meeting.title} — ${when}`;
 }
 
-export function inviteHtml(meeting: any, previousDate?: string): string {
+// Accept / Decline actions. The link carries the invitee's own token, so a
+// response always lands on the right attendee and nobody else can answer for them.
+function rsvpBlock(token?: string): string {
+  if (!token) return '';
+  const { accept, decline } = rsvpLinks(token);
+  return `
+  <div style="margin-top: 24px; padding-top: 18px; border-top: 1px solid #e5e7eb;">
+    <p style="font-size:15px;font-weight:bold;margin:0;">Will you attend?</p>
+    <p style="margin:4px 0 0;font-size:13px;color:#555;">Let the organizer know whether you can make it.</p>
+    <p style="margin:14px 0 0;">
+      <a href="${esc(accept)}" style="display:inline-block;padding:12px 26px;background-color:#16a34a;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold;">Accept</a>
+      <a href="${esc(decline)}" style="display:inline-block;margin-left:10px;padding:11px 24px;background-color:#ffffff;color:#b91c1c;border:1px solid #fca5a5;text-decoration:none;border-radius:6px;font-weight:bold;">Decline</a>
+    </p>
+  </div>`;
+}
+
+export function inviteHtml(meeting: any, previousDate?: string, rsvpToken?: string): string {
   const timeRange = [prettyTime(meeting.start_time), prettyTime(meeting.end_time)]
     .filter(Boolean).join(' – ');
   const cells = (k: string, v: any, style = '') => `<tr><td style="padding: 6px 12px; background: #f3f4f6; font-weight: bold; width: 140px;">${esc(k)}</td><td style="padding: 6px 12px; border-bottom: 1px solid #e5e7eb;${style}">${esc(v)}</td></tr>`;
@@ -78,6 +95,7 @@ export function inviteHtml(meeting: any, previousDate?: string): string {
   <p style="margin-top: 20px;">
     <a href="${esc(meeting.meeting_link)}" style="display: inline-block; padding: 12px 22px; background-color: #ea580c; color: #ffffff; text-decoration: none; border-radius: 6px; font-weight: bold;">Join video meeting →</a>
   </p>
+${rsvpBlock(rsvpToken)}
 
   <p style="margin-top: 16px; font-size: 13px; color: #555;">
     Or open this link in your browser:<br/>
@@ -146,11 +164,11 @@ export function reminderHtml(meeting: any, window: ReminderWindow): string {
 
 export type DeliveryResult = { email: string; status: string; error?: string };
 
-function meetingPayload(to: string, meeting: any, previousDate?: string): Record<string, any> {
+function meetingPayload(to: string, meeting: any, previousDate?: string, rsvpToken?: string): Record<string, any> {
   return {
     to,
     subject: inviteSubject(meeting, previousDate),
-    html: inviteHtml(meeting, previousDate),
+    html: inviteHtml(meeting, previousDate, rsvpToken),
     replyTo: meeting.organizer_email || '',
   };
 }
@@ -199,8 +217,9 @@ export async function sendMeetingEmail(
   to: string,
   meeting: any,
   previousDate?: string,
+  rsvpToken?: string,
 ): Promise<DeliveryResult> {
-  const { to: _to, subject, html, replyTo } = meetingPayload(to, meeting, previousDate);
+  const { to: _to, subject, html, replyTo } = meetingPayload(to, meeting, previousDate, rsvpToken);
   return postEmail(apiKey, { to, subject, html, replyTo });
 }
 
@@ -231,8 +250,9 @@ export async function deliverMeetingEmails(
   recipients: string[],
   meeting: any,
   previousDate?: string,
+  rsvpTokens?: Record<string, string>,
 ): Promise<DeliveryResult[]> {
-  return deliverPaced(apiKey, recipients, (to) => meetingPayload(to, meeting, previousDate));
+  return deliverPaced(apiKey, recipients, (to) => meetingPayload(to, meeting, previousDate, rsvpTokens?.[to.toLowerCase()]));
 }
 
 export async function deliverReminderEmails(

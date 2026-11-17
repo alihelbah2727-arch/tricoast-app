@@ -1,0 +1,66 @@
+{
+  "name": "MeetingRsvp",
+  "type": "object",
+  "description": "One response record per invitee of a virtual meeting. The token is an unguessable value carried by that invitee's Accept / Decline links, so a response can only ever be recorded for the invitee it was issued to. Records are created when the meeting is first emailed and reused on later notices (moves), so a rescheduled meeting keeps the same links and the responses already given. Removing a meeting leaves these records behind but they stop resolving, because the meeting they point at no longer exists.",
+  "properties": {
+    "token": {
+      "type": "string",
+      "description": "Random, unguessable token carried in the invitee's RSVP links (/rsvp/<token>). Never shown to attendees other than their own."
+    },
+    "meeting_id": {
+      "type": "string",
+      "description": "Reference to the CalendarMeeting this response belongs to"
+    },
+    "invitee_email": {
+      "type": "string",
+      "description": "Email address of the invitee this response belongs to (lowercased)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Pending",
+        "Accepted",
+        "Declined"
+      ],
+      "enumColors": [
+        "gray",
+        "green",
+        "red"
+      ],
+      "default": "Pending",
+      "description": "The invitee's response: Pending until they open their link and choose Accept or Decline"
+    },
+    "responded_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the invitee last responded"
+    }
+  },
+  "required": [
+    "token",
+    "meeting_id",
+    "invitee_email"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
