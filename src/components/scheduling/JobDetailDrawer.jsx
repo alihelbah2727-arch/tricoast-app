@@ -304,7 +304,7 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule, inli
     queryFn: async () => {
       const results = await Promise.all([
         quote?.quote_number ? base44.entities.Warranty.filter({ quote_number: quote.quote_number }) : Promise.resolve([]),
-        base44.entities.Warranty.filter({ quote_id: quoteId }),
+        base44.entities.Warranty.filter({ linked_quote_id: quoteId }),
       ]);
       // Merge and deduplicate by id
       const all = [...results[0], ...results[1]];
