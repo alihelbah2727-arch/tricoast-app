@@ -28,7 +28,7 @@ function Field({ icon: Icon, label, children }) {
   );
 }
 
-export default function JobOverviewPanel({ quote, allMaterials = [] }) {
+export default function JobOverviewPanel({ quote, allMaterials = [], hideNotes = false }) {
   const [open, setOpen] = useState(true);
   const deliveryItems = allMaterials
     .filter(m => m.quote_id === quote.id && (m.eta || m.online_order_date))
@@ -145,7 +145,7 @@ export default function JobOverviewPanel({ quote, allMaterials = [] }) {
       </div>
 
       {/* Notes */}
-      {notes && (
+      {notes && !hideNotes && (
         <div className="pt-2 border-t">
           <Field icon={FileText} label="Notes">
             <span className="whitespace-pre-wrap">{notes}</span>

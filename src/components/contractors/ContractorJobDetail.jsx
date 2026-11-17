@@ -31,6 +31,7 @@ export default function ContractorJobDetail({
   handleDeletePhoto,
   setPreviewScope,
   handleToggleRequired,
+  hideInstallerSections = false,
 }) {
   const queryClient = useQueryClient();
   const [messagesOpen, setMessagesOpen] = useState(false);
@@ -109,15 +110,19 @@ export default function ContractorJobDetail({
       </div>
 
       {/* Job Overview */}
-      <JobOverviewPanel quote={quote} allMaterials={allMaterials} />
+      <JobOverviewPanel quote={quote} allMaterials={allMaterials} hideNotes={hideInstallerSections} />
 
-      {/* Scope of work, installer, document options, send and share link — one section */}
-      <JobInstallerScopeSection quote={quote} assignedTrades={assignedTrades} resolvedSubcontractor={resolvedSubcontractor} items={scopeItems} />
+      {!hideInstallerSections && (
+        <>
+          {/* Scope of work, installer, document options, send and share link — one section */}
+          <JobInstallerScopeSection quote={quote} assignedTrades={assignedTrades} resolvedSubcontractor={resolvedSubcontractor} items={scopeItems} />
 
-      {/* Scope review acknowledgement — confirm you have reviewed this job's scope */}
-      <div className="px-5 py-3 border-b">
-        <ScopeReviewAckStatus quote={quote} />
-      </div>
+          {/* Scope review acknowledgement — confirm you have reviewed this job's scope */}
+          <div className="px-5 py-3 border-b">
+            <ScopeReviewAckStatus quote={quote} />
+          </div>
+        </>
+      )}
 
       {/* What changed after sold — so the trade sees the revised scope */}
       <div className="px-5 pt-3">

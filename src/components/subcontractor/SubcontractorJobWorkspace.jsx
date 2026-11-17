@@ -175,6 +175,7 @@ export default function SubcontractorJobWorkspace({
           handleDeletePhoto={handleDeletePhoto}
           setPreviewScope={() => {}}
           handleToggleRequired={handleToggleRequired}
+          hideInstallerSections
         />
       </div>
 
