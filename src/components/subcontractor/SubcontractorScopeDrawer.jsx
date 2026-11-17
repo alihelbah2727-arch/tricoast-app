@@ -4,6 +4,9 @@ import { base44 } from '@/api/base44Client';
 import { X, HardHat, ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getScopeDesc } from '@/lib/getScopeDesc';
+import { approvedInstallerPrice } from '@/lib/installerScopePricing';
+import { useTradeInstallerPricing } from '@/lib/useTradeInstallerPricing';
+import { scopePricingOptions } from '@/lib/installerPricingModes';
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
@@ -12,6 +15,12 @@ const TRADE_COLORS = {
   Plumbing:   { bg: 'bg-violet-50',  text: 'text-violet-700',  border: 'border-violet-200' },
   Electrical: { bg: 'bg-orange-50',  text: 'text-orange-700',  border: 'border-orange-200' },
   HVAC:       { bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200' },
+};
+
+const money = (val) => {
+  const n = Number(val || 0);
+  const body = Math.abs(n).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return (n < 0 ? '-$' : '$') + body;
 };
 
 /** Same trade routing the Scheduling Hub's scope panel uses, so both group items identically. */
@@ -28,14 +37,22 @@ function belongsToTrade(s, trade) {
   return false;
 }
 
-function TradeCard({ trade, items }) {
+function TradeCard({ trade, items, showPrices = true, showLineAmounts = true }) {
   const [expanded, setExpanded] = useState(false);
   const colors = TRADE_COLORS[trade];
-  const rows = items.map((item, i) => ({
-    key: item.id || `${trade}-${i}`,
-    text: getScopeDesc(item, trade) || item.line_item_name || 'Scope item',
-    qty: item.quantity || 1,
-  }));
+  const rows = items.map((item, i) => {
+    const qty = item.quantity || 1;
+    // Only the installer price scheduling approved for this trade, never the
+    // customer's quote price.
+    const unit = approvedInstallerPrice(item, trade);
+    return {
+      key: item.id || `${trade}-${i}`,
+      text: getScopeDesc(item, trade) || item.line_item_name || 'Scope item',
+      qty,
+      amount: unit * qty,
+    };
+  });
+  const tradeTotal = rows.reduce((sum, r) => sum + r.amount, 0);
 
   return (
     <div className={`border rounded-xl bg-white shadow-sm overflow-hidden transition-all duration-200 ${expanded ? 'shadow-md' : ''}`}>
@@ -52,9 +69,16 @@ function TradeCard({ trade, items }) {
             {items.length} item{items.length !== 1 ? 's' : ''}
           </span>
         </div>
-        {expanded
-          ? <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0 ml-1" />
-          : <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0 ml-1" />}
+        <div className="flex items-center gap-2 shrink-0 ml-1">
+          {showPrices && (
+            <span className="text-xs font-semibold text-foreground tabular-nums" title="Installer price approved by scheduling">
+              {money(tradeTotal)}
+            </span>
+          )}
+          {expanded
+            ? <ChevronDown className="w-4 h-4 text-muted-foreground" />
+            : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+        </div>
       </button>
 
       {!expanded && (
@@ -63,7 +87,12 @@ function TradeCard({ trade, items }) {
             {rows.slice(0, 3).map(r => (
               <li key={r.key} className="flex justify-between gap-2 text-xs min-w-0 overflow-hidden">
                 <span className="text-muted-foreground truncate min-w-0">• {r.text}</span>
-                {r.qty > 1 && <span className="shrink-0 text-muted-foreground">×{r.qty}</span>}
+                <span className="shrink-0 text-muted-foreground flex items-center gap-2">
+                  {r.qty > 1 && <span>×{r.qty}</span>}
+                  {showPrices && showLineAmounts && r.amount !== 0 && (
+                    <span className="tabular-nums">{money(r.amount)}</span>
+                  )}
+                </span>
               </li>
             ))}
             {rows.length > 3 && (
@@ -76,17 +105,29 @@ function TradeCard({ trade, items }) {
       {expanded && (
         <div className="border-t bg-muted/10 p-4 space-y-2">
           <div className="grid grid-cols-12 gap-1 text-xs font-semibold text-muted-foreground px-1">
-            <div className="col-span-11">Description</div>
+            <div className={showPrices && showLineAmounts ? 'col-span-8' : 'col-span-11'}>Description</div>
             <div className="col-span-1 text-center">Qty</div>
+            {showPrices && showLineAmounts && <div className="col-span-3 text-right">Amount</div>}
           </div>
           {rows.map(r => (
             <div key={r.key} className="rounded-lg p-2 border bg-white border-border/50">
               <div className="grid grid-cols-12 gap-1 items-start">
-                <p className="col-span-11 text-xs text-foreground leading-relaxed whitespace-pre-wrap break-words">{r.text}</p>
+                <p className={`${showPrices && showLineAmounts ? 'col-span-8' : 'col-span-11'} text-xs text-foreground leading-relaxed whitespace-pre-wrap break-words`}>{r.text}</p>
                 <span className="col-span-1 text-center text-xs text-muted-foreground">{r.qty}</span>
+                {showPrices && showLineAmounts && (
+                  <span className="col-span-3 text-right text-xs font-medium text-foreground tabular-nums">
+                    {r.amount !== 0 ? money(r.amount) : '—'}
+                  </span>
+                )}
               </div>
             </div>
           ))}
+          {showPrices && (
+            <div className="flex items-center justify-between pt-1.5 border-t text-xs font-semibold text-foreground">
+              <span>Approved installer price — {trade}</span>
+              <span className="tabular-nums">{money(tradeTotal)}</span>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -95,7 +136,8 @@ function TradeCard({ trade, items }) {
 
 /**
  * The Subcontractor Hub's Scopes drawer — the same slide-over the Scheduling Hub
- * opens, showing this job's scope documents by trade, read only.
+ * opens, showing this job's scope documents by trade, read only. Pricing on each
+ * trade is the installer price scheduling approved for it.
  */
 export default function SubcontractorScopeDrawer({ quote, assignedItems = [], contractorName, onClose }) {
   const { data: panelData, isLoading } = useQuery({
@@ -108,6 +150,9 @@ export default function SubcontractorScopeDrawer({ quote, assignedItems = [], co
   });
 
   const myName = (contractorName || '').toLowerCase();
+
+  // The pricing treatment scheduling chose for each trade of this job.
+  const { byTrade } = useTradeInstallerPricing(quote.id);
 
   // Only this crew's lines, and never a line scheduling hid from subcontractors.
   const myServices = useMemo(() => {
@@ -156,7 +201,18 @@ export default function SubcontractorScopeDrawer({ quote, assignedItems = [], co
           ) : tradeGroups.length === 0 ? (
             <p className="text-sm text-muted-foreground italic py-10 text-center">No scope documents on this job yet.</p>
           ) : (
-            tradeGroups.map(g => <TradeCard key={g.trade} trade={g.trade} items={g.items} />)
+            tradeGroups.map(g => {
+              const pricing = scopePricingOptions(byTrade[g.trade]?.pricing_options);
+              return (
+                <TradeCard
+                  key={g.trade}
+                  trade={g.trade}
+                  items={g.items}
+                  showPrices={pricing.showPrices}
+                  showLineAmounts={pricing.showLineAmounts}
+                />
+              );
+            })
           )}
         </div>
       </div>

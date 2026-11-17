@@ -2,6 +2,7 @@ import { format } from 'date-fns';
 import { getScopeDesc } from '@/lib/getScopeDesc';
 import { formatQuoteAddress } from '@/lib/formatQuoteAddress';
 import { buildPermitNoticeHtml, requiresPermit } from '@/lib/permitItems';
+import { approvedInstallerPrice } from '@/lib/installerScopePricing';
 
 const TRADE_COLORS = {
   Labour:     '#1B2A4A',
@@ -10,23 +11,14 @@ const TRADE_COLORS = {
   HVAC:       '#1B8A4A',
 };
 
+/**
+ * A scope document is the subcontractor's document: every dollar it carries is
+ * the installer price scheduling approved for that trade (the line's scope
+ * labour price). The customer's quote price, the management fee and customer
+ * taxes are never shown — see approvedInstallerPrice.
+ */
 function getTradePrice(s, trade) {
-  const scoped = s.scope_labour_prices?.[trade];
-  // Respect an explicitly-set scope price — including 0 (consultants can zero
-  // out a line). Only fall back to unit_price when no scope price was set for
-  // this trade, matching the on-screen ScopePanel total so the printed
-  // document never inflates a trade total with a quote-builder unit_price the
-  // consultant intentionally cleared.
-  if (scoped !== undefined && scoped !== null && scoped !== '') return Number(scoped);
-  // AFS add-on lines credit the trade at the ORIGINAL job's trade price for the
-  // same service, never at the AFS change-order line's own price.
-  const afsOriginal = s._afs_original_trade_prices?.[trade];
-  if (afsOriginal !== undefined) return Number(afsOriginal) || 0;
-  // Custom line items must never reflect their quote-builder unit_price in the
-  // scope document — only the trade scope price applies. Non-custom catalog
-  // items still fall back to unit_price so un-split items show a line amount.
-  if (s.is_custom) return 0;
-  return Number(s.unit_price || 0);
+  return approvedInstallerPrice(s, trade);
 }
 
 /**
@@ -37,7 +29,6 @@ function getTradePrice(s, trade) {
  * @param {string} trade
  * @param {object} opts
  * @param {boolean} opts.showPrices
- * @param {boolean} opts.mgmtFeeEnabled - whether management fee is enabled on the quote
  * @param {object|null} opts.contractor
  * @param {string|null} opts.contractorAssignedAt
  */
@@ -46,9 +37,6 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     showPrices = true,
     showLineAmounts = true,
     showTotals = true,
-    showMgmtFeeOnly = false,
-    hideMgmtFeeFromItems = false,
-    mgmtFeeEnabled = false,
     contractor = null,
     contractorAssignedAt = null,
     includeHidden = false,
@@ -57,21 +45,10 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     includeGeneralLabour = false,
     generalLabourItems = [],
   } = opts;
-  const showFinancials = showPrices && !showMgmtFeeOnly;
-  const showLineAmountsEffective = showFinancials && showLineAmounts;
-  const showTotalsEffective = showTotals; // totals can show independently of line prices
+  const showLineAmountsEffective = showPrices && showLineAmounts;
+  const showTotalsEffective = showPrices && showTotals; // totals can show independently of line prices
 
   const color = TRADE_COLORS[trade] || '#1B2A4A';
-  const isAlberta = ['Alberta', 'Calgary', 'Edmonton'].includes(quote.region);
-  const isBC = quote.region === 'British Columbia';
-  const taxLabel = isAlberta ? 'GST' : isBC ? 'PST+GST' : 'HST';
-  const hstRate = isAlberta ? 5 : isBC ? 12 : (quote.tax_rate || 13);
-  // Scheduling can apply a condo surcharge to a trade scope independently of the
-  // sales-side condo toggle (scope_condo_charge_enabled). The on-screen Scope
-  // Panel honors scope_condo_charge_enabled and falls back to
-  // condo_charge_enabled for backward compatibility — the generated scope PDF
-  // must do the same, otherwise its total diverges from what scheduling sees.
-  const condoEnabled = (quote.scope_condo_charge_enabled ?? quote.condo_charge_enabled) ?? false;
 
   // Accept items that have either a line_item_name OR a description so custom
   // scope-only line items (which the Scope Documents editor writes to
@@ -81,20 +58,6 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
   const baseTotal = filteredItems.reduce((sum, s) => {
     return sum + getTradePrice(s, trade) * (s.quantity || 1);
   }, 0);
-
-  const mgmtFeeTotal = (!mgmtFeeEnabled || hideMgmtFeeFromItems) ? 0 : filteredItems.reduce((sum, s) => {
-    // Respect per-line toggle — items with include_management_fee=false are excluded from the 25% fee
-    if (!s.include_management_fee) return sum;
-    const base = getTradePrice(s, trade) * (s.quantity || 1);
-    return sum + base * 0.25;
-  }, 0);
-
-  // The condo surcharge is 10% of the Labour scope subtotal and lives only on the
-  // General Labour scope — never on the other trades' documents.
-  const condoApplies = condoEnabled && trade === 'Labour';
-  const condoCharge = condoApplies ? baseTotal * 0.10 : 0;
-  const hstAmount = (baseTotal + mgmtFeeTotal + condoCharge) * (hstRate / 100);
-  const grandTotal = baseTotal + mgmtFeeTotal + condoCharge + hstAmount;
 
   // Money format with the sign in front of the dollar sign, so an AFS credit
   // reads as -$125.00 rather than $-125.00.
@@ -152,21 +115,11 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
       ${assignedAt ? `<div class="meta-value assigned-at">Assigned: ${assignedAt}</div>` : ''}
     </div>` : '';
 
-  // For "Totals Only" mode: show total + tax but NOT management fee
-  const showMgmtFee = !showMgmtFeeOnly && !hideMgmtFeeFromItems && mgmtFeeTotal > 0;
-
-  const condoLabel = 'Condo Surcharge (10% of subtotal)';
-
-  const totalsHtml = showTotalsEffective && !showMgmtFeeOnly ? `
+  // The document carries one figure: the installer price scheduling approved
+  // for this trade.
+  const totalsHtml = showTotalsEffective ? `
     <div class="totals-box">
-      ${showPrices ? `<div class="totals-row"><span>Subtotal</span><span>${fmt(baseTotal)}</span></div>` : ''}
-      ${showMgmtFee ? `<div class="totals-row"><span>Management Fee (25%)</span><span>${fmt(mgmtFeeTotal)}</span></div>` : ''}
-      ${condoCharge > 0 ? `<div class="totals-row"><span>${condoLabel}</span><span>${fmt(condoCharge)}</span></div>` : ''}
-      <div class="totals-row"><span>${taxLabel} (${hstRate}%)</span><span>${fmt(hstAmount)}</span></div>
-      <div class="totals-row grand"><span>Total – ${trade}</span><span>${fmt(grandTotal)}</span></div>
-    </div>` : showMgmtFeeOnly && mgmtFeeTotal > 0 ? `
-    <div class="totals-box">
-      <div class="totals-row grand"><span>Management Fee (25%)</span><span>${fmt(mgmtFeeTotal)}</span></div>
+      <div class="totals-row grand"><span>Approved Installer Price – ${trade}</span><span>${fmt(baseTotal)}</span></div>
     </div>` : '';
 
   return `<!DOCTYPE html>
