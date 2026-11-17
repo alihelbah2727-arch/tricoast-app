@@ -105,6 +105,19 @@
       "default": false,
       "description": "Whether the user has passed the role-PIN security verification for this session. Set to true by PasscodeGate on a correct PIN, cleared on logout/inactivity timeout. Read by AuthContext to restore verification state across refreshes."
     },
+    "invited_by_email": {
+      "type": "string",
+      "description": "Email of the app user who sent the invitation that created this account. Recorded by the invite flow on the Users page at invite time; shown in the row's admin menu and on the Pending Sign-in list so admins can see who brought a user in."
+    },
+    "invited_by_name": {
+      "type": "string",
+      "description": "Display name of the user who sent the invitation, snapshotted at invite time."
+    },
+    "invited_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp of when the invitation was sent for this account."
+    },
     "route_planner_prefs": {
       "type": "object",
       "default": {},

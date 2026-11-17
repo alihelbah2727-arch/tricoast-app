@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Search, Users, Plus, Trash2, ExternalLink, X, LockOpen, MapPin, KeyRound, Mail, ArrowRight, UserCheck } from 'lucide-react';
 import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 import UserReportingCards from '@/components/users/UserReportingCards';
+import UserAdminMenu from '@/components/users/UserAdminMenu';
 import { invalidateAllUserLists } from '@/lib/userQueryKeys';
 import { canUseFrench } from '@/lib/i18n/languageState';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -141,7 +142,16 @@ export default function UsersPage() {
       }
 
       if (invitedUser) {
-        await base44.entities.User.update(invitedUser.id, { region: inviteRegion, phone: invitePhone, role: inviteRole });
+        // Record who sent the invite so the Users table can show it later.
+        const me = await base44.auth.me().catch(() => null);
+        await base44.entities.User.update(invitedUser.id, {
+          region: inviteRegion,
+          phone: invitePhone,
+          role: inviteRole,
+          invited_by_email: me?.email || '',
+          invited_by_name: me?.full_name || me?.email || '',
+          invited_at: new Date().toISOString(),
+        });
       }
 
       await queryClient.invalidateQueries({ queryKey: ['users'] });
@@ -585,6 +595,7 @@ export default function UsersPage() {
                       >
                        <Trash2 className="w-4 h-4" />
                       </Button>
+                      <UserAdminMenu user={user} />
                     </td>
                   </tr>
                 );
