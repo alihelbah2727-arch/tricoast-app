@@ -383,21 +383,15 @@ export default function GanttTradeBars({
                   contractorOptions={contractorOptions}
                   onAssignContractor={handleAssignContractor}
                   onPointerDown={canDragTask(tr) ? (e) => startDrag(e, tr) : undefined}
+                  barBadge={showTag ? colors.tag : null}
                 >
-                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                    {showTag && (
-                      <span className="shrink-0 px-1 py-px rounded-sm bg-black/25 text-white text-[8px] font-bold tracking-wider leading-none">
-                        {colors.tag}
-                      </span>
-                    )}
-                    <span className="whitespace-nowrap">{label}</span>
-                    {/* Subcontractor assigned in the scheduling hub — shown right on the bar */}
-                    {tr.contractor && (
-                      <span className="shrink-0 whitespace-nowrap rounded-sm bg-white/20 px-1 text-[9px] font-medium leading-tight">
-                        {tr.contractor}
-                      </span>
-                    )}
-                  </span>
+                  <span className="whitespace-nowrap">{label}</span>
+                  {/* Subcontractor assigned in the scheduling hub — shown beside the bar */}
+                  {tr.contractor && (
+                    <span className="whitespace-nowrap rounded-sm bg-slate-100 px-1 text-[9px] font-medium text-slate-600 leading-tight">
+                      {tr.contractor}
+                    </span>
+                  )}
                 </GanttJobPopover>
               </div>
             )}

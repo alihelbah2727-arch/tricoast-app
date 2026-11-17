@@ -6,7 +6,7 @@ import { format, differenceInDays } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { parseLocalDate } from '@/lib/dateUtils';
 
-export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, barStyle, barClass, tradeTag, extraBarClass = '', canEdit = false, taskName, taskEntityId, templateId, currentTaskId, taskStatus, allTasks = [], dependsOn = [], onDeleteTask, onDeleteTemplate, onUpdateStatus, onToggleDependency, onPointerDown, isMilestone = false, baselineStart, baselineEnd, onSetBaseline, onToggleMilestone, assignedContractor, contractorOptions = [], onAssignContractor, children }) {
+export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, barStyle, barClass, tradeTag, extraBarClass = '', canEdit = false, taskName, taskEntityId, templateId, currentTaskId, taskStatus, allTasks = [], dependsOn = [], onDeleteTask, onDeleteTemplate, onUpdateStatus, onToggleDependency, onPointerDown, isMilestone = false, baselineStart, baselineEnd, onSetBaseline, onToggleMilestone, assignedContractor, contractorOptions = [], onAssignContractor, barBadge, children }) {
   const navigate = useNavigate();
 
   const tradeDates = quote.trade_start_dates || {};
@@ -23,12 +23,21 @@ export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, ba
           title={`${quote.customer_name} · ${trade}${isMilestone ? ' · Milestone' : ''}`}
           onPointerDown={onPointerDown}
         >
-          {/* Label never truncates: a short bar lets its name spill past the bar edge,
-              so it carries its own translucent backdrop to stay legible over the grid */}
+          {/* The trade tag stays inside the coloured bar; the task name and the
+              subcontractor sit beside it, outside the bar fill. */}
           {isMilestone ? null : (
-            <span className="whitespace-nowrap rounded-sm bg-black/45 px-1 py-px [text-shadow:0_1px_1px_rgba(0,0,0,0.6)]">
-              {children}
-            </span>
+            <>
+              {barBadge && (
+                <span className="shrink-0 px-1 py-px rounded-sm bg-black/25 text-white text-[8px] font-bold tracking-wider leading-none">
+                  {barBadge}
+                </span>
+              )}
+              {children && (
+                <span className="absolute left-full top-1/2 ml-1 -translate-y-1/2 inline-flex items-center gap-1 whitespace-nowrap rounded-sm bg-white/85 px-1 py-px text-[10px] font-semibold text-slate-700 shadow-sm ring-1 ring-black/5">
+                  {children}
+                </span>
+              )}
+            </>
           )}
         </div>
       </PopoverTrigger>
