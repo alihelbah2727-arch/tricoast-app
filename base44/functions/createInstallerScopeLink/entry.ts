@@ -33,6 +33,11 @@ export default async function (req) {
     const pricingOptions = normalizePricingOptions(body.pricingOptions ?? body.pricingMode);
     const pricingMode = primaryPricingMode(pricingOptions);
 
+    // The installer may be responsible for only some lines of the trade.
+    const lineItemIds = Array.isArray(body.lineItemIds)
+      ? [...new Set(body.lineItemIds.map((v) => (v || '').toString().trim()).filter(Boolean))].slice(0, 500)
+      : [];
+
     if (!quoteId || !trade || !installerName) {
       return Response.json({ error: 'quoteId, trade and installerName are required' }, { status: 400 });
     }
@@ -87,6 +92,7 @@ export default async function (req) {
       subcontractor_name: sub?.name || assignedName,
       installer_name: installerName,
       installer_email: installer?.email || '',
+      line_item_ids: lineItemIds,
       pricing_mode: pricingMode,
       pricing_options: pricingOptions,
       revoked: false,
@@ -95,7 +101,7 @@ export default async function (req) {
       created_by_name: user.full_name || user.email || '',
     });
 
-    return Response.json({ success: true, id: record.id, token, path: `/installer-scope/${token}` });
+    return Response.json({ success: true, id: record.id, token, line_item_ids: lineItemIds, path: `/installer-scope/${token}` });
   } catch (error) {
     return Response.json({ error: error?.message || String(error) }, { status: 500 });
   }

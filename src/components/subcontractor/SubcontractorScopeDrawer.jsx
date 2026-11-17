@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { X, HardHat, ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
+import { X, HardHat, ChevronDown, ChevronRight, Loader2, UserCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getScopeDesc } from '@/lib/getScopeDesc';
 import { approvedInstallerPrice } from '@/lib/installerScopePricing';
@@ -38,7 +38,16 @@ function belongsToTrade(s, trade) {
   return false;
 }
 
-function TradeCard({ trade, items, showPrices = true, showLineAmounts = true, footer = null }) {
+function TradeCard({
+  trade,
+  items,
+  showPrices = true,
+  showLineAmounts = true,
+  footer = null,
+  installers = [],
+  assignments = {},
+  onAssignLine,
+}) {
   const [expanded, setExpanded] = useState(false);
   const colors = TRADE_COLORS[trade];
   const rows = items.map((item, i) => {
@@ -48,6 +57,7 @@ function TradeCard({ trade, items, showPrices = true, showLineAmounts = true, fo
     const unit = approvedInstallerPrice(item, trade);
     return {
       key: item.id || `${trade}-${i}`,
+      id: item.id || '',
       text: getScopeDesc(item, trade) || item.line_item_name || 'Scope item',
       qty,
       amount: unit * qty,
@@ -121,6 +131,21 @@ function TradeCard({ trade, items, showPrices = true, showLineAmounts = true, fo
                   </span>
                 )}
               </div>
+              {r.id && installers.length > 0 && (
+                <div className="mt-1.5 flex items-center gap-1.5">
+                  <UserCheck className="w-3 h-3 text-muted-foreground shrink-0" />
+                  <select
+                    value={assignments[r.id] || ''}
+                    onChange={e => onAssignLine?.(r.id, e.target.value)}
+                    className={`text-[11px] border rounded px-1.5 py-0.5 bg-white focus:outline-none focus:ring-1 focus:ring-ring ${assignments[r.id] ? 'border-emerald-300 text-emerald-800 font-medium' : 'border-input text-muted-foreground'}`}
+                  >
+                    <option value="">Assigned to —</option>
+                    {installers.map(i => (
+                      <option key={i.name} value={i.name}>{i.name}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
           ))}
           {showPrices && (
@@ -179,6 +204,22 @@ export default function SubcontractorScopeDrawer({ quote, assignedItems = [], co
     staleTime: 15000,
   });
 
+  // Line-level installer assignment. Links already issued carry the lines they
+  // cover, so an installer stays assigned when the drawer is reopened.
+  const [lineOverrides, setLineOverrides] = useState({});
+  const assignments = useMemo(() => {
+    const map = {};
+    links.forEach(l => (l.line_item_ids || []).forEach(id => { map[id] = l.installer_name; }));
+    return { ...map, ...lineOverrides };
+  }, [links, lineOverrides]);
+
+  const assignLines = (ids, installerName) =>
+    setLineOverrides(prev => {
+      const next = { ...prev };
+      ids.forEach(id => { next[id] = installerName; });
+      return next;
+    });
+
   const myName = (contractorName || '').toLowerCase();
 
   // The pricing treatment scheduling chose for each trade of this job.
@@ -233,6 +274,8 @@ export default function SubcontractorScopeDrawer({ quote, assignedItems = [], co
           ) : (
             tradeGroups.map(g => {
               const pricing = scopePricingOptions(byTrade[g.trade]?.pricing_options);
+              const tradeInstallers = installers.filter(i => !i.trade || i.trade === g.trade || g.trade === 'Labour');
+              const lineIds = g.items.map(i => i.id).filter(Boolean);
               return (
                 <TradeCard
                   key={g.trade}
@@ -240,14 +283,20 @@ export default function SubcontractorScopeDrawer({ quote, assignedItems = [], co
                   items={g.items}
                   showPrices={pricing.showPrices}
                   showLineAmounts={pricing.showLineAmounts}
+                  installers={tradeInstallers}
+                  assignments={assignments}
+                  onAssignLine={(id, name) => assignLines([id], name)}
                   footer={
                     <AssignInstallerLink
                       quote={quote}
                       trade={g.trade}
-                      installers={installers.filter(i => !i.trade || i.trade === g.trade || g.trade === 'Labour')}
+                      installers={tradeInstallers}
                       pricingOptions={byTrade[g.trade]?.pricing_options || byTrade[g.trade]?.pricing_mode}
                       links={links.filter(l => l.trade === g.trade && !l.revoked)}
                       onCreated={refetchLinks}
+                      lineIds={lineIds}
+                      assignments={assignments}
+                      onAssignLines={assignLines}
                     />
                   }
                 />

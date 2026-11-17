@@ -5,30 +5,55 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { UserCheck, Copy, Mail, Loader2 } from 'lucide-react';
 
+const sameSet = (a = [], b = []) =>
+  a.length === b.length && [...a].sort().join('|') === [...b].sort().join('|');
+
 /**
- * Assign one of the subcontractor's own installers to a trade on this job and
- * hand them the secure scope link — copy it, or email it straight to them.
- *
- * The link is the same no-sign-in link scheduling's scope panel issues: it is
- * tied to this job, this trade and this installer, and carries the pricing
- * options scheduling chose for the trade.
+ * Trade footer of the Scopes drawer: shares the scope with the installers this
+ * trade's lines are assigned to. Assigning lines to different installers issues
+ * one link per installer, each showing only that installer's lines.
  */
-export default function AssignInstallerLink({ quote, trade, installers = [], pricingOptions, links = [], onCreated }) {
+export default function AssignInstallerLink({
+  quote,
+  trade,
+  installers = [],
+  pricingOptions,
+  links = [],
+  onCreated,
+  lineIds = [],
+  assignments = {},
+  onAssignLines,
+}) {
   const { user } = useAuth();
-  const [installerName, setInstallerName] = useState(() => links[0]?.installer_name || '');
-  const [busy, setBusy] = useState(null); // 'link' | 'email'
+  const [busy, setBusy] = useState('');
+  const [wholeInstaller, setWholeInstaller] = useState('');
+  const [assignTarget, setAssignTarget] = useState('');
 
-  const chosen = installers.find(i => i.name === installerName);
-  const existing = links.find(l => (l.installer_name || '') === installerName);
+  const unassignedIds = lineIds.filter(id => !assignments[id]);
+  const groups = installers
+    .map(i => ({ ...i, ids: lineIds.filter(id => assignments[id] === i.name) }))
+    .filter(g => g.ids.length > 0);
 
-  // Reuse the link already issued to this installer for this trade; only issue
-  // a new one when there isn't one yet.
-  const ensureLink = async () => {
+  const wholeTrade = (ids) => sameSet(ids, lineIds);
+
+  // Reuse the link already issued to this installer for these lines instead of
+  // reissuing one every time it is copied or emailed.
+  const findLink = (installerName, ids) =>
+    links.find(l => {
+      if ((l.installer_name || '') !== installerName) return false;
+      const stored = l.line_item_ids || [];
+      if (sameSet(stored, ids)) return true;
+      return wholeTrade(ids) && stored.length === 0;
+    });
+
+  const ensureLink = async (installerName, ids) => {
+    const existing = findLink(installerName, ids);
     if (existing) return existing;
     const res = await base44.functions.invoke('createInstallerScopeLink', {
       quoteId: quote.id,
       trade,
       installerName,
+      lineItemIds: ids,
       pricingOptions,
     });
     const data = res?.data;
@@ -39,121 +64,164 @@ export default function AssignInstallerLink({ quote, trade, installers = [], pri
 
   const linkUrl = (link) => `${window.location.origin}${link.path || `/installer-scope/${link.token}`}`;
 
-  const handleCopy = async () => {
-    setBusy('link');
+  const share = async (installerName, ids, mode) => {
+    if (!installerName) return toast.error('Pick an installer first');
+    const installer = installers.find(i => i.name === installerName);
+    setBusy(`${installerName}:${mode}`);
     try {
-      const link = await ensureLink();
-      const url = linkUrl(link);
-      try {
-        await navigator.clipboard.writeText(url);
-        toast.success(`Scope link for ${installerName} copied`);
-      } catch {
-        window.prompt('Copy this link', url);
+      const link = await ensureLink(installerName, ids);
+      if (mode === 'copy') {
+        const url = linkUrl(link);
+        try {
+          await navigator.clipboard.writeText(url);
+          toast.success(`Scope link for ${installerName} copied`);
+        } catch {
+          window.prompt('Copy this link', url);
+        }
+      } else {
+        const body = [
+          `Hi ${installerName},`,
+          '',
+          `You have been assigned the ${trade} scope of work for ${quote.customer_name || 'this job'}${quote.quote_number ? ` (${quote.quote_number})` : ''}${ids.length && !wholeTrade(ids) ? ` — ${ids.length} line item${ids.length !== 1 ? 's' : ''}` : ''}.`,
+          '',
+          `Open your scope here: ${linkUrl(link)}`,
+          '',
+          'The link opens without signing in.',
+          '',
+          user?.full_name || '',
+        ].join('\n');
+
+        const res = await base44.functions.invoke('sendEmail', {
+          to: installer.email,
+          subject: `${trade} scope of work — ${quote.customer_name || quote.quote_number || 'Job'}`,
+          body,
+          sent_by_email: user?.email || '',
+          from_name: user?.full_name || 'Tri Coast OS',
+        });
+        if (res?.data?.success === false || res?.data?.error) {
+          throw new Error(res.data.error || 'Could not send the email');
+        }
+        toast.success(`Scope link emailed to ${installer.email}`);
       }
     } catch (e) {
-      toast.error(e?.response?.data?.error || e?.message || 'Could not create the link');
+      toast.error(e?.response?.data?.error || e?.message || 'Could not share the scope');
     } finally {
-      setBusy(null);
+      setBusy('');
     }
   };
 
-  const handleEmail = async () => {
-    setBusy('email');
-    try {
-      const link = await ensureLink();
-      const body = [
-        `Hi ${installerName},`,
-        '',
-        `You have been assigned the ${trade} scope of work for ${quote.customer_name || 'this job'}${quote.quote_number ? ` (${quote.quote_number})` : ''}.`,
-        '',
-        `Open your scope here: ${linkUrl(link)}`,
-        '',
-        'The link opens without signing in.',
-        '',
-        user?.full_name || '',
-      ].join('\n');
+  const ShareButtons = ({ installerName, ids, email }) => (
+    <div className="ml-auto flex items-center gap-1.5 shrink-0">
+      <Button
+        size="sm"
+        variant="outline"
+        className="h-7 gap-1 text-[11px]"
+        disabled={!!busy}
+        onClick={() => share(installerName, ids, 'copy')}
+      >
+        {busy === `${installerName}:copy` ? <Loader2 className="w-3 h-3 animate-spin" /> : <Copy className="w-3 h-3" />}
+        Copy link
+      </Button>
+      <Button
+        size="sm"
+        variant="outline"
+        className="h-7 gap-1 text-[11px]"
+        disabled={!!busy || !email}
+        onClick={() => share(installerName, ids, 'email')}
+        title={!email ? 'No email on file for this installer' : 'Email the link'}
+      >
+        {busy === `${installerName}:email` ? <Loader2 className="w-3 h-3 animate-spin" /> : <Mail className="w-3 h-3" />}
+        Email
+      </Button>
+    </div>
+  );
 
-      const res = await base44.functions.invoke('sendEmail', {
-        to: chosen.email,
-        subject: `${trade} scope of work — ${quote.customer_name || quote.quote_number || 'Job'}`,
-        body,
-        sent_by_email: user?.email || '',
-        from_name: user?.full_name || 'Tri Coast OS',
-      });
-      if (res?.data?.success === false || res?.data?.error) {
-        throw new Error(res.data.error || 'Could not send the email');
-      }
-      toast.success(`Scope link emailed to ${chosen.email}`);
-    } catch (e) {
-      toast.error(e?.response?.data?.error || e?.message || 'Could not send the link');
-    } finally {
-      setBusy(null);
-    }
+  if (installers.length === 0) {
+    return (
+      <div className="border-t bg-muted/10 px-4 py-3">
+        <p className="text-xs text-muted-foreground italic">No installers on your roster yet.</p>
+      </div>
+    );
+  }
+
+  const linkStatus = (installerName, ids) => {
+    const link = findLink(installerName, ids);
+    if (!link) return 'not shared yet';
+    return link.view_count > 0 ? `viewed ${link.view_count}×` : 'link shared';
   };
 
   return (
     <div className="border-t bg-muted/10 px-4 py-3 space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <UserCheck className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-        {installers.length === 0 ? (
-          <p className="text-xs text-muted-foreground italic">No installers on your roster yet.</p>
-        ) : (
-          <>
-            <select
-              value={installerName}
-              onChange={e => setInstallerName(e.target.value)}
-              className="flex-1 min-w-[150px] text-xs border border-input rounded-md px-2 py-1.5 bg-white focus:outline-none focus:ring-1 focus:ring-ring"
-            >
-              <option value="">— Assign an installer —</option>
-              {installers.map(i => (
-                <option key={i.name} value={i.name}>
-                  {i.name}{i.phone ? ` · ${i.phone}` : ''}
-                </option>
-              ))}
-            </select>
+      {groups.map(g => (
+        <div key={g.name} className="flex flex-wrap items-center gap-2">
+          <UserCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+          <span className="text-xs font-semibold text-foreground">{g.name}</span>
+          <span className="text-[11px] text-muted-foreground">
+            {g.ids.length} line{g.ids.length !== 1 ? 's' : ''} · {linkStatus(g.name, g.ids)}
+          </span>
+          <ShareButtons installerName={g.name} ids={g.ids} email={g.email} />
+        </div>
+      ))}
 
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-7 gap-1 text-[11px]"
-              disabled={!chosen || busy}
-              onClick={handleCopy}
-            >
-              {busy === 'link' ? <Loader2 className="w-3 h-3 animate-spin" /> : <Copy className="w-3 h-3" />}
-              {existing ? 'Copy link' : 'Create link'}
-            </Button>
-
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-7 gap-1 text-[11px]"
-              disabled={!chosen || busy || !chosen.email}
-              onClick={handleEmail}
-              title={chosen && !chosen.email ? 'No email on file for this installer' : 'Email the link'}
-            >
-              {busy === 'email' ? <Loader2 className="w-3 h-3 animate-spin" /> : <Mail className="w-3 h-3" />}
-              Email link
-            </Button>
-          </>
-        )}
-      </div>
-
-      {chosen && !chosen.email && (
-        <p className="text-[11px] text-amber-700">No email on file for {chosen.name} — copy the link instead.</p>
+      {groups.length > 0 && unassignedIds.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={assignTarget}
+            onChange={e => {
+              setAssignTarget(e.target.value);
+              if (e.target.value) onAssignLines?.(unassignedIds, e.target.value);
+            }}
+            className="flex-1 min-w-[150px] text-xs border border-input rounded-md px-2 py-1.5 bg-white focus:outline-none focus:ring-1 focus:ring-ring"
+          >
+            <option value="">— Assign the remaining {unassignedIds.length} line{unassignedIds.length !== 1 ? 's' : ''} to —</option>
+            {installers.map(i => (
+              <option key={i.name} value={i.name}>{i.name}</option>
+            ))}
+          </select>
+        </div>
       )}
 
-      {links.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {links.map(l => (
-            <span
-              key={l.id}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-800"
-            >
-              <UserCheck className="w-3 h-3" />
-              {l.installer_name}
-              {l.view_count > 0 ? ` · viewed ${l.view_count}×` : ' · link shared'}
-            </span>
-          ))}
+      {groups.length === 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <UserCheck className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+          <select
+            value={wholeInstaller}
+            onChange={e => setWholeInstaller(e.target.value)}
+            className="flex-1 min-w-[150px] text-xs border border-input rounded-md px-2 py-1.5 bg-white focus:outline-none focus:ring-1 focus:ring-ring"
+          >
+            <option value="">— Assign an installer to this trade —</option>
+            {installers.map(i => (
+              <option key={i.name} value={i.name}>
+                {i.name}{i.phone ? ` · ${i.phone}` : ''}
+              </option>
+            ))}
+          </select>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 gap-1 text-[11px]"
+            disabled={!wholeInstaller || !!busy}
+            onClick={() => {
+              onAssignLines?.(lineIds, wholeInstaller);
+              share(wholeInstaller, lineIds, 'copy');
+            }}
+          >
+            {busy ? <Loader2 className="w-3 h-3 animate-spin" /> : <Copy className="w-3 h-3" />}
+            Assign & copy link
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 gap-1 text-[11px]"
+            disabled={!wholeInstaller || !!busy || !installers.find(i => i.name === wholeInstaller)?.email}
+            onClick={() => {
+              onAssignLines?.(lineIds, wholeInstaller);
+              share(wholeInstaller, lineIds, 'email');
+            }}
+          >
+            <Mail className="w-3 h-3" />
+            Assign & email
+          </Button>
         </div>
       )}
     </div>

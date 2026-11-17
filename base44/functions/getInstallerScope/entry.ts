@@ -71,7 +71,14 @@ export default async function (req) {
     const quote = await svc.entities.Quote.get(link.quote_id).catch((e) => (e.status === 404 ? null : Promise.reject(e)));
     if (!quote) return Response.json({ error: 'This scope link is no longer available' }, { status: 404 });
 
-    const services = await svc.entities.ServiceLineItem.filter({ quote_id: link.quote_id }, null, 500).catch(() => []);
+    const allServices = await svc.entities.ServiceLineItem.filter({ quote_id: link.quote_id }, null, 500).catch(() => []);
+
+    // A link issued for specific lines shows only those lines; otherwise the
+    // installer covers the trade's whole scope.
+    const scopedIds = Array.isArray(link.line_item_ids) ? link.line_item_ids : [];
+    const services = scopedIds.length
+      ? (allServices || []).filter((s) => scopedIds.includes(s.id))
+      : (allServices || []);
 
     await svc.entities.InstallerScopeLink.update(link.id, {
       view_count: (link.view_count || 0) + 1,
@@ -86,6 +93,7 @@ export default async function (req) {
       pricing_options: link.pricing_options || null,
       installer_name: link.installer_name || '',
       subcontractor_name: link.subcontractor_name || '',
+      line_item_ids: scopedIds,
       issued_at: link.created_date || '',
     });
   } catch (error) {

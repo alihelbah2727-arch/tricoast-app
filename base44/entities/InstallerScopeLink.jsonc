@@ -1,7 +1,7 @@
 {
   "name": "InstallerScopeLink",
   "type": "object",
-  "description": "A shareable, no-sign-in link a subcontractor creates to hand one trade scope of work to one of their installers. Stores the parent job and trade, the installer it was issued for, and the pricing options chosen for that trade (totals with or without the management fee, management fee only, no pricing at all, line item total amounts, General Labour scope). The token is the only thing in the URL, so the link can be opened and printed by someone who has no app account. Revoking a link (revoked = true) makes it stop resolving immediately.",
+  "description": "A shareable, no-sign-in link a subcontractor creates to hand scope of work to one of their installers. Stores the parent job and trade, the installer it was issued for, optionally the exact line items that installer is responsible for (line_item_ids \u2014 empty means the whole trade scope), and the pricing options chosen for that trade. The token is the only thing in the URL, so the link can be opened and printed by someone who has no app account. Revoking a link (revoked = true) makes it stop resolving immediately.",
   "properties": {
     "token": {
       "type": "string",
@@ -38,6 +38,14 @@
     "installer_email": {
       "type": "string",
       "description": "Installer email on file at issue time"
+    },
+    "line_item_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "ServiceLineItem records of the trade this installer is assigned to. When set, the shared document shows only these lines; empty means the installer covers the whole trade scope."
     },
     "pricing_options": {
       "type": "array",
