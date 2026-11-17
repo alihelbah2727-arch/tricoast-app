@@ -554,13 +554,26 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
   const deduplicatedLeads = (() => {
     const topLevel = leads.filter(l => !l.parent_lead_id);
     const children = leads.filter(l => !!l.parent_lead_id);
-    // Group top-level leads by customer identity (email or name+phone)
+    // Two records are only folded together when they are the same lead in every
+    // respect a rep works with: same customer, same booking reference, same
+    // status and same owner. A lead with its own booking, status or rep is
+    // separate work in flight and always keeps its own row — otherwise leads
+    // that Lead Intake lists would silently disappear from this dashboard.
+    const dedupKey = (lead) => {
+      const identity = lead.email?.toLowerCase().trim()
+        ? `${lead.email.toLowerCase().trim()}|${lead.customer_name?.toLowerCase().trim()}`
+        : `${lead.customer_name?.toLowerCase().trim()}|${lead.phone?.trim()}`;
+      return [
+        identity,
+        String(lead.booking_id || '').trim().toLowerCase(),
+        lead.status || '',
+        lead.assigned_to_email?.toLowerCase().trim() || '',
+      ].join('|');
+    };
     const seen = new Map(); // key -> earliest lead
     const extras = []; // leads that are duplicates of an already-seen lead
     for (const lead of topLevel) {
-      const key = lead.email?.toLowerCase().trim()
-        ? `${lead.email.toLowerCase().trim()}|${lead.customer_name?.toLowerCase().trim()}`
-        : `${lead.customer_name?.toLowerCase().trim()}|${lead.phone?.trim()}`;
+      const key = dedupKey(lead);
       if (!key) { seen.set(lead.id, lead); continue; }
       if (!seen.has(key)) {
         seen.set(key, lead);
@@ -573,17 +586,26 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
     // Build a map: for each extra, find the primary by same key and attach
     const virtualChildren = [...children];
     for (const extra of extras) {
-      const key = extra.email?.toLowerCase().trim()
-        ? `${extra.email.toLowerCase().trim()}|${extra.customer_name?.toLowerCase().trim()}`
-        : `${extra.customer_name?.toLowerCase().trim()}|${extra.phone?.trim()}`;
-      const primary = seen.get(key);
+      const primary = seen.get(dedupKey(extra));
       if (primary) {
         virtualChildren.push({ ...extra, parent_lead_id: primary.id });
       } else {
         primaryLeads.push(extra);
       }
     }
-    return { primaryLeads, allChildren: virtualChildren };
+    // A child is only rendered under a parent row that is actually on screen.
+    // When its parent was itself folded away, the child is shown as its own row
+    // instead of never appearing at all.
+    const renderedParentIds = new Set([
+      ...primaryLeads.map((l) => l.id),
+      ...virtualChildren.map((l) => l.id),
+    ]);
+    const visibleChildren = [];
+    for (const child of virtualChildren) {
+      if (renderedParentIds.has(child.parent_lead_id)) visibleChildren.push(child);
+      else primaryLeads.push(child);
+    }
+    return { primaryLeads, allChildren: visibleChildren };
   })();
 
   const matchesSearch = (l) => !search ||
