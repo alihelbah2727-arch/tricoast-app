@@ -21,6 +21,9 @@ function getTradePrice(s, trade) {
   return approvedInstallerPrice(s, trade);
 }
 
+/** The management fee rate the quote applies to flagged scope lines. */
+const MGMT_FEE_RATE = 0.25;
+
 /**
  * Builds the trade-specific scope of work HTML document.
  *
@@ -37,6 +40,10 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     showPrices = true,
     showLineAmounts = true,
     showTotals = true,
+    // Management fee treatment: showMgmtFeeOnly hides the trade prices and shows
+    // just the fee; hideMgmtFeeFromItems hides the fee entirely.
+    showMgmtFeeOnly = false,
+    hideMgmtFeeFromItems = true,
     contractor = null,
     contractorAssignedAt = null,
     includeHidden = false,
@@ -58,6 +65,16 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
   const baseTotal = filteredItems.reduce((sum, s) => {
     return sum + getTradePrice(s, trade) * (s.quantity || 1);
   }, 0);
+
+  // The management fee this trade's document carries: 25% of the approved
+  // installer price on every line flagged for it, and only when the chosen
+  // scope version shows the fee.
+  const mgmtFeeTotal = filteredItems.reduce((sum, s) => {
+    if (!s.include_management_fee) return sum;
+    return sum + getTradePrice(s, trade) * (s.quantity || 1) * MGMT_FEE_RATE;
+  }, 0);
+  const showMgmtFee = mgmtFeeTotal !== 0
+    && (showMgmtFeeOnly || (showTotalsEffective && !hideMgmtFeeFromItems));
 
   // Money format with the sign in front of the dollar sign, so an AFS credit
   // reads as -$125.00 rather than $-125.00.
@@ -115,11 +132,18 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
       ${assignedAt ? `<div class="meta-value assigned-at">Assigned: ${assignedAt}</div>` : ''}
     </div>` : '';
 
-  // The document carries one figure: the installer price scheduling approved
-  // for this trade.
-  const totalsHtml = showTotalsEffective ? `
+  // The document carries the installer price scheduling approved for this trade
+  // and, when the chosen version includes it, the management fee built on it.
+  const totalsHtml = showMgmtFeeOnly && showMgmtFee ? `
     <div class="totals-box">
-      <div class="totals-row grand"><span>Approved Installer Price – ${trade}</span><span>${fmt(baseTotal)}</span></div>
+      <div class="totals-row grand"><span>Management Fee – ${trade}</span><span>${fmt(mgmtFeeTotal)}</span></div>
+    </div>` : showTotalsEffective ? `
+    <div class="totals-box">
+      ${showMgmtFee ? `
+      <div class="totals-row"><span>Approved Installer Price – ${trade}</span><span>${fmt(baseTotal)}</span></div>
+      <div class="totals-row"><span>Management Fee (${Math.round(MGMT_FEE_RATE * 100)}%)</span><span>${fmt(mgmtFeeTotal)}</span></div>
+      <div class="totals-row grand"><span>Total – ${trade}</span><span>${fmt(baseTotal + mgmtFeeTotal)}</span></div>` : `
+      <div class="totals-row grand"><span>Approved Installer Price – ${trade}</span><span>${fmt(baseTotal)}</span></div>`}
     </div>` : '';
 
   return `<!DOCTYPE html>
