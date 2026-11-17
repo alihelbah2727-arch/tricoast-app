@@ -146,9 +146,9 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     </div>` : showTotalsEffective ? `
     <div class="totals-box">
       ${showMgmtFee ? `
-      <div class="totals-row"><span>Approved Installer Price – ${trade}</span><span>${fmt(baseTotal)}</span></div>
+      <div class="totals-row"><span>Subtotal</span><span>${fmt(baseTotal)}</span></div>
       <div class="totals-row"><span>Management Fee (${Math.round(MGMT_FEE_RATE * 100)}%)</span><span>${fmt(mgmtFeeTotal)}</span></div>` : `
-      <div class="totals-row"><span>Approved Installer Price – ${trade}</span><span>${fmt(baseTotal)}</span></div>`}
+      <div class="totals-row"><span>Subtotal</span><span>${fmt(baseTotal)}</span></div>`}
       ${hasTax ? `<div class="totals-row"><span>Tax (${+taxRate.toFixed(2)}%)</span><span>${fmt(taxTotal)}</span></div>` : ''}
       <div class="totals-row grand"><span>Total – ${trade}</span><span>${fmt(taxableTotal + taxTotal)}</span></div>
     </div>` : '';
