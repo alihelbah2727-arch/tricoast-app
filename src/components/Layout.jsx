@@ -71,6 +71,11 @@ const NAV_GROUPS = [
   },
   { type: 'link', path: '/approvals', label: 'Approvals', labelKey: 'nav.approvals', icon: ShieldCheck, adminOrEstimator: true },
   { type: 'link', path: '/finance', label: 'Finance Hub', labelKey: 'nav.financeHub', icon: DollarSign, adminOrFinance: true },
+  { type: 'link', path: '/hr', label: 'HR Portal', labelKey: 'nav.hrPortal', icon: UserCog, adminOrDataAdminOrFinance: true },
+  { type: 'link', path: '/invoicing', label: 'Invoicing', labelKey: 'nav.invoicing', icon: FileText, contractorOnly: true },
+  { type: 'link', path: '/email-logs', label: 'Email Logs', labelKey: 'nav.emailLogs', icon: Mail, hideFromAdmin: true, hideFromContractor: true },
+  { type: 'link', path: '/support', label: 'Support', labelKey: 'nav.support', icon: Headphones, hideFromAdmin: true },
+  { type: 'link', path: '/profile', label: 'My Profile', labelKey: 'nav.profile', icon: UserCircle },
   {
     type: 'dropdown', label: 'Admin', labelKey: 'nav.admin', icon: Settings, adminOnly: true,
     items: [
@@ -88,11 +93,6 @@ const NAV_GROUPS = [
       { path: '/support', label: 'Support', labelKey: 'nav.support', icon: Headphones },
     ],
   },
-  { type: 'link', path: '/hr', label: 'HR Portal', labelKey: 'nav.hrPortal', icon: UserCog, adminOrDataAdminOrFinance: true },
-  { type: 'link', path: '/invoicing', label: 'Invoicing', labelKey: 'nav.invoicing', icon: FileText, contractorOnly: true },
-  { type: 'link', path: '/email-logs', label: 'Email Logs', labelKey: 'nav.emailLogs', icon: Mail, hideFromAdmin: true, hideFromContractor: true },
-  { type: 'link', path: '/support', label: 'Support', labelKey: 'nav.support', icon: Headphones, hideFromAdmin: true },
-  { type: 'link', path: '/profile', label: 'My Profile', labelKey: 'nav.profile', icon: UserCircle },
 ];
 
 export default function Layout() {
