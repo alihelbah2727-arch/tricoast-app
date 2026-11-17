@@ -309,11 +309,6 @@ export default function GanttTradeBars({
         const label = slipped ? `⚠ ${tr.name || tr.trade}` : (tr.name || tr.trade);
         const taskEntityId = tr.taskId ? (rawTasks.find(t => t.task_id === tr.taskId)?.id) : null;
         const templateId = tr.taskId ? (rawTasks.find(t => t.task_id === tr.taskId)?.template_id) : null;
-        // Assigned subcontractor for this task — shown right on the bar so the
-        // schedule reads without opening every popover.
-        const assignedContractor = (tr.taskId
-          ? rawTasks.find(t => t.task_id === tr.taskId)?.assigned_contractor_name
-          : '') || '';
 
         // Milestone diamond — centered on the start date
         const msBase = getBarStyle(tr.start, tr.start);
@@ -351,7 +346,7 @@ export default function GanttTradeBars({
                   baselineEnd={tr.baselineEnd}
                   onSetBaseline={handleSetBaseline}
                   onToggleMilestone={handleToggleMilestone}
-                  assignedContractor={assignedContractor || undefined}
+                  assignedContractor={rawTasks.find(t => t.task_id === tr.taskId)?.assigned_contractor_name}
                   contractorOptions={contractorOptions}
                   onAssignContractor={handleAssignContractor}
                   onPointerDown={canDragTask(tr) ? (e) => startDrag(e, tr) : undefined}
@@ -384,7 +379,7 @@ export default function GanttTradeBars({
                   baselineEnd={tr.baselineEnd}
                   onSetBaseline={handleSetBaseline}
                   onToggleMilestone={handleToggleMilestone}
-                  assignedContractor={assignedContractor || undefined}
+                  assignedContractor={rawTasks.find(t => t.task_id === tr.taskId)?.assigned_contractor_name}
                   contractorOptions={contractorOptions}
                   onAssignContractor={handleAssignContractor}
                   onPointerDown={canDragTask(tr) ? (e) => startDrag(e, tr) : undefined}
@@ -396,11 +391,6 @@ export default function GanttTradeBars({
                       </span>
                     )}
                     <span className="whitespace-nowrap">{label}</span>
-                    {assignedContractor && (
-                      <span className="whitespace-nowrap font-normal text-[9px] text-white/85">
-                        · {assignedContractor}
-                      </span>
-                    )}
                   </span>
                 </GanttJobPopover>
               </div>
