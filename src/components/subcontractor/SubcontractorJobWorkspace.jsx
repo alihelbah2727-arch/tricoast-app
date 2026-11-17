@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { CheckCircle2, Loader2, ThumbsUp, MousePointerClick, Wrench } from 'lucide-react';
+import { CheckCircle2, Loader2, ThumbsUp, MousePointerClick, Wrench, ChevronDown, ChevronUp } from 'lucide-react';
 import ContractorJobDetail from '@/components/contractors/ContractorJobDetail';
-import SubcontractorScopeDrawer from '@/components/subcontractor/SubcontractorScopeDrawer';
+import JobInstallerScopeSection from '@/components/contractors/JobInstallerScopeSection';
+import { getContractorAssignedTrades, getContractorScopeItems, inferScopeTrades } from '@/lib/contractorScopeTrades';
 import { getJobStartDate, isJobCompleted } from '@/lib/subcontractorJobBuckets';
 import { format } from 'date-fns';
 
@@ -39,6 +40,20 @@ export default function SubcontractorJobWorkspace({
     enabled: !!quoteId,
     staleTime: 30000,
   });
+
+  // The crew's scope for this job — the same trades and items the job detail shows.
+  const jobItems = useMemo(
+    () => (assignedItems || []).filter(i => i.quote_id === quoteId),
+    [assignedItems, quoteId]
+  );
+  const scopeItems = useMemo(
+    () => getContractorScopeItems(jobItems, contractorLookupName),
+    [jobItems, contractorLookupName]
+  );
+  const assignedTrades = useMemo(() => {
+    const assigned = getContractorAssignedTrades(quote, jobItems, contractorLookupName);
+    return assigned.length > 0 ? assigned : inferScopeTrades(scopeItems);
+  }, [quote, jobItems, contractorLookupName, scopeItems]);
 
   if (!quote) {
     return (
@@ -146,21 +161,34 @@ export default function SubcontractorJobWorkspace({
         )}
       </div>
 
-      {/* Job actions — Scopes opens the same slide-over drawer the Scheduling Hub uses */}
-      {!completed && (
+      {/* Job actions — Scopes opens the scope panel inline, right on the job */}
+      {!completed && assignedTrades.length > 0 && (
         <div className="flex flex-wrap gap-2 border-b bg-card px-3 py-2 shrink-0">
           <Button
             size="sm"
             variant="outline"
-            className="h-8 gap-1.5 text-xs"
-            onClick={() => setScopesOpen(true)}
+            className={`h-8 gap-1.5 text-xs ${scopesOpen ? 'bg-secondary/10 border-secondary/40' : ''}`}
+            onClick={() => setScopesOpen(o => !o)}
           >
             <Wrench className="w-3.5 h-3.5" /> Scopes
+            {scopesOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </Button>
         </div>
       )}
 
       <div className="flex-1 min-h-0 overflow-y-auto">
+        {scopesOpen && assignedTrades.length > 0 && (
+          <div className="border-b bg-card">
+            <JobInstallerScopeSection
+              quote={quote}
+              assignedTrades={assignedTrades}
+              resolvedSubcontractor={resolvedSubcontractor}
+              items={scopeItems}
+              defaultOpen
+            />
+          </div>
+        )}
+
         <ContractorJobDetail
           quote={quote}
           assignedItems={assignedItems}
@@ -175,17 +203,9 @@ export default function SubcontractorJobWorkspace({
           handleDeletePhoto={handleDeletePhoto}
           setPreviewScope={() => {}}
           handleToggleRequired={handleToggleRequired}
+          hideInstallerScope
         />
       </div>
-
-      {scopesOpen && (
-        <SubcontractorScopeDrawer
-          quote={quote}
-          assignedItems={assignedItems}
-          contractorName={contractorLookupName}
-          onClose={() => setScopesOpen(false)}
-        />
-      )}
     </div>
   );
 }

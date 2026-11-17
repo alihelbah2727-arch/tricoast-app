@@ -29,9 +29,9 @@ const TRADE_COLORS = {
  * pricing options the document shows, previewing, sending by email, and a
  * no-sign-in share link.
  */
-export default function JobInstallerScopeSection({ quote, assignedTrades, resolvedSubcontractor, items }) {
+export default function JobInstallerScopeSection({ quote, assignedTrades, resolvedSubcontractor, items, defaultOpen = false }) {
   const { toast: uiToast } = useToast();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [assignments, setAssignments] = useState(() => quote.job_installers || {});
