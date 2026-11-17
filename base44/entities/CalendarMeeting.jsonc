@@ -71,6 +71,16 @@
     "invite_error": {
       "type": "string",
       "description": "Delivery error details when the invitation could not be fully sent"
+    },
+    "reminder_24h_sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the 24-hour reminder was emailed to every invitee. Set by the scheduled reminder job so the same reminder is never sent twice; cleared only if the meeting is recreated."
+    },
+    "reminder_1h_sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the 1-hour reminder was emailed to every invitee. Tracked separately from the 24-hour reminder so each fires once and only once."
     }
   },
   "required": [

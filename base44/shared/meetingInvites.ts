@@ -89,21 +89,93 @@ export function inviteHtml(meeting: any, previousDate?: string): string {
 </html>`;
 }
 
+// ── Reminder emails (24 hours before and 1 hour before the meeting) ──────────
+
+export type ReminderWindow = '24h' | '1h';
+
+export function reminderLead(window: ReminderWindow): string {
+  return window === '24h' ? 'in 24 hours' : 'in 1 hour';
+}
+
+export function reminderSubject(meeting: any, window: ReminderWindow): string {
+  return `Reminder: ${meeting.title} starts ${reminderLead(window)}`;
+}
+
+export function reminderHtml(meeting: any, window: ReminderWindow): string {
+  const timeRange = [prettyTime(meeting.start_time), prettyTime(meeting.end_time)]
+    .filter(Boolean).join(' – ');
+  const cells = (k: string, v: any) => `<tr><td style="padding: 6px 12px; background: #f3f4f6; font-weight: bold; width: 140px;">${esc(k)}</td><td style="padding: 6px 12px; border-bottom: 1px solid #e5e7eb;">${esc(v)}</td></tr>`;
+
+  const rows = [
+    cells('Meeting', meeting.title),
+    cells('Date', longDate(meeting.meeting_date)),
+    timeRange ? cells('Time', timeRange) : '',
+    cells('Organizer', meeting.organizer_name || meeting.organizer_email || ''),
+  ].join('');
+
+  return `<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"/></head>
+<body style="font-family:Arial,sans-serif;font-size:15px;color:#333;max-width:600px;margin:0 auto;padding:24px;">
+  <div style="margin-bottom:24px;padding-bottom:16px;border-bottom:3px solid #F26522;">
+    ${getTriCoastLogoImg('max-width:180px;height:auto;display:block;')}
+    <div style="font-size:11px;color:#F26522;font-weight:700;margin-top:6px;">The Home Depot's Trusted National Renovator</div>
+    <div style="font-size:11px;color:#555;">1-888-510-RENO (7366)</div>
+  </div>
+
+  <p style="font-size:16px;font-weight:bold;margin:0 0 6px;">Your meeting starts ${esc(reminderLead(window))}</p>
+  <p style="margin:0;">Here are the details and your video link.</p>
+
+  <table style="border-collapse: collapse; width: 100%; max-width: 600px; margin-top: 12px;">
+    ${rows}
+  </table>
+
+  <p style="margin-top: 20px;">
+    <a href="${esc(meeting.meeting_link)}" style="display: inline-block; padding: 12px 22px; background-color: #ea580c; color: #ffffff; text-decoration: none; border-radius: 6px; font-weight: bold;">Join video meeting →</a>
+  </p>
+
+  <p style="margin-top: 16px; font-size: 13px; color: #555;">
+    Or open this link in your browser:<br/>
+    <a href="${esc(meeting.meeting_link)}" style="color:#ea580c; word-break: break-all;">${esc(meeting.meeting_link)}</a>
+  </p>
+  <p style="font-size: 13px; color: #555;">No app or download needed — the meeting opens in your browser.</p>
+  <p style="margin-top: 24px; font-size: 12px; color: #888;">Sent from Tri Coast OS on behalf of ${esc(meeting.organizer_name || meeting.organizer_email)}.</p>
+</body>
+</html>`;
+}
+
 export type DeliveryResult = { email: string; status: string; error?: string };
 
-export async function sendMeetingEmail(
-  apiKey: string,
-  to: string,
-  meeting: any,
-  previousDate?: string,
-): Promise<DeliveryResult> {
-  const replyTo = (meeting.organizer_email || '').trim();
-  const payload: Record<string, any> = {
-    from: 'Tri Coast OS <noreply@tricoast-os.com>',
+function meetingPayload(to: string, meeting: any, previousDate?: string): Record<string, any> {
+  return {
     to,
     subject: inviteSubject(meeting, previousDate),
     html: inviteHtml(meeting, previousDate),
+    replyTo: meeting.organizer_email || '',
   };
+}
+
+function reminderPayload(to: string, meeting: any, window: ReminderWindow): Record<string, any> {
+  return {
+    to,
+    subject: reminderSubject(meeting, window),
+    html: reminderHtml(meeting, window),
+    replyTo: meeting.organizer_email || '',
+  };
+}
+
+// One Resend POST for an already-built message.
+async function postEmail(
+  apiKey: string,
+  message: { to: string; subject: string; html: string; replyTo?: string },
+): Promise<DeliveryResult> {
+  const payload: Record<string, any> = {
+    from: 'Tri Coast OS <noreply@tricoast-os.com>',
+    to: message.to,
+    subject: message.subject,
+    html: message.html,
+  };
+  const replyTo = (message.replyTo || '').trim();
   if (EMAIL_RE.test(replyTo)) payload.reply_to = replyTo;
   try {
     const res = await fetch('https://api.resend.com/emails', {
@@ -114,33 +186,60 @@ export async function sendMeetingEmail(
     });
     if (!res.ok) {
       const detail = await res.text();
-      return { email: to, status: 'failed', error: detail.slice(0, 200) };
+      return { email: message.to, status: 'failed', error: detail.slice(0, 200) };
     }
-    return { email: to, status: 'sent' };
+    return { email: message.to, status: 'sent' };
   } catch (e) {
-    return { email: to, status: 'failed', error: (e as Error).message };
+    return { email: message.to, status: 'failed', error: (e as Error).message };
   }
+}
+
+export async function sendMeetingEmail(
+  apiKey: string,
+  to: string,
+  meeting: any,
+  previousDate?: string,
+): Promise<DeliveryResult> {
+  const { to: _to, subject, html, replyTo } = meetingPayload(to, meeting, previousDate);
+  return postEmail(apiKey, { to, subject, html, replyTo });
 }
 
 // Resend throttles to 10 requests per second. Firing several sends in parallel
 // blows through that limit, so emails go out one at a time, paced just under the
 // limit, with one retry for anything the provider rate-limited.
+async function deliverPaced(
+  apiKey: string,
+  recipients: string[],
+  build: (to: string) => { to: string; subject: string; html: string; replyTo?: string },
+): Promise<DeliveryResult[]> {
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  const delivery: DeliveryResult[] = [];
+  for (const to of recipients) {
+    let result = await postEmail(apiKey, build(to));
+    if (result.status === 'failed' && /rate.?limit|too many request/i.test(result.error || '')) {
+      await wait(1500);
+      result = await postEmail(apiKey, build(to));
+    }
+    delivery.push(result);
+    await wait(150);
+  }
+  return delivery;
+}
+
 export async function deliverMeetingEmails(
   apiKey: string,
   recipients: string[],
   meeting: any,
   previousDate?: string,
 ): Promise<DeliveryResult[]> {
-  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-  const delivery: DeliveryResult[] = [];
-  for (const to of recipients) {
-    let result = await sendMeetingEmail(apiKey, to, meeting, previousDate);
-    if (result.status === 'failed' && /rate.?limit|too many request/i.test(result.error || '')) {
-      await wait(1500);
-      result = await sendMeetingEmail(apiKey, to, meeting, previousDate);
-    }
-    delivery.push(result);
-    await wait(150);
-  }
-  return delivery;
+  return deliverPaced(apiKey, recipients, (to) => meetingPayload(to, meeting, previousDate));
+}
+
+export async function deliverReminderEmails(
+  apiKey: string,
+  recipients: string[],
+  meeting: any,
+  window: ReminderWindow,
+): Promise<DeliveryResult[]> {
+  return deliverPaced(apiKey, recipients, (to) => reminderPayload(to, meeting, window));
 }
