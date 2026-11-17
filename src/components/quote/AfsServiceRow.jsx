@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { ChevronDown, ChevronUp, Check, X, Trash2, Wrench, CircleDollarSign } from 'lucide-react';
+import { useAfsLabels } from '@/lib/i18n/afsFr';
 
 const num = (v) => parseFloat(v) || 0;
 
@@ -35,6 +36,7 @@ const rowValue = (row) => {
 // description and — for custom lines added by hand — name and price. Parent rows
 // are display-only with a delete (credit) action.
 export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile = false, initiallyEditing = false }) {
+  const tx = useAfsLabels();
   const [editing, setEditing] = useState(initiallyEditing);
   const snapshotRef = useRef(null);
 
@@ -69,12 +71,16 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
               </div>
               {isAddon && (
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                  Added
+                  {tx('Added')}
                 </span>
               )}
               {row.is_custom && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 shrink-0" title="Custom line item">
-                  Custom · {row.approval_status === 'Approved' ? 'Approved' : row.approval_status === 'Pending' ? 'Pending approval' : row.approval_status === 'Rejected' ? 'Rejected' : 'Custom'}
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 shrink-0" title={tx('Custom line item name')}>
+                  {tx('Custom · {status}', {
+                    status: row.approval_status === 'Approved' ? tx('Approved')
+                      : row.approval_status === 'Pending' ? tx('Pending approval')
+                        : row.approval_status === 'Rejected' ? tx('Rejected') : tx('Custom'),
+                  })}
                 </span>
               )}
             </div>
@@ -84,7 +90,7 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
           </div>
           <div className="text-right shrink-0">
             <div className="text-[10px] uppercase tracking-wide" style={{ color: C.textSecondary }}>
-              Qty {num(row.quantity).toFixed(2)}
+              {tx('Qty {qty}', { qty: num(row.quantity).toFixed(2) })}
             </div>
             <div className="text-sm font-semibold mt-0.5" style={{ color: C.textPrimary }}>
               ${(num(row.total_price) > 0 ? num(row.total_price) : total).toFixed(2)}
@@ -95,7 +101,7 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
         {isAddon && (
           <div className="mt-2 flex items-center gap-2">
             <span className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>
-              Unit ${num(row.unit_price).toFixed(2)} / unit
+              {tx('Unit ${price} / unit', { price: num(row.unit_price).toFixed(2) })}
             </span>
             <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold" style={{ background: '#dcfce7', color: '#166534' }}>
               +${rowValue(row).toFixed(2)}
@@ -109,7 +115,7 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
           return (
             <div className="mt-2 flex items-center gap-2">
               <span className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>
-                AFS ${num(row.price_per_unit_sold).toFixed(2)} / unit
+                {tx('AFS ${price} / unit', { price: num(row.price_per_unit_sold).toFixed(2) })}
               </span>
               <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>
                 {diff >= 0 ? '+' : '-'}${Math.abs(diff).toFixed(2)}
@@ -127,7 +133,7 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
             style={{ color: C.emerald }}
           >
             <ChevronDown className="w-3.5 h-3.5" />
-            Change
+            {tx('Change')}
           </button>
         )}
         {onDelete && !isAddon && (
@@ -135,10 +141,10 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
             onClick={() => onDelete(index)}
             className="flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold transition-colors hover:bg-amber-50"
             style={{ color: C.amberBadgeText }}
-            title="Credit this service back to the customer"
+            title={tx('Credit this service back to the customer')}
           >
             <CircleDollarSign className="w-3.5 h-3.5" />
-            Credit to Customer
+            {tx('Credit to Customer')}
           </button>
         )}
         {onDelete && isAddon && (
@@ -146,7 +152,7 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
             onClick={() => onDelete(index)}
             className="flex items-center justify-center px-3 text-xs font-medium border-l transition-colors hover:bg-red-50 hover:text-destructive"
             style={{ borderColor: C.border, color: C.textSecondary }}
-            title="Remove this added service"
+            title={tx('Remove this added service')}
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -180,7 +186,7 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
                 onClick={() => onDelete(index)}
                 className="w-7 h-7 flex items-center justify-center rounded-md transition-colors hover:bg-red-50 hover:text-destructive"
                 style={{ color: C.textSecondary }}
-                title="Remove this added service"
+                title={tx('Remove this added service')}
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -198,12 +204,12 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
         {row.is_custom && (
           <div>
             <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
-              Line Item
+              {tx('Line Item')}
             </label>
             <Input
               value={row.line_item_name || ''}
               onChange={e => set('line_item_name', e.target.value)}
-              placeholder="Enter custom line item name"
+              placeholder={tx('Enter custom line item name')}
               className="h-9 text-xs"
               style={{ borderColor: C.inputBorder }}
             />
@@ -212,12 +218,12 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
 
         <div>
           <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
-            Description
+            {tx('Description')}
           </label>
           <textarea
             value={row.description || ''}
             onChange={e => set('description', e.target.value)}
-            placeholder="Describe this line item..."
+            placeholder={tx('Describe this line item...')}
             rows={2}
             className="w-full rounded-md border bg-transparent px-2 py-1.5 text-xs resize-none"
             style={{ borderColor: C.inputBorder, color: C.textPrimary }}
@@ -227,7 +233,7 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
         <div className="grid grid-cols-2 gap-2">
           <div>
             <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
-              Quantity
+              {tx('Quantity')}
             </label>
             <Input
               type="number"
@@ -247,7 +253,7 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
           </div>
           <div>
             <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
-              Unit Price
+              {tx('Unit Price')}
             </label>
             {row.is_custom ? (
               <Input
@@ -270,7 +276,7 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
         </div>
 
         <div className="flex items-center justify-between pt-1 border-t" style={{ borderColor: C.border }}>
-          <span className="text-[11px]" style={{ color: C.textSecondary }}>Addition total</span>
+          <span className="text-[11px]" style={{ color: C.textSecondary }}>{tx('Addition total')}</span>
           <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold" style={{ background: '#dcfce7', color: '#166534' }}>
             +${rowValue(row).toFixed(2)}
           </span>
@@ -282,7 +288,7 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
             className="flex-1 h-9 text-xs font-semibold gap-1.5"
             style={{ background: C.emerald, color: '#fff', borderRadius: 6 }}
           >
-            <Check className="w-3.5 h-3.5" /> Save
+            <Check className="w-3.5 h-3.5" /> {tx('Save')}
           </Button>
           <Button
             variant="outline"
@@ -290,7 +296,7 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
             className="h-9 px-4 text-xs font-semibold gap-1.5"
             style={{ borderRadius: 6 }}
           >
-            <X className="w-3.5 h-3.5" /> Cancel
+            <X className="w-3.5 h-3.5" /> {tx('Cancel')}
           </Button>
         </div>
       </div>
@@ -321,7 +327,7 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
                 {row.line_item_name || '—'}
               </div>
               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
-                Custom · {row.approval_status === 'Approved' ? 'Approved' : 'Pending'}
+                {tx('Custom · {status}', { status: row.approval_status === 'Approved' ? tx('Approved') : tx('Pending approval') })}
               </span>
             </div>
           </div>
@@ -331,7 +337,7 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
                 onClick={() => onDelete(index)}
                 className="w-7 h-7 flex items-center justify-center rounded-md transition-colors hover:bg-amber-50"
                 style={{ color: C.amberBadgeText }}
-                title="Credit this service back to the customer"
+                title={tx('Credit this service back to the customer')}
               >
                 <CircleDollarSign className="w-3.5 h-3.5" />
               </button>
@@ -348,12 +354,12 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
 
         <div>
           <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
-            Line Item Name
+            {tx('Line Item Name')}
           </label>
           <Input
             value={row.line_item_name || ''}
             onChange={e => set('line_item_name', e.target.value)}
-            placeholder="Custom line item name"
+            placeholder={tx('Custom line item name')}
             className="h-9 text-xs"
             style={{ borderColor: C.inputBorder }}
           />
@@ -361,12 +367,12 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
 
         <div>
           <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
-            Description
+            {tx('Description')}
           </label>
           <textarea
             value={row.description || ''}
             onChange={e => set('description', e.target.value)}
-            placeholder="Describe this line item..."
+            placeholder={tx('Describe this line item...')}
             rows={2}
             className="w-full rounded-md border bg-transparent px-2 py-1.5 text-xs resize-none"
             style={{ borderColor: C.inputBorder, color: C.textPrimary }}
@@ -376,7 +382,7 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
         <div className="grid grid-cols-2 gap-2">
           <div>
             <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
-              Quantity
+              {tx('Quantity')}
             </label>
             <Input
               type="number"
@@ -389,7 +395,7 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
           </div>
           <div>
             <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.emerald }}>
-              AFS Sold Unit Price
+              {tx('AFS Sold Unit Price')}
             </label>
             <Input
               type="number"
@@ -412,10 +418,12 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
           return (
             <div className="flex items-center justify-between pt-1 border-t" style={{ borderColor: C.border }}>
               <span className="text-[11px]" style={{ color: C.textSecondary }}>
-                {hasAfs ? `Original $${originalVal.toFixed(2)} → AFS $${afsTotal.toFixed(2)}` : `Original $${originalVal.toFixed(2)}`}
+                {hasAfs
+                  ? tx('Original ${orig} → AFS ${afs}', { orig: originalVal.toFixed(2), afs: afsTotal.toFixed(2) })
+                  : tx('Original ${orig}', { orig: originalVal.toFixed(2) })}
               </span>
               <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold" style={{ background: hasAfs ? C.amberBadgeBg : '#f1f5f9', color: hasAfs ? C.amberBadgeText : C.textSecondary }}>
-                {hasAfs ? `${diff >= 0 ? '+' : '-'}$${Math.abs(diff).toFixed(2)}` : 'enter AFS price'}
+                {hasAfs ? `${diff >= 0 ? '+' : '-'}$${Math.abs(diff).toFixed(2)}` : tx('enter AFS price')}
               </span>
             </div>
           );
@@ -427,7 +435,7 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
             className="flex-1 h-9 text-xs font-semibold gap-1.5"
             style={{ background: C.emerald, color: '#fff', borderRadius: 6 }}
           >
-            <Check className="w-3.5 h-3.5" /> Save
+            <Check className="w-3.5 h-3.5" /> {tx('Save')}
           </Button>
           <Button
             variant="outline"
@@ -435,7 +443,7 @@ export default function AfsServiceRow({ row, index, onUpdate, onDelete, isMobile
             className="h-9 px-4 text-xs font-semibold gap-1.5"
             style={{ borderRadius: 6 }}
           >
-            <X className="w-3.5 h-3.5" /> Cancel
+            <X className="w-3.5 h-3.5" /> {tx('Cancel')}
           </Button>
         </div>
       </div>

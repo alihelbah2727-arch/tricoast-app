@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { ChevronDown, ChevronUp, Check, X, Trash2, Package, CircleDollarSign } from 'lucide-react';
 import SkuInput from '@/components/quote/SkuInput';
 import MaterialSearch from '@/components/quote/MaterialSearch';
+import { useAfsLabels } from '@/lib/i18n/afsFr';
 
 const num = (v) => parseFloat(v) || 0;
 
@@ -30,6 +31,7 @@ const rowDiff = (row) => {
 // Live-updates the parent row as the user types so panel totals refresh; Save
 // collapses the editor, Cancel restores the snapshot taken on expand.
 export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = false, materials = [], initiallyEditing = false, onCreateMaterial }) {
+  const tx = useAfsLabels();
   const [editing, setEditing] = useState(initiallyEditing);
   const snapshotRef = useRef(null);
   // True once the user has entered edit mode for this row, so collapsing and
@@ -166,17 +168,17 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
             </div>
             {isAddon && (
               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                <Package className="w-3 h-3" /> Add-on
+                <Package className="w-3 h-3" /> {tx('Add-on')}
               </span>
             )}
           </div>
           {displaySku ? (
             displayIsCustomerSupplied ? (
               <span className="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-teal-50 text-teal-800 border border-teal-200">
-                <Package className="w-3 h-3" /> Customer Supplied
+                <Package className="w-3 h-3" /> {tx('Customer Supplied')}
               </span>
             ) : (
-              <div className="text-[11px] mt-0.5" style={{ color: C.textSecondary }}>SKU: {displaySku}</div>
+              <div className="text-[11px] mt-0.5" style={{ color: C.textSecondary }}>{tx('SKU: {sku}', { sku: displaySku })}</div>
             )
           ) : null}
           {displayDescription ? (
@@ -185,16 +187,16 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
         </div>
         <div className="text-right shrink-0">
           <div className="text-[10px] uppercase tracking-wide" style={{ color: C.textSecondary }}>
-            Qty {num(row._orig_quantity || row.quantity).toFixed(2)}
+            {tx('Qty {qty}', { qty: num(row._orig_quantity || row.quantity).toFixed(2) })}
           </div>
           {num(row.unit_price) > 0 && (
             <div className="text-sm font-semibold mt-0.5" style={{ color: C.textPrimary }}>
-              <span className="text-[9px] uppercase tracking-wide font-medium mr-1" style={{ color: C.textSecondary }}>Unit Price</span>${num(row.unit_price).toFixed(2)}
+              <span className="text-[9px] uppercase tracking-wide font-medium mr-1" style={{ color: C.textSecondary }}>{tx('Unit Price')}</span>${num(row.unit_price).toFixed(2)}
             </div>
           )}
           {num(row.material_allowance) > 0 && (
             <div className="text-[10px] mt-0.5" style={{ color: C.textSecondary }}>
-              <span className="font-medium">Allowance</span> ${num(row.material_allowance).toFixed(2)}
+              <span className="font-medium">{tx('Allowance')}</span> ${num(row.material_allowance).toFixed(2)}
             </div>
           )}
         </div>
@@ -203,7 +205,7 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
       {hasAfs && (
         <div className="mt-2 flex items-center gap-2">
           <span className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>
-            AFS ${num(row.price_per_unit_sold).toFixed(2)} / unit
+            {tx('AFS ${price} / unit', { price: num(row.price_per_unit_sold).toFixed(2) })}
           </span>
           <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>
             {diff >= 0 ? '+' : '-'}${Math.abs(diff).toFixed(2)}
@@ -225,17 +227,17 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
           style={{ color: C.emerald }}
         >
           <ChevronDown className="w-3.5 h-3.5" />
-          Change
+          {tx('Change')}
         </button>
         {onDelete && !isAddon && (
           <button
             onClick={() => onDelete(index)}
             className="flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold border-l transition-colors hover:bg-red-50"
             style={{ borderColor: C.border, color: '#dc2626' }}
-            title="Remove this material and credit it back to the customer"
+            title={tx('Remove this material and credit it back to the customer')}
           >
             <Trash2 className="w-3.5 h-3.5" />
-            Remove
+            {tx('Remove')}
           </button>
         )}
         {onDelete && isAddon && (
@@ -243,7 +245,7 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
             onClick={() => onDelete(index)}
             className="flex items-center justify-center px-3 text-xs font-medium border-l transition-colors hover:bg-red-50 hover:text-destructive"
             style={{ borderColor: C.border, color: C.textSecondary }}
-            title="Remove this added line"
+            title={tx('Remove this added line')}
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -273,7 +275,7 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
               onClick={() => onDelete(index)}
               className="w-7 h-7 flex items-center justify-center rounded-md transition-colors hover:bg-amber-50"
               style={{ color: isAddon ? C.textSecondary : C.amberBadgeText }}
-              title={isAddon ? 'Remove this added line' : 'Credit this material back to the customer'}
+              title={isAddon ? tx('Remove this added line') : tx('Credit this material back to the customer')}
             >
               {isAddon ? <Trash2 className="w-3.5 h-3.5" /> : <CircleDollarSign className="w-3.5 h-3.5" />}
             </button>
@@ -282,7 +284,7 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
             onClick={collapseEdit}
             className="w-7 h-7 flex items-center justify-center rounded-md transition-colors hover:bg-slate-100"
             style={{ color: C.textSecondary }}
-            title="Collapse (keep edits)"
+            title={tx('Collapse (keep edits)')}
           >
             <ChevronUp className="w-4 h-4" />
           </button>
@@ -292,7 +294,7 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
       <div className="px-3 py-2.5 space-y-2.5">
         <div>
           <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
-            Material Title
+            {tx('Material Title')}
           </label>
           <MaterialSearch
             value={row.material}
@@ -321,7 +323,7 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
           <Input
             value={row.description}
             onChange={(e) => set('description', e.target.value)}
-            placeholder="Description"
+            placeholder={tx('Description')}
             className="h-9 text-xs"
             style={{ borderColor: C.inputBorder }}
           />
@@ -330,7 +332,7 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
         <div className="grid grid-cols-1 gap-2">
           <div>
             <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.textSecondary }}>
-              Quantity
+              {tx('Quantity')}
             </label>
             <Input
               type="number"
@@ -345,7 +347,7 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
 
         <div>
           <label className="text-[10px] uppercase tracking-wide font-medium block mb-1" style={{ color: C.emerald }}>
-            {isAddon ? 'Add-on Unit Price' : 'AFS Sold Unit Price'}
+            {isAddon ? tx('Add-on Unit Price') : tx('AFS Sold Unit Price')}
           </label>
           <Input
             type="number"
@@ -361,15 +363,15 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
 
         {hasAfs ? (
           <div className="flex items-center justify-between pt-1 border-t" style={{ borderColor: C.border }}>
-            <span className="text-[11px]" style={{ color: C.textSecondary }}>Cost difference</span>
+            <span className="text-[11px]" style={{ color: C.textSecondary }}>{tx('Cost difference')}</span>
             <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold" style={{ background: C.amberBadgeBg, color: C.amberBadgeText }}>
               {diff >= 0 ? '+' : '-'}${Math.abs(diff).toFixed(2)}
             </span>
           </div>
         ) : (
           <div className="flex items-center justify-between pt-1 border-t" style={{ borderColor: C.border }}>
-            <span className="text-[11px]" style={{ color: C.textSecondary }}>Cost difference</span>
-            <span className="text-[11px] italic" style={{ color: C.textSecondary }}>enter AFS unit price</span>
+            <span className="text-[11px]" style={{ color: C.textSecondary }}>{tx('Cost difference')}</span>
+            <span className="text-[11px] italic" style={{ color: C.textSecondary }}>{tx('enter AFS unit price')}</span>
           </div>
         )}
 
@@ -379,7 +381,7 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
             className="flex-1 h-9 text-xs font-semibold gap-1.5"
             style={{ background: C.emerald, color: '#fff', borderRadius: 6 }}
           >
-            <Check className="w-3.5 h-3.5" /> Save
+            <Check className="w-3.5 h-3.5" /> {tx('Save')}
           </Button>
           <Button
             variant="outline"
@@ -387,7 +389,7 @@ export default function AfsLineRow({ row, index, onUpdate, onDelete, isMobile = 
             className="h-9 px-4 text-xs font-semibold gap-1.5"
             style={{ borderRadius: 6 }}
           >
-            <X className="w-3.5 h-3.5" /> Cancel
+            <X className="w-3.5 h-3.5" /> {tx('Cancel')}
           </Button>
         </div>
       </div>

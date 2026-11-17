@@ -1,6 +1,8 @@
 import React, { useEffect } from 'react';
 import { X, HelpCircle, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { AFS_GUIDE_FR, useAfsLabels } from '@/lib/i18n/afsFr';
+import { useLanguage } from '@/lib/LanguageContext';
 
 const C = {
   slate: '#0f172a',
@@ -88,6 +90,10 @@ const CAUTIONS = [
 ];
 
 export default function AfsConsultantGuide({ open, onClose }) {
+  const tx = useAfsLabels();
+  const { isFrench } = useLanguage();
+  const sections = isFrench ? AFS_GUIDE_FR.sections : SECTIONS;
+  const cautions = isFrench ? AFS_GUIDE_FR.cautions : CAUTIONS;
   useEffect(() => {
     if (!open) return;
     const handler = (e) => { if (e.key === 'Escape') onClose(); };
@@ -112,24 +118,23 @@ export default function AfsConsultantGuide({ open, onClose }) {
           <div className="flex items-center gap-2.5 min-w-0">
             <HelpCircle className="w-5 h-5 shrink-0" style={{ color: C.emerald }} />
             <div className="min-w-0">
-              <div className="text-[11px] uppercase tracking-[0.05em] font-semibold" style={{ color: '#94a3b8' }}>Consultant guide</div>
+              <div className="text-[11px] uppercase tracking-[0.05em] font-semibold" style={{ color: '#94a3b8' }}>{tx('Consultant guide')}</div>
               <div className="text-base font-semibold truncate" style={{ color: C.white, fontFamily: 'Plus Jakarta Sans, Inter, sans-serif' }}>
-                Using the AFS Configurator
+                {tx('Using the AFS Configurator')}
               </div>
             </div>
           </div>
-          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-md shrink-0" style={{ color: '#cbd5e1' }} title="Close">
+          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-md shrink-0" style={{ color: '#cbd5e1' }} title={tx('Close')}>
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4" style={{ background: C.subtle }}>
           <p className="text-xs leading-relaxed" style={{ color: C.textSecondary }}>
-            This is the full walkthrough for consultants: how a change order is built, how materials and services are adjusted,
-            and how to read the numbers before you save.
+            {tx('This is the full walkthrough for consultants: how a change order is built, how materials and services are adjusted, and how to read the numbers before you save.')}
           </p>
 
-          {SECTIONS.map((section) => (
+          {sections.map((section) => (
             <div key={section.title} className="rounded-md border px-3.5 py-3" style={{ background: C.white, borderColor: C.border }}>
               <div className="text-xs font-semibold mb-2" style={{ color: C.textPrimary }}>{section.title}</div>
               <ul className="space-y-1.5">
@@ -146,10 +151,10 @@ export default function AfsConsultantGuide({ open, onClose }) {
           <div className="rounded-md border px-3.5 py-3" style={{ background: '#fffbeb', borderColor: '#fde68a' }}>
             <div className="flex items-center gap-2 mb-2">
               <AlertTriangle className="w-4 h-4 shrink-0" style={{ color: C.amberBadgeText }} />
-              <div className="text-xs font-semibold" style={{ color: C.amberBadgeText }}>Watch out for</div>
+              <div className="text-xs font-semibold" style={{ color: C.amberBadgeText }}>{tx('Watch out for')}</div>
             </div>
             <ul className="space-y-1.5">
-              {CAUTIONS.map((item, i) => (
+              {cautions.map((item, i) => (
                 <li key={i} className="text-[11.5px] leading-relaxed" style={{ color: C.amberBadgeText }}>• {item}</li>
               ))}
             </ul>
@@ -157,9 +162,9 @@ export default function AfsConsultantGuide({ open, onClose }) {
         </div>
 
         <div className="px-5 py-3 border-t flex items-center justify-between gap-3" style={{ background: C.white, borderColor: C.border }}>
-          <span className="text-[11px]" style={{ color: C.textSecondary }}>Press Esc to close this guide.</span>
+          <span className="text-[11px]" style={{ color: C.textSecondary }}>{tx('Press Esc to close this guide.')}</span>
           <Button onClick={onClose} className="h-9 px-5 text-xs font-semibold gap-1.5" style={{ background: C.emerald, color: C.white, borderRadius: 6 }}>
-            <CheckCircle2 className="w-3.5 h-3.5" /> Got it
+            <CheckCircle2 className="w-3.5 h-3.5" /> {tx('Got it')}
           </Button>
         </div>
       </div>

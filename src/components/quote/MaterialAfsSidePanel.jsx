@@ -8,6 +8,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { toast } from 'sonner';
 import AfsConfiguratorPanel from '@/components/quote/AfsConfiguratorPanel';
 import AfsPanelErrorBoundary from '@/components/quote/AfsPanelErrorBoundary';
+import { useAfsLabels } from '@/lib/i18n/afsFr';
 
 const C = {
   slate: '#0f172a',
@@ -38,6 +39,7 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const tx = useAfsLabels();
   // Landing state follows the layout documented above: the panel opens on the
   // AFS Summary / Add-Ons view, and the configurator opens on demand. Only an
   // explicit add-on target (the "Edit AFS Add-on" action and the add-on quote's
@@ -165,7 +167,7 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
       }
       refresh();
     } catch (e) {
-      alert('Failed to delete add-on: ' + (e?.message || 'Unknown error'));
+      alert(tx('Failed to delete add-on: ') + (e?.message || tx('Unknown error')));
     } finally {
       setBusyId(null);
       setDeletingId(null);
@@ -191,7 +193,7 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
         {!afsConfigOpen && (
           <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: C.border, background: C.slate }}>
             <div>
-              <div className="text-[11px] uppercase tracking-[0.05em] font-semibold" style={{ color: '#94a3b8' }}>Material AFS</div>
+              <div className="text-[11px] uppercase tracking-[0.05em] font-semibold" style={{ color: '#94a3b8' }}>{tx('Material AFS')}</div>
               <div className="text-base font-semibold" style={{ color: C.white, fontFamily: 'Plus Jakarta Sans, Inter, sans-serif' }}>
                 {parentQuote?.customer_name || '—'} · <span className="font-mono">{parentQuote?.quote_number || ''}</span>
               </div>
@@ -223,18 +225,18 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
               {/* 1. AFS Summary */}
               <section className="px-5 py-4 border-b" style={{ borderColor: C.border, background: C.subtle }}>
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-xs uppercase tracking-wide font-semibold" style={{ color: C.textSecondary }}>AFS Summary</h3>
+                  <h3 className="text-xs uppercase tracking-wide font-semibold" style={{ color: C.textSecondary }}>{tx('AFS Summary')}</h3>
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="flex-1">
-                    <div className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>Current AFS</div>
+                    <div className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>{tx('Current AFS')}</div>
                     <div className="text-xl font-semibold" style={{ color: afsTotal < 0 ? C.amberBadgeText : C.textPrimary, fontFamily: 'Plus Jakarta Sans, Inter, sans-serif' }}>
-                      ${Math.abs(afsTotal).toFixed(2)}{afsTotal < 0 ? ' (credit)' : ''}
+                      ${Math.abs(afsTotal).toFixed(2)}{afsTotal < 0 ? tx(' (credit)') : ''}
                     </div>
                   </div>
                   {existingAfsAddOn && (
                     <div className="text-right">
-                      <div className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>AFS Add-on</div>
+                      <div className="text-[10px] uppercase tracking-wide font-medium" style={{ color: C.textSecondary }}>{tx('AFS Add-on')}</div>
                       <button className="text-xs font-mono text-primary hover:underline" onClick={() => navigate(`/quote/${existingAfsAddOn.id}`)}>
                         {existingAfsAddOn.quote_number}
                       </button>
@@ -243,7 +245,7 @@ export default function MaterialAfsSidePanel({ open, onClose, quoteId, parentQuo
                 </div>
                 {!existingAfsAddOn && (
                   <p className="text-xs mt-2" style={{ color: C.textSecondary }}>
-                    No AFS adjustments yet. Click <strong>Configure AFS</strong> to capture price-after-signing adjustments against the original material lines.
+                    {tx('No AFS adjustments yet. Click')} <strong>{tx('Configure AFS')}</strong> {tx('to capture price-after-signing adjustments against the original material lines.')}
                   </p>
                 )}
                 {afsSold && (
