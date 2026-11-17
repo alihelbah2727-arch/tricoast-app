@@ -30,7 +30,6 @@ import MaterialLines from '@/components/quote/MaterialLines';
 import { prepareSectionSave, sectionOf } from '@/lib/quoteSections';
 import { syncQuoteSections } from '@/lib/quoteSectionSync';
 import useQuoteSections from '@/hooks/useQuoteSections';
-import QuoteRenovationSectionsCard from '@/components/quote/QuoteRenovationSectionsCard';
 import CalculationsPanel from '@/components/quote/CalculationsPanel';
 import CommissionPanel from '@/components/quote/CommissionPanel';
 import ReportingPanel from '@/components/quote/ReportingPanel';
@@ -1877,16 +1876,6 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
           </CollapsibleContent>
         </Collapsible>
       </Card>
-
-      {/* Renovation Sections — several renovation types, still one quote / contract / job */}
-      <QuoteRenovationSectionsCard
-        sections={sectionList} labels={renoSectionLabels} quote={quote}
-        serviceItems={serviceItems} materialItems={materialItems}
-        activeSectionId={activeRenoSectionId} readOnly={isSold && !isAdmin} renovationTypes={RENO_TYPES}
-        addOpen={showAddRenoSection} onAddOpenChange={setShowAddRenoSection}
-        handlers={{ onSelect: setActiveRenoSectionId, onToggle: handleRenoSectionToggle, onAdd: handleAddRenoSection,
-          onRename: handleRenoSectionRename, onMove: handleRenoSectionMove, onDuplicate: handleRenoSectionDuplicate, onRemove: handleRenoSectionRemove }}
-      />
 
       <div id="section-services" className="scroll-mt-16" />
       {/* Services Section */}
