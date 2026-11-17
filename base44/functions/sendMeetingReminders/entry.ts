@@ -34,27 +34,18 @@ export default async function (req) {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
     if (user.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
 
+    const body = await req.json().catch(() => ({}));
+    const dryRun = Boolean(body?.dry_run);
+
     const apiKey = Deno.env.get('RESEND_API_KEY');
     if (!apiKey) return Response.json({ error: 'Email service is not configured' }, { status: 500 });
 
     const now = Date.now();
     const from = new Date(now - 24 * HOUR_MS).toISOString().slice(0, 10);
     const to = new Date(now + 48 * HOUR_MS).toISOString().slice(0, 10);
-    const probe = {};
-    for (const [name, fn] of [
-      ['svcRangeNoOpts', () => base44.asServiceRole.entities.CalendarMeeting.filter({ meeting_date: { $gte: from, $lte: to } })],
-      ['svcRangeOpts', () => base44.asServiceRole.entities.CalendarMeeting.filter({ meeting_date: { $gte: from, $lte: to } }, { limit: 200 })],
-      ['userRangeOpts', () => base44.entities.CalendarMeeting.filter({ meeting_date: { $gte: from, $lte: to } }, { limit: 200 })],
-      ['svcList', () => base44.asServiceRole.entities.CalendarMeeting.list('-created_date', 50)],
-    ] as [string, () => Promise<any>][]) {
-      try {
-        const r = await fn();
-        probe[name] = Array.isArray(r) ? `array:${r.length}` : `page:${(r?.items || []).length}`;
-      } catch (e) {
-        probe[name] = `${(e as Error).message} | ${JSON.stringify((e as any)?.response?.data || null).slice(0, 160)}`;
-      }
-    }
-    return Response.json({ from, to, probe });
+    const found = await base44.asServiceRole.entities.CalendarMeeting
+      .filter({ meeting_date: { $gte: from, $lte: to } });
+    const meetings = (Array.isArray(found) ? found : found?.items || []).slice(0, 200);
 
     const reminders = [];
     for (const meeting of meetings) {
@@ -77,6 +68,10 @@ export default async function (req) {
       if (!meeting.reminder_1h_sent_at && untilStart <= HOUR_MS && untilStart >= 5 * MINUTE_MS) windows.push('1h');
 
       for (const window of windows) {
+        if (dryRun) {
+          reminders.push({ meeting_id: meeting.id, window, sent: 0, failed: 0, dry_run: true });
+          continue;
+        }
         const delivery = await deliverReminderEmails(apiKey, invitees, meeting, window);
         const sent = delivery.filter((d) => d.status === 'sent').length;
         const failed = delivery.length - sent;
