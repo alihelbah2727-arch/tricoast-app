@@ -153,15 +153,19 @@ Deno.serve(async (req) => {
       return Response.json({ meeting: failed, delivery: [], error: 'Email service is not configured' });
     }
 
-    // Send in small batches so the worker never holds too many connections.
+    // Resend throttles to 10 requests per second. Firing several sends in parallel
+    // blows through that limit, so invitations go out one at a time, paced just
+    // under the limit, with one retry for anything the provider rate-limited.
+    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
     const delivery: { email: string; status: string; error?: string }[] = [];
-    for (let i = 0; i < invitees.length; i += 6) {
-      const batch = invitees.slice(i, i + 6);
-      const settled = await Promise.allSettled(batch.map((to: string) => sendInvite(apiKey, to, meeting)));
-      settled.forEach((r, idx) => {
-        if (r.status === 'fulfilled') delivery.push(r.value);
-        else delivery.push({ email: batch[idx], status: 'failed', error: String(r.reason || 'send failed') });
-      });
+    for (const to of invitees) {
+      let result = await sendInvite(apiKey, to, meeting);
+      if (result.status === 'failed' && /rate.?limit|too many request/i.test(result.error || '')) {
+        await wait(1500);
+        result = await sendInvite(apiKey, to, meeting);
+      }
+      delivery.push(result);
+      await wait(150);
     }
 
     const sentCount = delivery.filter((d) => d.status === 'sent').length;
