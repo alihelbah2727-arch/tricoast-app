@@ -20,7 +20,7 @@ export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, ba
             ? `absolute w-3 h-3 rounded-[2px] cursor-pointer hover:brightness-110 transition-all z-10 shadow-md ${barClass} ${extraBarClass}`
             : `absolute top-0 h-full rounded flex items-center px-1 text-white text-[10px] font-semibold shadow-sm cursor-pointer hover:brightness-110 transition-all overflow-visible ${barClass} ${extraBarClass}`}
           style={barStyle}
-          title={`${quote.customer_name} · ${trade}${isMilestone ? ' · Milestone' : ''}`}
+          title={`${quote.customer_name} · ${trade}${isMilestone ? ' · Milestone' : ''}${assignedContractor ? ` · ${assignedContractor}` : ''}`}
           onPointerDown={onPointerDown}
         >
           {/* Label never truncates: a short bar lets its name spill past the bar edge,
@@ -87,7 +87,10 @@ export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, ba
                 {allTrades.map(([t, val]) => {
                   const dateStr = typeof val === 'object' ? (val.date || val.confirmed) : val;
                   if (!dateStr) return null;
-                  const sub = quote.trade_contractors?.[t];
+                  // Prefer the trade's stored contractor, then the actual assignment
+                  // on this trade's scheduled task.
+                  const sub = quote.trade_contractors?.[t] ||
+                    (allTasks.find(x => (x.trade || '').toLowerCase() === String(t).toLowerCase() && x.assigned_contractor_name)?.assigned_contractor_name || '');
                   try {
                     const d = parseLocalDate(dateStr);
                     return (
