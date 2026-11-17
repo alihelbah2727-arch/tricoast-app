@@ -200,7 +200,10 @@ export default function JobSchedulePanel({ quote, onSaved }) {
                   </td>
                   <td className="px-2 py-1.5">
                     {canEdit ? (
-                      <input defaultValue={t.assigned_contractor_name || ''} onBlur={(e) => updateTaskField(t, { assigned_contractor_name: e.target.value })}
+                      <input defaultValue={t.assigned_contractor_name || ''} onBlur={(e) => {
+                        const names = e.target.value.split(',').map(n => n.trim()).filter(Boolean);
+                        updateTaskField(t, { assigned_contractor_name: names.join(', '), assigned_contractor_names: names });
+                      }}
                         placeholder="—" className="w-full text-[11px] border border-input rounded px-1 py-0.5 bg-background" />
                     ) : <span className="text-[11px]">{t.assigned_contractor_name || '—'}</span>}
                   </td>

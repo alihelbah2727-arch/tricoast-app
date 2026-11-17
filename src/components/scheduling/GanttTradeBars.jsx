@@ -61,8 +61,12 @@ export default function GanttTradeBars({
     if (canEdit) return true;
     if (!dragContractorName) return false;
     const task = rawTasks.find(t => t.task_id === tr.taskId);
-    return !!task &&
-      (task.assigned_contractor_name || '').toLowerCase() === dragContractorName.toLowerCase();
+    if (!task) return false;
+    const me = dragContractorName.toLowerCase();
+    const names = (task.assigned_contractor_names || []).length
+      ? task.assigned_contractor_names
+      : String(task.assigned_contractor_name || '').split(',');
+    return names.some(n => (n || '').trim().toLowerCase() === me);
   };
 
   // Subcontractor directory for the "Assign to" picker. Deduped by react-query across rows.
@@ -80,7 +84,10 @@ export default function GanttTradeBars({
 
   const handleAssignContractor = async (taskEntityId, name) => {
     try {
-      await base44.entities.ScheduleTask.update(taskEntityId, { assigned_contractor_name: name || '' });
+      await base44.entities.ScheduleTask.update(taskEntityId, {
+        assigned_contractor_name: name || '',
+        assigned_contractor_names: name ? [name] : [],
+      });
       queryClient.invalidateQueries({ queryKey: ['gantt-schedule-tasks'] });
       queryClient.invalidateQueries({ queryKey: ['masterCalendarEvents'] });
       toast.success(name ? `Assigned to ${name}` : 'Assignment cleared');
