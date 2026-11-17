@@ -134,6 +134,12 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
 
   // The document carries the installer price scheduling approved for this trade
   // and, when the chosen version includes it, the management fee built on it.
+  // Tax the customer's contract rate, applied to what this document totals.
+  const taxRate = Number(quote?.tax_rate);
+  const hasTax = Number.isFinite(taxRate) && taxRate > 0;
+  const taxableTotal = baseTotal + (showMgmtFee ? mgmtFeeTotal : 0);
+  const taxTotal = hasTax ? taxableTotal * (taxRate / 100) : 0;
+
   const totalsHtml = showMgmtFeeOnly && showMgmtFee ? `
     <div class="totals-box">
       <div class="totals-row grand"><span>Management Fee – ${trade}</span><span>${fmt(mgmtFeeTotal)}</span></div>
@@ -141,9 +147,10 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     <div class="totals-box">
       ${showMgmtFee ? `
       <div class="totals-row"><span>Approved Installer Price – ${trade}</span><span>${fmt(baseTotal)}</span></div>
-      <div class="totals-row"><span>Management Fee (${Math.round(MGMT_FEE_RATE * 100)}%)</span><span>${fmt(mgmtFeeTotal)}</span></div>
-      <div class="totals-row grand"><span>Total – ${trade}</span><span>${fmt(baseTotal + mgmtFeeTotal)}</span></div>` : `
-      <div class="totals-row grand"><span>Approved Installer Price – ${trade}</span><span>${fmt(baseTotal)}</span></div>`}
+      <div class="totals-row"><span>Management Fee (${Math.round(MGMT_FEE_RATE * 100)}%)</span><span>${fmt(mgmtFeeTotal)}</span></div>` : `
+      <div class="totals-row"><span>Approved Installer Price – ${trade}</span><span>${fmt(baseTotal)}</span></div>`}
+      ${hasTax ? `<div class="totals-row"><span>Tax (${+taxRate.toFixed(2)}%)</span><span>${fmt(taxTotal)}</span></div>` : ''}
+      <div class="totals-row grand"><span>Total – ${trade}</span><span>${fmt(taxableTotal + taxTotal)}</span></div>
     </div>` : '';
 
   return `<!DOCTYPE html>
