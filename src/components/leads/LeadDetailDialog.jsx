@@ -749,6 +749,10 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
           {/* Lead Overview */}
           {activeTab === 'overview' && (
             <div className="space-y-3">
+              {/* Two columns on the wide panel: activity + closing context on the
+                  left, form answers and AI calling on the right. */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
+                <div className="space-y-3">
               {/* Quick activity logging right on the overview */}
               <LeadOverviewActivityCard
                 lead={lead}
@@ -809,10 +813,13 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                   ))}
                 </div>
               )}
+                </div>{/* end overview left column */}
 
-              <MetaLeadAnswers lead={lead} />
-
-              <AICallHistorySummary lead={lead} allLeads={allLeads} />
+                <div className="space-y-3">
+                  <MetaLeadAnswers lead={lead} />
+                  <AICallHistorySummary lead={lead} allLeads={allLeads} />
+                </div>{/* end overview right column */}
+              </div>{/* end overview grid */}
 
               <LeadProjectSummary lead={lead} linkedCustomer={linkedCustomer} customerQuotes={customerQuotes} childLeads={childLeads} isParentLead={isParentLead} onClose={onClose} />
             </div>
