@@ -60,6 +60,33 @@ export function contractorPricingOptionsLabel(value) {
 /** Line amounts are on by default, alongside the totals-only treatment. */
 export const DEFAULT_INSTALLER_PRICING_OPTIONS = ['totals_only', 'line_amounts'];
 
+/**
+ * The two pricing treatments a subcontractor can pick when sharing a scope with
+ * one of their installers: totals only (never line-by-line amounts) or no
+ * pricing at all.
+ */
+export const INSTALLER_SHARE_PRICING_CHOICES = [
+  { key: 'totals_only', label: 'Totals only', hint: 'Trade total and tax. No line item amounts.' },
+  { key: 'no_pricing', label: 'No pricing', hint: 'Hides every dollar figure on the document.' },
+];
+
+const TOTALS_TREATMENTS = ['totals_mgmt', 'totals_only', 'mgmt_only', 'no_pricing'];
+
+/** Which of the two share choices a saved selection currently matches. */
+export function sharePricingChoice(value) {
+  return normalizePricingOptions(value).includes('no_pricing') ? 'no_pricing' : 'totals_only';
+}
+
+/**
+ * Applies a share choice on top of the trade's pricing options, replacing only
+ * its totals treatment — any other choice (General labour) survives, and line
+ * item amounts are dropped so "Totals only" never shows per-line dollars.
+ */
+export function withSharePricingChoice(value, choice) {
+  const kept = normalizePricingOptions(value).filter(k => !TOTALS_TREATMENTS.includes(k) && k !== 'line_amounts');
+  return [choice === 'no_pricing' ? 'no_pricing' : 'totals_only', ...kept];
+}
+
 const LEGACY_PRICING_MODES = ['totals_mgmt', 'totals_only', 'mgmt_only', 'no_pricing'];
 const DEFAULT_LEGACY_MODE = 'totals_only';
 

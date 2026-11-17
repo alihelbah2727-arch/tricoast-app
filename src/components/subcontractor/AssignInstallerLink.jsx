@@ -4,6 +4,12 @@ import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { UserCheck, Copy, Mail, Loader2 } from 'lucide-react';
+import {
+  INSTALLER_SHARE_PRICING_CHOICES,
+  sharePricingChoice,
+  withSharePricingChoice,
+  normalizePricingOptions,
+} from '@/lib/installerPricingModes';
 
 const sameSet = (a = [], b = []) =>
   a.length === b.length && [...a].sort().join('|') === [...b].sort().join('|');
@@ -28,6 +34,9 @@ export default function AssignInstallerLink({
   const [busy, setBusy] = useState('');
   const [wholeInstaller, setWholeInstaller] = useState('');
   const [assignTarget, setAssignTarget] = useState('');
+  // What the installer's link shows: totals only, or no pricing at all.
+  const [pricingChoice, setPricingChoice] = useState(() => sharePricingChoice(pricingOptions));
+  const linkPricing = withSharePricingChoice(pricingOptions, pricingChoice);
 
   const unassignedIds = lineIds.filter(id => !assignments[id]);
   const groups = installers
@@ -41,6 +50,9 @@ export default function AssignInstallerLink({
   const findLink = (installerName, ids) =>
     links.find(l => {
       if ((l.installer_name || '') !== installerName) return false;
+      // A link only carries the pricing it was issued with, so a different
+      // choice issues a new link instead of silently reusing the old one.
+      if (!sameSet(normalizePricingOptions(l.pricing_options || l.pricing_mode), linkPricing)) return false;
       const stored = l.line_item_ids || [];
       if (sameSet(stored, ids)) return true;
       return wholeTrade(ids) && stored.length === 0;
@@ -54,7 +66,7 @@ export default function AssignInstallerLink({
       trade,
       installerName,
       lineItemIds: ids,
-      pricingOptions,
+      pricingOptions: linkPricing,
     });
     const data = res?.data;
     if (!data?.success) throw new Error(data?.error || 'Could not create the link');
@@ -152,6 +164,22 @@ export default function AssignInstallerLink({
 
   return (
     <div className="border-t bg-muted/10 px-4 py-3 space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-[11px] font-medium text-muted-foreground">Pricing in the installer's link</span>
+        <div className="inline-flex rounded-md border border-input overflow-hidden">
+          {INSTALLER_SHARE_PRICING_CHOICES.map(c => (
+            <button
+              key={c.key}
+              type="button"
+              title={c.hint}
+              onClick={() => setPricingChoice(c.key)}
+              className={`px-2 py-1 text-[11px] font-medium transition-colors ${pricingChoice === c.key ? 'bg-primary text-primary-foreground' : 'bg-white text-muted-foreground hover:bg-muted/40'}`}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+      </div>
       {groups.map(g => (
         <div key={g.name} className="flex flex-wrap items-center gap-2">
           <UserCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
