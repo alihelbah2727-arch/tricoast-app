@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,6 +9,8 @@ import { Video, Loader2, Copy, Check, X, Mail, CalendarCheck } from 'lucide-reac
 import { toast } from 'sonner';
 import { useAllUsers } from '@/lib/useAllUsers';
 import TeamInviteePicker, { emailsForRoles } from '@/components/calendar/TeamInviteePicker';
+import MeetingAvailabilityPanel from '@/components/calendar/MeetingAvailabilityPanel';
+import { SEARCH_DAYS, addDaysIso, findConflicts, todayIso } from '@/lib/meetingAvailability';
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -17,7 +19,7 @@ const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
  * Submits to sendMeetingInvites, which creates the video link and emails the
  * invitation to every selected team member and guest.
  */
-export default function VirtualMeetingForm({ date, onCreated }) {
+export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
   const [title, setTitle] = useState('');
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('10:00');
@@ -29,12 +31,54 @@ export default function VirtualMeetingForm({ date, onCreated }) {
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [meetings, setMeetings] = useState([]);
+  const [loadingMeetings, setLoadingMeetings] = useState(false);
 
   const { data: users = [] } = useAllUsers();
   // Everyone invited as a team member: picked individually plus everyone the
   // selected roles pull in (deduped, case-insensitive).
   const roleEmails = emailsForRoles(users, inviteeRoles);
   const teamInvitees = [...new Set([...teamEmails, ...roleEmails].map(e => e.toLowerCase()))];
+  // Everyone the availability check looks at: team members plus guest addresses.
+  const invitees = [...new Set([...teamInvitees, ...guests])];
+
+  // Load the meetings that can block a slot: today (or the selected date) onward.
+  const windowStart = useMemo(
+    () => (date && date < todayIso() ? date : todayIso()),
+    [date],
+  );
+  const windowEnd = useMemo(
+    () => addDaysIso(date && date > windowStart ? date : windowStart, SEARCH_DAYS),
+    [date, windowStart],
+  );
+
+  useEffect(() => {
+    if (!date) return undefined;
+    let cancelled = false;
+    setLoadingMeetings(true);
+    base44.entities.CalendarMeeting
+      .filter({ meeting_date: { $gte: windowStart, $lte: windowEnd } }, { limit: 500 })
+      .then(page => {
+        if (cancelled) return;
+        setMeetings(Array.isArray(page) ? page : page?.items || []);
+      })
+      .catch(async () => {
+        // Fall back to a plain list so availability still works if the date
+        // range filter is refused; the helpers ignore out-of-range meetings.
+        if (cancelled) return;
+        const page = await base44.entities.CalendarMeeting.list({ limit: 500 }).catch(() => []);
+        if (cancelled) return;
+        setMeetings(Array.isArray(page) ? page : page?.items || []);
+      })
+      .finally(() => { if (!cancelled) setLoadingMeetings(false); });
+    return () => { cancelled = true; };
+  }, [date, windowStart, windowEnd]);
+
+  const pickSlot = (slot) => {
+    setStartTime(slot.start_time);
+    setEndTime(slot.end_time);
+    if (slot.date !== date) onDateChange?.(slot.date);
+  };
 
   const addGuest = () => {
     const value = guestInput.trim().toLowerCase();
@@ -68,13 +112,33 @@ export default function VirtualMeetingForm({ date, onCreated }) {
     }
     setSending(true);
     try {
+      // Final availability recheck: the slot may have been taken since it was shown.
+      if (invitees.length > 0 && date) {
+        const fresh = await base44.entities.CalendarMeeting
+          .filter({ meeting_date: { $gte: date, $lte: date } }, { limit: 200 })
+          .then(page => (Array.isArray(page) ? page : page?.items || []))
+          .catch(() => null);
+        if (fresh) {
+          const clashes = findConflicts(fresh, { date, startTime, endTime, invitees });
+          if (clashes.length > 0) {
+            setMeetings(prev => {
+              const merged = new Map(prev.map(m => [m.id, m]));
+              fresh.forEach(m => merged.set(m.id, m));
+              return [...merged.values()];
+            });
+            toast.error('That time was just booked for someone invited — pick a suggested time');
+            return;
+          }
+        }
+      }
+
       const res = await base44.functions.invoke('sendMeetingInvites', {
         title: title.trim(),
         meeting_date: date,
         start_time: startTime,
         end_time: endTime,
         description: description.trim(),
-        invitee_emails: [...teamInvitees, ...guests],
+        invitee_emails: invitees,
       });
       const payload = res?.data || {};
       if (!payload.meeting) throw new Error(payload.error || 'Failed to create the meeting');
@@ -195,6 +259,16 @@ export default function VirtualMeetingForm({ date, onCreated }) {
           </div>
         )}
       </div>
+
+      <MeetingAvailabilityPanel
+        meetings={meetings}
+        loading={loadingMeetings}
+        date={date}
+        startTime={startTime}
+        endTime={endTime}
+        invitees={invitees}
+        onPick={pickSlot}
+      />
 
       <div>
         <Label className="text-xs">Agenda / notes</Label>

@@ -98,6 +98,7 @@ export default function QuickAddDialog({ open, onClose, date, leads = [], quotes
           {mode === 'meeting' ? (
             <VirtualMeetingForm
               date={dateStr}
+              onDateChange={setDateStr}
               onCreated={(meeting) => onSaved && onSaved({ mode, dateStr, meeting })}
             />
           ) : mode === 'follow_up' ? (
