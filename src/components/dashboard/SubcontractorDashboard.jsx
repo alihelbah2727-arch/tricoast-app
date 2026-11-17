@@ -105,7 +105,7 @@ export default function SubcontractorDashboard() {
       });
   }, [viewMode, jobBuckets, myQuotes, bucketIdSets, jobFilter, search, tradeFilter, renoFilter, startWeekFilter, pmFilter, assignedTradesByQuote]);
 
-  // Group into the Territory → Start Week tree
+  // Group into the Territory → Job tree
   const tree = useMemo(() => buildSubcontractorTree(visibleJobs), [visibleJobs]);
 
   const allNodeKeys = useMemo(() => treeNodeKeys(tree), [tree]);

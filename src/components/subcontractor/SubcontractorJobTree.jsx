@@ -1,10 +1,10 @@
 import React from 'react';
-import { ChevronRight, MapPin, CalendarDays, Inbox } from 'lucide-react';
+import { ChevronRight, MapPin, Inbox } from 'lucide-react';
 import SubcontractorTreeRow from '@/components/subcontractor/SubcontractorTreeRow';
 
 /**
- * Territory → Start Week → Job tree for the Subcontractor Hub, mirroring the
- * Scheduling Hub's tree. Selecting a row opens that job in the workspace.
+ * Territory → Job tree for the Subcontractor Hub, mirroring the Scheduling
+ * Hub's tree. Selecting a row opens that job in the workspace.
  */
 export default function SubcontractorJobTree({
   tree = [],
@@ -36,7 +36,7 @@ export default function SubcontractorJobTree({
       {tree.map(t => {
         const tKey = `t:${t.territory}`;
         const tOpen = isOpen(tKey);
-        const jobCount = t.weeks.reduce((n, w) => n + w.jobs.length, 0);
+        const jobCount = t.jobs.length;
         return (
           <div key={tKey}>
             <button
@@ -51,43 +51,20 @@ export default function SubcontractorJobTree({
             </button>
 
             {tOpen && (
-              <div className="ml-4 border-l border-border/70 pl-1">
-                {t.weeks.map(w => {
-                  const wKey = `${tKey}|w:${w.value}`;
-                  const wOpen = isOpen(wKey);
-                  return (
-                    <div key={wKey}>
-                      <button
-                        type="button"
-                        onClick={() => toggleNode(wKey)}
-                        className="flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left hover:bg-muted/50 transition-colors"
-                      >
-                        <ChevronRight className={`w-3 h-3 shrink-0 text-muted-foreground transition-transform ${wOpen ? 'rotate-90' : ''}`} />
-                        <CalendarDays className="w-3 h-3 shrink-0 text-muted-foreground" />
-                        <span className="text-[11px] font-semibold text-muted-foreground">{w.label}</span>
-                        <span className="ml-auto text-[10px] text-muted-foreground/70 shrink-0">{w.jobs.length}</span>
-                      </button>
-
-                      {wOpen && (
-                        <div className="ml-3 space-y-0.5 pb-1">
-                          {w.jobs.map(job => (
-                            <SubcontractorTreeRow
-                              key={job.id}
-                              quote={job}
-                              tasks={tasks}
-                              contractorName={contractorName}
-                              afsChangeQuoteIds={afsChangeQuoteIds}
-                              archivedIds={archivedIds}
-                              active={job.id === selectedJobId}
-                              onSelect={onSelectJob}
-                              onViewGantt={onViewGantt}
-                            />
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+              <div className="ml-4 border-l border-border/70 pl-1 space-y-0.5 pb-1">
+                {t.jobs.map(job => (
+                  <SubcontractorTreeRow
+                    key={job.id}
+                    quote={job}
+                    tasks={tasks}
+                    contractorName={contractorName}
+                    afsChangeQuoteIds={afsChangeQuoteIds}
+                    archivedIds={archivedIds}
+                    active={job.id === selectedJobId}
+                    onSelect={onSelectJob}
+                    onViewGantt={onViewGantt}
+                  />
+                ))}
               </div>
             )}
           </div>
