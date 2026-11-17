@@ -3,8 +3,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { CheckCircle2, Loader2, ThumbsUp, MousePointerClick, Wrench } from 'lucide-react';
+import { CheckCircle2, Loader2, ThumbsUp, MousePointerClick, Wrench, CalendarRange } from 'lucide-react';
 import ContractorJobDetail from '@/components/contractors/ContractorJobDetail';
+import JobGanttSheet from '@/components/dashboard/JobGanttSheet';
 import SubcontractorScopeDrawer from '@/components/subcontractor/SubcontractorScopeDrawer';
 import { getJobStartDate, isJobCompleted } from '@/lib/subcontractorJobBuckets';
 import { format } from 'date-fns';
@@ -31,6 +32,7 @@ export default function SubcontractorJobWorkspace({
   const [accepting, setAccepting] = useState(false);
   const [acceptedNow, setAcceptedNow] = useState(false);
   const [scopesOpen, setScopesOpen] = useState(false);
+  const [ganttOpen, setGanttOpen] = useState(false);
   const quoteId = quote?.id;
 
   const { data: attachments = [] } = useQuery({
@@ -157,6 +159,14 @@ export default function SubcontractorJobWorkspace({
           >
             <Wrench className="w-3.5 h-3.5" /> Scopes
           </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-8 gap-1.5 text-xs"
+            onClick={() => setGanttOpen(true)}
+          >
+            <CalendarRange className="w-3.5 h-3.5" /> Gantt Chart
+          </Button>
         </div>
       )}
 
@@ -178,6 +188,13 @@ export default function SubcontractorJobWorkspace({
           hideInstallerSections
         />
       </div>
+
+      <JobGanttSheet
+        job={quote}
+        open={ganttOpen}
+        onOpenChange={setGanttOpen}
+        contractorName={contractorLookupName || ''}
+      />
 
       {scopesOpen && (
         <SubcontractorScopeDrawer
