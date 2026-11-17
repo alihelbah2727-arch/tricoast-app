@@ -528,18 +528,18 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
           tab content scrolls. */}
       <DialogContent className="max-w-7xl max-h-[92dvh] flex flex-col p-0 overflow-y-auto overscroll-contain [@media(min-height:900px)]:overflow-hidden">
         {/* Header */}
-        <div className="shrink-0 px-6 pt-5 pb-4 border-b">
+        <div className="shrink-0 px-6 pt-3.5 pb-2.5 border-b">
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
           <div className="lg:col-span-3">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="flex items-center gap-2 mb-1">
+              <div className="flex items-center gap-2">
                 <h2 className="text-lg font-bold">{lead.customer_name}</h2>
                 {lead.booking_id && (
                   <span className="text-xs font-mono font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded">#{lead.booking_id}</span>
                 )}
               </div>
-              <div className="flex flex-wrap items-center gap-2 mt-1.5">
+              <div className="flex flex-wrap items-center gap-2 mt-0.5">
                 {(metaLeadType(lead) || lead.renovation_type) && (
                   <span className="text-xs text-muted-foreground">{metaLeadType(lead) || lead.renovation_type}</span>
                 )}
@@ -592,7 +592,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
           </div>
 
           {/* Contact info */}
-          <div className="flex flex-wrap gap-4 mt-3">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1.5">
             {lead.email && (
               <a href={`mailto:${lead.email}`} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary">
                 <Mail className="w-3.5 h-3.5" /> {lead.email}
@@ -618,7 +618,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
 
           {/* Lead Created Date & Creator — date shown on every lead */}
           {(lead.date_lead_captured || lead.created_date) && (
-            <div className="flex items-center gap-1.5 mt-2">
+            <div className="flex items-center gap-1.5 mt-1">
               <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
               <span className="text-xs text-muted-foreground">Lead Created: <strong>
                 {lead.date_lead_captured
@@ -635,55 +635,55 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
             </div>
           )}
 
-          {/* Pre-qualifying Date — recorded before the site visit is booked */}
-          <div className="flex items-center gap-2 mt-3 flex-wrap">
-            <CalendarCheck className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-            <span className="text-xs text-muted-foreground">Pre-qualifying Date:</span>
-            <input
-              type="date"
-              value={lead.pre_qualifying_date || ''}
-              onChange={e => handlePreQualifyingDateChange(e.target.value)}
-              className="text-xs border border-input rounded-md px-2 py-0.5 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
-            />
-          </div>
-
-          {/* Site Visit Date */}
-          <div className="flex items-center gap-2 mt-3 flex-wrap">
-            <CalendarClock className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-            <span className="text-xs text-muted-foreground">Site Visit:</span>
-            <input
-              type="date"
-              value={lead.site_visit_date || ''}
-              onChange={e => handleSiteVisitDateChange(e.target.value)}
-              className="text-xs border border-input rounded-md px-2 py-0.5 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
-            />
-            {lead.site_visit_time_window && (
-              <span className="text-xs text-muted-foreground inline-flex items-center gap-1">
-                <Clock className="w-3 h-3" />
-                {formatSiteVisitWindow(lead.site_visit_time_window, lead.site_visit_start_time, lead.site_visit_end_time)}
-                <button type="button" onClick={() => setShowSiteVisitTimePrompt(true)} className="text-primary hover:underline">edit</button>
-              </span>
-            )}
-            {lead.site_visit_date && lead.quote_created_from_site_visit && (
-              <span className="text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-medium">Quote Created ✓</span>
-            )}
-            {currentUser?.role !== 'user' && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={!lead.site_visit_date || !lead.assigned_to_email || notifyingRep}
-              onClick={handleNotifySiteVisit}
-              className="h-7 px-2 text-xs gap-1.5"
-            >
-              {notifyingRep ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-              Notify Rep
-            </Button>
-            )}
+          {/* Pre-qualifying & site visit dates — one compact row */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-1.5">
+            <span className="flex items-center gap-1.5">
+              <CalendarCheck className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+              <span className="text-xs text-muted-foreground">Pre-qualifying:</span>
+              <input
+                type="date"
+                value={lead.pre_qualifying_date || ''}
+                onChange={e => handlePreQualifyingDateChange(e.target.value)}
+                className="text-xs border border-input rounded-md px-2 py-0.5 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
+              />
+            </span>
+            <span className="flex items-center gap-1.5 flex-wrap">
+              <CalendarClock className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+              <span className="text-xs text-muted-foreground">Site Visit:</span>
+              <input
+                type="date"
+                value={lead.site_visit_date || ''}
+                onChange={e => handleSiteVisitDateChange(e.target.value)}
+                className="text-xs border border-input rounded-md px-2 py-0.5 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
+              />
+              {lead.site_visit_time_window && (
+                <span className="text-xs text-muted-foreground inline-flex items-center gap-1">
+                  <Clock className="w-3 h-3" />
+                  {formatSiteVisitWindow(lead.site_visit_time_window, lead.site_visit_start_time, lead.site_visit_end_time)}
+                  <button type="button" onClick={() => setShowSiteVisitTimePrompt(true)} className="text-primary hover:underline">edit</button>
+                </span>
+              )}
+              {lead.site_visit_date && lead.quote_created_from_site_visit && (
+                <span className="text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-medium">Quote Created ✓</span>
+              )}
+              {currentUser?.role !== 'user' && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={!lead.site_visit_date || !lead.assigned_to_email || notifyingRep}
+                  onClick={handleNotifySiteVisit}
+                  className="h-6 px-2 text-xs gap-1.5"
+                >
+                  {notifyingRep ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
+                  Notify Rep
+                </Button>
+              )}
+            </span>
           </div>
 
           {/* Private Lead toggle — drives which contract template is used */}
-          <div className="flex items-center gap-2 mt-3">
+          <div className="flex items-center gap-2 mt-1.5">
             <Switch
               id={`lead-private-${lead.id}`}
               checked={!!lead.is_private}
@@ -715,7 +715,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
         </div>
 
         {/* Tabs */}
-        <div className="shrink-0 flex border-b px-6">
+        <div className="shrink-0 flex border-b px-6 overflow-x-auto">
           {[
             { key: 'overview', label: 'Lead Overview', icon: <FileText className="w-3.5 h-3.5" /> },
             { key: 'edit', label: 'Edit Info', icon: <Pencil className="w-3.5 h-3.5" /> },
@@ -729,7 +729,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key)}
-              className={`flex items-center gap-1.5 px-4 py-3 text-xs font-medium border-b-2 transition-colors ${
+              className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border-b-2 whitespace-nowrap transition-colors ${
                 activeTab === tab.key
                   ? 'border-primary text-primary'
                   : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -744,7 +744,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
         </div>
 
         {/* Tab Content */}
-        <div className="p-6 pb-28 sm:pb-6 min-h-0 flex-1 [@media(min-height:900px)]:overflow-y-auto [@media(min-height:900px)]:overscroll-contain">
+        <div className="px-5 pt-4 pb-28 sm:pb-5 min-h-0 flex-1 [@media(min-height:900px)]:overflow-y-auto [@media(min-height:900px)]:overscroll-contain">
 
           {/* Lead Overview */}
           {activeTab === 'overview' && (
