@@ -347,6 +347,7 @@ export default function GanttTradeBars({
                   onSetBaseline={handleSetBaseline}
                   onToggleMilestone={handleToggleMilestone}
                   assignedContractor={rawTasks.find(t => t.task_id === tr.taskId)?.assigned_contractor_name}
+                  contractorName={tr.contractor}
                   contractorOptions={contractorOptions}
                   onAssignContractor={handleAssignContractor}
                   onPointerDown={canDragTask(tr) ? (e) => startDrag(e, tr) : undefined}
@@ -380,20 +381,22 @@ export default function GanttTradeBars({
                   onSetBaseline={handleSetBaseline}
                   onToggleMilestone={handleToggleMilestone}
                   assignedContractor={rawTasks.find(t => t.task_id === tr.taskId)?.assigned_contractor_name}
+                  contractorName={tr.contractor}
                   contractorOptions={contractorOptions}
                   onAssignContractor={handleAssignContractor}
                   onPointerDown={canDragTask(tr) ? (e) => startDrag(e, tr) : undefined}
                 >
-                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                  <span className="flex min-w-0 items-center gap-1">
                     {showTag && (
                       <span className="shrink-0 px-1 py-px rounded-sm bg-black/25 text-white text-[8px] font-bold tracking-wider leading-none">
                         {colors.tag}
                       </span>
                     )}
-                    <span className="whitespace-nowrap">{label}</span>
-                    {/* Subcontractor assigned in the scheduling hub — shown right on the bar */}
+                    {/* Task name keeps its space; the assignee gives way when both
+                        would not fit, so neither runs past the label's cap */}
+                    <span className="truncate">{label}</span>
                     {tr.contractor && (
-                      <span className="shrink-0 whitespace-nowrap rounded-sm bg-white/20 px-1 text-[9px] font-medium leading-tight">
+                      <span className="min-w-0 shrink truncate rounded-sm bg-white/20 px-1 text-[9px] font-medium leading-tight">
                         {tr.contractor}
                       </span>
                     )}
