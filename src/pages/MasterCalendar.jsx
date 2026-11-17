@@ -29,6 +29,7 @@ import {
   addWeeks, subWeeks, addDays, subDays
 } from 'date-fns';
 import { formatLocalDate } from '@/lib/dateUtils';
+import { getTradeStyle } from '@/lib/tradeColors';
 
 const ALLOWED_ROLES = ['admin', 'sales_manager', 'finance', 'scheduling', 'po_orderer', 'project_manager', 'data_admin', 'contractor', 'subcontractor', 'contract_admin', 'user'];
 
@@ -47,6 +48,18 @@ const EVENT_TYPES = {
   gantt_task:        { label: 'Gantt Task',        dot: 'bg-lime-500',     chip: 'bg-lime-50 text-lime-700',     icon: CalendarRange },
   meeting:           { label: 'Virtual Meeting',    dot: 'bg-sky-500',      chip: 'bg-sky-50 text-sky-700',       icon: Video },
 };
+
+// Trade entries (a trade start and its tentative counterpart) take the trade's
+// own colour — the one its bar uses on the Gantt chart — instead of the generic
+// type colour, so a trade is recognisable the same way on both views.
+function eventStyle(ev) {
+  const base = EVENT_TYPES[ev.type] || EVENT_TYPES.job_start;
+  const trade = getTradeStyle(ev?.meta?.trade);
+  if (trade && (ev.type === 'trade_start' || ev.type === 'tentative_date')) {
+    return { ...base, dot: trade.dot, chip: trade.chip };
+  }
+  return base;
+}
 
 // The only event-type filters consultants (role 'user') need on this calendar.
 const CONSULTANT_TYPES = ['site_visit', 'job_start', 'ai_block', 'follow_up', 'meeting'];
@@ -758,7 +771,7 @@ export default function MasterCalendar() {
               {matches.length === 0 ? (
                 <div className="px-3 py-2 text-sm text-muted-foreground">No matches.</div>
               ) : matches.map((ev, i) => {
-                const cfg = EVENT_TYPES[ev.type];
+                const cfg = eventStyle(ev);
                 return (
                   <button key={i} type="button" onMouseDown={e => { e.preventDefault(); jumpTo(ev); }} className="w-full text-left px-2.5 py-2 flex items-center gap-2 hover:bg-muted/50 border-b border-border last:border-0">
                     <span className={`w-2 h-2 rounded-full ${cfg.dot} shrink-0`} />
@@ -951,7 +964,7 @@ export default function MasterCalendar() {
                   </div>
                   <div className="space-y-2">
                     {evs.map((e, i) => {
-                      const cfg = EVENT_TYPES[e.type];
+                      const cfg = eventStyle(e);
                       const Icon = cfg.icon;
                       const canDrag = DRAGGABLE_TYPES.has(e.type) && !!e.meta;
                       const content = (
@@ -1070,7 +1083,7 @@ export default function MasterCalendar() {
                                   );
                                 }
                                 const e = row.e;
-                                const cfg = EVENT_TYPES[e.type];
+                                const cfg = eventStyle(e);
                                 const canDrag = DRAGGABLE_TYPES.has(e.type) && !!e.meta;
                                 const isLate = e.type === 'material_eta' && e.meta?.late;
                                 const opensRecord = CLICK_OPENS_RECORD.has(e.type);
@@ -1140,7 +1153,7 @@ export default function MasterCalendar() {
             {selectedEvents.length === 0 ? (
               <p className="text-sm text-muted-foreground py-6 text-center">No events scheduled.</p>
             ) : selectedEvents.map((e, i) => {
-              const cfg = EVENT_TYPES[e.type];
+              const cfg = eventStyle(e);
               const Icon = cfg.icon;
               const canDrag = DRAGGABLE_TYPES.has(e.type) && !!e.meta;
               const content = (
