@@ -6,14 +6,11 @@ import { format, differenceInDays } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { parseLocalDate } from '@/lib/dateUtils';
 
-export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, barStyle, barClass, tradeTag, extraBarClass = '', canEdit = false, taskName, taskEntityId, templateId, currentTaskId, taskStatus, allTasks = [], dependsOn = [], onDeleteTask, onDeleteTemplate, onUpdateStatus, onToggleDependency, onPointerDown, isMilestone = false, baselineStart, baselineEnd, onSetBaseline, onToggleMilestone, assignedContractor, contractorName = '', contractorOptions = [], onAssignContractor, children }) {
+export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, barStyle, barClass, tradeTag, extraBarClass = '', canEdit = false, taskName, taskEntityId, templateId, currentTaskId, taskStatus, allTasks = [], dependsOn = [], onDeleteTask, onDeleteTemplate, onUpdateStatus, onToggleDependency, onPointerDown, isMilestone = false, baselineStart, baselineEnd, onSetBaseline, onToggleMilestone, assignedContractor, contractorOptions = [], onAssignContractor, children }) {
   const navigate = useNavigate();
 
   const tradeDates = quote.trade_start_dates || {};
   const allTrades = Object.entries(tradeDates).filter(([, v]) => v);
-  // A bar whose start sits near the right edge of the visible window spills its
-  // label to the LEFT instead, so the name is never cut off by the chart edge.
-  const nearRightEdge = (parseFloat(barStyle?.left) || 0) > 68;
 
   return (
     <Popover>
@@ -23,16 +20,13 @@ export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, ba
             ? `absolute w-3 h-3 rounded-[2px] cursor-pointer hover:brightness-110 transition-all z-10 shadow-md ${barClass} ${extraBarClass}`
             : `absolute top-0 h-full rounded flex items-center px-1 text-white text-[10px] font-semibold shadow-sm cursor-pointer hover:brightness-110 transition-all overflow-visible ${barClass} ${extraBarClass}`}
           style={barStyle}
-          title={`${quote.customer_name} · ${trade}${contractorName ? ` · ${contractorName}` : ''}${isMilestone ? ' · Milestone' : ''}`}
+          title={`${quote.customer_name} · ${trade}${isMilestone ? ' · Milestone' : ''}`}
           onPointerDown={onPointerDown}
         >
-          {/* Label sits on a translucent backdrop so it stays legible over the grid.
-              It is capped in width and ellipsised, so a long name or assignee can
-              never run across the chart or over a neighbouring bar. */}
+          {/* Label never truncates: a short bar lets its name spill past the bar edge,
+              so it carries its own translucent backdrop to stay legible over the grid */}
           {isMilestone ? null : (
-            <span className={`flex min-w-0 max-w-[15rem] items-center gap-1 overflow-hidden whitespace-nowrap rounded-sm bg-black/45 px-1 py-px [text-shadow:0_1px_1px_rgba(0,0,0,0.6)] ${
-              nearRightEdge ? 'absolute right-0 top-1/2 -translate-y-1/2' : ''
-            }`}>
+            <span className="whitespace-nowrap rounded-sm bg-black/45 px-1 py-px [text-shadow:0_1px_1px_rgba(0,0,0,0.6)]">
               {children}
             </span>
           )}
