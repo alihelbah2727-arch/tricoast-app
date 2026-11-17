@@ -37,6 +37,7 @@ import LeadPrintReport from '@/components/leads/LeadPrintReport';
 import LeadEmailThread from '@/components/leads/LeadEmailThread';
 import LeadWorkflowStrip from '@/components/leads/LeadWorkflowStrip';
 import LeadOverviewSidebar from '@/components/leads/LeadOverviewSidebar';
+import LeadAddressLink from '@/components/leads/LeadAddressLink';
 import { deriveLeadWorkflow } from '@/lib/leadWorkflow';
 import { LEAD_TYPES, renovationTypesForLeadType } from '@/lib/leadTypeMap';
 import { canAssignLeads, withoutLeadAssignment } from '@/lib/leadAssignment';
@@ -613,6 +614,12 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                         <Phone className="w-3.5 h-3.5" /> {lead.phone}
                       </a>
                     )}
+                    <LeadAddressLink
+                      address={lead.address}
+                      city={lead.city}
+                      region={lead.region}
+                      postalCode={lead.postal_code}
+                    />
                     {lead.assigned_to_name || lead.assigned_to_email ? (
                       <span className="flex items-center gap-1.5 text-xs font-medium text-secondary bg-secondary/10 px-2 py-0.5 rounded-full">
                         <UserCheck className="w-3 h-3" /> {lead.assigned_to_name || lead.assigned_to_email}
