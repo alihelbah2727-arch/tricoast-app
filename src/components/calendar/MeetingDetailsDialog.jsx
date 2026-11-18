@@ -37,6 +37,7 @@ export default function MeetingDetailsDialog({ open, meeting, onClose, onUpdated
   const [editing, setEditing] = useState(false);
   const [rsvps, setRsvps] = useState([]);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [confirmCancelOne, setConfirmCancelOne] = useState(false);
   const [cancelling, setCancelling] = useState(false);
 
   // Each invitee's own Accept / Decline answer, read fresh every time the card opens.
@@ -45,6 +46,7 @@ export default function MeetingDetailsDialog({ open, meeting, onClose, onUpdated
     let cancelled = false;
     setEditing(false);
     setConfirmCancel(false);
+    setConfirmCancelOne(false);
     setRsvps([]);
     base44.functions.invoke('listMeetingRsvps', { meeting_id: meeting.id })
       .then((res) => { if (!cancelled) setRsvps(res.data?.rsvps || []); })
@@ -88,6 +90,38 @@ export default function MeetingDetailsDialog({ open, meeting, onClose, onUpdated
       onClose?.();
     } catch (e) {
       toast.error(e?.response?.data?.error || e.message || 'Failed to cancel the series');
+    } finally {
+      setCancelling(false);
+    }
+  };
+
+  // Cancels just this one occurrence. The rest of the series is left untouched.
+  const cancelThisMeeting = async () => {
+    if (cancelling) return;
+    setCancelling(true);
+    let notice = null;
+    try {
+      if (invitees.length) {
+        try {
+          const res = await base44.functions.invoke('notifyMeetingCancelled', { meeting_id: meeting.id });
+          notice = { sent: res?.data?.sent ?? 0, failed: res?.data?.failed ?? 0 };
+        } catch (err) {
+          console.error('meeting cancellation notify error', err);
+          notice = { error: true };
+        }
+      }
+      await base44.entities.CalendarMeeting.delete(meeting.id);
+      toast.success('Meeting cancelled');
+      if (notice?.error) {
+        toast.warning('Meeting cancelled, but the invitees could not be emailed');
+      } else if (notice?.failed > 0) {
+        toast.warning(`Cancellation sent to ${notice.sent} invitee${notice.sent === 1 ? '' : 's'}, ${notice.failed} failed`);
+      } else if (notice?.sent > 0) {
+        toast.success(`${notice.sent} invitee${notice.sent === 1 ? '' : 's'} notified the meeting was cancelled`);
+      }
+      onClose?.();
+    } catch (e) {
+      toast.error(e?.response?.data?.error || e.message || 'Failed to cancel the meeting');
     } finally {
       setCancelling(false);
     }
@@ -206,6 +240,23 @@ export default function MeetingDetailsDialog({ open, meeting, onClose, onUpdated
           </div>
         </div>
 
+        {confirmCancelOne && (
+          <div className="rounded-lg border border-red-200 bg-red-50 p-3 space-y-2">
+            <p className="text-xs text-red-900">
+              {meeting.series_id
+                ? 'Cancel only this meeting? The rest of the series stays booked, and everyone invited is emailed that this date was called off.'
+                : 'Cancel this meeting? Everyone invited is emailed that it was called off.'}
+            </p>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" size="sm" onClick={() => setConfirmCancelOne(false)} disabled={cancelling}>Keep meeting</Button>
+              <Button size="sm" onClick={cancelThisMeeting} disabled={cancelling} className="gap-1.5 bg-red-600 hover:bg-red-700 text-white">
+                {cancelling ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CalendarX2 className="w-3.5 h-3.5" />}
+                {cancelling ? 'Cancelling…' : meeting.series_id ? 'Cancel this meeting' : 'Cancel meeting'}
+              </Button>
+            </div>
+          </div>
+        )}
+
         {confirmCancel && (
           <div className="rounded-lg border border-red-200 bg-red-50 p-3 space-y-2">
             <p className="text-xs text-red-900">
@@ -222,7 +273,12 @@ export default function MeetingDetailsDialog({ open, meeting, onClose, onUpdated
         )}
 
         <div className="flex justify-end gap-2 flex-wrap">
-          {canEdit && meeting.series_id && !confirmCancel && (
+          {canEdit && !confirmCancel && !confirmCancelOne && (
+            <Button variant="outline" onClick={() => setConfirmCancelOne(true)} className="gap-1.5 text-red-700 hover:text-red-800">
+              <CalendarX2 className="w-3.5 h-3.5" /> {meeting.series_id ? 'Cancel this meeting only' : 'Cancel meeting'}
+            </Button>
+          )}
+          {canEdit && meeting.series_id && !confirmCancel && !confirmCancelOne && (
             <Button variant="outline" onClick={() => setConfirmCancel(true)} className="gap-1.5 text-red-700 hover:text-red-800">
               <CalendarX2 className="w-3.5 h-3.5" /> Cancel series
             </Button>
