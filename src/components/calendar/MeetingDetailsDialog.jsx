@@ -3,10 +3,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Video, Copy, Check, ExternalLink, Users, User } from 'lucide-react';
+import { Video, Copy, Check, ExternalLink, Users, User, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatLocalDate } from '@/lib/dateUtils';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
+import MeetingEditForm from '@/components/calendar/MeetingEditForm';
 
 const prettyTime = (t) => {
   const m = /^(\d{1,2}):(\d{2})$/.exec((t || '').trim());
@@ -28,20 +30,23 @@ const RSVP_STYLE = {
   Pending: 'bg-muted text-muted-foreground border-border',
 };
 
-export default function MeetingDetailsDialog({ open, meeting, onClose }) {
+export default function MeetingDetailsDialog({ open, meeting, onClose, onUpdated }) {
+  const { user } = useAuth();
   const [copied, setCopied] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [rsvps, setRsvps] = useState([]);
 
   // Each invitee's own Accept / Decline answer, read fresh every time the card opens.
   useEffect(() => {
     if (!open || !meeting?.id) return;
     let cancelled = false;
+    setEditing(false);
     setRsvps([]);
     base44.functions.invoke('listMeetingRsvps', { meeting_id: meeting.id })
       .then((res) => { if (!cancelled) setRsvps(res.data?.rsvps || []); })
       .catch(() => { if (!cancelled) setRsvps([]); });
     return () => { cancelled = true; };
-  }, [open, meeting?.id]);
+  }, [open, meeting?.id, meeting?.updated_date]);
 
   const rsvpByEmail = useMemo(
     () => Object.fromEntries(rsvps.map((r) => [String(r.email || '').toLowerCase(), r])),
@@ -52,6 +57,12 @@ export default function MeetingDetailsDialog({ open, meeting, onClose }) {
 
   const timeRange = [prettyTime(meeting.start_time), prettyTime(meeting.end_time)].filter(Boolean).join(' – ');
   const invitees = meeting.invitee_emails || [];
+  // Only the person who organised the meeting (or an admin) may change it.
+  const canEdit = !!user?.email && (
+    user.role === 'admin'
+    || String(user.email).toLowerCase() === String(meeting.organizer_email || '').toLowerCase()
+  );
+
   const accepted = rsvps.filter((r) => r.status === 'Accepted').length;
   const declined = rsvps.filter((r) => r.status === 'Declined').length;
   const awaiting = Math.max(0, invitees.length - accepted - declined);
@@ -76,6 +87,14 @@ export default function MeetingDetailsDialog({ open, meeting, onClose }) {
           </DialogTitle>
         </DialogHeader>
 
+        {editing ? (
+          <MeetingEditForm
+            meeting={meeting}
+            onCancel={() => setEditing(false)}
+            onSaved={(saved) => { setEditing(false); onUpdated?.(saved); }}
+          />
+        ) : (
+        <>
         <div className="space-y-3">
           <div className="rounded-lg border border-border bg-muted/30 p-3 text-sm space-y-1">
             <p className="font-medium">{formatLocalDate(meeting.meeting_date, 'EEEE, MMM d, yyyy')}</p>
@@ -143,9 +162,16 @@ export default function MeetingDetailsDialog({ open, meeting, onClose }) {
           </div>
         </div>
 
-        <div className="flex justify-end">
+        <div className="flex justify-end gap-2">
+          {canEdit && (
+            <Button variant="outline" onClick={() => setEditing(true)} className="gap-1.5">
+              <Pencil className="w-3.5 h-3.5" /> Edit meeting
+            </Button>
+          )}
           <Button variant="outline" onClick={onClose}>Close</Button>
         </div>
+        </>
+        )}
       </DialogContent>
     </Dialog>
   );

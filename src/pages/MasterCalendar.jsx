@@ -1299,6 +1299,7 @@ export default function MasterCalendar() {
         open={meetingDialog.open}
         meeting={meetingDialog.meeting}
         onClose={() => { setMeetingDialog({ open: false, meeting: null }); refetch(); }}
+        onUpdated={(updated) => { setMeetingDialog({ open: true, meeting: updated }); refetch(); }}
       />
 
       <AvailabilityBlockDialog
