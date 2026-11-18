@@ -14,7 +14,6 @@ const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
 const MODES = [
   { k: 'follow_up', l: 'Follow-up' },
-  { k: 'job_start', l: 'Job Start' },
   { k: 'trade_start', l: 'Trade Start' },
   { k: 'meeting', l: 'Virtual Meeting' },
 ];
@@ -53,9 +52,6 @@ export default function QuickAddDialog({ open, onClose, date, leads = [], quotes
       if (mode === 'follow_up') {
         if (!leadId) throw new Error('Select a lead');
         await base44.entities.LeadActivity.create({ type: 'follow_up', lead_id: leadId, follow_up_date: dateStr, notes });
-      } else if (mode === 'job_start') {
-        if (!quoteId) throw new Error('Select a job');
-        await base44.functions.invoke('updateSchedulingStep', { quote_id: quoteId, fields: { job_start_date: dateStr } });
       } else {
         if (!quoteId) throw new Error('Select a job');
         const prev = selectedQuote?.trade_start_dates || {};
