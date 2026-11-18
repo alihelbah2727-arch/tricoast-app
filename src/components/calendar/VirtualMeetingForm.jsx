@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 import { useAllUsers } from '@/lib/useAllUsers';
 import TeamInviteePicker, { emailsForRoles } from '@/components/calendar/TeamInviteePicker';
 import MeetingAvailabilityPanel from '@/components/calendar/MeetingAvailabilityPanel';
-import { SEARCH_DAYS, addDaysIso, findConflicts, todayIso } from '@/lib/meetingAvailability';
+import { findConflicts } from '@/lib/meetingAvailability';
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -50,37 +50,32 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
   // Everyone the availability check looks at: team members plus guest addresses.
   const invitees = [...new Set([...teamInvitees, ...guests])];
 
-  // Load the meetings that can block a slot: today (or the selected date) onward.
-  const windowStart = useMemo(
-    () => (date && date < todayIso() ? date : todayIso()),
-    [date],
-  );
-  const windowEnd = useMemo(
-    () => addDaysIso(date && date > windowStart ? date : windowStart, SEARCH_DAYS),
-    [date, windowStart],
+  const nameByEmail = useMemo(
+    () => Object.fromEntries((users || []).map(u => [String(u.email || '').toLowerCase(), u.full_name || u.email])),
+    [users],
   );
 
+  // Availability and the suggested times only cover the chosen day, so only that
+  // day's meetings are loaded.
   useEffect(() => {
     if (!date) return undefined;
     let cancelled = false;
     setLoadingMeetings(true);
     base44.entities.CalendarMeeting
-      .filter({ meeting_date: { $gte: windowStart, $lte: windowEnd } }, { limit: 500 })
+      .filter({ meeting_date: { $gte: date, $lte: date } }, { limit: 200 })
       .then(page => {
         if (cancelled) return;
         setMeetings(Array.isArray(page) ? page : page?.items || []);
       })
       .catch(async () => {
-        // Fall back to a plain list so availability still works if the date
-        // range filter is refused; the helpers ignore out-of-range meetings.
         if (cancelled) return;
-        const page = await base44.entities.CalendarMeeting.list({ limit: 500 }).catch(() => []);
+        const page = await base44.entities.CalendarMeeting.list({ limit: 200 }).catch(() => []);
         if (cancelled) return;
         setMeetings(Array.isArray(page) ? page : page?.items || []);
       })
       .finally(() => { if (!cancelled) setLoadingMeetings(false); });
     return () => { cancelled = true; };
-  }, [date, windowStart, windowEnd]);
+  }, [date]);
 
   const pickSlot = (slot) => {
     setStartTime(slot.start_time);
@@ -121,13 +116,13 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
     setSending(true);
     try {
       // Final availability recheck: the slot may have been taken since it was shown.
-      if (invitees.length > 0 && date) {
+      if (teamInvitees.length > 0 && date) {
         const fresh = await base44.entities.CalendarMeeting
           .filter({ meeting_date: { $gte: date, $lte: date } }, { limit: 200 })
           .then(page => (Array.isArray(page) ? page : page?.items || []))
           .catch(() => null);
         if (fresh) {
-          const clashes = findConflicts(fresh, { date, startTime, endTime, invitees });
+          const clashes = findConflicts(fresh, { date, startTime, endTime, invitees: teamInvitees });
           if (clashes.length > 0) {
             setMeetings(prev => {
               const merged = new Map(prev.map(m => [m.id, m]));
@@ -283,7 +278,8 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
         date={date}
         startTime={startTime}
         endTime={endTime}
-        invitees={invitees}
+        invitees={teamInvitees}
+        nameByEmail={nameByEmail}
         onPick={pickSlot}
       />
 

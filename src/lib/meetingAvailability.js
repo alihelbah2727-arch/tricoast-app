@@ -119,6 +119,34 @@ export function findConflicts(meetings = [], { date, startTime, endTime, invitee
 }
 
 /**
+ * Each attendee's booked periods on one date, for internal app users only.
+ * Returns [{ email, blocks: [{ start, end, title }] }] in the order invited,
+ * with an empty blocks list for someone who is completely free that day.
+ */
+export function attendeeBusyBlocks(meetings = [], { date, invitees = [] } = {}) {
+  const who = normalizeSet(invitees);
+  if (!date || who.size === 0) return [];
+
+  const perPerson = new Map([...who].map(email => [email, []]));
+  meetings.forEach(meeting => {
+    if (!meeting || meeting.meeting_date !== date) return;
+    const range = meetingBusyRange(meeting);
+    if (!range) return;
+    (meeting.invitee_emails || []).forEach(raw => {
+      const email = String(raw || '').toLowerCase().trim();
+      const blocks = perPerson.get(email);
+      if (!blocks) return;
+      blocks.push({ start: range.start, end: range.end, title: meeting.title || 'Meeting' });
+    });
+  });
+
+  return [...perPerson.entries()].map(([email, blocks]) => ({
+    email,
+    blocks: blocks.sort((a, b) => a.start - b.start),
+  }));
+}
+
+/**
  * Open slots for everyone invited, starting from fromDate (or today) and looking
  * ahead over weekdays inside working hours.
  */

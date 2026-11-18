@@ -2,9 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { AlertTriangle, CalendarCheck, Check, Clock, Loader2, Sparkles } from 'lucide-react';
 import {
-  SEARCH_DAYS,
   WORK_END,
   WORK_START,
+  attendeeBusyBlocks,
   findConflicts,
   formatDayLabel,
   formatTime12,
@@ -12,6 +12,7 @@ import {
   suggestSlots,
   todayIso,
 } from '@/lib/meetingAvailability';
+import AttendeeAvailabilityList from '@/components/calendar/AttendeeAvailabilityList';
 
 /**
  * Availability card shown inside the New Meeting form.
@@ -25,6 +26,7 @@ export default function MeetingAvailabilityPanel({
   startTime,
   endTime,
   invitees = [],
+  nameByEmail = {},
   onPick,
 }) {
   const [showSlots, setShowSlots] = useState(false);
@@ -32,12 +34,24 @@ export default function MeetingAvailabilityPanel({
   const startMin = parseTimeToMinutes(startTime);
   const endMin = parseTimeToMinutes(endTime);
   const validTimes = startMin != null && endMin != null && endMin > startMin;
-  const hasInvitees = invitees.length > 0;
+  // Availability comes from app calendars, so only internal users are checked.
+  const internalInvitees = useMemo(
+    () => [...new Set(invitees.map(e => String(e || '').toLowerCase().trim()).filter(Boolean))],
+    [invitees],
+  );
+  const hasInvitees = internalInvitees.length > 0;
   const duration = validTimes ? endMin - startMin : 60;
 
   const conflicts = useMemo(
-    () => (validTimes && hasInvitees ? findConflicts(meetings, { date, startTime, endTime, invitees }) : []),
-    [meetings, date, startTime, endTime, invitees, validTimes, hasInvitees],
+    () => (validTimes && hasInvitees ? findConflicts(meetings, { date, startTime, endTime, invitees: internalInvitees }) : []),
+    [meetings, date, startTime, endTime, internalInvitees, validTimes, hasInvitees],
+  );
+
+  // Each attendee's booked periods on the chosen day.
+  const attendees = useMemo(
+    () => attendeeBusyBlocks(meetings, { date, invitees: internalInvitees })
+      .map(person => ({ ...person, name: nameByEmail[person.email] || person.email })),
+    [meetings, date, internalInvitees, nameByEmail],
   );
 
   // A conflict should surface the alternatives without an extra click.
@@ -45,20 +59,24 @@ export default function MeetingAvailabilityPanel({
     if (conflicts.length > 0) setShowSlots(true);
   }, [conflicts.length]);
 
+  // Suggestions stay on the chosen day: one day searched, every open slot shown.
   const slots = useMemo(() => {
     if (!showSlots || !hasInvitees) return [];
     return suggestSlots(meetings, {
       fromDate: date || todayIso(),
       durationMinutes: duration,
-      invitees,
+      invitees: internalInvitees,
+      days: 1,
+      maxPerDay: 8,
+      max: 8,
     });
-  }, [showSlots, hasInvitees, meetings, date, duration, invitees]);
+  }, [showSlots, hasInvitees, meetings, date, duration, internalInvitees]);
 
   let status;
   if (loading) {
     status = <p className="text-xs text-muted-foreground">Checking invitee calendars…</p>;
   } else if (!hasInvitees) {
-    status = <p className="text-xs text-muted-foreground">Add team members or guests to check their schedules.</p>;
+    status = <p className="text-xs text-muted-foreground">Add team members to check their schedules — guests have no Tri Coast calendar.</p>;
   } else if (!validTimes) {
     status = <p className="text-xs text-muted-foreground">Set a start and end time to check availability.</p>;
   } else if (conflicts.length > 0) {
@@ -122,11 +140,15 @@ export default function MeetingAvailabilityPanel({
 
       {status}
 
+      {!loading && hasInvitees && attendees.length > 0 && (
+        <AttendeeAvailabilityList attendees={attendees} />
+      )}
+
       {showSlots && hasInvitees && (
         slots.length > 0 ? (
           <div className="pt-1.5 border-t border-border/70 space-y-1.5">
             <p className="text-[11px] text-muted-foreground">
-              Open times · weekdays, {formatTime12(WORK_START)}–{formatTime12(WORK_END)}, next {SEARCH_DAYS} days
+              Open times on {date ? formatDayLabel(date) : 'the chosen day'} · {formatTime12(WORK_START)}–{formatTime12(WORK_END)}
             </p>
             <div className="flex flex-wrap gap-1.5">
               {slots.map(slot => {
@@ -150,7 +172,7 @@ export default function MeetingAvailabilityPanel({
           </div>
         ) : !loading ? (
           <p className="text-[11px] text-muted-foreground pt-1.5 border-t border-border/70">
-            No open {duration}-min slot for everyone invited in the next {SEARCH_DAYS} days.
+            No open {duration}-min slot for everyone on {date ? formatDayLabel(date) : 'the chosen day'} — try another time or day.
           </p>
         ) : null
       )}
