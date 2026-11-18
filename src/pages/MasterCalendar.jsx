@@ -183,7 +183,14 @@ export default function MasterCalendar() {
         scopedMaterials = materials.filter(m => qids.has(m.quote_id));
         scopedTasks = (tasks || []).filter(t => qids.has(t.quote_id));
       }
-      return { leads, quotes, reports: scopedReports, materials: scopedMaterials, activities, blocks: blocks || [], tasks: scopedTasks, meetings: meetings || [] };
+      // Accepted / declined / awaiting-response answers per virtual meeting.
+      const meetingIds = (meetings || []).map(m => m.id).filter(Boolean);
+      let rsvpCounts = {};
+      if (meetingIds.length) {
+        const res = await base44.functions.invoke('getMeetingRsvpCounts', { meeting_ids: meetingIds }).catch(() => null);
+        rsvpCounts = res?.data?.counts || {};
+      }
+      return { leads, quotes, reports: scopedReports, materials: scopedMaterials, activities, blocks: blocks || [], tasks: scopedTasks, meetings: meetings || [], rsvpCounts };
     },
     enabled: !!role && ALLOWED_ROLES.includes(role),
   });
@@ -312,12 +319,14 @@ export default function MasterCalendar() {
     (data.meetings || []).forEach(m => {
       const range = [m.start_time, m.end_time].filter(Boolean).join(' – ');
       const invites = (m.invitee_emails || []).length;
+      const rsvp = data.rsvpCounts?.[m.id] || null;
       const sub = [
         range,
         m.organizer_name && `Organizer: ${m.organizer_name}`,
         invites ? `${invites} invitee${invites !== 1 ? 's' : ''}` : null,
+        rsvp?.total ? `${rsvp.accepted} accepted · ${rsvp.declined} declined · ${rsvp.awaiting} awaiting` : null,
       ].filter(Boolean).join(' · ');
-      push(m.meeting_date, 'meeting', `Virtual Meeting — ${m.title}`, sub, null, { kind: 'meeting', id: m.id, field: 'meeting_date' }, {});
+      push(m.meeting_date, 'meeting', `Virtual Meeting — ${m.title}`, sub, null, { kind: 'meeting', id: m.id, field: 'meeting_date', rsvp }, {});
     });
     return evs;
   }, [data, quoteMap, leadMap]);
@@ -1139,6 +1148,11 @@ export default function MasterCalendar() {
                                   >
                                     <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot} shrink-0`} />
                                     <span className="truncate">{e.title.replace(/^[^—]+—\s*/, '')}</span>
+                                    {e.type === 'meeting' && e.meta?.rsvp?.total > 0 && (
+                                      <span className="shrink-0 tabular-nums opacity-80" title={`${e.meta.rsvp.accepted} accepted · ${e.meta.rsvp.declined} declined · ${e.meta.rsvp.awaiting} awaiting`}>
+                                        ✓{e.meta.rsvp.accepted} ✕{e.meta.rsvp.declined} ⋯{e.meta.rsvp.awaiting}
+                                      </span>
+                                    )}
                                   </div>
                                 );
                               })}
@@ -1284,7 +1298,7 @@ export default function MasterCalendar() {
       <MeetingDetailsDialog
         open={meetingDialog.open}
         meeting={meetingDialog.meeting}
-        onClose={() => setMeetingDialog({ open: false, meeting: null })}
+        onClose={() => { setMeetingDialog({ open: false, meeting: null }); refetch(); }}
       />
 
       <AvailabilityBlockDialog

@@ -52,6 +52,9 @@ export default function MeetingDetailsDialog({ open, meeting, onClose }) {
 
   const timeRange = [prettyTime(meeting.start_time), prettyTime(meeting.end_time)].filter(Boolean).join(' – ');
   const invitees = meeting.invitee_emails || [];
+  const accepted = rsvps.filter((r) => r.status === 'Accepted').length;
+  const declined = rsvps.filter((r) => r.status === 'Declined').length;
+  const awaiting = Math.max(0, invitees.length - accepted - declined);
 
   const copy = async () => {
     try {
@@ -109,6 +112,13 @@ export default function MeetingDetailsDialog({ open, meeting, onClose }) {
                 {meeting.invite_status || 'Pending'}
               </span>
             </div>
+            {invitees.length > 0 && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px]">
+                <span className="px-1.5 py-0.5 rounded-full border bg-emerald-50 text-emerald-700 border-emerald-200">{accepted} accepted</span>
+                <span className="px-1.5 py-0.5 rounded-full border bg-red-50 text-red-700 border-red-200">{declined} declined</span>
+                <span className="px-1.5 py-0.5 rounded-full border bg-muted text-muted-foreground border-border">{awaiting} awaiting</span>
+              </div>
+            )}
             {invitees.length === 0 ? (
               <p className="text-xs text-muted-foreground mt-1">No invitees were added.</p>
             ) : (
