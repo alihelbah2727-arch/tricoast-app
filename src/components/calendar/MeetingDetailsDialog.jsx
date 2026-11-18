@@ -3,9 +3,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Video, Copy, Check, ExternalLink, Users, User, Pencil } from 'lucide-react';
+import { Video, Copy, Check, ExternalLink, Users, User, Pencil, Repeat, CalendarX2, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatLocalDate } from '@/lib/dateUtils';
+import { describeRecurrence } from '@/lib/meetingRecurrence';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import MeetingEditForm from '@/components/calendar/MeetingEditForm';
@@ -35,12 +36,15 @@ export default function MeetingDetailsDialog({ open, meeting, onClose, onUpdated
   const [copied, setCopied] = useState(false);
   const [editing, setEditing] = useState(false);
   const [rsvps, setRsvps] = useState([]);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
 
   // Each invitee's own Accept / Decline answer, read fresh every time the card opens.
   useEffect(() => {
     if (!open || !meeting?.id) return;
     let cancelled = false;
     setEditing(false);
+    setConfirmCancel(false);
     setRsvps([]);
     base44.functions.invoke('listMeetingRsvps', { meeting_id: meeting.id })
       .then((res) => { if (!cancelled) setRsvps(res.data?.rsvps || []); })
@@ -66,6 +70,28 @@ export default function MeetingDetailsDialog({ open, meeting, onClose, onUpdated
   const accepted = rsvps.filter((r) => r.status === 'Accepted').length;
   const declined = rsvps.filter((r) => r.status === 'Declined').length;
   const awaiting = Math.max(0, invitees.length - accepted - declined);
+
+  // Cancels every meeting still ahead in this series: one email per invitee
+  // listing the dates that were called off.
+  const cancelSeries = async () => {
+    if (cancelling) return;
+    setCancelling(true);
+    try {
+      const res = await base44.functions.invoke('cancelMeetingSeries', { meeting_id: meeting.id });
+      const payload = res?.data || {};
+      const count = payload.cancelled || 0;
+      if (!count) {
+        toast.info('No upcoming meetings left in this series');
+      } else {
+        toast.success(`${count} upcoming ${count === 1 ? 'meeting' : 'meetings'} cancelled${payload.sent ? ` — ${payload.sent} ${payload.sent === 1 ? 'invitee' : 'invitees'} notified` : ''}`);
+      }
+      onClose?.();
+    } catch (e) {
+      toast.error(e?.response?.data?.error || e.message || 'Failed to cancel the series');
+    } finally {
+      setCancelling(false);
+    }
+  };
 
   const copy = async () => {
     try {
@@ -102,6 +128,24 @@ export default function MeetingDetailsDialog({ open, meeting, onClose, onUpdated
             <p className="text-xs text-muted-foreground flex items-center gap-1.5">
               <User className="w-3 h-3" /> {meeting.organizer_name || meeting.organizer_email}
             </p>
+            {meeting.series_id && (
+              <p className="text-[11px] text-sky-800 flex items-start gap-1.5 pt-1 border-t border-border/60">
+                <Repeat className="w-3 h-3 mt-0.5 shrink-0" />
+                <span>
+                  Part of a recurring series
+                  {meeting.recurrence_frequency
+                    ? ` · ${describeRecurrence({
+                        frequency: meeting.recurrence_frequency,
+                        interval: meeting.recurrence_interval || 1,
+                        until: meeting.recurrence_until,
+                      })}`
+                    : ''}
+                  {meeting.series_sequence && meeting.series_total
+                    ? ` · meeting ${meeting.series_sequence} of ${meeting.series_total}`
+                    : ''}
+                </span>
+              </p>
+            )}
           </div>
 
           {meeting.description && (
@@ -162,7 +206,27 @@ export default function MeetingDetailsDialog({ open, meeting, onClose, onUpdated
           </div>
         </div>
 
-        <div className="flex justify-end gap-2">
+        {confirmCancel && (
+          <div className="rounded-lg border border-red-200 bg-red-50 p-3 space-y-2">
+            <p className="text-xs text-red-900">
+              Cancel every remaining meeting in this series? Everyone invited is emailed once with the dates that were called off. Meetings that already happened are kept.
+            </p>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" size="sm" onClick={() => setConfirmCancel(false)} disabled={cancelling}>Keep series</Button>
+              <Button size="sm" onClick={cancelSeries} disabled={cancelling} className="gap-1.5 bg-red-600 hover:bg-red-700 text-white">
+                {cancelling ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CalendarX2 className="w-3.5 h-3.5" />}
+                {cancelling ? 'Cancelling…' : 'Cancel series'}
+              </Button>
+            </div>
+          </div>
+        )}
+
+        <div className="flex justify-end gap-2 flex-wrap">
+          {canEdit && meeting.series_id && !confirmCancel && (
+            <Button variant="outline" onClick={() => setConfirmCancel(true)} className="gap-1.5 text-red-700 hover:text-red-800">
+              <CalendarX2 className="w-3.5 h-3.5" /> Cancel series
+            </Button>
+          )}
           {canEdit && (
             <Button variant="outline" onClick={() => setEditing(true)} className="gap-1.5">
               <Pencil className="w-3.5 h-3.5" /> Edit meeting

@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, Mail, Save, X } from 'lucide-react';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
+import { Loader2, Mail, Repeat, Save, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAllUsers } from '@/lib/useAllUsers';
 import TeamInviteePicker, { emailsForRoles } from '@/components/calendar/TeamInviteePicker';
@@ -34,6 +35,9 @@ export default function MeetingEditForm({ meeting, onSaved, onCancel }) {
   const [teamEmails, setTeamEmails] = useState([]);
   const [inviteeRoles, setInviteeRoles] = useState([]);
   const [saving, setSaving] = useState(false);
+  // A recurring meeting can be changed on its own or across the rest of the series.
+  const [scope, setScope] = useState('single');
+  const inSeries = !!meeting.series_id;
 
   const { data: users = [] } = useAllUsers();
   const organizerEmail = String(meeting.organizer_email || '').toLowerCase();
@@ -76,6 +80,7 @@ export default function MeetingEditForm({ meeting, onSaved, onCancel }) {
         end_time: endTime,
         description: description.trim(),
         invitee_emails: invitees,
+        apply_to_series: scope === 'future',
       });
       const payload = res?.data || {};
       if (!payload.meeting) throw new Error(payload.error || 'Failed to update the meeting');
@@ -83,14 +88,26 @@ export default function MeetingEditForm({ meeting, onSaved, onCancel }) {
       const removed = payload.removed || [];
       const failed = (payload.delivery || []).filter(d => d.status === 'failed').length;
 
-      if (added.length) {
+      if (payload.series) {
+        const count = payload.series.updated || 0;
+        toast.success(`Series updated — ${count} upcoming ${count === 1 ? 'meeting' : 'meetings'} changed`);
+        if (added.length) {
+          toast.success(`Invitation emailed to ${added.length} new ${added.length === 1 ? 'invitee' : 'invitees'}`);
+        }
+        if (removed.length) {
+          toast.success(`${removed.length} ${removed.length === 1 ? 'invitee was' : 'invitees were'} removed from the series`);
+        }
+        if ((payload.series.unsent_dates || []).length) {
+          toast.warning(`${payload.series.unsent_dates.length} meeting${payload.series.unsent_dates.length === 1 ? '' : 's'} could not be emailed — everyone still receives the reminders`);
+        }
+      } else if (added.length) {
         const sent = added.length - failed;
         if (failed > 0) toast.warning(`Meeting updated — invitation sent to ${sent} of ${added.length} new invitees`);
         else toast.success(`Meeting updated — invitation sent to ${sent} new ${sent === 1 ? 'invitee' : 'invitees'}`);
       } else {
         toast.success('Meeting updated');
       }
-      if (removed.length) {
+      if (!payload.series && removed.length) {
         toast.success(`${removed.length} ${removed.length === 1 ? 'invitee was' : 'invitees were'} removed`);
       }
       onSaved?.(payload.meeting);
@@ -189,15 +206,30 @@ export default function MeetingEditForm({ meeting, onSaved, onCancel }) {
         <Textarea value={description} onChange={e => setDescription(e.target.value)} rows={2} className="mt-1" />
       </div>
 
+      {inSeries && (
+        <div>
+          <Label className="text-xs flex items-center gap-1.5"><Repeat className="w-3.5 h-3.5" /> Apply changes to</Label>
+          <Select value={scope} onValueChange={setScope}>
+            <SelectTrigger className="mt-1 h-8 text-xs"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="single">This meeting only</SelectItem>
+              <SelectItem value="future">This and all future meetings in the series</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+
       <p className="text-[11px] text-muted-foreground">
-        Only invitees you add now are emailed — everyone already on the list keeps their link and response.
+        {scope === 'future'
+          ? 'The new details and invitee list are applied to this meeting and every later one. Meetings that already happened keep their record and responses, and only newly added invitees are emailed.'
+          : 'Only invitees you add now are emailed — everyone already on the list keeps their link and response.'}
       </p>
 
       <div className="flex justify-end gap-2">
         <Button variant="outline" onClick={onCancel} disabled={saving}>Cancel</Button>
         <Button onClick={save} disabled={saving} className="gap-2">
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-          {saving ? 'Saving…' : 'Save changes'}
+          {saving ? 'Saving…' : scope === 'future' ? 'Save to series' : 'Save changes'}
         </Button>
       </div>
     </div>

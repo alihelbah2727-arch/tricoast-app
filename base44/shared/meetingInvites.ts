@@ -323,3 +323,61 @@ export async function deliverCancellationEmails(
 ): Promise<DeliveryResult[]> {
   return deliverPaced(apiKey, recipients, (to) => cancellationPayload(to, meeting, reason));
 }
+
+// ── Series cancellation (every remaining occurrence was called off) ──────────
+// One email per invitee listing all the cancelled dates, instead of one email
+// per occurrence.
+
+export function seriesCancelSubject(meetings: any[]): string {
+  const title = meetings[0]?.title || 'Meeting series';
+  const n = meetings.length;
+  return `Cancelled: ${title} — ${n} upcoming ${n === 1 ? 'meeting' : 'meetings'}`;
+}
+
+export function seriesCancelHtml(meetings: any[], reason?: string): string {
+  const first = meetings[0] || {};
+  const timeRange = [prettyTime(first.start_time), prettyTime(first.end_time)]
+    .filter(Boolean).join(' – ');
+  const dates = meetings
+    .map((m) => `<li style="margin-bottom:4px;">${esc(longDate(m.meeting_date))}</li>`)
+    .join('');
+
+  return `<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"/></head>
+<body style="font-family:Arial,sans-serif;font-size:15px;color:#333;max-width:600px;margin:0 auto;padding:24px;">
+  <div style="margin-bottom:24px;padding-bottom:16px;border-bottom:3px solid #F26522;">
+    ${getTriCoastLogoImg('max-width:180px;height:auto;display:block;')}
+    <div style="font-size:11px;color:#F26522;font-weight:700;margin-top:6px;">The Home Depot's Trusted National Renovator</div>
+    <div style="font-size:11px;color:#555;">1-888-510-RENO (7366)</div>
+  </div>
+
+  <p style="font-size:16px;font-weight:bold;margin:0 0 6px;">This meeting series has been cancelled</p>
+  <p style="margin:0;">${esc(first.title)} no longer has any upcoming meetings. No action is needed on your part, and the video links are no longer active.</p>
+
+  <p style="margin:16px 0 4px;font-weight:bold;">Cancelled dates</p>
+  <ul style="margin:0;padding-left:20px;">${dates}</ul>
+  ${timeRange ? `<p style="margin:10px 0 0;font-size:13px;color:#555;">Scheduled time was ${esc(timeRange)}.</p>` : ''}
+
+  ${reason ? `<p style="margin-top:16px;white-space:pre-wrap;"><strong>Reason:</strong> ${esc(reason)}</p>` : ''}
+
+  <p style="margin-top: 24px; font-size: 12px; color: #888;">Sent from Tri Coast OS on behalf of ${esc(first.organizer_name || first.organizer_email)}.</p>
+</body>
+</html>`;
+}
+
+export async function deliverSeriesCancellationEmails(
+  apiKey: string,
+  recipients: string[],
+  meetings: any[],
+  reason?: string,
+): Promise<DeliveryResult[]> {
+  const subject = seriesCancelSubject(meetings);
+  const html = seriesCancelHtml(meetings, reason);
+  return deliverPaced(apiKey, recipients, (to) => ({
+    to,
+    subject,
+    html,
+    replyTo: meetings[0]?.organizer_email || '',
+  }));
+}

@@ -11,8 +11,20 @@ import { useAllUsers } from '@/lib/useAllUsers';
 import TeamInviteePicker, { emailsForRoles } from '@/components/calendar/TeamInviteePicker';
 import MeetingAvailabilityPanel from '@/components/calendar/MeetingAvailabilityPanel';
 import { findConflicts } from '@/lib/meetingAvailability';
+import RecurrenceFields from '@/components/calendar/RecurrenceFields';
+import { buildOccurrenceDates } from '@/lib/meetingRecurrence';
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+const addDaysIso = (iso, days) => {
+  const [y, m, d] = String(iso || '').split('-').map(Number);
+  if (Number.isNaN(y)) return '';
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+};
+
+const newSeriesId = () => (typeof crypto !== 'undefined' && crypto.randomUUID
+  ? crypto.randomUUID()
+  : `series-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
 
 // A meeting is always one hour long: the end time follows the start time.
 const plusOneHour = (time) => {
@@ -41,6 +53,22 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
   const [copied, setCopied] = useState(false);
   const [meetings, setMeetings] = useState([]);
   const [loadingMeetings, setLoadingMeetings] = useState(false);
+  // Recurrence: off by default; when on, one meeting is created per occurrence.
+  const [recurring, setRecurring] = useState(false);
+  const [frequency, setFrequency] = useState('weekly');
+  const [interval, setIntervalValue] = useState('1');
+  const [until, setUntil] = useState('');
+  // Generated once, so a retried save reuses the same series instead of creating it twice.
+  const [seriesId] = useState(newSeriesId);
+
+  const occurrencePlan = recurring
+    ? buildOccurrenceDates({ startDate: date, frequency, interval, until })
+    : { dates: [] };
+
+  const toggleRecurring = (on) => {
+    setRecurring(on);
+    if (on && !until && date) setUntil(addDaysIso(date, 28));
+  };
 
   const { data: users = [] } = useAllUsers();
   // Everyone invited as a team member: picked individually plus everyone the
@@ -95,7 +123,8 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
 
   const copyLink = async () => {
     try {
-      await navigator.clipboard.writeText(result.meeting.meeting_link);
+      const link = result?.meeting?.meeting_link || (result?.meetings || [])[0]?.meeting_link || '';
+      await navigator.clipboard.writeText(link);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch (_) {
@@ -135,6 +164,45 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
         }
       }
 
+      // A recurring meeting becomes one record per occurrence, created and invited
+      // together by the server so the series can be edited or cancelled as a unit.
+      if (recurring) {
+        if (occurrencePlan.error) {
+          toast.error(occurrencePlan.error);
+          return;
+        }
+        const res = await base44.functions.invoke('createRecurringMeetings', {
+          title: title.trim(),
+          meeting_date: date,
+          start_time: startTime,
+          end_time: endTime,
+          description: description.trim(),
+          invitee_emails: invitees,
+          series_id: seriesId,
+          recurrence_frequency: frequency,
+          recurrence_interval: Math.max(1, Number(interval) || 1),
+          recurrence_until: until,
+        });
+        const seriesPayload = res?.data || {};
+        const createdMeetings = seriesPayload.meetings || [];
+        if (!createdMeetings.length) {
+          throw new Error(seriesPayload.error || 'Failed to create the meetings');
+        }
+        setResult(seriesPayload);
+        onCreated?.(createdMeetings[0]);
+
+        const seriesDelivery = seriesPayload.delivery || [];
+        const seriesFailed = seriesDelivery.filter(d => d.status === 'failed').length;
+        if (!seriesDelivery.length) {
+          toast.success(`${createdMeetings.length} meetings created with video links`);
+        } else if (seriesFailed === 0) {
+          toast.success(`${createdMeetings.length} meetings created — invitations sent`);
+        } else {
+          toast.warning(`${createdMeetings.length} meetings created — ${seriesFailed} invitations failed`);
+        }
+        return;
+      }
+
       const res = await base44.functions.invoke('sendMeetingInvites', {
         title: title.trim(),
         meeting_date: date,
@@ -164,11 +232,14 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
   if (result) {
     const delivery = result.delivery || [];
     const failed = delivery.filter(d => d.status === 'failed');
+    const created = result.meetings || (result.meeting ? [result.meeting] : []);
+    const firstMeeting = created[0] || result.meeting;
     return (
       <div className="space-y-3">
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
           <p className="text-sm font-semibold text-emerald-900 flex items-center gap-2">
-            <CalendarCheck className="w-4 h-4" /> Meeting created
+            <CalendarCheck className="w-4 h-4" />
+            {created.length > 1 ? `${created.length} meetings created` : 'Meeting created'}
           </p>
           <p className="text-xs text-emerald-800 mt-1">
             {delivery.length === 0
@@ -177,12 +248,19 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
                 ? `Invitation emailed to ${delivery.length} ${delivery.length === 1 ? 'person' : 'people'}.`
                 : `Emailed to ${delivery.length - failed.length} of ${delivery.length} invitees.`}
           </p>
+          {created.length > 1 && (
+            <p className="text-[11px] text-emerald-800 mt-1">
+              {result.series?.label || 'Recurring series'} · {created[0].meeting_date} → {created[created.length - 1].meeting_date}
+            </p>
+          )}
         </div>
 
         <div>
-          <Label className="text-xs">Video meeting link</Label>
+          <Label className="text-xs">
+            {created.length > 1 ? `Video link — first meeting (${created[0].meeting_date})` : 'Video meeting link'}
+          </Label>
           <div className="mt-1 flex items-center gap-2">
-            <Input value={result.meeting.meeting_link} readOnly className="text-xs" onFocus={(e) => e.target.select()} />
+            <Input value={firstMeeting?.meeting_link || ''} readOnly className="text-xs" onFocus={(e) => e.target.select()} />
             <Button type="button" variant="outline" size="sm" onClick={copyLink} className="shrink-0 gap-1.5">
               {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
               {copied ? 'Copied' : 'Copy'}
@@ -190,11 +268,11 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
           </div>
         </div>
 
-        {(result.meeting.invitee_emails || []).length > 0 && (
+        {(firstMeeting?.invitee_emails || []).length > 0 && (
           <div>
             <Label className="text-xs">Invited</Label>
             <div className="mt-1 flex flex-wrap gap-1.5">
-              {result.meeting.invitee_emails.map(email => {
+              {firstMeeting.invitee_emails.map(email => {
                 const bad = failed.some(f => f.email === email);
                 return (
                   <span key={email} className={`text-[11px] px-2 py-0.5 rounded-full border ${bad ? 'bg-red-50 text-red-700 border-red-200' : 'bg-muted text-muted-foreground border-border'}`} title={bad ? 'Delivery failed' : 'Delivered'}>
@@ -209,7 +287,11 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
           </div>
         )}
 
-        <p className="text-[11px] text-muted-foreground">The meeting is on the calendar — click it any time to reopen the link.</p>
+        <p className="text-[11px] text-muted-foreground">
+          {created.length > 1
+            ? 'Every meeting is on the calendar — open any one of them to edit or cancel the series.'
+            : 'The meeting is on the calendar — click it any time to reopen the link.'}
+        </p>
       </div>
     );
   }
@@ -240,6 +322,18 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
           <input type="time" value={endTime} onChange={e => setEndTime(e.target.value)} className="mt-1 flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring" />
         </div>
       </div>
+
+      <RecurrenceFields
+        startDate={date}
+        enabled={recurring}
+        onEnabledChange={toggleRecurring}
+        frequency={frequency}
+        interval={interval}
+        until={until}
+        onFrequencyChange={setFrequency}
+        onIntervalChange={setIntervalValue}
+        onUntilChange={setUntil}
+      />
 
       <TeamInviteePicker
         users={users}
@@ -290,7 +384,11 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
 
       <Button onClick={submit} disabled={sending} className="w-full gap-2">
         {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Video className="w-4 h-4" />}
-        {sending ? 'Creating link & sending invites…' : 'Create video link & send invites'}
+        {sending
+          ? (recurring ? 'Creating meetings & sending invites…' : 'Creating link & sending invites…')
+          : recurring && occurrencePlan.dates.length > 1
+            ? `Create ${occurrencePlan.dates.length} meetings & send invites`
+            : 'Create video link & send invites'}
       </Button>
     </div>
   );

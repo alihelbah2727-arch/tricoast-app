@@ -1,7 +1,7 @@
 {
   "name": "CalendarMeeting",
   "type": "object",
-  "description": "A virtual meeting created from the Master Calendar event form. Carries the generated video meeting link and the list of invitees (internal app users and external guests) the invitation was emailed to.",
+  "description": "A virtual meeting created from the Master Calendar event form. Carries the generated video meeting link and the list of invitees (internal app users and external guests) the invitation was emailed to. A recurring meeting is stored as one record per occurrence, all sharing a series_id, so calendar, RSVP and reminder flows work unchanged while the organizer can still edit or cancel the series.",
   "properties": {
     "title": {
       "type": "string",
@@ -81,6 +81,37 @@
       "type": "string",
       "format": "date-time",
       "description": "When the 1-hour reminder was emailed to every invitee. Tracked separately from the 24-hour reminder so each fires once and only once."
+    },
+    "series_id": {
+      "type": "string",
+      "description": "Groups the occurrences of a recurring meeting. Each occurrence stays its own CalendarMeeting record with its own video link, reminders and RSVP responses, and shares this id so series-wide edits and cancellations can find the remaining occurrences. Empty for a one-off meeting."
+    },
+    "recurrence_frequency": {
+      "type": "string",
+      "enum": [
+        "daily",
+        "weekly",
+        "monthly"
+      ],
+      "description": "How often a recurring series repeats"
+    },
+    "recurrence_interval": {
+      "type": "number",
+      "default": 1,
+      "description": "Repeat every N days, weeks or months"
+    },
+    "recurrence_until": {
+      "type": "string",
+      "format": "date",
+      "description": "Last date the series may create an occurrence on"
+    },
+    "series_sequence": {
+      "type": "number",
+      "description": "1-based position of this meeting within its series"
+    },
+    "series_total": {
+      "type": "number",
+      "description": "How many occurrences were created for the series"
     }
   },
   "required": [
