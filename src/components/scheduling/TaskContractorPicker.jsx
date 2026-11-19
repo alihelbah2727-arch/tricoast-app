@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Check, ChevronDown, UserCheck, X } from 'lucide-react';
+import { Check, ChevronDown, Search, UserCheck, X } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Input } from '@/components/ui/input';
 
 /**
  * Compact multi-select for a task's subcontractors: a task can be covered by
@@ -9,10 +10,20 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
  */
 export default function TaskContractorPicker({ value = [], options = [], onChange, disabled = false }) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
 
   const assigned = Array.isArray(value) ? value : [];
   // Names already on the task always stay listed, even if the roster changed.
   const list = [...new Set([...options, ...assigned])].sort();
+
+  // Typing narrows the roster so a long crew list can be searched instead of scrolled.
+  const q = query.trim().toLowerCase();
+  const filtered = q ? list.filter(name => name.toLowerCase().includes(q)) : list;
+
+  const handleOpenChange = (next) => {
+    setOpen(next);
+    if (!next) setQuery('');
+  };
 
   const toggle = (name) => {
     onChange(assigned.includes(name) ? assigned.filter(n => n !== name) : [...assigned, name]);
@@ -25,7 +36,7 @@ export default function TaskContractorPicker({ value = [], options = [], onChang
       : `${assigned[0]} +${assigned.length - 1}`;
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
         <button
           type="button"
@@ -53,11 +64,36 @@ export default function TaskContractorPicker({ value = [], options = [], onChang
             </button>
           )}
         </div>
+        <div className="px-1.5 py-1 border-b border-border/60">
+          <div className="relative">
+            <Search className="absolute left-1.5 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search crews…"
+              autoFocus
+              className="h-6 pl-6 pr-6 text-[11px]"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                title="Clear search"
+                className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </div>
+        </div>
         <div className="max-h-56 overflow-y-auto py-1">
           {list.length === 0 && (
             <p className="px-1.5 py-2 text-[11px] text-muted-foreground italic">No subcontractors on file.</p>
           )}
-          {list.map(name => {
+          {list.length > 0 && filtered.length === 0 && (
+            <p className="px-1.5 py-2 text-[11px] text-muted-foreground italic">No crews match “{query.trim()}”.</p>
+          )}
+          {filtered.map(name => {
             const checked = assigned.includes(name);
             return (
               <button
