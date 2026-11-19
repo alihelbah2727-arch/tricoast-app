@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { MilestoneCommissionCell, MilestoneInvoiceCell } from '@/components/reporting/CommissionMilestoneCells';
+import { MilestoneCommissionCell } from '@/components/reporting/CommissionMilestoneCells';
 import { computeMilestones, computePaidStatus } from '@/lib/commissionPaidStatus';
 import { buildCommissionRollup, isAddOnQuote, resolveOwnCommission, resolveAddOnCommission } from '@/lib/commissionRollup';
 import { computeArchivedSet } from '@/lib/jobArchived';
@@ -603,28 +603,22 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                 {/* Expanded project details */}
                 {isExpanded && (
                   <div className="border-t">
+                    {/* Compact layout fits the panel on desktop; the fallback scroll only kicks in on narrow screens. */}
                     <div className="overflow-x-auto">
                       <table className="w-full text-xs">
                         <thead>
                           <tr className="bg-muted/40">
-                            <th className="text-left px-4 py-2.5 font-semibold text-muted-foreground">Quote #</th>
-                            <th className="text-left px-4 py-2.5 font-semibold text-muted-foreground">Customer</th>
-                            <th className="text-left px-4 py-2.5 font-semibold text-muted-foreground hidden md:table-cell">Renovation</th>
-                            <th className="text-left px-4 py-2.5 font-semibold text-muted-foreground hidden lg:table-cell">Date</th>
-                            <th className="text-right px-4 py-2.5 font-semibold text-muted-foreground">Project Total</th>
-                            <th className="text-right px-4 py-2.5 font-semibold text-muted-foreground">Commission</th>
-                            <th className="text-right px-4 py-2.5 font-semibold text-red-600">Deductions</th>
-                            <th className="text-right px-4 py-2.5 font-semibold text-muted-foreground">Net</th>
+                            <th className="text-left px-3 py-2.5 font-semibold text-muted-foreground">Quote / Customer</th>
+                            <th className="text-left px-3 py-2.5 font-semibold text-muted-foreground">Renovation</th>
+                            <th className="text-right px-3 py-2.5 font-semibold text-muted-foreground">Total · Commission · Net</th>
                             {MILESTONE_CONFIG.map(m => (
-                              <th key={m.key} className="text-center px-3 py-2.5 font-semibold text-muted-foreground">{m.label}</th>
+                              <th key={m.key} className="text-center px-2 py-2.5 font-semibold text-muted-foreground">
+                                {m.label}
+                                <span className="block text-[9px] font-normal text-indigo-600">commission · invoice</span>
+                              </th>
                             ))}
-                            {MILESTONE_CONFIG.map(m => (
-                              <th key={`inv-${m.key}`} className="text-center px-3 py-2.5 font-semibold text-indigo-600">Invoice {m.key}</th>
-                            ))}
-                            <th className="text-right px-4 py-2.5 font-semibold text-muted-foreground">Verified $</th>
-                            <th className="text-right px-4 py-2.5 font-semibold text-blue-600">Paid Out</th>
-                            <th className="text-right px-4 py-2.5 font-semibold text-amber-600">Balance</th>
-                            <th className="text-center px-3 py-2.5 font-semibold text-muted-foreground">Consultant Payout</th>
+                            <th className="text-right px-3 py-2.5 font-semibold text-muted-foreground">Verified · Paid · Balance</th>
+                            <th className="text-center px-2 py-2.5 font-semibold text-muted-foreground">Consultant Payout</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -634,10 +628,10 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                             return (
                             <React.Fragment key={q.id}>
                             <tr className={`border-t hover:bg-muted/10 transition-colors ${i % 2 === 1 ? 'bg-muted/5' : ''} ${docHeld ? 'bg-red-50/40' : ''}`}>
-                              <td className={`px-4 py-3 font-mono font-medium ${q.isAddOn ? 'pl-8 text-primary/80' : 'text-primary'}`}>
-                                <div className="flex items-center gap-1">
+                              <td className={`px-3 py-3 align-top ${q.isAddOn ? 'pl-7' : ''}`}>
+                                <div className={`flex items-center gap-1 font-mono font-medium ${q.isAddOn ? 'text-primary/80' : 'text-primary'}`}>
                                   {q.isAddOn && <span className="text-muted-foreground text-sm leading-none">↳</span>}
-                                  {q.quoteNumber}
+                                  <span className="whitespace-nowrap">{q.quoteNumber}</span>
                                   {q.isAddOn && (
                                     <span
                                       title={`Nested under the main job${q.parentQuoteNumber ? ` (${q.parentQuoteNumber})` : ''} — paid independently of the main contract`}
@@ -656,65 +650,75 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                                   )}
                                 </div>
                               </td>
-                              <td className="px-4 py-3 font-medium">{q.customerName}</td>
-                              <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">
-                                {q.renovationType || '—'}
+                              <td className="px-3 py-3 align-top text-muted-foreground">
+                                <div className="truncate max-w-[150px]">{q.renovationType || '—'}</div>
+                                <div className="text-[10px]">{q.quoteDate || '—'}</div>
                                 {q.isAddOn && q.parentQuoteNumber && (
-                                  <span className="block text-[10px]">on {q.parentQuoteNumber}</span>
+                                  <div className="text-[10px]">on {q.parentQuoteNumber}</div>
                                 )}
                               </td>
-                              <td className="px-4 py-3 text-muted-foreground hidden lg:table-cell">{q.quoteDate || '—'}</td>
-                              <td className="px-4 py-3 text-right">{formatCurrency(q.subtotal)}</td>
-                              <td className="px-4 py-3 text-right font-semibold text-primary">
-                                {(
-                                  <div className="flex flex-col items-end">
-                                    <span>{formatCurrency(q.commissionTotal)}</span>
-                                    {q.addOnCount > 0 && (
-                                      <span className="text-[10px] font-normal text-muted-foreground">
-                                        contract only · {q.addOnCount} add-on{q.addOnCount > 1 ? 's' : ''} paid separately
-                                      </span>
-                                    )}
-                                    {q.commissionLocked && (
-                                      <span
-                                        title="Commission locked — a payout has been recorded, so add-on pricing no longer changes this amount"
-                                        className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[9px] font-semibold border border-slate-200 whitespace-nowrap mt-0.5"
-                                      >
-                                        <Lock className="w-2.5 h-2.5" /> Locked
-                                      </span>
-                                    )}
+                              <td className="px-3 py-3 align-top">
+                                <div className="ml-auto w-fit">
+                                  <div className="flex items-baseline justify-end gap-1 text-muted-foreground">
+                                    <span className="text-[9px] uppercase tracking-wide">Total</span>
+                                    <span>{formatCurrency(q.subtotal)}</span>
                                   </div>
-                                )}
+                                  <div className="flex items-baseline justify-end gap-1 font-semibold text-primary">
+                                    <span className="text-[9px] uppercase tracking-wide font-normal text-muted-foreground">Comm</span>
+                                    <span>{formatCurrency(q.commissionTotal)}</span>
+                                  </div>
+                                  {q.deductions > 0 && (
+                                    <div className="flex items-baseline justify-end gap-1 font-semibold text-red-600">
+                                      <span className="text-[9px] uppercase tracking-wide font-normal text-muted-foreground">Ded</span>
+                                      <span>−{formatCurrency(q.deductions)}</span>
+                                    </div>
+                                  )}
+                                  <div className="flex items-baseline justify-end gap-1 font-semibold">
+                                    <span className="text-[9px] uppercase tracking-wide font-normal text-muted-foreground">Net</span>
+                                    <span>{formatCurrency(q.netCommission)}</span>
+                                  </div>
+                                  {q.addOnCount > 0 && (
+                                    <div className="text-[10px] font-normal text-muted-foreground whitespace-nowrap">
+                                      contract only · {q.addOnCount} add-on{q.addOnCount > 1 ? 's' : ''} separate
+                                    </div>
+                                  )}
+                                  {q.commissionLocked && (
+                                    <span
+                                      title="Commission locked — a payout has been recorded, so add-on pricing no longer changes this amount"
+                                      className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[9px] font-semibold border border-slate-200 whitespace-nowrap mt-0.5"
+                                    >
+                                      <Lock className="w-2.5 h-2.5" /> Locked
+                                    </span>
+                                  )}
+                                </div>
                               </td>
-                              <td className="px-4 py-3 text-right font-semibold text-red-600">{q.deductions > 0 ? formatCurrency(q.deductions) : '—'}</td>
-                              <td className="px-4 py-3 text-right font-semibold">{formatCurrency(q.netCommission)}</td>
                               {q.milestones.map(m => (
                                 <MilestoneCommissionCell
                                   key={m.key}
                                   milestone={m}
                                   colSpan={q.isAddOn ? 3 : 1}
                                   label={q.isAddOn ? 'Single payment' : undefined}
+                                  showInvoice
                                   saving={savingPayoutKey === `${q.id}|${m.commissionPaidKey}`}
                                   disabled={docHeld}
                                   onUpdate={(v) => handleUpdateCommissionPaid(q, m.commissionPaidKey, v)}
                                 />
                               ))}
-                              {q.milestones.map(m => (
-                                <MilestoneInvoiceCell
-                                  key={`inv-${m.key}`}
-                                  milestone={m}
-                                  colSpan={q.isAddOn ? 3 : 1}
-                                />
-                              ))}
-                              <td className="px-4 py-3 text-right font-semibold text-emerald-600">
-                                {q.verifiedCommission > 0 ? formatCurrency(q.verifiedCommission) : '—'}
-                              </td>
-                              <td className="px-4 py-3 text-right font-semibold text-blue-600">
-                                {q.totalCommissionPaid > 0 ? formatCurrency(q.totalCommissionPaid) : '—'}
-                              </td>
-                              <td className="px-4 py-3 text-right font-semibold text-amber-600">
-                                {q.verifiedCommission > 0
-                                  ? formatCurrency(Math.max(0, q.verifiedCommission - q.totalCommissionPaid))
-                                  : '—'}
+                              <td className="px-3 py-3 align-top text-right">
+                                <div className="ml-auto w-fit">
+                                  <div className="flex items-baseline justify-end gap-1 font-semibold text-emerald-600">
+                                    <span className="text-[9px] uppercase tracking-wide font-normal text-muted-foreground">Ver</span>
+                                    <span>{q.verifiedCommission > 0 ? formatCurrency(q.verifiedCommission) : '—'}</span>
+                                  </div>
+                                  <div className="flex items-baseline justify-end gap-1 font-semibold text-blue-600">
+                                    <span className="text-[9px] uppercase tracking-wide font-normal text-muted-foreground">Paid</span>
+                                    <span>{q.totalCommissionPaid > 0 ? formatCurrency(q.totalCommissionPaid) : '—'}</span>
+                                  </div>
+                                  <div className="flex items-baseline justify-end gap-1 font-semibold text-amber-600">
+                                    <span className="text-[9px] uppercase tracking-wide font-normal text-muted-foreground">Bal</span>
+                                    <span>{q.verifiedCommission > 0 ? formatCurrency(Math.max(0, q.verifiedCommission - q.totalCommissionPaid)) : '—'}</span>
+                                  </div>
+                                </div>
                               </td>
                               <td className="px-3 py-3 text-center">
                                 <div className="flex flex-col items-center gap-1.5">
@@ -771,7 +775,7 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                             </tr>
                             {docFlagged && (
                               <tr className={docHeld ? 'bg-red-50/30' : 'bg-amber-50/30'}>
-                                <td colSpan={20} className="px-4 py-2.5">
+                                <td colSpan={8} className="px-4 py-2.5">
                                   <div className="flex items-center justify-between gap-3 text-xs">
                                     <div className="flex items-start gap-2">
                                       <AlertTriangle className={`w-4 h-4 shrink-0 mt-0.5 ${docHeld ? 'text-red-600' : 'text-amber-600'}`} />
@@ -806,14 +810,18 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                         </tbody>
                         <tfoot>
                           <tr className="border-t-2 bg-muted/20">
-                            <td colSpan={5} className="px-4 py-2.5 font-bold text-xs">Rep Total</td>
-                            <td className="px-4 py-2.5 text-right font-bold text-primary text-xs">{formatCurrency(r.totalCommission)}</td>
-                            <td className="px-4 py-2.5 text-right font-bold text-red-600 text-xs">{formatCurrency(r.deductions)}</td>
-                            <td className="px-4 py-2.5 text-right font-bold text-xs">{formatCurrency(r.netCommission)}</td>
-                            <td colSpan={6} />
-                            <td className="px-4 py-2.5 text-right font-bold text-emerald-600 text-xs">{formatCurrency(r.verifiedCommission)}</td>
-                            <td className="px-4 py-2.5 text-right font-bold text-blue-600 text-xs">{formatCurrency(r.totalCommissionPaid || 0)}</td>
-                            <td className="px-4 py-2.5 text-right font-bold text-amber-600 text-xs">{formatCurrency(Math.max(0, r.verifiedCommission - (r.totalCommissionPaid || 0)))}</td>
+                            <td colSpan={2} className="px-3 py-2.5 font-bold text-xs">Rep Total</td>
+                            <td className="px-3 py-2.5 text-right text-xs">
+                              <div className="font-bold text-primary">{formatCurrency(r.totalCommission)}</div>
+                              <div className="font-bold text-red-600">−{formatCurrency(r.deductions)}</div>
+                              <div className="font-bold">{formatCurrency(r.netCommission)}</div>
+                            </td>
+                            <td colSpan={3} />
+                            <td className="px-3 py-2.5 text-right text-xs">
+                              <div className="font-bold text-emerald-600">{formatCurrency(r.verifiedCommission)}</div>
+                              <div className="font-bold text-blue-600">{formatCurrency(r.totalCommissionPaid || 0)}</div>
+                              <div className="font-bold text-amber-600">{formatCurrency(Math.max(0, r.verifiedCommission - (r.totalCommissionPaid || 0)))}</div>
+                            </td>
                             <td />
                           </tr>
                         </tfoot>

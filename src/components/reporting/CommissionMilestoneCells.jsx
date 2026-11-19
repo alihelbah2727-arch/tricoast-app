@@ -59,7 +59,29 @@ function PayoutBadge({ share, paid }) {
  * been paid out against it. `colSpan` lets a single-payment row (an AFS / add-on
  * contract) sit across the three installment columns as one payout.
  */
-export function MilestoneCommissionCell({ milestone: m, saving, disabled, onUpdate, colSpan = 1, label }) {
+/** The billed-invoice details for one payment, without the surrounding cell. */
+function InvoiceDetail({ m }) {
+  if (!m.billed) return <span className="text-muted-foreground text-[10px]">Not billed</span>;
+  return (
+    <div className="flex flex-col items-center gap-0.5">
+      <span className="font-semibold text-[10px] text-indigo-600">{formatCurrency(m.commissionShare)}</span>
+      <span className="text-muted-foreground text-[10px]">{safeFormatDate(m.billedDate)}</span>
+      {m.invoiceUrl ? (
+        <a href={m.invoiceUrl} target="_blank" rel="noopener noreferrer" title="Open uploaded invoice">
+          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-semibold">
+            <Upload className="w-2.5 h-2.5" /> Invoice
+          </span>
+        </a>
+      ) : (
+        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold">
+          <Link2 className="w-2.5 h-2.5" /> System
+        </span>
+      )}
+    </div>
+  );
+}
+
+export function MilestoneCommissionCell({ milestone: m, saving, disabled, onUpdate, colSpan = 1, label, showInvoice = false }) {
   const paid = m.commissionPaid || 0;
   return (
     <td colSpan={colSpan} className="px-3 py-3 text-center">
@@ -90,6 +112,11 @@ export function MilestoneCommissionCell({ milestone: m, saving, disabled, onUpda
           disabled={disabled}
           onMarkPaid={(v) => onUpdate(m.commissionPaidKey, v)}
         />
+        {showInvoice && (
+          <div className="mt-1 pt-1 w-full border-t border-border/60">
+            <InvoiceDetail m={m} />
+          </div>
+        )}
       </div>
     </td>
   );
