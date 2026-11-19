@@ -241,8 +241,8 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
   };
 
   // AFS change orders and other add-on contracts report their commission on the
-  // parent job, so each job carries exactly one payable figure: its contract
-  // commission plus the commission earned on its add-ons.
+  // parent job, so each job carries exactly one commission figure. Add-ons do
+  // not earn commission: a job pays commission on its sold contract only.
   const rollup = useMemo(() => buildCommissionRollup(soldQuotes), [soldQuotes]);
 
   const deductionByQuote = useMemo(() => {
@@ -298,14 +298,9 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
       const report = reportMap[q.id] || {};
       const onAddOn = isAddOnQuote(q);
       // An add-on row carries no commission of its own: it is consolidated into
-      // the parent job, which pays the consultant its contract commission plus
-      // the add-on commission in a single payout.
-      const baseCommission = onAddOn ? 0 : resolveOwnCommission(q);
-      // A recorded payout freezes the payable total, so add-ons raised afterwards
-      // never move an amount that has already been paid against.
-      const payoutsRecorded = [1, 2, 3].some(n => Number(report[`commission_paid_${n}`] || 0) > 0);
-      const addOnCommission = onAddOn || payoutsRecorded ? 0 : rollup.addOnAmountFor(q.id);
-      const commissionTotal = baseCommission + addOnCommission;
+      // the parent job. The job's figure is its sold contract's commission, so
+      // add-ons raised against it never add to what the consultant is paid.
+      const commissionTotal = onAddOn ? 0 : resolveOwnCommission(q);
       const ded = deductionByQuote[q.id] || 0;
 
       // Split commission across milestones proportionally based on payment amounts
@@ -352,8 +347,6 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
         quoteDate: q.quote_date,
         total: q.total || 0,
         commissionTotal,
-        baseCommission,
-        addOnCommission,
         // A payout has been recorded → the payable amount is a frozen snapshot.
         commissionLocked: totalCommissionPaid > 0,
         onAddOn,
@@ -648,27 +641,17 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                               <td className="px-4 py-3 text-right">{formatCurrency(q.subtotal)}</td>
                               <td className="px-4 py-3 text-right font-semibold text-primary">
                                 {q.onAddOn ? '—' : (
-                                  <div className="flex flex-col items-end gap-1">
-                                    <div className="flex items-stretch justify-end gap-1">
-                                      <div className="rounded-md border border-border bg-muted/40 px-2 py-1 text-right">
-                                        <div className="text-[9px] font-normal text-muted-foreground leading-none mb-0.5">Contract</div>
-                                        <div className="text-xs">{formatCurrency(q.baseCommission)}</div>
-                                      </div>
-                                      {q.addOnCommission > 0 && (
-                                        <div className="rounded-md border border-sky-200 bg-sky-50 px-2 py-1 text-right">
-                                          <div className="text-[9px] font-normal text-sky-700 leading-none mb-0.5">Add-ons</div>
-                                          <div className="text-xs text-sky-800">+{formatCurrency(q.addOnCommission)}</div>
-                                        </div>
-                                      )}
-                                    </div>
-                                    <div className="rounded-md border border-primary/30 bg-primary/5 px-2 py-1 text-right min-w-[96px]">
-                                      <div className="text-[9px] font-normal text-muted-foreground leading-none mb-0.5">Payable total</div>
-                                      <div className="text-xs font-bold text-primary">{formatCurrency(q.commissionTotal)}</div>
-                                    </div>
+                                  <div className="flex flex-col items-end">
+                                    <span>{formatCurrency(q.commissionTotal)}</span>
+                                    {q.addOnCount > 0 && (
+                                      <span className="text-[10px] font-normal text-muted-foreground">
+                                        contract only · {q.addOnCount} add-on{q.addOnCount > 1 ? 's' : ''} excluded
+                                      </span>
+                                    )}
                                     {q.commissionLocked && (
                                       <span
                                         title="Commission locked — a payout has been recorded, so add-on pricing no longer changes this amount"
-                                        className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[9px] font-semibold border border-slate-200 whitespace-nowrap"
+                                        className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[9px] font-semibold border border-slate-200 whitespace-nowrap mt-0.5"
                                       >
                                         <Lock className="w-2.5 h-2.5" /> Locked
                                       </span>
