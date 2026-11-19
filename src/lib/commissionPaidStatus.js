@@ -33,6 +33,14 @@ export function computeMilestones(report = {}, commissionTotal = 0) {
   });
 }
 
+// A job's commission is locked as soon as finance records any payout against it
+// (commission_paid_1/2/3 > 0). From that moment the payable commission and the
+// recorded payout are a frozen snapshot — add-on / AFS pricing updates change
+// the contract totals but must never move the commission.
+export function isCommissionLocked(report = {}) {
+  return [1, 2, 3].some((n) => Number(report[`commission_paid_${n}`] || 0) > 0);
+}
+
 // Derive overall paid status from a milestones array (shaped by
 // computeMilestones, or the equivalent objects built in the detail panel).
 export function computePaidStatus(milestones = []) {

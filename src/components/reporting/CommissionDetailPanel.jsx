@@ -347,6 +347,8 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
         quoteDate: q.quote_date,
         total: q.total || 0,
         commissionTotal,
+        // A payout has been recorded → the payable amount is a frozen snapshot.
+        commissionLocked: totalCommissionPaid > 0,
         onAddOn,
         addOnCount: rollup.addOnCountFor(q.id),
         milestones,
@@ -644,6 +646,14 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                                     {q.addOnCount > 0 && (
                                       <span className="text-[10px] font-normal text-muted-foreground">
                                         contract only · {q.addOnCount} add-on{q.addOnCount > 1 ? 's' : ''} excluded
+                                      </span>
+                                    )}
+                                    {q.commissionLocked && (
+                                      <span
+                                        title="Commission locked — a payout has been recorded, so add-on pricing no longer changes this amount"
+                                        className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[9px] font-semibold border border-slate-200 whitespace-nowrap mt-0.5"
+                                      >
+                                        <Lock className="w-2.5 h-2.5" /> Locked
                                       </span>
                                     )}
                                   </div>

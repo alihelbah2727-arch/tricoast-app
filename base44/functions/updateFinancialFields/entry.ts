@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { computeQuoteCommission } from '../../shared/commissionCalc.ts';
+import { isCommissionLocked } from '../../shared/commissionLock.ts';
 
 // Roles permitted to edit commission / payment verification fields.
 const FINANCE_ROLES = new Set(['admin', 'finance', 'contract_admin']);
@@ -79,7 +80,21 @@ export default async function (req) {
     // scoped to the eligible line items, the rest pays the entered percent.
     // This keeps the stored amount consistent with the new scoped rule, so the
     // client never has to ship a precomputed amount alongside the percent.
-    if (isFinance && cleanQuote.commission_percent !== undefined) {
+    // Commission payout lock: once finance has recorded any consultant payout
+    // for this job, the payable commission is frozen. Setting a new percent
+    // later (or an add-on pricing update landing in the totals) must not
+    // recompute the amount finance already paid against.
+    let commissionLocked = false;
+    try {
+      const reports = report_id
+        ? await base44.asServiceRole.entities.QuoteReport.filter({ id: report_id })
+        : await base44.asServiceRole.entities.QuoteReport.filter({ quote_id });
+      commissionLocked = isCommissionLocked(reports?.[0]);
+    } catch {
+      // No report readable → nothing has been paid against this job yet.
+    }
+
+    if (isFinance && cleanQuote.commission_percent !== undefined && !commissionLocked) {
       try {
         const quotes = await base44.asServiceRole.entities.Quote.filter({ id: quote_id });
         const q = quotes[0];

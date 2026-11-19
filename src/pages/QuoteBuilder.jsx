@@ -38,6 +38,7 @@ import SalesRepQuoteSummary from '@/components/quote/SalesRepQuoteSummary';
 import StatusPill from '@/components/StatusPill';
 import { generateQuoteNumber, calculateQuoteTotals, getCommission, getCommissionForQuote, REGION_TAX_RATES, CONSTRUCTION_ORDER, generateQuoteHTML, effectiveRenoType, resolveQuoteTotal, resolveQuoteTax, adjustedUnitPrice, formatCurrency } from '@/lib/quoteUtils';
 import { pickMergedTotals } from '@/lib/mergedQuoteTotals';
+import { isCommissionLocked } from '@/lib/commissionPaidStatus';
 import { useAuth } from '@/lib/AuthContext';
 import { useServiceDescriptionPreferences, serviceKeyFor } from '@/lib/useServiceDescriptionPreferences';
 import { useNavigationGuard } from '@/lib/NavigationGuardContext';
@@ -247,6 +248,9 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
     comments: '',
   });
   const setReport = useCallback((v) => { setReport_raw(v); setHasUnsavedChanges(true); hasEditsRef.current = true; }, []);
+
+  // A recorded commission payout freezes the payable commission (finance-owned).
+  const commissionLocked = isCommissionLocked(report);
 
   const isSold = ['Sold', 'Sold Paid in Full'].includes(quote.status);
 
@@ -608,8 +612,10 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
         tax_amount: resolveQuoteTax(quoteForSave, totals.taxAmount, totals.subtotal),
         total: resolveQuoteTotal(quoteForSave, totals.total),
         monthly_loan_estimate: resolveQuoteTotal(quoteForSave, totals.total) > 0 ? resolveQuoteTotal(quoteForSave, totals.total) * 0.00899 : 0,
-        commission_slab: commission.slab,
-        commission_amount: commission.amount,
+        ...(commissionLocked ? {} : {
+          commission_slab: commission.slab,
+          commission_amount: commission.amount,
+        }),
         ...(isChildQuote ? {} : {
           documentation_status: newDocStatus,
           documentation_notes: docNotes || quoteForSave.documentation_notes || '',
@@ -622,6 +628,8 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
         delete quoteData.documentation_status;
         delete quoteData.documentation_notes;
       }
+      // A locked commission is finance-owned — a save never writes it back.
+      if (commissionLocked) ['commission_amount', 'commission_slab', 'commission_percent'].forEach(k => delete quoteData[k]);
       delete quoteData.id;
       delete quoteData.created_date;
       delete quoteData.updated_date;
@@ -719,6 +727,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
       // out of the payload so this save can never wipe them.
       const reportData = { ...report, quote_id: quoteId };
       for (const f of PAYMENT_MILESTONE_FIELDS) delete reportData[f];
+      for (const f of ['commission_paid_1', 'commission_paid_2', 'commission_paid_3']) delete reportData[f]; // finance-owned payouts
       if (existingReport.length > 0) {
         await base44.entities.QuoteReport.update(existingReport[0].id, reportData);
       } else {
@@ -801,7 +810,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
       savingLockRef.current = false; // release mutex
       setSaving(false);
     }
-  }, [quote, serviceItems, materialItems, report, totals, commission, existingAttachments, existingServices, existingReport, id, isNew, tempKey, queryClient, navigate, existingServicesReady, existingMaterialsRawReady, existingReportReady, scopeLineItemsReady, existingAttachmentsReady, catalog.incompatBlockMessage, sectionList, existingSections]);
+  }, [quote, serviceItems, materialItems, report, totals, commission, commissionLocked, existingAttachments, existingServices, existingReport, id, isNew, tempKey, queryClient, navigate, existingServicesReady, existingMaterialsRawReady, existingReportReady, scopeLineItemsReady, existingAttachmentsReady, catalog.incompatBlockMessage, sectionList, existingSections]);
 
   const safeNavigate = useCallback((path) => {
     if (isDirty()) {
@@ -1223,13 +1232,18 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
     // saved commission amount stays in step with the entitlement instead of
     // being written back as 0 on every save.
     if (commissionSlabsLoading || repConfigLoading) return;
+    // Locked commission keeps its stored amount (add-on pricing can't move it).
+    if (commissionLocked) {
+      setCommission({ slab: quote.commission_slab || '', amount: Number(quote.commission_amount) || 0, locked: true });
+      return;
+    }
     // Tub-to-Shower flat $250 floor is scoped to the eligible T2S line items;
     // unrelated line items stay on the ordinary percentage. Pass the live line
     // items so the split is computed from the actual quote contents.
     const quoteForCommission = { ...quote, subtotal: totals.subtotal, total: totals.total };
     const raw = getCommissionForQuote(quoteForCommission, serviceItems, materialItems, commissionSlabs, salesRepUser?.commission_rate);
     setCommission(commissionBlocked ? { slab: raw.slab, amount: 0, blocked: true } : raw);
-  }, [totals.total, totals.subtotal, totals.afsDifference, commissionSlabs, salesRepUser?.commission_rate, quote.renovation_type, commissionBlocked, commissionSlabsLoading, repConfigLoading, serviceItems, materialItems]);
+  }, [totals.total, totals.subtotal, totals.afsDifference, commissionSlabs, salesRepUser?.commission_rate, quote.renovation_type, quote.commission_amount, quote.commission_slab, commissionLocked, commissionBlocked, commissionSlabsLoading, repConfigLoading, serviceItems, materialItems]);
 
   const hasPendingCustomItems = serviceItems.some(s => s.is_custom && s.approval_status === 'Pending');
 

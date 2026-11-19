@@ -3,6 +3,7 @@ import {
   computeQuoteCommission,
   TUB_TO_SHOWER_RENO_TYPE,
 } from '../../shared/commissionCalc.ts';
+import { isCommissionLocked } from '../../shared/commissionLock.ts';
 
 Deno.serve(async (req) => {
   const base44 = createClientFromRequest(req);
@@ -22,6 +23,14 @@ Deno.serve(async (req) => {
 
   if (newlyVerified.length === 0) {
     return Response.json({ message: 'No newly verified payments, skipping' });
+  }
+
+  // Commission payout lock: once finance has recorded any consultant payout for
+  // this job, the payable commission is frozen. Verifying a later customer
+  // payment (routinely triggered after an add-on pricing update) must never
+  // recompute it — the amount and the recorded payout stay as entered.
+  if (isCommissionLocked(data)) {
+    return Response.json({ message: 'Commission locked after a payout was recorded; entitlement left untouched' });
   }
 
   // Fetch associated quote for commission_amount
