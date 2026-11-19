@@ -2,9 +2,9 @@
  * AFS / add-on commission roll-up.
  *
  * An AFS change order (and any other add-on contract) is a document on a job
- * that is already sold, not a job of its own. Commission is paid on the sold
- * contract only, so an add-on never adds to it. The add-on row itself carries no
- * commission of its own either, which keeps the job's figure counting once.
+ * that is already sold, not a job of its own. It earns its own commission and
+ * is paid on its own row in Commissions Payable, so an add-on never adds to
+ * (or is folded into) the main contract's consultant payout.
  *
  * Nested add-ons (an add-on raised against an add-on) resolve up to the root
  * parent job. An add-on whose parent is not in the loaded set is left standing,
@@ -45,7 +45,7 @@ export function resolveOwnCommission(q) {
 
 // An add-on earns the same rate as the job it belongs to unless Finance set its
 // own rate on the add-on document.
-function addOnCommission(child, root) {
+export function resolveAddOnCommission(child, root) {
   const stored = Number(child?.commission_amount) || 0;
   if (stored > 0) return stored;
   const subtotal = Number(child?.subtotal) || Number(child?.total) || 0;
@@ -78,7 +78,7 @@ export function buildCommissionRollup(quotes = []) {
     if (!root || root.id === q.id) return; // parent not loaded — leave the add-on standing
     parentIdOf[q.id] = root.id;
     if (!addOnsByRoot[root.id]) addOnsByRoot[root.id] = [];
-    addOnsByRoot[root.id].push({ quote: q, amount: addOnCommission(q, root) });
+    addOnsByRoot[root.id].push({ quote: q, amount: resolveAddOnCommission(q, root) });
   });
 
   const addOnsFor = (id) => addOnsByRoot[id] || [];

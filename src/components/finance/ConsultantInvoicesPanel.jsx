@@ -11,6 +11,7 @@ import {
 import { useToast } from '@/components/ui/use-toast';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { computeMilestones, computePaidStatus } from '@/lib/commissionPaidStatus';
+import { isAddOnQuote, resolveAddOnCommission } from '@/lib/commissionRollup';
 import {
   FileText, Search, ExternalLink, CheckCircle2,
   Upload, Link2, Loader2, DollarSign,
@@ -130,6 +131,12 @@ export default function ConsultantInvoicesPanel() {
     return m;
   }, [quotes]);
 
+  // An AFS / add-on contract is paid on its own row, so it is invoiced against
+  // its own commission rather than the main contract's.
+  const commissionFor = (quote) => isAddOnQuote(quote)
+    ? resolveAddOnCommission(quote, quoteMap[quote.parent_quote_id])
+    : (quote.commission_amount || 0);
+
   // Build a flat list of billed commission invoices (one row per billed payment milestone)
   const invoices = useMemo(() => {
     const rows = [];
@@ -138,7 +145,7 @@ export default function ConsultantInvoicesPanel() {
       const quote = quoteMap[r.quote_id];
       // Only show invoices for sold quotes
       if (!quote) return;
-      const milestones = computeMilestones(r, quote.commission_amount || 0);
+      const milestones = computeMilestones(r, commissionFor(quote));
       [1, 2, 3].forEach(num => {
         const billed = r[`commission_billed_${num}`];
         if (!billed) return;
@@ -219,7 +226,7 @@ export default function ConsultantInvoicesPanel() {
 
       // Sync the job-level consultant_paid flag from the new per-installment totals.
       const synthReport = { ...report, [field]: paid };
-      const { fullyPaid } = computePaidStatus(computeMilestones(synthReport, quote.commission_amount || 0));
+      const { fullyPaid } = computePaidStatus(computeMilestones(synthReport, commissionFor(quote)));
       if (fullyPaid !== !!quote.consultant_paid) {
         await base44.entities.Quote.update(quote.id, {
           consultant_paid: fullyPaid,

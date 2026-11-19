@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import CommissionPaidChip from '@/components/finance/CommissionPaidChip';
 import CommissionMarkPaidButton from '@/components/finance/CommissionMarkPaidButton';
 import { computeMilestones, computePaidStatus } from '@/lib/commissionPaidStatus';
-import { buildCommissionRollup, isAddOnQuote, resolveOwnCommission } from '@/lib/commissionRollup';
+import { buildCommissionRollup, isAddOnQuote, resolveOwnCommission, resolveAddOnCommission } from '@/lib/commissionRollup';
 import { computeArchivedSet } from '@/lib/jobArchived';
 import { ChevronDown, ChevronRight, Search, CheckCircle2, Clock, AlertCircle, AlertTriangle, Lock, X, ExternalLink, Upload, Link2, Archive, BadgeCheck } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -85,14 +85,34 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
   // state from their parent. Payment-3 verification and the scheduling archive
   // flag are deliberately NOT triggers here, so a job that still owes a
   // consultant payout never leaves this working list.
+  const quoteById = useMemo(() => {
+    const m = {};
+    soldQuotes.forEach(q => { if (q.id) m[q.id] = q; });
+    return m;
+  }, [soldQuotes]);
+
+  // Add-ons are payable on their own row, so they must not inherit the parent
+  // job's archive while they still owe a payout — an unpaid AFS would otherwise
+  // disappear from the working list. An add-on leaves the list once its own
+  // payout is complete (or it has no commission to pay).
   const archivedSet = useMemo(() => {
-    const quotesForArchive = soldQuotes.map(q => ({ ...q, manually_archived: false }));
-    const set = computeArchivedSet(quotesForArchive, []);
+    const parents = soldQuotes
+      .filter(q => !isAddOnQuote(q))
+      .map(q => ({ ...q, manually_archived: false }));
+    const set = computeArchivedSet(parents, []);
+    soldQuotes.filter(isAddOnQuote).forEach(q => {
+      const parent = quoteById[q.parent_quote_id];
+      const parentArchived = set.has(q.parent_quote_id) || parent?.status === 'Sold Paid in Full';
+      if (!parentArchived) return;
+      const amount = resolveAddOnCommission(q, parent);
+      const paid = computePaidStatus(computeMilestones(reportMap[q.id] || {}, amount)).fullyPaid;
+      if (amount <= 0 || paid) set.add(q.id);
+    });
     // Jobs archived from this panel move immediately, without waiting for the
     // (heavy) quote list to reload.
     justArchivedIds.forEach(id => set.add(id));
     return set;
-  }, [soldQuotes, justArchivedIds]);
+  }, [soldQuotes, reportMap, quoteById, justArchivedIds]);
 
   const visibleQuotes = useMemo(
     () => soldQuotes.filter(q => (viewMode === 'archived' ? archivedSet.has(q.id) : !archivedSet.has(q.id))),
@@ -240,9 +260,8 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
     if (cleaned !== (quote.commissionPercent || 0)) handleUpdateCommissionPercent(quote, cleaned);
   };
 
-  // AFS change orders and other add-on contracts report their commission on the
-  // parent job, so each job carries exactly one commission figure. Add-ons do
-  // not earn commission: a job pays commission on its sold contract only.
+  // Each AFS / add-on contract is listed and paid on its own row, so the main
+  // contract keeps exactly its own commission.
   const rollup = useMemo(() => buildCommissionRollup(soldQuotes), [soldQuotes]);
 
   const deductionByQuote = useMemo(() => {
@@ -296,11 +315,12 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
       if (!map[key]) map[key] = { rep, quotes: [], totalCommission: 0, verifiedCommission: 0, pendingCommission: 0, deductions: 0, netCommission: 0 };
 
       const report = reportMap[q.id] || {};
-      const onAddOn = isAddOnQuote(q);
-      // An add-on row carries no commission of its own: it is consolidated into
-      // the parent job. The job's figure is its sold contract's commission, so
-      // add-ons raised against it never add to what the consultant is paid.
-      const commissionTotal = onAddOn ? 0 : resolveOwnCommission(q);
+      const isAddOn = isAddOnQuote(q);
+      // An add-on is its own payable row: it earns its own commission and is
+      // paid on its own, so it never adds to the main contract's payout.
+      const commissionTotal = isAddOn
+        ? resolveAddOnCommission(q, quoteById[q.parent_quote_id])
+        : resolveOwnCommission(q);
       const ded = deductionByQuote[q.id] || 0;
 
       // Split commission across milestones proportionally based on payment amounts
@@ -349,7 +369,9 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
         commissionTotal,
         // A payout has been recorded → the payable amount is a frozen snapshot.
         commissionLocked: totalCommissionPaid > 0,
-        onAddOn,
+        isAddOn,
+        addOnLabel: q.renovation_type === 'AFS Add-on' ? 'AFS' : 'Add-on',
+        parentQuoteNumber: quoteById[q.parent_quote_id]?.quote_number || '',
         addOnCount: rollup.addOnCountFor(q.id),
         milestones,
         verifiedCommission,
@@ -373,7 +395,7 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
     });
 
     return Object.values(map).sort((a, b) => b.totalCommission - a.totalCommission);
-  }, [preFiltered, reportMap, overrideByQuote, rollup]);
+  }, [preFiltered, reportMap, overrideByQuote, rollup, quoteById]);
 
   const filtered = useMemo(() => {
     return repData
@@ -617,12 +639,12 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                               <td className="px-4 py-3 font-mono font-medium text-primary">
                                 <div className="flex items-center gap-1">
                                   {q.quoteNumber}
-                                  {q.onAddOn && (
+                                  {q.isAddOn && (
                                     <span
-                                      title="Commission is reported on the parent job"
-                                      className="inline-flex items-center px-1 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[9px] font-semibold border border-slate-200 whitespace-nowrap"
+                                      title={`Separate payout row — paid independently of the main contract${q.parentQuoteNumber ? ` (${q.parentQuoteNumber})` : ''}`}
+                                      className="inline-flex items-center px-1 py-0.5 rounded-full bg-purple-50 text-purple-700 text-[9px] font-semibold border border-purple-200 whitespace-nowrap"
                                     >
-                                      In parent
+                                      {q.addOnLabel}
                                     </span>
                                   )}
                                   {docHeld && (
@@ -636,16 +658,21 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                                 </div>
                               </td>
                               <td className="px-4 py-3 font-medium">{q.customerName}</td>
-                              <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{q.renovationType || '—'}</td>
+                              <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">
+                                {q.renovationType || '—'}
+                                {q.isAddOn && q.parentQuoteNumber && (
+                                  <span className="block text-[10px]">on {q.parentQuoteNumber}</span>
+                                )}
+                              </td>
                               <td className="px-4 py-3 text-muted-foreground hidden lg:table-cell">{q.quoteDate || '—'}</td>
                               <td className="px-4 py-3 text-right">{formatCurrency(q.subtotal)}</td>
                               <td className="px-4 py-3 text-right font-semibold text-primary">
-                                {q.onAddOn ? '—' : (
+                                {(
                                   <div className="flex flex-col items-end">
                                     <span>{formatCurrency(q.commissionTotal)}</span>
                                     {q.addOnCount > 0 && (
                                       <span className="text-[10px] font-normal text-muted-foreground">
-                                        contract only · {q.addOnCount} add-on{q.addOnCount > 1 ? 's' : ''} excluded
+                                        contract only · {q.addOnCount} add-on{q.addOnCount > 1 ? 's' : ''} paid separately
                                       </span>
                                     )}
                                     {q.commissionLocked && (
@@ -660,7 +687,7 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                                 )}
                               </td>
                               <td className="px-4 py-3 text-right font-semibold text-red-600">{q.deductions > 0 ? formatCurrency(q.deductions) : '—'}</td>
-                              <td className="px-4 py-3 text-right font-semibold">{q.onAddOn ? '—' : formatCurrency(q.netCommission)}</td>
+                              <td className="px-4 py-3 text-right font-semibold">{formatCurrency(q.netCommission)}</td>
                               {q.milestones.map(m => (
                                 <td key={m.key} className="px-3 py-3 text-center">
                                   <div className="flex flex-col items-center gap-1">

@@ -10,7 +10,7 @@ import MonthlyCommissionsChart from './MonthlyCommissionsChart';
 import ConsultantInvoicesPanel from '@/components/finance/ConsultantInvoicesPanel';
 import { exportToExcel } from '@/lib/exportExcel';
 import ExcelExportButton from './ExcelExportButton';
-import { isAddOnQuote } from '@/lib/commissionRollup';
+import { isAddOnQuote, resolveAddOnCommission } from '@/lib/commissionRollup';
 
 const COLORS = [
   '#f97316', '#3b82f6', '#10b981', '#8b5cf6', '#f59e0b',
@@ -57,11 +57,17 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {}, deduction
     return q.sales_rep_name || 'Unknown';
   };
 
-  // AFS change orders and other add-on contracts report their commission on the
-  // parent job, so the summary counts it once — on the job it belongs to.
-  // Commission is paid on the sold contract only, never on an add-on.
+  const parentById = useMemo(() => {
+    const m = {};
+    soldQuotes.forEach(q => { if (q.id) m[q.id] = q; });
+    return m;
+  }, [soldQuotes]);
+
+  // An AFS / add-on contract earns its own commission and is paid on its own
+  // row in the detailed breakdown, so the summary counts that amount too —
+  // it is never folded into the main contract's payout.
   const rolledCommission = (q) => {
-    if (isAddOnQuote(q)) return 0;
+    if (isAddOnQuote(q)) return resolveAddOnCommission(q, parentById[q.parent_quote_id]);
     return q.commission_amount || 0;
   };
 
@@ -126,11 +132,12 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {}, deduction
       if (!map[key]) map[key] = { rep: repDisplayName(q), total: 0, count: 0, deductions: 0, net: 0 };
       map[key].total += rolledCommission(q);
       map[key].deductions += ded;
-      map[key].count += 1;
+      // An add-on is a change order on an existing deal, not a deal of its own.
+      if (!isAddOnQuote(q)) map[key].count += 1;
     });
     Object.values(map).forEach(r => { r.net = r.total - r.deductions; });
     return Object.values(map).sort((a, b) => b.total - a.total);
-  }, [soldQuotes, selectedYear]);
+  }, [soldQuotes, selectedYear, parentById]);
 
   // Yearly KPI totals for the clickable KPI cards. Includes paid-out and
   // balance-owing so finance can see exactly where the money sits.
