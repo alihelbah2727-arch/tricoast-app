@@ -13,6 +13,7 @@ import MetaLeadBadge from '@/components/leads/MetaLeadBadge';
 import { filterIntakeLeads } from '@/lib/leadIntakeScope';
 import { metaLeadType, isMetaLead } from '@/lib/metaLead';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import LeadIntakeSelectionBar from '@/components/leads/LeadIntakeSelectionBar';
 
 const STATUS_TONE = {
@@ -29,6 +30,8 @@ export default function LeadIntakeTab() {
   const [search, setSearch] = useState('');
   const [originFilter, setOriginFilter] = useState('all');
   const [sourceFilter, setSourceFilter] = useState('all');
+  const [consultantFilter, setConsultantFilter] = useState('all');
+  const [leadTypeFilter, setLeadTypeFilter] = useState('all');
   const [selectedLeadId, setSelectedLeadId] = useState(null);
   const [selectedIds, setSelectedIds] = useState([]);
   const [deleting, setDeleting] = useState(false);
@@ -89,6 +92,23 @@ export default function LeadIntakeTab() {
   // appears here.
   const parsedLeads = useMemo(() => filterIntakeLeads(leads), [leads]);
 
+  // The lead type shown in the table, used for both the column and the filter so
+  // they always agree.
+  const leadTypeOf = (l) => metaLeadType(l) || l.lead_type || l.renovation_type || l.project_type || '';
+
+  const consultantOptions = useMemo(() => {
+    const map = new Map();
+    parsedLeads.forEach((l) => {
+      if (l.assigned_to_email) map.set(l.assigned_to_email, l.assigned_to_name || l.assigned_to_email);
+    });
+    return Array.from(map.entries()).sort((a, b) => a[1].localeCompare(b[1]));
+  }, [parsedLeads]);
+
+  const leadTypeOptions = useMemo(
+    () => Array.from(new Set(parsedLeads.map(leadTypeOf).filter(Boolean))).sort(),
+    [parsedLeads]
+  );
+
   const isAutomated = (l) => String(l.created_by || '').startsWith('service+');
 
   // Intake channel split: Meta lead-form imports vs. the Outlook inbox parser
@@ -111,14 +131,23 @@ export default function LeadIntakeTab() {
   }, [sourceLeads, originFilter]);
 
   const filtered = useMemo(() => {
+    let rows = byOrigin;
+    if (consultantFilter === '__unassigned') {
+      rows = rows.filter((l) => !l.assigned_to_email);
+    } else if (consultantFilter !== 'all') {
+      rows = rows.filter((l) => l.assigned_to_email === consultantFilter);
+    }
+    if (leadTypeFilter !== 'all') {
+      rows = rows.filter((l) => leadTypeOf(l) === leadTypeFilter);
+    }
     const q = search.trim().toLowerCase();
-    if (!q) return byOrigin;
-    return byOrigin.filter((l) =>
+    if (!q) return rows;
+    return rows.filter((l) =>
       [l.customer_name, l.email, l.phone, l.store_number, l.store_name, l.renovation_type, l.assigned_to_name, l.assigned_to_email, l.booking_id, l.lead_number]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(q))
     );
-  }, [byOrigin, search]);
+  }, [byOrigin, search, consultantFilter, leadTypeFilter]);
 
   const assignedCount = filtered.filter((l) => l.assigned_to_email).length;
   const automatedCount = filtered.filter(isAutomated).length;
@@ -218,7 +247,7 @@ export default function LeadIntakeTab() {
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Source</span>
         <div className="flex items-center rounded-md border border-input bg-card p-0.5">
           {[
@@ -242,6 +271,41 @@ export default function LeadIntakeTab() {
               </button>
             );
           })}
+        </div>
+
+        <div className="flex items-center gap-2 sm:ml-2">
+          <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Consultant</span>
+          <Select value={consultantFilter} onValueChange={setConsultantFilter}>
+            <SelectTrigger className="h-8 w-[190px] text-xs">
+              <SelectValue placeholder="All consultants" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all" className="text-xs">All consultants</SelectItem>
+              <SelectItem value="__unassigned" className="text-xs">Unassigned</SelectItem>
+              {consultantOptions.map(([email, name]) => (
+                <SelectItem key={email} value={email} className="text-xs">
+                  {name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Lead type</span>
+          <Select value={leadTypeFilter} onValueChange={setLeadTypeFilter}>
+            <SelectTrigger className="h-8 w-[180px] text-xs">
+              <SelectValue placeholder="All lead types" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all" className="text-xs">All lead types</SelectItem>
+              {leadTypeOptions.map((type) => (
+                <SelectItem key={type} value={type} className="text-xs">
+                  {type}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
@@ -328,7 +392,7 @@ export default function LeadIntakeTab() {
                     </div>
                     {l.email && <div className="text-xs text-muted-foreground">{l.email}</div>}
                   </td>
-                  <td className="px-4 py-3 text-foreground">{metaLeadType(l) || l.lead_type || l.renovation_type || l.project_type || '—'}</td>
+                  <td className="px-4 py-3 text-foreground">{leadTypeOf(l) || '—'}</td>
                   <td className="px-4 py-3 text-foreground whitespace-nowrap">
                     {l.store_number ? `${l.store_number}${l.store_name ? ' · ' + l.store_name : ''}` : '—'}
                   </td>
