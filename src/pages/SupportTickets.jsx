@@ -18,6 +18,15 @@ const STATUS_CONFIG = {
   resolved: { label: 'Resolved', color: 'bg-green-100 text-green-700', icon: CheckCircle2 },
 };
 
+// How a ticket reached us: bug reports are raised automatically by the AI support
+// chat, everything else was submitted through "Create Support Ticket".
+const SOURCE_CONFIG = {
+  ai: { label: 'AI Chat', color: 'bg-indigo-100 text-indigo-700', icon: MessageSquare },
+  direct: { label: 'Create Support Ticket', color: 'bg-slate-100 text-slate-700', icon: Send },
+};
+
+const getSource = (ticket) => (ticket?.type === 'bug' ? 'ai' : 'direct');
+
 export default function SupportTickets() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -25,6 +34,7 @@ export default function SupportTickets() {
   const [adminNotes, setAdminNotes] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterCategory, setFilterCategory] = useState('all');
+  const [filterSource, setFilterSource] = useState('all');
   const [replyMessage, setReplyMessage] = useState('');
   const [replyCc, setReplyCc] = useState('');
   const [replyAttachments, setReplyAttachments] = useState([]); // [{name, url, type}]
@@ -170,13 +180,20 @@ const CATEGORY_CONFIG = {
   const filtered = tickets.filter(t => {
     const matchStatus = filterStatus === 'all' || t.status === filterStatus;
     const matchCategory = filterCategory === 'all' || t.category === filterCategory;
-    return matchStatus && matchCategory;
+    const matchSource = filterSource === 'all' || getSource(t) === filterSource;
+    return matchStatus && matchCategory && matchSource;
   });
 
   const counts = {
     open: tickets.filter(t => t.status === 'open').length,
     in_progress: tickets.filter(t => t.status === 'in_progress').length,
     resolved: tickets.filter(t => t.status === 'resolved').length,
+  };
+
+  const sourceCounts = {
+    all: tickets.length,
+    ai: tickets.filter(t => getSource(t) === 'ai').length,
+    direct: tickets.filter(t => getSource(t) === 'direct').length,
   };
 
   return (
@@ -192,6 +209,16 @@ const CATEGORY_CONFIG = {
           </div>
         </div>
         <div className="flex gap-2">
+          <Select value={filterSource} onValueChange={setFilterSource}>
+            <SelectTrigger className="w-56">
+              <SelectValue placeholder="Filter by source" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Sources ({sourceCounts.all})</SelectItem>
+              <SelectItem value="ai">AI Chat ({sourceCounts.ai})</SelectItem>
+              <SelectItem value="direct">Create Support Ticket ({sourceCounts.direct})</SelectItem>
+            </SelectContent>
+          </Select>
           <Select value={filterCategory} onValueChange={setFilterCategory}>
             <SelectTrigger className="w-44">
               <SelectValue placeholder="Filter by category" />
@@ -251,6 +278,8 @@ const CATEGORY_CONFIG = {
           {filtered.map(ticket => {
             const status = STATUS_CONFIG[ticket.status] || STATUS_CONFIG.open;
             const StatusIcon = status.icon;
+            const source = SOURCE_CONFIG[getSource(ticket)];
+            const SourceIcon = source.icon;
             return (
               <Card
                 key={ticket.id}
@@ -267,6 +296,10 @@ const CATEGORY_CONFIG = {
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-semibold text-sm">{ticket.reporter_name || 'Unknown User'}</span>
                       <span className="text-xs text-muted-foreground">{ticket.reporter_email}</span>
+                      <Badge className={`${source.color} text-xs gap-1 inline-flex items-center`}>
+                        <SourceIcon className="w-3 h-3" />
+                        {source.label}
+                      </Badge>
                       {ticket.category && CATEGORY_CONFIG[ticket.category] && (
                         <Badge className={`${CATEGORY_CONFIG[ticket.category].color} text-xs`}>
                           {CATEGORY_CONFIG[ticket.category].label}
@@ -308,6 +341,9 @@ const CATEGORY_CONFIG = {
                 <User className="w-4 h-4 text-muted-foreground" />
                 <span className="font-medium">{selectedTicket.reporter_name}</span>
                 <span className="text-muted-foreground">{selectedTicket.reporter_email}</span>
+                <Badge className={`${SOURCE_CONFIG[getSource(selectedTicket)].color} text-xs`}>
+                  {SOURCE_CONFIG[getSource(selectedTicket)].label}
+                </Badge>
                 {selectedTicket.category && CATEGORY_CONFIG[selectedTicket.category] && (
                   <Badge className={`${CATEGORY_CONFIG[selectedTicket.category].color} text-xs`}>
                     {CATEGORY_CONFIG[selectedTicket.category].label}
