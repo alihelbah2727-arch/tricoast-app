@@ -18,6 +18,8 @@ const FinanceJobSearch = lazy(() => import('@/components/finance/FinanceJobSearc
 // The payment worklist is embedded in the Payments tab so verifying payments,
 // editing dates, applying credits and paying commissions stay in the Hub.
 const PaymentSummary = lazy(() => import('@/pages/PaymentSummary'));
+// Consultant commission payouts, worked in place instead of a trip to Reporting.
+const CommissionsPayableTab = lazy(() => import('@/components/finance/CommissionsPayableTab'));
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -569,6 +571,7 @@ const FINANCE_HUB_TABS = [
   { id: 'job-search', label: 'Job Search', icon: Search },
   { id: 'contracts', label: 'Contracts', icon: FileSignature },
   { id: 'payments', label: 'Payments', icon: DollarSign },
+  { id: 'commissions', label: 'Commissions Payable', icon: TrendingUp },
   { id: 'subcontractors', label: 'Subcontractors', icon: HardHat },
   { id: 'reports', label: 'Reports', icon: TrendingUp },
   { id: 'payroll', label: 'Payroll', icon: Users },
@@ -698,6 +701,7 @@ export default function FinanceHub() {
     'job-search': FinanceJobSearch,
     contracts: ContractsTab,
     payments: PaymentsTab,
+    commissions: CommissionsPayableTab,
     subcontractors: SubcontractorsTab,
     reports: ReportsTab,
     payroll: Payroll,

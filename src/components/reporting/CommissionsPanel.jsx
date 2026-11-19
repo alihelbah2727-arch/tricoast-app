@@ -17,8 +17,8 @@ const COLORS = [
   '#ef4444', '#06b6d4', '#84cc16', '#ec4899', '#6366f1',
 ];
 
-export default function CommissionsPanel({ soldQuotes, reportMap = {}, deductions = [] }) {
-  const [activeView, setActiveView] = useState('summary');
+export default function CommissionsPanel({ soldQuotes, reportMap = {}, deductions = [], initialView = 'summary' }) {
+  const [activeView, setActiveView] = useState(initialView);
 
   // Deep-link support: ?view=invoices (or ?view=detail) opens that sub-view
   // directly so the Finance Hub quick-access cards can target it.
