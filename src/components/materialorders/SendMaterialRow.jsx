@@ -28,6 +28,10 @@ export default function SendMaterialRow({
   onOnlineStatusChange,
 }) {
   const o = overrides[material.id] || material;
+  // Online materials carry an ETA / order date / order status. Those fields are
+  // shown as soon as the row is marked Online, even before it is selected, so
+  // purchasing can enter the online ETA right after choosing the source.
+  const showOnlineFields = material.source === 'Online' && !material._afs;
 
   return (
     <div className={`p-3 rounded-lg border gap-4 ${selected ? 'border-primary/40 bg-primary/5' : 'hover:bg-muted/50'}`}>
@@ -87,6 +91,17 @@ export default function SendMaterialRow({
           {highlighted ? '★' : '☆'}
         </Button>
       </div>
+
+      {!selected && showOnlineFields && (
+        <div className="mt-3">
+          <OnlineFieldsEditor
+            material={material}
+            onEta={onEtaChange}
+            onOrderDate={onOrderDateChange}
+            onOrderStatus={onOnlineStatusChange}
+          />
+        </div>
+      )}
 
       {selected && (
         <div className="mt-3 pt-3 border-t border-primary/10 grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -170,7 +185,7 @@ export default function SendMaterialRow({
           <p className="sm:col-span-4 text-[11px] text-muted-foreground">
             Edits apply to this PO only and won't change the original material order.
           </p>
-          {material.source === 'Online' && !material._afs && (
+          {showOnlineFields && (
             <OnlineFieldsEditor
               material={material}
               onEta={onEtaChange}
