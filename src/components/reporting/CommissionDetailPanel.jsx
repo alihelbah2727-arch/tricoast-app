@@ -8,12 +8,11 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import CommissionPaidChip from '@/components/finance/CommissionPaidChip';
-import CommissionMarkPaidButton from '@/components/finance/CommissionMarkPaidButton';
+import { MilestoneCommissionCell, MilestoneInvoiceCell } from '@/components/reporting/CommissionMilestoneCells';
 import { computeMilestones, computePaidStatus } from '@/lib/commissionPaidStatus';
 import { buildCommissionRollup, isAddOnQuote, resolveOwnCommission, resolveAddOnCommission } from '@/lib/commissionRollup';
 import { computeArchivedSet } from '@/lib/jobArchived';
-import { ChevronDown, ChevronRight, Search, CheckCircle2, Clock, AlertCircle, AlertTriangle, Lock, X, ExternalLink, Upload, Link2, Archive, BadgeCheck } from 'lucide-react';
+import { ChevronDown, ChevronRight, Search, CheckCircle2, AlertTriangle, Lock, X, Archive, BadgeCheck } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { exportToExcel } from '@/lib/exportExcel';
@@ -24,36 +23,6 @@ const MILESTONE_CONFIG = [
   { key: 2, label: '2nd Payment', amountKey: 'payment_2_amount', dateKey: 'payment_2_date', verifiedKey: 'payment_2_verified', commissionPaidKey: 'commission_paid_2', billedKey: 'commission_billed_2', billedDateKey: 'commission_billed_2_date', invoiceUrlKey: 'commission_invoice_url_2' },
   { key: 3, label: '3rd Payment', amountKey: 'payment_3_amount', dateKey: 'payment_3_date', verifiedKey: 'payment_3_verified', commissionPaidKey: 'commission_paid_3', billedKey: 'commission_billed_3', billedDateKey: 'commission_billed_3_date', invoiceUrlKey: 'commission_invoice_url_3' },
 ];
-
-function safeFormatDate(raw) {
-  if (!raw) return '—';
-  try {
-    const d = new Date(typeof raw === 'string' && !raw.includes('T') ? raw + 'T12:00:00' : raw);
-    if (isNaN(d.getTime())) return String(raw);
-    return d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
-  } catch {
-    return String(raw);
-  }
-}
-
-function MilestoneStatus({ verified, date, amount }) {
-  if (!amount) return <span className="text-muted-foreground text-xs">—</span>;
-  if (verified) return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold">
-      <CheckCircle2 className="w-3 h-3" /> Verified
-    </span>
-  );
-  if (date) return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold">
-      <Clock className="w-3 h-3" /> Received
-    </span>
-  );
-  return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-xs font-semibold">
-      <AlertCircle className="w-3 h-3" /> Pending
-    </span>
-  );
-}
 
 export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, deductions = [] }) {
   const [search, setSearch] = useState('');
@@ -331,7 +300,7 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
       ];
       const paymentTotal = payments.reduce((s, p) => s + p, 0);
 
-      const milestones = MILESTONE_CONFIG.map((m, i) => {
+      const splitMilestones = MILESTONE_CONFIG.map((m, i) => {
         const amount = report[m.amountKey] || 0;
         const commissionShare = paymentTotal > 0 && amount > 0
           ? (amount / paymentTotal) * commissionTotal
@@ -349,11 +318,29 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
         };
       });
 
-      const verifiedCommission = milestones
+      const verifiedCommission = splitMilestones
         .filter(m => m.verified)
         .reduce((s, m) => s + m.commissionShare, 0);
 
-      const totalCommissionPaid = milestones.reduce((s, m) => s + m.commissionPaid, 0);
+      const totalCommissionPaid = splitMilestones.reduce((s, m) => s + m.commissionPaid, 0);
+
+      // An AFS / add-on contract is paid once, so it carries a single consultant
+      // payment instead of the main contract's three installments.
+      const milestones = isAddOn
+        ? [{
+            ...MILESTONE_CONFIG[0],
+            key: 'addon',
+            label: 'Consultant Payment',
+            paymentAmount: commissionTotal,
+            date: report.payment_1_date || null,
+            verified: !!report.payment_1_verified,
+            commissionShare: commissionTotal,
+            commissionPaid: totalCommissionPaid,
+            billed: !!report.commission_billed_1,
+            billedDate: report.commission_billed_1_date || null,
+            invoiceUrl: report.commission_invoice_url_1 || '',
+          }]
+        : splitMilestones;
 
       map[key].quotes.push({
         id: q.id,
@@ -689,88 +676,22 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                               <td className="px-4 py-3 text-right font-semibold text-red-600">{q.deductions > 0 ? formatCurrency(q.deductions) : '—'}</td>
                               <td className="px-4 py-3 text-right font-semibold">{formatCurrency(q.netCommission)}</td>
                               {q.milestones.map(m => (
-                                <td key={m.key} className="px-3 py-3 text-center">
-                                  <div className="flex flex-col items-center gap-1">
-                                    <MilestoneStatus verified={m.verified} date={m.date} amount={m.paymentAmount} />
-                                    {m.paymentAmount > 0 && (
-                                      <span className="text-muted-foreground">{formatCurrency(m.paymentAmount)}</span>
-                                    )}
-                                    {m.commissionShare > 0 && (
-                                      <span className={`font-semibold ${m.verified ? 'text-emerald-600' : 'text-amber-600'}`}>
-                                        {formatCurrency(m.commissionShare)}
-                                      </span>
-                                    )}
-                                    {m.commissionShare > 0 && (
-                                      m.commissionPaid >= m.commissionShare ? (
-                                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-semibold border border-emerald-200">
-                                          <CheckCircle2 className="w-2.5 h-2.5" /> Paid
-                                        </span>
-                                      ) : m.commissionPaid > 0 ? (
-                                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-semibold border border-blue-200">
-                                          Partial
-                                        </span>
-                                      ) : (
-                                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-semibold border border-slate-200">
-                                          Unpaid
-                                        </span>
-                                      )
-                                    )}
-                                    <CommissionPaidChip
-                                      amount={m.commissionPaid}
-                                      saving={savingPayoutKey === `${q.id}|${m.commissionPaidKey}`}
-                                      disabled={docHeld}
-                                      onSave={(v) => handleUpdateCommissionPaid(q, m.commissionPaidKey, v)}
-                                    />
-                                    <CommissionMarkPaidButton
-                                      commissionShare={m.commissionShare}
-                                      commissionPaid={m.commissionPaid}
-                                      saving={savingPayoutKey === `${q.id}|${m.commissionPaidKey}`}
-                                      disabled={docHeld}
-                                      onMarkPaid={(v) => handleUpdateCommissionPaid(q, m.commissionPaidKey, v)}
-                                    />
-                                  </div>
-                                </td>
+                                <MilestoneCommissionCell
+                                  key={m.key}
+                                  milestone={m}
+                                  colSpan={q.isAddOn ? 3 : 1}
+                                  label={q.isAddOn ? 'Single payment' : undefined}
+                                  saving={savingPayoutKey === `${q.id}|${m.commissionPaidKey}`}
+                                  disabled={docHeld}
+                                  onUpdate={(v) => handleUpdateCommissionPaid(q, m.commissionPaidKey, v)}
+                                />
                               ))}
                               {q.milestones.map(m => (
-                                <td key={`inv-${m.key}`} className="px-3 py-3 text-center">
-                                  {!m.billed ? (
-                                    <span className="text-muted-foreground text-xs">Not billed</span>
-                                  ) : (
-                                    <div className="flex flex-col items-center gap-1">
-                                      <span className="font-semibold text-xs">{formatCurrency(m.commissionShare)}</span>
-                                      <span className="text-muted-foreground text-[11px]">{safeFormatDate(m.billedDate)}</span>
-                                      {m.invoiceUrl ? (
-                                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-semibold">
-                                          <Upload className="w-2.5 h-2.5" /> Uploaded
-                                        </span>
-                                      ) : (
-                                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold">
-                                          <Link2 className="w-2.5 h-2.5" /> System
-                                        </span>
-                                      )}
-                                      {m.invoiceUrl && (
-                                        <a href={m.invoiceUrl} target="_blank" rel="noopener noreferrer">
-                                          <Button size="sm" variant="outline" className="h-6 text-[10px] gap-1 px-2">
-                                            <ExternalLink className="w-2.5 h-2.5" /> View
-                                          </Button>
-                                        </a>
-                                      )}
-                                      {m.commissionShare > 0 && m.commissionPaid >= m.commissionShare - 0.005 ? (
-                                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-semibold border border-emerald-200">
-                                          <CheckCircle2 className="w-2.5 h-2.5" /> Paid
-                                        </span>
-                                      ) : m.commissionPaid > 0 ? (
-                                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-semibold border border-blue-200">
-                                          Partial
-                                        </span>
-                                      ) : (
-                                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-semibold border border-slate-200">
-                                          Unpaid
-                                        </span>
-                                      )}
-                                    </div>
-                                  )}
-                                </td>
+                                <MilestoneInvoiceCell
+                                  key={`inv-${m.key}`}
+                                  milestone={m}
+                                  colSpan={q.isAddOn ? 3 : 1}
+                                />
                               ))}
                               <td className="px-4 py-3 text-right font-semibold text-emerald-600">
                                 {q.verifiedCommission > 0 ? formatCurrency(q.verifiedCommission) : '—'}
