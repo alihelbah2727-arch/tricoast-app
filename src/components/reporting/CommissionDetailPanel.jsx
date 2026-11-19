@@ -358,6 +358,7 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
         commissionLocked: totalCommissionPaid > 0,
         isAddOn,
         addOnLabel: q.renovation_type === 'AFS Add-on' ? 'AFS' : 'Add-on',
+        parentQuoteId: q.parent_quote_id || '',
         parentQuoteNumber: quoteById[q.parent_quote_id]?.quote_number || '',
         addOnCount: rollup.addOnCountFor(q.id),
         milestones,
@@ -387,14 +388,24 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
   const filtered = useMemo(() => {
     return repData
       .filter(r => filterRep === 'all' || r.rep === filterRep)
-      .map(r => ({
-        ...r,
-        quotes: r.quotes.filter(q =>
+      .map(r => {
+        const quotes = r.quotes.filter(q =>
           !search ||
           q.quoteNumber?.toLowerCase().includes(search.toLowerCase()) ||
           q.customerName?.toLowerCase().includes(search.toLowerCase())
-        ),
-      }))
+        );
+        // Keep each AFS / add-on row directly beneath the job it belongs to.
+        const orderOf = new Map();
+        quotes.filter(q => !q.isAddOn).forEach((q, i) => orderOf.set(q.id, i));
+        const nested = [...quotes].sort((a, b) => {
+          const pa = a.isAddOn ? orderOf.get(a.parentQuoteId) ?? 9999 : orderOf.get(a.id);
+          const pb = b.isAddOn ? orderOf.get(b.parentQuoteId) ?? 9999 : orderOf.get(b.id);
+          if (pa !== pb) return pa - pb;
+          if (a.isAddOn !== b.isAddOn) return a.isAddOn ? 1 : -1;
+          return 0;
+        });
+        return { ...r, quotes: nested };
+      })
       .filter(r => r.quotes.length > 0);
   }, [repData, filterRep, search]);
 
@@ -623,12 +634,13 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                             return (
                             <React.Fragment key={q.id}>
                             <tr className={`border-t hover:bg-muted/10 transition-colors ${i % 2 === 1 ? 'bg-muted/5' : ''} ${docHeld ? 'bg-red-50/40' : ''}`}>
-                              <td className="px-4 py-3 font-mono font-medium text-primary">
+                              <td className={`px-4 py-3 font-mono font-medium ${q.isAddOn ? 'pl-8 text-primary/80' : 'text-primary'}`}>
                                 <div className="flex items-center gap-1">
+                                  {q.isAddOn && <span className="text-muted-foreground text-sm leading-none">↳</span>}
                                   {q.quoteNumber}
                                   {q.isAddOn && (
                                     <span
-                                      title={`Separate payout row — paid independently of the main contract${q.parentQuoteNumber ? ` (${q.parentQuoteNumber})` : ''}`}
+                                      title={`Nested under the main job${q.parentQuoteNumber ? ` (${q.parentQuoteNumber})` : ''} — paid independently of the main contract`}
                                       className="inline-flex items-center px-1 py-0.5 rounded-full bg-purple-50 text-purple-700 text-[9px] font-semibold border border-purple-200 whitespace-nowrap"
                                     >
                                       {q.addOnLabel}
