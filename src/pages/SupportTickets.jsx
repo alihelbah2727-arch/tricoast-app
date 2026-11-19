@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -44,6 +45,9 @@ export default function SupportTickets() {
   const [convoMessages, setConvoMessages] = useState([]);
   const [convoLoading, setConvoLoading] = useState(false);
   const [showConvo, setShowConvo] = useState(false);
+  const [searchParams] = useSearchParams();
+  const deepLinkTicketId = searchParams.get('ticket');
+  const [deepLinkHandled, setDeepLinkHandled] = useState(false);
 
   const { data: tickets = [], isLoading } = useQuery({
     queryKey: ['support-tickets'],
@@ -96,6 +100,21 @@ export default function SupportTickets() {
     setShowConvo(false);
     setConvoMessages([]);
   };
+
+  // Opened from the "View Support Ticket" button in the notification email
+  // (/support-tickets?ticket=<id>) — open that ticket straight away.
+  useEffect(() => {
+    if (deepLinkHandled || !deepLinkTicketId || isLoading) return;
+    setDeepLinkHandled(true);
+    const match = tickets.find(t => t.id === deepLinkTicketId);
+    if (match) {
+      openTicket(match);
+    } else {
+      base44.entities.SupportTicket.get(deepLinkTicketId)
+        .then(ticket => ticket && openTicket(ticket))
+        .catch(() => {});
+    }
+  }, [deepLinkTicketId, deepLinkHandled, isLoading, tickets]);
 
   const handleAttachmentUpload = async (files) => {
     if (!files || files.length === 0) return;

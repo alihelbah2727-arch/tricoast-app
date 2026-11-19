@@ -20,7 +20,8 @@ Deno.serve(async (req) => {
       status: 'open',
     };
     if (conversation_id) ticketData.conversation_id = conversation_id;
-    await base44.asServiceRole.entities.SupportTicket.create(ticketData);
+    const ticket = await base44.asServiceRole.entities.SupportTicket.create(ticketData);
+    const ticketUrl = `https://tricoast-os.com/support-tickets?ticket=${ticket.id}`;
 
     const CATEGORY_LABELS = {
       bug: '🐛 Bug Report',
@@ -41,6 +42,9 @@ Deno.serve(async (req) => {
       <blockquote style="border-left: 4px solid #e5e7eb; padding-left: 12px; color: #374151;">
         ${message.replace(/\n/g, '<br/>')}
       </blockquote>
+      <p style="margin:24px 0;">
+        <a href="${ticketUrl}" style="display:inline-block;padding:12px 22px;background-color:#f35f20;color:#000000;text-decoration:none;border-radius:10px;font-weight:700;">View Support Ticket</a>
+      </p>
       <p>Please log into the app to follow up.</p>
     `;
 
