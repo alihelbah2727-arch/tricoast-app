@@ -13,7 +13,7 @@ Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
     const request = await req.json();
-    const { quoteId, trade, toEmail, attachQuotePdf = false, photoAttachments = [], htmlContent, versionLabel, message = '', ccEmails = '' } = request;
+    const { quoteId, trade, toEmail, attachQuotePdf = false, photoAttachments = [], versionLabel, message = '', ccEmails = '' } = request;
 
     // Undo Send: the scope waits out the window and is sent by the queue's replay of
     // this same request, so an undo stops the email and the per-trade "scope sent"
@@ -38,13 +38,18 @@ Deno.serve(async (req) => {
           expires_in: 300,
         });
         const contentRes = await fetch(signed_url);
-        if (contentRes.ok) request.htmlContent = await contentRes.text();
-        else scopeRestoreError = `stored scope file returned HTTP ${contentRes.status}`;
+        const restored = contentRes.ok ? await contentRes.text() : '';
+        if (restored) request.htmlContent = restored;
+        else scopeRestoreError = `stored scope file came back empty (HTTP ${contentRes.status})`;
       } catch (error) {
         scopeRestoreError = error?.message || String(error);
         console.error('Scope content could not be restored:', scopeRestoreError);
       }
     }
+
+    // Read AFTER the restore: the queued replay carries no scope HTML of its own, so
+    // this is the only place the document becomes available to the send below.
+    const htmlContent = request.htmlContent;
 
     if (!quoteId || !trade || !toEmail || !htmlContent) {
       // Name what is actually missing — a bare "Missing required fields" left the
