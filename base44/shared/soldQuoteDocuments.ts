@@ -230,9 +230,12 @@ export function buildContractHtml(quote: any, services: any[], materials: any[])
   const subtotal = quote.subtotal || 0;
   const taxAmount = quote.tax_amount || 0;
   const total = quote.total || 0;
-  const payment1 = total * 0.40;
-  const payment2 = total * 0.40;
-  const payment3 = total * 0.20;
+  // Tile Install jobs are contracted on one payment for the full value at
+  // signing, matching the Cera Stone tile-install contract.
+  const isTileInstall = quote.renovation_type === 'Tile Install';
+  const payment1 = isTileInstall ? total : total * 0.40;
+  const payment2 = isTileInstall ? 0 : total * 0.40;
+  const payment3 = isTileInstall ? 0 : total * 0.20;
   const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png';
   const address = quote.customer_address || '';
 
@@ -306,8 +309,11 @@ export function buildContractHtml(quote: any, services: any[], materials: any[])
       <div class="payment-block"><span class="payment-label">PRODUCTS AND SERVICES</span><br>SUB TOTAL ${formatCurrency(subtotal)}<br>GST / HST ${formatCurrency(taxAmount)}<br><br><strong>TOTAL ${formatCurrency(total)}</strong></div>
     </div>
     <table class="totals-table">
-      <tr><th>Due upon Signing<br>Payment #1 – 40%</th><th>Due Upon Delivery<br>Payment #2 – 40%</th><th>Due upon Completion<br>Payment #3 – 20%</th><th class="right">TOTAL PAYABLE</th></tr>
-      <tr><td>${formatCurrency(payment1)}</td><td>${formatCurrency(payment2)}</td><td>${formatCurrency(payment3)}</td><td>${formatCurrency(total)}</td></tr>
+      ${isTileInstall
+        ? `<tr><th>Due upon Signing<br>Full Contract Value</th><th class="right">TOTAL PAYABLE</th></tr>
+      <tr><td>${formatCurrency(payment1)}</td><td>${formatCurrency(total)}</td></tr>`
+        : `<tr><th>Due upon Signing<br>Payment #1 – 40%</th><th>Due Upon Delivery<br>Payment #2 – 40%</th><th>Due upon Completion<br>Payment #3 – 20%</th><th class="right">TOTAL PAYABLE</th></tr>
+      <tr><td>${formatCurrency(payment1)}</td><td>${formatCurrency(payment2)}</td><td>${formatCurrency(payment3)}</td><td>${formatCurrency(total)}</td></tr>`}
     </table>
     <div class="signature-area">
       <p class="note">By signing this contract, you agree to allow Home Depot to charge the Total Payable to your account per the terms above.</p>

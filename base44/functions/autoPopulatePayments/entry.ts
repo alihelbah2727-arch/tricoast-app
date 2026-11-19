@@ -30,10 +30,14 @@ Deno.serve(async (req) => {
 
   const total = quote.total || 0;
   const isAddOn = !!quote.parent_quote_id;
+  // Tile Install jobs are sold on one payment for the full contract value, due
+  // at signing (the Cera Stone tile-install contract already prints a single
+  // payment), so they get one milestone instead of the standard 40/40/20 split.
+  const singlePayment = isAddOn || quote.renovation_type === 'Tile Install';
 
-  const payment1 = isAddOn ? round2(total) : round2(total * 0.40);
-  const payment2 = isAddOn ? 0 : round2(total * 0.40);
-  const payment3 = isAddOn ? 0 : round2(total * 0.20);
+  const payment1 = singlePayment ? round2(total) : round2(total * 0.40);
+  const payment2 = singlePayment ? 0 : round2(total * 0.40);
+  const payment3 = singlePayment ? 0 : round2(total * 0.20);
 
   // Find existing QuoteReport(s) for this quote. If duplicates exist
   // (a known issue from past re-triggers), consolidate into the one that

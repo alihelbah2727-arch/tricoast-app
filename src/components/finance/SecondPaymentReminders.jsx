@@ -67,9 +67,11 @@ export default function SecondPaymentReminders() {
 
       // 2nd Payment reminder - triggered by labour start date
       const payment2Verified = report?.payment_2_verified || false;
-      const payment2Amount = report?.payment_2_amount || (q.total || 0) * 0.40;
+      // A quote with no second installment (single-payment jobs such as Tile
+      // Install) stores 0 here, which must not fall back to a 40% split.
+      const payment2Amount = report?.payment_2_amount ?? (q.total || 0) * 0.40;
 
-      if (!payment2Verified && q.trade_start_dates && Object.keys(q.trade_start_dates).length > 0) {
+      if (!payment2Verified && payment2Amount > 0 && q.trade_start_dates && Object.keys(q.trade_start_dates).length > 0) {
         const tradeDates = Object.entries(q.trade_start_dates)
           .map(([trade, val]) => ({ trade, date: typeof val === 'object' ? val.date : val }))
           .filter(t => t.date)

@@ -210,10 +210,15 @@ export default function QuoteRow({
       <td className="px-2 py-3" onClick={e => e.stopPropagation()}>
         {(q.status === 'Sold' || q.status === 'Sold Paid in Full') ? (() => {
           const r = reportMap[q.id] || {};
+          const amounts = [r.payment_1_amount || 0, r.payment_2_amount || 0, r.payment_3_amount || 0];
+          const amountSum = amounts.reduce((s, a) => s + a, 0);
+          // Share of the contract each installment represents, so a single-payment
+          // job (Tile Install) reads as one 100% bar instead of a 40% slice.
+          const pctOf = (i, fallback) => (amountSum > 0 ? Math.round((amounts[i] / amountSum) * 100) : fallback);
           const milestones = [
-            { pct: 40, amount: r.payment_1_amount, date: r.payment_1_date },
-            { pct: 40, amount: r.payment_2_amount, date: r.payment_2_date },
-            { pct: 20, amount: r.payment_3_amount, date: r.payment_3_date },
+            { pct: pctOf(0, 40), amount: r.payment_1_amount, date: r.payment_1_date },
+            { pct: pctOf(1, 40), amount: r.payment_2_amount, date: r.payment_2_date },
+            { pct: pctOf(2, 20), amount: r.payment_3_amount, date: r.payment_3_date },
           ];
           const hasAny = milestones.some(m => m.amount > 0);
           if (!hasAny) return <span className="text-xs text-muted-foreground">—</span>;
