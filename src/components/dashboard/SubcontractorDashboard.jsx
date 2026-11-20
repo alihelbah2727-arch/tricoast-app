@@ -7,7 +7,6 @@ import {
 import SubcontractorHubHeader from '@/components/dashboard/SubcontractorHubHeader';
 import SubcontractorHubManual from '@/components/dashboard/SubcontractorHubManual';
 import SubcontractorWorkFilters from '@/components/dashboard/SubcontractorWorkFilters';
-import ScopeReviewAcksBanner from '@/components/shared/ScopeReviewAcksBanner';
 import JobGanttSheet from '@/components/dashboard/JobGanttSheet';
 import SubcontractorJobTree from '@/components/subcontractor/SubcontractorJobTree';
 import SubcontractorJobWorkspace from '@/components/subcontractor/SubcontractorJobWorkspace';
@@ -156,9 +155,6 @@ export default function SubcontractorDashboard() {
           </button>
         }
       />
-
-      {/* Scope reviews this subcontractor still has to acknowledge */}
-      <ScopeReviewAcksBanner jobs={myQuotes} linkTo={(job) => `/my-jobs?job=${job.id}`} />
 
       {/* Active / Completed view, with the job-state chips inside Active */}
       <div className="flex flex-wrap items-center gap-1.5 justify-between">

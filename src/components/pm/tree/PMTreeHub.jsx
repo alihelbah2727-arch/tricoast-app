@@ -9,7 +9,6 @@ import {
 } from './pmTree';
 import PMSummary from './PMSummary';
 import RescheduleAlertsBanner from '@/components/scheduling/RescheduleAlertsBanner';
-import ScopeReviewAcksBanner from '@/components/shared/ScopeReviewAcksBanner';
 import PMTreeFilters from './PMTreeFilters';
 import PMJobWorkspace from './PMJobWorkspace';
 import PMRoughMaterialsPanel from './PMRoughMaterialsPanel';
@@ -412,7 +411,6 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
       </div>
       <div className="space-y-2.5">
         <RescheduleAlertsBanner />
-        <ScopeReviewAcksBanner jobs={soldQuotes} />
       </div>
 
       <PMSummary metrics={metrics} onMetric={handleMetric} />
