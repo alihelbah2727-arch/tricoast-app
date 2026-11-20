@@ -127,6 +127,95 @@ function extractLinksFromEmail(bodyHtml: string, bodyText: string): string[] {
   return [...links];
 }
 
+// Home Depot "Purchase Order" / "Revised Purchase Order" emails carry no customer
+// details in the body — every field lives in the attached PO PDF. A MEASURE PO is
+// the customer buying a measure, so it becomes a Measure lead (booking id = PO
+// number). Material POs are purchasing documents and are deliberately left alone.
+const PROVINCE_NAMES: Record<string, string> = {
+  ON: 'Ontario', BC: 'British Columbia', AB: 'Alberta', QC: 'Quebec', MB: 'Manitoba',
+  SK: 'Saskatchewan', NS: 'Nova Scotia', NB: 'New Brunswick', NL: 'Newfoundland and Labrador',
+  PE: 'Prince Edward Island', YT: 'Yukon', NT: 'Northwest Territories', NU: 'Nunavut',
+};
+
+async function extractMeasurePoLead(base44: any, accessToken: string, messageId: string, message: any) {
+  const subject = String(message.subject || '');
+  if (!/purchase order/i.test(subject)) return null;
+  if (!message.hasAttachments) return null;
+
+  let attachments: any[] = [];
+  try {
+    const attachRes = await graphRequest(accessToken, `/me/messages/${messageId}/attachments`);
+    attachments = (attachRes?.value || []) as any[];
+  } catch (e) {
+    console.log('PO attachment list failed:', (e as Error).message);
+    return null;
+  }
+  const pdf = attachments.find((a) => String(a.contentType || '').toLowerCase() === 'application/pdf' || /\.pdf$/i.test(String(a.name || '')));
+  if (!pdf) return null;
+
+  let pdfUrl = await uploadAttachment(base44, pdf);
+  if (!pdfUrl) pdfUrl = await fetchAttachmentBinaryUpload(base44, accessToken, messageId, pdf);
+  if (!pdfUrl) return null;
+
+  let out: any = null;
+  try {
+    const res = await base44.asServiceRole.integrations.Core.ExtractDataFromUploadedFile({
+      file_url: pdfUrl,
+      json_schema: {
+        type: 'object',
+        properties: {
+          po_number: { type: 'string' },
+          store_number: { type: 'string' },
+          order_date: { type: 'string' },
+          customer_name: { type: 'string' },
+          address: { type: 'string' },
+          city: { type: 'string' },
+          province: { type: 'string' },
+          postal_code: { type: 'string' },
+          phone: { type: 'string' },
+          service_or_project_type: { type: 'string' },
+          line_items: { type: 'array', items: { type: 'string' } },
+        },
+      },
+    });
+    out = res?.output || null;
+  } catch (e) {
+    console.log('PO PDF extraction failed:', (e as Error).message);
+    return null;
+  }
+  if (!out) return null;
+
+  // Only a MEASURE order is a lead. Anything else on a PO (materials) is a
+  // purchasing document and must not create a lead.
+  if (!String(out.service_or_project_type || '').toUpperCase().includes('MEASURE')) return null;
+
+  const province = String(out.province || '').trim().toUpperCase();
+  const poNumber = String(out.po_number || '').trim() || (subject.match(/#\s*(\d+)/) || [])[1] || null;
+  const lineItems = Array.isArray(out.line_items) ? out.line_items.filter(Boolean) : [];
+  const isRevised = /revised/i.test(subject);
+
+  return {
+    is_lead: true,
+    customer_name: out.customer_name ? String(out.customer_name).replace(/\s*,\s*/g, ', ').trim() : null,
+    email: null,
+    phone: out.phone || null,
+    address: out.address || null,
+    city: out.city || null,
+    postal_code: out.postal_code || null,
+    service_name: 'MEASURE',
+    lead_type: 'Measure',
+    renovation_type: null,
+    booking_id: poNumber,
+    store_number: out.store_number ? String(out.store_number).trim() : null,
+    region: PROVINCE_NAMES[province] || null,
+    notes: [
+      `Home Depot ${isRevised ? 'REVISED ' : ''}MEASURE purchase order #${poNumber || 'unknown'} (store ${out.store_number || 'unknown'}).`,
+      out.order_date ? `Order date: ${out.order_date}.` : '',
+      lineItems.length ? `PO lines:\n${lineItems.map((l: string) => '- ' + l).join('\n')}` : '',
+    ].filter(Boolean).join('\n') || null,
+  };
+}
+
 // Upload a single email attachment to project storage, returning its file URL
 async function uploadAttachment(base44: any, attachment: any): Promise<string | null> {
   const maxBytes = 8 * 1024 * 1024;
@@ -295,8 +384,13 @@ Deno.serve(async (req) => {
           }
         });
 
+        // A Home Depot MEASURE purchase order (including revised POs) keeps every
+        // customer detail inside its attached PDF, so read those directly instead
+        // of asking the LLM to guess from a body that carries none.
+        const poLead = await extractMeasurePoLead(base44, accessToken, messageId, message);
+
         // Extract lead info using LLM
-        const extracted = await extractLeadFromEmail(base44, subject, plainBody, fromName, fromEmail);
+        const extracted = poLead || await extractLeadFromEmail(base44, subject, plainBody, fromName, fromEmail);
 
         // The LLM occasionally returns the literal string "null" (or "n/a") for
         // fields it was told to set to null — the JSON schema types every field as
