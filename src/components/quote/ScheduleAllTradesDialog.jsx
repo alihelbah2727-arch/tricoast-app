@@ -20,6 +20,7 @@ import { buildScopePriceIndex, contractorScopePricePatch } from '@/lib/contracto
 import RichMessageEditor from '@/components/ui/RichMessageEditor';
 import { invokeErrorMessage } from '@/lib/invokeError';
 import { useAllUsers } from '@/lib/useAllUsers';
+import { useAuth } from '@/lib/AuthContext';
 import { refreshQuoteCaches } from '@/lib/refreshQuoteCaches';
 
 const SCOPE_VERSIONS = [
@@ -45,6 +46,10 @@ const TRADE_COLORS = {
 
 export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, suggestedDate, onSaved, hideSendScopes = false }) {
   const queryClient = useQueryClient();
+  // Scheduler signing the tentative-start email sent to the customer.
+  const { user } = useAuth();
+  const schedulerName = user?.full_name || user?.email || 'Scheduling Team';
+  const schedulerEmail = user?.email || '';
   const [tradeDates, setTradeDates] = useState({});
   const [tradeTimes, setTradeTimes] = useState({});
   const [dateType, setDateType] = useState('tentative');
@@ -550,6 +555,11 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
 <p>Please contact your sales representative or project manager with any issues or concerns.</p>
 <p>Thank you once again for the opportunity to work in your home.</p>
 <br/>
+<p style="color:#444;">Thank you,<br/><br/>
+<strong>${schedulerName}</strong><br/>
+${schedulerEmail ? `${schedulerEmail}<br/>` : ''}
+Scheduling — TriCoast Renovations
+</p>
 <p style="color:#444;"><strong>TRICOAST RENOVATIONS LTD.</strong><br/>10 – 4 Abacus Road<br/>Brampton, ON L6T 5J6<br/>Tel: (905) 669-7298<br/>Email: admin@tricoastrenos.com<br/><a href="http://www.tricoastrenos.com" style="color:#e05c20;">www.tricoastrenos.com</a></p>
 </div>`,
           });
