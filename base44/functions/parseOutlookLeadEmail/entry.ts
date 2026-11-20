@@ -446,6 +446,17 @@ Deno.serve(async (req) => {
           if (!extracted.renovation_type && derived.renovation_type) extracted.renovation_type = derived.renovation_type;
         }
 
+        // Pin the MEASURE number as the booking id whenever the email names one.
+        // The order number that rides alongside it is kept separately so it can
+        // be matched against, but it never becomes the lead's identity.
+        const measureNo = measureNumberFromText(subject, plainBody);
+        if (measureNo && String(extracted.booking_id || '').trim() !== measureNo) {
+          if (!extracted.order_number && extracted.booking_id) {
+            extracted.order_number = String(extracted.booking_id).trim();
+          }
+          extracted.booking_id = measureNo;
+        }
+
         // Normalize contact + booking fields so the narrow dedupe matches the
         // HD API path, which stores email lowercased and booking_id trimmed.
         // Without this, a customer reply whose email comes back from the LLM
