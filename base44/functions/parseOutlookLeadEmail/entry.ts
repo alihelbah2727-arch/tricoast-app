@@ -503,17 +503,22 @@ Deno.serve(async (req) => {
         // EITHER, so the same measure never creates a second lead just because a
         // later email in the thread surfaced the other number.
         let existingLead: any = null;
+        // Look each key up with a plain equality match and confirm the returned
+        // record really carries that key. The previous single query used an $in
+        // operator, which this function runtime does not apply — it answered with
+        // the OLDEST lead in the database instead, so every new Home Depot lead
+        // was skipped as a "duplicate" of that one record.
+        const JUNK_KEYS = new Set(['', 'null', 'n/a', 'na', 'none', 'undefined']);
         const bookingKeys = Array.from(new Set(
           [extracted.booking_id, extracted.order_number]
             .filter(Boolean)
             .map((v: any) => String(v).trim())
+            .filter((v: string) => !JUNK_KEYS.has(v.toLowerCase()))
         ));
-        if (bookingKeys.length > 0) {
-          const byBooking = await base44.asServiceRole.entities.Lead.filter(
-            { booking_id: { $in: bookingKeys } },
-            'created_date'
-          );
-          if (byBooking.length > 0) existingLead = byBooking[0];
+        for (const key of bookingKeys) {
+          const byBooking = await base44.asServiceRole.entities.Lead.filter({ booking_id: key }, 'created_date');
+          const bookingHit = byBooking.find((l: any) => String(l.booking_id || '').trim() === key);
+          if (bookingHit) { existingLead = bookingHit; break; }
         }
         // Email-based narrow dedupe only applies to emails WITHOUT a booking ID — i.e.
         // genuine customer replies/forwards, not new HD lead emails.
@@ -591,7 +596,8 @@ Deno.serve(async (req) => {
         let leadNumber = null;
         try {
           const genRes = await base44.asServiceRole.functions.invoke('generateLeadNumber', {});
-          leadNumber = genRes?.lead_number || null;
+          // invoke() answers with a response envelope — the number lives on .data.
+          leadNumber = genRes?.data?.lead_number || genRes?.lead_number || null;
         } catch (e) {
           console.log('Could not generate lead number:', e.message);
         }
