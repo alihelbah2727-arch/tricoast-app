@@ -483,6 +483,10 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
   const repName = quote.sales_rep_name || 'your sales representative';
   const repEmail = quote.sales_rep_email;
   const renovationType = quote.renovation_type || 'your renovation';
+  // The tentative-start email is signed by the scheduler sending it, so the
+  // customer knows who is coordinating their start-date confirmation.
+  const schedulerName = user?.full_name || user?.email || 'Scheduling Team';
+  const schedulerEmail = user?.email || '';
 
   const [pmDialogOpen, setPmDialogOpen] = useState(false);
   const [selectedPmId, setSelectedPmId] = useState('');
@@ -666,6 +670,12 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
 <p>Thank you once again for the opportunity to work in your home.</p>
 
 <br/>
+<p style="color:#444;">Thank you,<br/><br/>
+<strong>${schedulerName}</strong><br/>
+${schedulerEmail ? `${schedulerEmail}<br/>` : ''}
+Scheduling — TriCoast Renovations
+</p>
+
 <p style="color:#444;">
 <strong>TRICOAST RENOVATIONS LTD.</strong><br/>
 10 – 4 Abacus Road<br/>
@@ -749,6 +759,12 @@ Email: admin@tricoastrenos.com<br/>
 <p>Thank you once again for the opportunity to work in your home.</p>
 
 <br/>
+<p style="color:#444;">Thank you,<br/><br/>
+<strong>${schedulerName}</strong><br/>
+${schedulerEmail ? `${schedulerEmail}<br/>` : ''}
+Scheduling — TriCoast Renovations
+</p>
+
 <p style="color:#444;">
 <strong>TRICOAST RENOVATIONS LTD.</strong><br/>
 10 – 4 Abacus Road<br/>
