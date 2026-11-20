@@ -649,6 +649,9 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
                                     </span>
                                   )}
                                 </div>
+                                <div className="mt-0.5 text-[11px] text-foreground font-medium truncate max-w-[170px]" title={q.customerName || ''}>
+                                  {q.customerName || '—'}
+                                </div>
                               </td>
                               <td className="px-3 py-3 align-top text-muted-foreground">
                                 <div className="truncate max-w-[150px]">{q.renovationType || '—'}</div>
