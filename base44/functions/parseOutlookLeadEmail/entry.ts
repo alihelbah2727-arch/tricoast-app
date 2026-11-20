@@ -78,7 +78,8 @@ Extract the following fields if present. Return ONLY a JSON object with these fi
 - postal_code: customer postal code
 - service_name: the raw service/project type text exactly as it appears in the email (e.g. "Bathroom Renovation Services", "Tub to Shower Conversion", "Supply & Install", "Labour Only") — look for "Service" or "Project Type" fields. Copy this verbatim from the email's Service/Project Type field.
 - renovation_type: Derive this ONLY from the service_name field above. Return "Tub to Shower Conversion" ONLY if the service_name itself explicitly contains the words "tub to shower" (or "tub-to-shower"). Do NOT infer it from the notes, customer comments, body text, or any other part of the email — if the service_name does not literally mention converting a tub to a shower, return null. Generic service names like "Bathroom Renovation Services" must map to null.
-- booking_id: the Booking ID number from the email (e.g. "701747282") — look for "Booking ID No" or "Booking ID No:"
+- booking_id: the Booking ID / Purchase Order / Measure number from the email (e.g. "701747282" or "539806113") — look for "Booking ID No", "Purchase Order", "PO Number" or "Measure Number". This is the number that identifies the measure/job itself. NEVER put the "Order Number" or "Sales Order" number here.
+- order_number: the separate Home Depot order / sales order number (e.g. "618368810"), ONLY when the email shows one that is different from the booking/PO/measure number above — otherwise null.
 - store_number: the store number from the email (e.g. "7026") — look for "Store" followed by a number
 - region: the full Canadian province name derived from the province abbreviation in the address (e.g. "ON" → "Ontario", "BC" → "British Columbia", "AB" → "Alberta", "QC" → "Quebec", "MB" → "Manitoba", "SK" → "Saskatchewan", "NS" → "Nova Scotia", "NB" → "New Brunswick", "NL" → "Newfoundland and Labrador", "PE" → "Prince Edward Island", "YT" → "Yukon", "NT" → "Northwest Territories", "NU" → "Nunavut") — look for the province abbreviation in the address field
 - notes: any other relevant context from the email (e.g. scheduling preferences, access notes, special requests, budget, photos availability). Do NOT include the renovation type or service/project type here — those are captured in renovation_type and service_name. Specifically, do not mention "Tub to Shower Conversion", "tub to shower", or any generic service label in the notes field; only include concrete customer-provided details beyond the service type.
@@ -101,6 +102,7 @@ If this email does not appear to be a customer lead inquiry (e.g. it's spam, int
         renovation_type: { type: 'string' },
         service_name: { type: 'string' },
         booking_id: { type: 'string' },
+        order_number: { type: 'string' },
         store_number: { type: 'string' },
         region: { type: 'string' },
         notes: { type: 'string' },
@@ -137,6 +139,17 @@ const PROVINCE_NAMES: Record<string, string> = {
   PE: 'Prince Edward Island', YT: 'Yukon', NT: 'Northwest Territories', NU: 'Nunavut',
 };
 
+// Home Depot measure emails name the measure as "Measure po 539806113" (or
+// "Measure #539806113") alongside a separate order number, e.g.
+// "ON 7003 JAMES AUGUSTINE 618368810  Measure po 539806113". The measure number
+// is the lead's identity: the order number must never become the booking id,
+// or a single measure ends up as two leads.
+function measureNumberFromText(subject: string, body: string): string | null {
+  const text = `${subject || ''}\n${body || ''}`;
+  const m = text.match(/measure\s*(?:po|purchase\s*order|#|no\.?|number)?\s*[:#]?\s*(\d{6,})/i);
+  return m ? m[1].trim() : null;
+}
+
 async function extractMeasurePoLead(base44: any, accessToken: string, messageId: string, message: any) {
   const subject = String(message.subject || '');
   if (!/purchase order/i.test(subject)) return null;
@@ -165,6 +178,7 @@ async function extractMeasurePoLead(base44: any, accessToken: string, messageId:
         type: 'object',
         properties: {
           po_number: { type: 'string' },
+          sales_order_number: { type: 'string' },
           store_number: { type: 'string' },
           order_date: { type: 'string' },
           customer_name: { type: 'string' },
@@ -190,7 +204,13 @@ async function extractMeasurePoLead(base44: any, accessToken: string, messageId:
   if (!String(out.service_or_project_type || '').toUpperCase().includes('MEASURE')) return null;
 
   const province = String(out.province || '').trim().toUpperCase();
-  const poNumber = String(out.po_number || '').trim() || (subject.match(/#\s*(\d+)/) || [])[1] || null;
+  // The Purchase Order number in the subject is the measure number and is the
+  // reliable key. The PDF also carries a separate Sales Order number, which must
+  // never become the lead's booking id — that would split one measure in two.
+  const subjectPo = (subject.match(/#\s*(\d+)/) || [])[1] || null;
+  const poNumber = subjectPo || String(out.po_number || '').trim() || null;
+  const salesOrder = String(out.sales_order_number || '').trim() || null;
+  const orderNumber = salesOrder && salesOrder !== poNumber ? salesOrder : null;
   const lineItems = Array.isArray(out.line_items) ? out.line_items.filter(Boolean) : [];
   const isRevised = /revised/i.test(subject);
 
@@ -206,11 +226,13 @@ async function extractMeasurePoLead(base44: any, accessToken: string, messageId:
     lead_type: 'Measure',
     renovation_type: null,
     booking_id: poNumber,
+    order_number: orderNumber,
     store_number: out.store_number ? String(out.store_number).trim() : null,
     region: PROVINCE_NAMES[province] || null,
     notes: [
       `Home Depot ${isRevised ? 'REVISED ' : ''}MEASURE purchase order #${poNumber || 'unknown'} (store ${out.store_number || 'unknown'}).`,
       out.order_date ? `Order date: ${out.order_date}.` : '',
+      orderNumber ? `Sales order: ${orderNumber}.` : '',
       lineItems.length ? `PO lines:\n${lineItems.map((l: string) => '- ' + l).join('\n')}` : '',
     ].filter(Boolean).join('\n') || null,
   };
@@ -431,6 +453,7 @@ Deno.serve(async (req) => {
         // a sparse duplicate lead.
         if (extracted.email) extracted.email = String(extracted.email).trim().toLowerCase();
         if (extracted.booking_id) extracted.booking_id = String(extracted.booking_id).trim();
+        if (extracted.order_number) extracted.order_number = String(extracted.order_number).trim();
         if (extracted.store_number) extracted.store_number = String(extracted.store_number).trim();
         if (extracted.phone) extracted.phone = String(extracted.phone).trim();
 
@@ -464,9 +487,21 @@ Deno.serve(async (req) => {
         // reply. Such leads must NOT be swallowed by the email-based dedupe; they fall
         // through to the broader duplicate-client detection below and are created as a
         // linked child lead so they surface in Duplicate Client Review.
+        // One lead per measure: a Home Depot measure email can show both the
+        // measure/PO number and a separate order (sales order) number. Match on
+        // EITHER, so the same measure never creates a second lead just because a
+        // later email in the thread surfaced the other number.
         let existingLead: any = null;
-        if (extracted.booking_id) {
-          const byBooking = await base44.asServiceRole.entities.Lead.filter({ booking_id: extracted.booking_id });
+        const bookingKeys = Array.from(new Set(
+          [extracted.booking_id, extracted.order_number]
+            .filter(Boolean)
+            .map((v: any) => String(v).trim())
+        ));
+        if (bookingKeys.length > 0) {
+          const byBooking = await base44.asServiceRole.entities.Lead.filter(
+            { booking_id: { $in: bookingKeys } },
+            'created_date'
+          );
           if (byBooking.length > 0) existingLead = byBooking[0];
         }
         // Email-based narrow dedupe only applies to emails WITHOUT a booking ID — i.e.
