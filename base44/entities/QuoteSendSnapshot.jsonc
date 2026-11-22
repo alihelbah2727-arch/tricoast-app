@@ -1,0 +1,145 @@
+{
+  "name": "QuoteSendSnapshot",
+  "type": "object",
+  "description": "An immutable snapshot of a quote exactly as it was sent to the customer, together with that sent version's own public link token. A new snapshot is created every time a quote is sent or shared as a link, so later Quote Builder edits can never change what a customer already received. Public quote links resolve to their snapshot, never to live quote data.",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the Quote this sent version belongs to"
+    },
+    "quote_number": {
+      "type": "string",
+      "description": "Quote number snapshot"
+    },
+    "customer_name": {
+      "type": "string",
+      "description": "Customer name snapshot"
+    },
+    "version_number": {
+      "type": "number",
+      "default": 1,
+      "description": "Sent-version sequence for this quote (1 = first link sent, 2 = revised quote, ...)"
+    },
+    "token": {
+      "type": "string",
+      "description": "Unguessable public token identifying this sent version; appended to the customer quote link"
+    },
+    "payload_uri": {
+      "type": "string",
+      "description": "Private file holding the frozen customer-facing quote, service lines, material lines and merged source quotes at the moment this version was sent"
+    },
+    "total": {
+      "type": "number",
+      "default": 0,
+      "description": "Quote total at send time"
+    },
+    "channel": {
+      "type": "string",
+      "enum": [
+        "email",
+        "outlook_draft",
+        "sms",
+        "link"
+      ],
+      "default": "email",
+      "description": "How this version was delivered to the customer"
+    },
+    "recipients": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Customer email addresses this version was sent to"
+    },
+    "sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When this version was sent"
+    },
+    "sent_by_email": {
+      "type": "string",
+      "description": "Email of the user who sent this version"
+    },
+    "sent_by_name": {
+      "type": "string",
+      "description": "Name of the user who sent this version"
+    }
+  },
+  "required": [
+    "quote_id",
+    "token",
+    "payload_uri"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        }
+      ]
+    },
+    "update": false,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

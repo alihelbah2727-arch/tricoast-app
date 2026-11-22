@@ -1,0 +1,111 @@
+{
+  "name": "HDLeadIntakeLog",
+  "type": "object",
+  "properties": {
+    "intake_status": {
+      "type": "string",
+      "enum": [
+        "Received",
+        "Validated",
+        "Assigned",
+        "Duplicate",
+        "Paused",
+        "Unrecognized",
+        "Failed"
+      ],
+      "default": "Received",
+      "description": "Processing status of this intake request. 'Paused' = the lead's Lead Type is paused in Lead Automation, so the lead was held out and not created. 'Unrecognized' = no canonical Lead Type could be derived from the payload, so the lead was held out instead of creating a blank-type lead."
+    },
+    "lead_id": {
+      "type": "string",
+      "description": "Created Lead entity ID (if successful)"
+    },
+    "booking_id": {
+      "type": "string",
+      "description": "Home Depot booking/lead ID from the payload"
+    },
+    "customer_name": {
+      "type": "string"
+    },
+    "customer_email": {
+      "type": "string"
+    },
+    "customer_phone": {
+      "type": "string"
+    },
+    "store_number": {
+      "type": "string"
+    },
+    "store_name": {
+      "type": "string"
+    },
+    "region": {
+      "type": "string"
+    },
+    "lead_type": {
+      "type": "string",
+      "description": "Renovation/lead type from HD payload"
+    },
+    "assigned_to_email": {
+      "type": "string",
+      "description": "Consultant email assigned to this lead"
+    },
+    "assigned_to_name": {
+      "type": "string"
+    },
+    "assignment_failed": {
+      "type": "boolean",
+      "default": false,
+      "description": "True if auto-assignment failed and was routed to admin"
+    },
+    "duplicate_of_lead_id": {
+      "type": "string",
+      "description": "ID of the existing lead this is a duplicate of"
+    },
+    "error_message": {
+      "type": "string",
+      "description": "Error details if intake_status is Failed, Paused, or Unrecognized"
+    },
+    "raw_payload": {
+      "type": "string",
+      "description": "Full JSON payload received from Home Depot (stringified)"
+    },
+    "source_ip": {
+      "type": "string",
+      "description": "IP address of the calling server"
+    },
+    "api_key_used": {
+      "type": "string",
+      "description": "Last 4 chars of API key used for identification"
+    },
+    "preferred_appointment_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "preferred_appointment_time": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "intake_status"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "user_condition": {
+        "role": {
+          "$in": [
+            "admin",
+            "data_admin"
+          ]
+        }
+      }
+    },
+    "update": false,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,243 @@
+{
+  "name": "RestoreDrill",
+  "type": "object",
+  "description": "One isolated test-restore drill of a verified TriCoast OS backup. The drill reads a small sample of records from the backup in AWS S3 (read-only) and replays the restore entirely in memory: it assigns each sampled record a fresh id the way Base44 does on create (Base44 never preserves a supplied id), rewrites every relationship field through the old-to-new id map, then validates original ids, field values, relationships and record counts against the backup. Nothing is written to production or to any database, so production can never be overwritten or deleted by a drill. Append-only: once written it is not updated. Production restoration is not enabled by this module.",
+  "properties": {
+    "run_id": {
+      "type": "string",
+      "description": "BackupRun the drill sampled. Empty when the drill targeted a raw prefix such as a monthly recovery point."
+    },
+    "run_date": {
+      "type": "string"
+    },
+    "prefix": {
+      "type": "string",
+      "description": "S3 prefix of the backup that was sampled"
+    },
+    "point_kind": {
+      "type": "string",
+      "enum": [
+        "daily",
+        "monthly"
+      ],
+      "default": "daily"
+    },
+    "confirmed": {
+      "type": "boolean",
+      "default": false,
+      "description": "True only when the administrator typed the explicit confirmation phrase before the drill ran"
+    },
+    "executed_by_email": {
+      "type": "string"
+    },
+    "executed_by_name": {
+      "type": "string"
+    },
+    "executed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "duration_ms": {
+      "type": "number",
+      "default": 0
+    },
+    "mode": {
+      "type": "string",
+      "default": "in_memory_simulation",
+      "description": "How isolation was achieved. in_memory_simulation = the restore is replayed in memory with no database write; no isolated database is available to app code"
+    },
+    "production_writes": {
+      "type": "number",
+      "default": 0,
+      "description": "Number of records written to production by the drill. Always 0."
+    },
+    "sample_size_per_entity": {
+      "type": "number",
+      "default": 0
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "passed",
+        "warning",
+        "failed"
+      ],
+      "description": "failed = a sampled record changed value, lost its relationship or a count disagreed; warning = the drill is clean but some relationships point outside the sample or an entity could not be read; passed = every check passed"
+    },
+    "entities_sampled": {
+      "type": "number",
+      "default": 0
+    },
+    "records_sampled": {
+      "type": "number",
+      "default": 0
+    },
+    "records_restored": {
+      "type": "number",
+      "default": 0
+    },
+    "ids_preserved": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether original record ids survive a restore. Always false: Base44 assigns a fresh id on create."
+    },
+    "id_map_size": {
+      "type": "number",
+      "default": 0
+    },
+    "field_mismatches": {
+      "type": "number",
+      "default": 0
+    },
+    "relationship_checked": {
+      "type": "number",
+      "default": 0
+    },
+    "relationship_rewritten": {
+      "type": "number",
+      "default": 0
+    },
+    "relationship_outside_sample": {
+      "type": "number",
+      "default": 0
+    },
+    "relationship_broken": {
+      "type": "number",
+      "default": 0
+    },
+    "count_mismatches": {
+      "type": "number",
+      "default": 0
+    },
+    "checks": {
+      "type": "array",
+      "default": [],
+      "description": "The validation checks and their outcome",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "per_entity": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "backup_records": {
+            "type": "number"
+          },
+          "sampled": {
+            "type": "number"
+          },
+          "restored": {
+            "type": "number"
+          },
+          "field_mismatches": {
+            "type": "number"
+          },
+          "relationships_rewritten": {
+            "type": "number"
+          },
+          "relationships_outside_sample": {
+            "type": "number"
+          },
+          "relationships_broken": {
+            "type": "number"
+          },
+          "count_ok": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "warning",
+              "failed",
+              "skipped"
+            ]
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "What this drill could not prove, stated plainly"
+    },
+    "audit": {
+      "type": "array",
+      "default": [],
+      "description": "Step-by-step audit trail of the drill",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "step": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "prefix",
+    "status",
+    "executed_at"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": false,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

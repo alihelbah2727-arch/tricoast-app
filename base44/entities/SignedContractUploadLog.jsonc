@@ -1,0 +1,104 @@
+{
+  "name": "SignedContractUploadLog",
+  "type": "object",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the Quote entity"
+    },
+    "quote_number": {
+      "type": "string",
+      "description": "Quote number snapshot"
+    },
+    "uploaded_by_email": {
+      "type": "string",
+      "description": "Email of the sales rep who uploaded the contract"
+    },
+    "uploaded_by_name": {
+      "type": "string",
+      "description": "Name of the sales rep who uploaded the contract"
+    },
+    "uploaded_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the contract was uploaded"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Optional notes from the sales rep about the upload"
+    },
+    "file_url": {
+      "type": "string",
+      "description": "URL to the uploaded signed contract file"
+    },
+    "file_name": {
+      "type": "string",
+      "description": "Original filename of the uploaded contract"
+    },
+    "file_type": {
+      "type": "string",
+      "description": "MIME type of the uploaded file"
+    }
+  },
+  "required": [
+    "quote_id",
+    "uploaded_by_email",
+    "uploaded_date",
+    "file_url"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "data.uploaded_by_email": "{{user.email}}"
+        },
+        {
+
+          "user_condition": {
+
+            "role": "admin"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "sales_manager"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "finance"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "contract_admin"
+
+          }
+
+        }
+      ]
+    },
+    "update": false,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

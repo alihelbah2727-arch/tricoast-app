@@ -1,0 +1,872 @@
+{
+  "name": "Quote",
+  "type": "object",
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.sales_rep_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "hr"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "subcontractor"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.sales_rep_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "subcontractor"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  },
+  "properties": {
+    "sharepoint_id": {
+      "type": "string"
+    },
+    "quote_number": {
+      "type": "string"
+    },
+    "quote_label": {
+      "type": "string",
+      "description": "Optional custom label/nickname for this quote set by the user"
+    },
+    "parent_quote_id": {
+      "type": "string"
+    },
+    "merged_from_quote_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "lead_id": {
+      "type": "string"
+    },
+    "customer_id": {
+      "type": "string"
+    },
+    "customer_name": {
+      "type": "string"
+    },
+    "customer_email": {
+      "type": "string"
+    },
+    "customer_phone": {
+      "type": "string"
+    },
+    "customer_address": {
+      "type": "string"
+    },
+    "customer_city": {
+      "type": "string",
+      "description": "City of the job site. Copied from the source Lead at quote creation and kept in sync when the lead is edited."
+    },
+    "customer_postal_code": {
+      "type": "string",
+      "description": "Postal code of the job site. Copied from the source Lead at quote creation and kept in sync when the lead is edited."
+    },
+    "customer_language": {
+      "type": "string",
+      "enum": [
+        "en",
+        "fr"
+      ],
+      "default": "en",
+      "description": "Language the CUSTOMER receives documents in for this job (quote, scope of work, contract, emails). Deliberately stored on the quote and kept separate from any user's interface-language preference: a document follows the customer, never the person generating it. Empty/absent is treated as English."
+    },
+    "legal_review_required": {
+      "type": "boolean",
+      "default": false,
+      "description": "Flagged when this job's customer-facing documents are produced in a language other than English, so the legal wording (contract terms, waiver, scope clauses) is reviewed by a human before anything is sent. The translation is a draft, never an automatic legal sign-off."
+    },
+    "legal_review_notes": {
+      "type": "string",
+      "description": "Reviewer notes recorded when the legal wording of a non-English document was checked, and by whom."
+    },
+    "lockbox_code": {
+      "type": "string",
+      "description": "Lockbox / key access code for the property site. Copied from the source Lead at quote creation so contractors can access the site."
+    },
+    "parking_instructions": {
+      "type": "string",
+      "description": "Parking instructions for contractors visiting the site. Copied from the source Lead at quote creation."
+    },
+    "buzz_code": {
+      "type": "string",
+      "description": "Building buzzer / intercom code for site access. Copied from the source Lead at quote creation; editable when condo charge is enabled."
+    },
+    "has_concierge": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the building has a concierge for site access. Copied from the source Lead at quote creation; editable when condo charge is enabled."
+    },
+    "concierge_info": {
+      "type": "string",
+      "description": "Concierge contact details / instructions (e.g. name, phone, hours). Copied from the source Lead at quote creation; editable when condo charge is enabled."
+    },
+    "store_number": {
+      "type": "string"
+    },
+    "store_name": {
+      "type": "string"
+    },
+    "district": {
+      "type": "string"
+    },
+    "region": {
+      "type": "string"
+    },
+    "renovation_type": {
+      "type": "string",
+      "enum": [
+        "3PC Bathroom",
+        "4 Piece Bathroom",
+        "Powder Room",
+        "Basement Bath New Build",
+        "Full Kitchen Renovation",
+        "Home Renos",
+        "Miscellaneous Fees",
+        "Tub to Shower Conversion",
+        "Tile Install"
+      ],
+      "description": "Type of renovation. 'Home Renos' is a general type that ties to Full Kitchen Renovation line items & pricing (scheduling template, material markup, rough materials)."
+    },
+    "property_type": {
+      "type": "string",
+      "enum": [
+        "Home",
+        "Town House"
+      ],
+      "default": "Home"
+    },
+    "sales_rep_name": {
+      "type": "string"
+    },
+    "sales_rep_email": {
+      "type": "string"
+    },
+    "sales_rep_phone": {
+      "type": "string",
+      "description": "Sales rep phone number from their profile"
+    },
+    "project_manager_name": {
+      "type": "string",
+      "description": "Name of the project manager assigned to this renovation"
+    },
+    "project_manager_email": {
+      "type": "string",
+      "description": "Email of the project manager assigned to this renovation"
+    },
+    "senior_project_manager_name": {
+      "type": "string",
+      "description": "Name of the senior project manager assigned to this renovation"
+    },
+    "senior_project_manager_email": {
+      "type": "string",
+      "description": "Email of the senior project manager assigned to this renovation"
+    },
+    "projected_duration": {
+      "type": "string",
+      "description": "Free-text projected job duration (e.g. '5 days', '1-2 weeks')"
+    },
+    "quote_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "sold_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the quote was marked as Sold"
+    },
+    "site_visit_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "last_sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp of the most recent quote or contract send \u2014 drives Sent-tab sorting"
+    },
+    "customer_delivery_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Customer-requested delivery/completion date captured by the scheduling team. Independent of the MaterialOrder delivery_date (PO material delivery). Setting this unlocks the Job Start Date."
+    },
+    "customer_delivery_time": {
+      "type": "string",
+      "description": "Customer-requested delivery start time-of-day (e.g. '09:00', 'morning', '1:00 PM') captured by scheduling right after the job start date is set. Pair with customer_delivery_date for the full delivery window."
+    },
+    "customer_delivery_time_end": {
+      "type": "string",
+      "description": "Customer-requested delivery end time-of-day (e.g. '12:00', '5:00 PM') capturing the close of the delivery window. Pair with customer_delivery_time for the full delivery time range."
+    },
+    "customer_delivery_instructions": {
+      "type": "string",
+      "description": "Free-text delivery instructions (e.g. gate code, drop-off spot, contact on site) captured by scheduling alongside the delivery time. Pair with customer_delivery_date + customer_delivery_time."
+    },
+    "job_start_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Actual job start date set by scheduling"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "New",
+        "Pending",
+        "Sent",
+        "Sold",
+        "Sold Paid in Full",
+        "Merged",
+        "Cancelled"
+      ],
+      "default": "New"
+    },
+    "cancellation_reason": {
+      "type": "string",
+      "description": "Free-text reason provided at time of cancellation"
+    },
+    "cancellation_reason_category": {
+      "type": "string",
+      "enum": [
+        "Customer Request",
+        "Budget / Financing",
+        "Duplicate Quote",
+        "Job Already Done",
+        "No Response",
+        "Scheduling Conflict",
+        "Scope Change",
+        "Other"
+      ],
+      "description": "Structured category for cancellation"
+    },
+    "cancelled_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when the job was cancelled"
+    },
+    "cancelled_by": {
+      "type": "string",
+      "description": "Email of the user who cancelled the job"
+    },
+    "approval_status": {
+      "type": "string",
+      "enum": [
+        "not_required",
+        "pending_approval",
+        "approved",
+        "rejected"
+      ],
+      "default": "not_required"
+    },
+    "approval_notes": {
+      "type": "string"
+    },
+    "approved_by": {
+      "type": "string"
+    },
+    "approval_requested_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    },
+    "manually_archived": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, scheduling has manually archived this job as complete/done. The job leaves the active scheduling tree and appears in the Archived tab. Independent of the soft-delete (is_deleted) flag, so the record stays fully recoverable and is not moved to the Deleted Archive. Cleared by the Unarchive action to return the job to active scheduling."
+    },
+    "manually_archived_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when scheduling manually archived this job from the Scheduling Hub."
+    },
+    "manually_archived_by": {
+      "type": "string",
+      "description": "Email of the user who manually archived this job from the Scheduling Hub."
+    },
+    "is_deleted": {
+      "type": "boolean",
+      "default": false,
+      "description": "Soft-delete flag. When true, the quote is archived (recoverable from the Deleted Archive) instead of permanently removed. Its add-on (child) quotes are archived with it; line-item children stay attached so the archived quote can still be reviewed and restored together."
+    },
+    "deleted_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when the quote was archived (soft-deleted)"
+    },
+    "deleted_by": {
+      "type": "string",
+      "description": "Email of the user who archived (soft-deleted) the quote"
+    },
+    "pinned": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, the quote is pinned to the top of the Quotes list for quick access. Set by any user with read access; visible across the workspace."
+    },
+    "pinned_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when the quote was most recently pinned; used to order pinned quotes"
+    },
+    "is_private": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, the contract PDF / signing page uses the TriCoast private contract template instead of the Home Depot Proposal & Agreement. Copied from the source Lead at quote creation; can also be edited directly on the quote."
+    },
+    "afs_pricing_visible": {
+      "type": "boolean",
+      "default": true,
+      "description": "AFS add-on only. When false, the AFS contract hides adjustment totals and pricing columns/headers (Original Price, New Price, Amount, Sub Total, Tax, Total Payable) so the contract can be sent without dollar figures \u2014 scope and adjustment line items still show. Defaults true so existing AFS contracts keep showing pricing."
+    },
+    "afs_contingency_enabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "AFS add-on only. Internal-only contingency toggle set from the AFS configurator. Deliberately separate from contingency_enabled so it is never added to the quote totals and never appears on the AFS quote or contract."
+    },
+    "afs_contingency_amount": {
+      "type": "number",
+      "default": 0,
+      "description": "AFS add-on only. Internal-only contingency price (pre-tax) set from the AFS configurator. Never included in subtotal / tax / total, line items, contract notes or any customer-facing document."
+    },
+    "documentation_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "complete",
+        "flagged"
+      ],
+      "default": "pending"
+    },
+    "documentation_notes": {
+      "type": "string"
+    },
+    "commission_override_by_finance": {
+      "type": "boolean",
+      "default": false
+    },
+    "consultant_paid": {
+      "type": "boolean",
+      "default": false
+    },
+    "consultant_paid_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "consultant_paid_by": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "after_sold_notes": {
+      "type": "string"
+    },
+    "scope_change_for_scheduling": {
+      "type": "boolean",
+      "default": false,
+      "description": "Set true whenever after_sold_notes is updated, so scheduling is flagged that the job scope changed"
+    },
+    "scope_change_for_scheduling_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp of the most recent after_sold_notes update that flagged scheduling"
+    },
+    "scope_change_for_scheduling_by": {
+      "type": "string",
+      "description": "Email of the user whose after_sold_notes update triggered the flag (best-effort)"
+    },
+    "scope_change_for_scheduling_note": {
+      "type": "string",
+      "description": "Snapshot of the after_sold_notes value that triggered the flag"
+    },
+    "optional_line_items": {
+      "type": "string"
+    },
+    "service_total": {
+      "type": "number",
+      "default": 0
+    },
+    "material_total": {
+      "type": "number",
+      "default": 0
+    },
+    "management_fee_enabled": {
+      "type": "boolean",
+      "default": false
+    },
+    "management_fee": {
+      "type": "number",
+      "default": 0
+    },
+    "condo_charge_enabled": {
+      "type": "boolean",
+      "default": false
+    },
+    "condo_charge": {
+      "type": "number",
+      "default": 0
+    },
+    "scope_condo_charge_enabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "Scheduling-only condo surcharge toggle used by the Scope Panel. Decoupled from the sales-side condo_charge_enabled toggle in the Quote Builder, so scheduling can apply (or remove) a condo surcharge on a trade scope without flipping the Quote Builder's condo toggle. Until scheduling sets it, the Scope Panel falls back to condo_charge_enabled for backward compatibility."
+    },
+    "permit_enabled": {
+      "type": "boolean",
+      "default": false
+    },
+    "permit_amount": {
+      "type": "number",
+      "default": 0
+    },
+    "contingency_enabled": {
+      "type": "boolean",
+      "default": false
+    },
+    "contingency_amount": {
+      "type": "number",
+      "default": 0
+    },
+    "materials_markup_pct": {
+      "type": "number",
+      "default": 0
+    },
+    "materials_markup": {
+      "type": "number",
+      "default": 0
+    },
+    "subtotal": {
+      "type": "number",
+      "default": 0
+    },
+    "tax_rate": {
+      "type": "number",
+      "default": 13
+    },
+    "tax_amount": {
+      "type": "number",
+      "default": 0
+    },
+    "total": {
+      "type": "number",
+      "default": 0
+    },
+    "monthly_loan_estimate": {
+      "type": "number",
+      "default": 0
+    },
+    "contract_value_locked": {
+      "type": "boolean",
+      "default": false,
+      "description": "Set true the first time the quote is marked Sold or its contract is signed (whichever comes first). From then on the agreed value fields (service_total, material_total, management_fee, condo_charge, subtotal, tax_amount, total) are frozen at the snapshot in the job's ContractValueLock record, and a value-changing line-item save is refused in favour of an approved change order / add-on / credit. Never cleared by a status change or a repeat signature event."
+    },
+    "contract_value_locked_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when the contract value was frozen"
+    },
+    "contract_value_lock_id": {
+      "type": "string",
+      "description": "Reference to the ContractValueLock record holding the snapshot, the approved changes and the correction log"
+    },
+    "contract_value_lock_trigger": {
+      "type": "string",
+      "enum": [
+        "sold",
+        "signed",
+        "manual",
+        "reconciled"
+      ],
+      "description": "What froze the value: the quote being marked Sold, the contract being signed, a manual admin lock, or the reconciliation of an existing sold/signed contract"
+    },
+    "manual_total_override": {
+      "type": "number",
+      "default": null,
+      "description": "Admin-only manual override of the quote's final total. When set (not null), the displayed/contract total uses this value instead of the calculated total; subtotal and line-item pricing stay calculated. Implied tax = override - subtotal so the contract math stays consistent. Clearing it (null) restores the calculated total."
+    },
+    "commission_slab": {
+      "type": "string"
+    },
+    "commission_percent": {
+      "type": "number",
+      "default": 0,
+      "description": "Consultant commission percentage for this job (editable by finance). commission_amount = round(total * commission_percent / 100)."
+    },
+    "commission_amount": {
+      "type": "number",
+      "default": 0
+    },
+    "rep_signature": {
+      "type": "string"
+    },
+    "rep_signature_date": {
+      "type": "string"
+    },
+    "customer_signature": {
+      "type": "string"
+    },
+    "customer_signature_date": {
+      "type": "string"
+    },
+    "customer_printed_name": {
+      "type": "string"
+    },
+    "signed_contract_url": {
+      "type": "string"
+    },
+    "signed_contract_uploaded_by": {
+      "type": "string"
+    },
+    "signed_contract_uploaded_date": {
+      "type": "string"
+    },
+    "scheduling_notified": {
+      "type": "boolean",
+      "default": false
+    },
+    "scheduling_ready": {
+      "type": "boolean"
+    },
+    "scheduling_ready_checked_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "scheduling_ready_missing": {
+      "type": "string"
+    },
+    "trade_start_dates": {
+      "type": "object",
+      "default": {}
+    },
+    "trade_contractors": {
+      "type": "object",
+      "default": {},
+      "description": "Map of trade name to assigned contractor/subcontractor name",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "job_installers": {
+      "type": "object",
+      "default": {},
+      "description": "Map of trade name to assigned installer name, set by the contractor",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "job_accepted_by_contractor": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the assigned contractor has acknowledged/accepted this job"
+    },
+    "job_accepted_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when the contractor accepted the job"
+    },
+    "job_accepted_by_name": {
+      "type": "string",
+      "description": "Name of the contractor who accepted the job"
+    },
+    "job_accepted_by_email": {
+      "type": "string",
+      "description": "Email of the contractor who accepted the job"
+    },
+    "contractor_acceptance_verified": {
+      "type": "boolean",
+      "default": false,
+      "description": "Scheduling team has confirmed that contractor acceptance has been verified \u2014 required before scheduling when within 2 weeks of job start"
+    },
+    "contractor_acceptance_verified_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when scheduling team verified contractor acceptance"
+    },
+    "contractor_acceptance_verified_by": {
+      "type": "string",
+      "description": "Email of the scheduling user who checked the acceptance box"
+    },
+    "materials_completion_notified": {
+      "type": "boolean",
+      "default": false
+    },
+    "scope_sent_trades": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Trade names whose scope of work has already been emailed to a contractor from the scheduling Send Scope action. Drives the green per-trade status in the scheduling actions menu."
+    },
+    "scope_sent_versions": {
+      "type": "object",
+      "default": {},
+      "description": "Per-trade history of scope sends: { trade: [{ option, sent_at, sent_to }, ...] } with the most recent entry last. Drives the version + date + count on the per-trade scope chips.",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "option": {
+              "type": "string"
+            },
+            "sent_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "sent_to": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "called_customer": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether scheduling has called the customer (initial contact)"
+    },
+    "called_customer_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "called_customer_by": {
+      "type": "string"
+    },
+    "called_tentative_start": {
+      "type": "boolean",
+      "default": false
+    },
+    "called_tentative_start_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "called_tentative_start_by": {
+      "type": "string"
+    },
+    "called_confirmed_start": {
+      "type": "boolean",
+      "default": false
+    },
+    "called_confirmed_start_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "called_confirmed_start_by": {
+      "type": "string"
+    },
+    "scheduling_notes": {
+      "type": "array",
+      "default": [],
+      "description": "Internal scheduling notes log",
+      "items": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "pm_checklist": {
+      "type": "object",
+      "default": {},
+      "description": "Map of checklist step keys to boolean completion status, managed by Project Manager",
+      "additionalProperties": {
+        "type": "boolean"
+      }
+    },
+    "voc_review_status": {
+      "type": "string",
+      "enum": [
+        "none",
+        "requested",
+        "approved",
+        "declined"
+      ],
+      "default": "none"
+    },
+    "voc_review_requested_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "voc_review_responded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "voc_customer_email_sent": {
+      "type": "boolean",
+      "default": false
+    },
+    "voc_customer_email_sent_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "rough_materials_generated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when rough materials were first generated for this quote. Idempotency marker \u2014 the automation trigger skips quotes that already have this set, so rough materials generate only the first time documentation becomes complete (and manual re-generation from the Rough Materials tab still works)."
+    },
+    "lifecycle_state": {
+      "type": "string",
+      "enum": [
+        "active",
+        "archived",
+        "trashed"
+      ],
+      "default": "active",
+      "description": "Automatic lifecycle state. active = live in the Quotes list; archived = auto-archived after 60 days unsold (recoverable in the Auto-Archived view); trashed = moved to recoverable Trash after 6 calendar months unsold. Separate from is_deleted (manual Deleted Archive) and manually_archived (scheduling). Existing records without the field are treated as active."
+    },
+    "lifecycle_archived_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the automation last auto-archived this quote (60 days unsold). Cleared on reactivation."
+    },
+    "lifecycle_archived_by": {
+      "type": "string",
+      "description": "Actor that auto-archived the quote (\"system\" for the daily job)."
+    },
+    "lifecycle_trashed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the automation last moved this quote to recoverable Trash (6 calendar months unsold). Cleared on reactivation."
+    },
+    "lifecycle_trashed_by": {
+      "type": "string",
+      "description": "Actor that moved the quote to Trash (\"system\" for the daily job)."
+    },
+    "lifecycle_reactivated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Most recent reactivation timestamp. The lifecycle clock restarts from this date (archive after another 60 days, Trash after another 6 months) while created_date is left unchanged."
+    },
+    "lifecycle_reactivated_by": {
+      "type": "string",
+      "description": "Email of the user who reactivated the quote from the Auto-Archived or Trash view."
+    },
+    "lifecycle_review_required": {
+      "type": "boolean",
+      "default": false,
+      "description": "Set true on reactivation so current pricing is reviewed before the quote is resent. Cleared by the approval gate once an admin approves."
+    }
+  },
+  "required": [
+    "customer_name"
+  ]
+}

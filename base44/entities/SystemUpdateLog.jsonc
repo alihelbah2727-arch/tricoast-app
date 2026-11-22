@@ -1,0 +1,91 @@
+{
+  "name": "SystemUpdateLog",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "string",
+      "description": "Version number of the update"
+    },
+    "subject": {
+      "type": "string",
+      "description": "Email subject line"
+    },
+    "message": {
+      "type": "string",
+      "description": "Email body content"
+    },
+    "target_audience": {
+      "type": "string",
+      "enum": [
+        "all",
+        "roles",
+        "specific"
+      ],
+      "description": "How recipients were targeted"
+    },
+    "target_roles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Roles targeted (if target_audience is 'roles')"
+    },
+    "recipient_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Total number of recipients"
+    },
+    "success_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Number of successful deliveries"
+    },
+    "failure_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Number of failed deliveries"
+    },
+    "sent_by_email": {
+      "type": "string",
+      "description": "Email of the user who sent the update"
+    },
+    "sent_by_name": {
+      "type": "string",
+      "description": "Name of the user who sent the update"
+    },
+    "sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the update was sent"
+    },
+    "download_url": {
+      "type": "string",
+      "description": "Download URL if provided"
+    },
+    "attachments_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Number of attachments"
+    }
+  },
+  "required": [
+    "subject",
+    "sent_by_email",
+    "sent_at"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": true,
+    "update": false,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "name": "Notify Consultant on Payment Verified",
+  "description": "Notifies the sales rep/consultant when P1, P2, or P3 is verified so they know they can bill for the job",
+  "trigger": {
+    "condition": "${ (((.trigger.changed_fields | index(\"payment_1_verified\") != null) and (.trigger.data.payment_1_verified == true)) or ((.trigger.changed_fields | index(\"payment_2_verified\") != null) and (.trigger.data.payment_2_verified == true)) or ((.trigger.changed_fields | index(\"payment_3_verified\") != null) and (.trigger.data.payment_3_verified == true))) }",
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "update"
+      ],
+      "entity_name": "QuoteReport"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "notify_consultant_payment_verified",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "notify_consultant": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "notifyConsultantPaymentVerified",
+            "args": {
+              "data": "${ .trigger.data }",
+              "event": {
+                "changed_fields": "${ .trigger.changed_fields }",
+                "entity_id": "${ .trigger.data.id }"
+              }
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Notify consultant",
+            "description": "Tell the rep the payment is verified and they can bill"
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,240 @@
+{
+  "name": "Installer",
+  "type": "object",
+  "properties": {
+    "vendor_id": {
+      "type": "string",
+      "description": "Parent vendor company ID"
+    },
+    "name": {
+      "type": "string",
+      "description": "Installer full name"
+    },
+    "trade": {
+      "type": "string",
+      "enum": [
+        "Carpentry",
+        "Countertops",
+        "Electrical",
+        "Glass",
+        "HVAC",
+        "Labour",
+        "Multiple",
+        "Painting",
+        "Plumbing",
+        "Remediation",
+        "Tile"
+      ],
+      "description": "Trade specialty"
+    },
+    "email": {
+      "type": "string"
+    },
+    "phone": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    },
+    "is_restricted": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this installer is restricted from taking new jobs due to compliance issues"
+    },
+    "restriction_reason": {
+      "type": "string",
+      "description": "Reason for restriction (e.g. expired credentials, missing documents)"
+    },
+    "liability_insurance_expiry": {
+      "type": "string",
+      "format": "date",
+      "description": "Liability insurance expiry date"
+    },
+    "wsib_expiry": {
+      "type": "string",
+      "format": "date",
+      "description": "WSIB expiry date"
+    },
+    "license_expiry": {
+      "type": "string",
+      "format": "date",
+      "description": "Trade license expiry date"
+    },
+    "home_depot_badge_expiry": {
+      "type": "string",
+      "format": "date",
+      "description": "Home Depot badge expiry date"
+    },
+    "home_depot_badge_document_url": {
+      "type": "string",
+      "description": "URL to uploaded Home Depot badge document"
+    },
+    "home_depot_badge_document_name": {
+      "type": "string",
+      "description": "Filename of uploaded Home Depot badge document"
+    },
+    "home_depot_badges": {
+      "type": "array",
+      "default": [],
+      "description": "Home Depot badge entries including Entuitive ID, expiry, and document",
+      "items": {
+        "type": "object",
+        "properties": {
+          "installer_name": {
+            "type": "string"
+          },
+          "badge_number": {
+            "type": "string",
+            "description": "Entuitive ID"
+          },
+          "expiry_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "print_status": {
+            "type": "string"
+          },
+          "document_url": {
+            "type": "string"
+          },
+          "document_name": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "capacity": {
+      "type": "integer",
+      "default": 5,
+      "description": "Maximum number of jobs this installer can handle simultaneously"
+    },
+    "current_job_count": {
+      "type": "integer",
+      "default": 0,
+      "description": "Current number of active jobs assigned to this installer"
+    }
+  },
+  "required": [
+    "vendor_id",
+    "name"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "data.email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+
+          "user_condition": {
+
+            "role": "finance"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "contract_admin"
+
+          }
+
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    }
+  }
+}

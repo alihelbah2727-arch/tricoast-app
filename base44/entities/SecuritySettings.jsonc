@@ -1,0 +1,48 @@
+{
+  "name": "SecuritySettings",
+  "type": "object",
+  "properties": {
+    "setting_key": {
+      "type": "string",
+      "description": "Setting identifier (e.g. 'require_pin_for_admin')"
+    },
+    "setting_value": {
+      "type": "string",
+      "description": "Setting value (stringified JSON for complex values)"
+    },
+    "description": {
+      "type": "string",
+      "description": "Description of what this setting controls"
+    },
+    "last_updated_by_email": {
+      "type": "string",
+      "description": "Email of admin who last updated this setting"
+    }
+  },
+  "required": [
+    "setting_key",
+    "setting_value"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

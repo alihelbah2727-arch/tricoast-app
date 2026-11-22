@@ -1,0 +1,108 @@
+{
+  "name": "QuoteVersion",
+  "type": "object",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the Quote"
+    },
+    "version_number": {
+      "type": "number",
+      "description": "Auto-incremented version number"
+    },
+    "label": {
+      "type": "string",
+      "description": "Optional user-provided label for this version"
+    },
+    "saved_by_name": {
+      "type": "string",
+      "description": "Name of the user who saved this version"
+    },
+    "saved_by_email": {
+      "type": "string",
+      "description": "Email of the user who saved this version"
+    },
+    "payload_uri": {
+      "type": "string",
+      "description": "Private storage URI of this version's full snapshot file (quote fields, service lines and material lines). Snapshots are far larger than an entity field may hold, so the payload lives in this private file and is opened through a signed link when the version is viewed or restored."
+    },
+    "quote_snapshot": {
+      "type": "string",
+      "description": "Legacy inline JSON snapshot of the Quote fields. Kept only so versions saved before snapshot files existed can still be restored; new versions store their snapshot in payload_uri instead."
+    },
+    "services_snapshot": {
+      "type": "string",
+      "description": "Legacy inline JSON snapshot of ServiceLineItems (see payload_uri)."
+    },
+    "materials_snapshot": {
+      "type": "string",
+      "description": "Legacy inline JSON snapshot of MaterialLineItems (see payload_uri)."
+    },
+    "total": {
+      "type": "number",
+      "default": 0,
+      "description": "Total at time of snapshot for display"
+    }
+  },
+  "required": [
+    "quote_id"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "data.saved_by_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "update": false,
+    "delete": {
+      "$or": [
+        {
+          "data.saved_by_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

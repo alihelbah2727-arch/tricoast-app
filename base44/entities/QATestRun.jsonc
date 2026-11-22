@@ -1,0 +1,300 @@
+{
+  "name": "QATestRun",
+  "type": "object",
+  "description": "One execution of a QA test case. Written every time a tester runs a case from the QA dashboard, and also written by an automated regression import when a Playwright spec is matched to a case. The record stores the outcome, who ran it, when, how long it took, the environment and app version tested, and the notes the tester left. A failed run can spawn a QABug, whose id is stored on bug_id so the failure and the bug stay linked.",
+  "properties": {
+    "test_case_id": {
+      "type": "string",
+      "description": "Reference to the QATestCase that was executed"
+    },
+    "test_case_title": {
+      "type": "string"
+    },
+    "test_id": {
+      "type": "string",
+      "description": "Human-readable reference of the case (TC-0001)"
+    },
+    "module": {
+      "type": "string"
+    },
+    "priority": {
+      "type": "string"
+    },
+    "test_type": {
+      "type": "string",
+      "enum": [
+        "Manual",
+        "Automated"
+      ],
+      "default": "Manual"
+    },
+    "result": {
+      "type": "string",
+      "enum": [
+        "Passed",
+        "Failed",
+        "Blocked",
+        "Skipped"
+      ],
+      "description": "Outcome of this execution"
+    },
+    "release": {
+      "type": "string"
+    },
+    "environment": {
+      "type": "string",
+      "enum": [
+        "Staging",
+        "Production"
+      ],
+      "default": "Staging"
+    },
+    "executed_by_email": {
+      "type": "string"
+    },
+    "executed_by_name": {
+      "type": "string"
+    },
+    "executed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "duration_minutes": {
+      "type": "number",
+      "default": 0
+    },
+    "actual_result": {
+      "type": "string",
+      "description": "What actually happened during the run"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "bug_id": {
+      "type": "string",
+      "description": "Bug raised from this failed run"
+    },
+    "bug_title": {
+      "type": "string"
+    },
+    "app_version": {
+      "type": "string"
+    },
+    "browser_info": {
+      "type": "string"
+    },
+    "attachments": {
+      "type": "array",
+      "default": [],
+      "description": "Evidence captured during the run. Files are stored privately and opened through a signed link.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "file_uri": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "test_case_id",
+    "result"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    }
+  }
+}

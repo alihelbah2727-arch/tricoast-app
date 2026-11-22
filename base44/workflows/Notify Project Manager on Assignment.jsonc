@@ -1,0 +1,40 @@
+{
+  "name": "Notify Project Manager on Assignment",
+  "description": "Sends an email and in-app notification to a project manager when they are assigned to a quote (project_manager_email transitions from empty to a value).",
+  "trigger": {
+    "config": {
+      "trigger_type": "entity",
+      "entity_name": "Quote",
+      "events": [
+        "update"
+      ]
+    },
+    "condition": "${ (.trigger.data.project_manager_email // \"\") != \"\" and (.trigger.old_data.project_manager_email // \"\") == \"\" }"
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "notify_pm_assigned",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "notify_pm": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "notifyProjectManagerAssigned",
+            "args": {
+              "quoteId": "${ .trigger.entity_id }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Notify Project Manager",
+            "description": "Email + in-app notification"
+          }
+        }
+      }
+    ]
+  }
+}

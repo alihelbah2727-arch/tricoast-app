@@ -1,0 +1,74 @@
+{
+  "name": "DocumentTemplate",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Template title/name"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "NDA",
+        "Backcheck",
+        "IT & OS Training",
+        "Business Cards",
+        "Welcome Letter",
+        "Compliance",
+        "Other"
+      ],
+      "description": "Onboarding document category"
+    },
+    "description": {
+      "type": "string",
+      "description": "Short description of what this template is for"
+    },
+    "content": {
+      "type": "string",
+      "description": "HTML/rich text body of the template (used for email-style sending)"
+    },
+    "file_url": {
+      "type": "string",
+      "description": "URL to an uploaded PDF or document file"
+    },
+    "file_name": {
+      "type": "string",
+      "description": "Original filename of the uploaded document"
+    },
+    "instructions": {
+      "type": "string",
+      "description": "Internal instructions for admins on how to use this template"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether this template is currently in use"
+    },
+    "created_by_email": {
+      "type": "string",
+      "description": "Email of the admin who created this template"
+    }
+  },
+  "required": [
+    "title",
+    "category"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": true,
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

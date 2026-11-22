@@ -1,0 +1,139 @@
+{
+  "name": "Receipt",
+  "type": "object",
+  "properties": {
+    "file_name": {
+      "type": "string",
+      "description": "Original receipt file name"
+    },
+    "file_url": {
+      "type": "string",
+      "description": "URL to the uploaded receipt file"
+    },
+    "vendor_name": {
+      "type": "string",
+      "description": "Vendor or supplier name"
+    },
+    "receipt_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date of the receipt"
+    },
+    "total_amount": {
+      "type": "number",
+      "default": 0,
+      "description": "Total amount on receipt"
+    },
+    "tax_amount": {
+      "type": "number",
+      "default": 0,
+      "description": "Tax amount"
+    },
+    "subtotal": {
+      "type": "number",
+      "default": 0,
+      "description": "Subtotal before tax"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "Materials",
+        "Tools",
+        "Labour",
+        "Travel",
+        "Office",
+        "Other"
+      ],
+      "default": "Other",
+      "description": "Receipt category"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes about the receipt"
+    }
+  },
+  "required": [
+    "file_name",
+    "file_url"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+
+          "user_condition": {
+
+            "role": "admin"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "finance"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "contract_admin"
+
+          }
+
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+
+          "user_condition": {
+
+            "role": "admin"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "finance"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "contract_admin"
+
+          }
+
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

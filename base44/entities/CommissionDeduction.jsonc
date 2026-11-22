@@ -1,0 +1,191 @@
+{
+  "name": "CommissionDeduction",
+  "type": "object",
+  "description": "A deduction or chargeback applied against a sales rep's commission (e.g. clawback for a cancelled/refunded job, overpayment recovery, admin fee). Reduces net commission in commission reporting.",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the Quote the deduction is charged against (optional but recommended)"
+    },
+    "quote_number": {
+      "type": "string",
+      "description": "Snapshot of the quote number"
+    },
+    "customer_name": {
+      "type": "string",
+      "description": "Snapshot of the customer name"
+    },
+    "rep_email": {
+      "type": "string",
+      "description": "Email of the sales rep the deduction applies to"
+    },
+    "rep_name": {
+      "type": "string",
+      "description": "Snapshot of the rep display name"
+    },
+    "amount": {
+      "type": "number",
+      "default": 0,
+      "description": "Deduction/chargeback amount in dollars"
+    },
+    "reason_code": {
+      "type": "string",
+      "enum": [
+        "Clawback - Cancelled Job",
+        "Clawback - Refund Issued",
+        "Overpayment Recovery",
+        "Advance/Draw Repayment",
+        "Admin Fee",
+        "Error Correction",
+        "Other"
+      ],
+      "default": "Other",
+      "description": "Reason for the deduction/chargeback"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes about the deduction"
+    },
+    "deduction_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the deduction is applied"
+    },
+    "created_by_email": {
+      "type": "string",
+      "description": "Email of the finance/admin user who created the deduction"
+    }
+  },
+  "required": [
+    "rep_email",
+    "amount",
+    "reason_code"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+
+          "user_condition": {
+
+            "role": "finance"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "contract_admin"
+
+          }
+
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "data.rep_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+
+          "user_condition": {
+
+            "role": "finance"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "contract_admin"
+
+          }
+
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+
+          "user_condition": {
+
+            "role": "finance"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "contract_admin"
+
+          }
+
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+
+          "user_condition": {
+
+            "role": "finance"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "contract_admin"
+
+          }
+
+        }
+      ]
+    }
+  }
+}

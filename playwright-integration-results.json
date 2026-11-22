@@ -1,0 +1,243 @@
+{
+  "config": {
+    "argv": [
+      "/usr/bin/node",
+      "/app/node_modules/.bin/playwright",
+      "test",
+      "--config",
+      "playwright.integration.config.js",
+      "--list"
+    ],
+    "configFile": "/app/playwright.integration.config.js",
+    "rootDir": "/app/tests/integration",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {},
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/app/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {},
+        "id": "",
+        "name": "",
+        "testDir": "/app/tests/integration",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.live.spec.js"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/app/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {},
+        "name": "",
+        "testDir": "/app/tests/integration",
+        "snapshotDir": "/app/tests/integration",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.live.spec.js"
+        ],
+        "timeout": 60000,
+        "use": {
+          "headless": true,
+          "trace": "retain-on-failure",
+          "screenshot": "only-on-failure",
+          "video": "retain-on-failure"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "html",
+        {
+          "open": "never",
+          "outputFolder": "playwright-report-integration"
+        }
+      ],
+      [
+        "json",
+        {
+          "outputFile": "playwright-integration-results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.64.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "quote-load.live.spec.js",
+      "file": "quote-load.live.spec.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Quote Builder load reliability — live backend",
+          "file": "quote-load.live.spec.js",
+          "line": 142,
+          "column": 6,
+          "specs": [
+            {
+              "title": "opens a saved quote with Quote Details and Customer Information filled",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/app/tests/integration/quote-load.live.spec.js",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4765a3507add39dd4821-bc035f8deee0ad0c052e",
+              "file": "quote-load.live.spec.js",
+              "line": 143,
+              "column": 3
+            },
+            {
+              "title": "revisiting the same quote keeps both sections loaded (no refresh needed)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/app/tests/integration/quote-load.live.spec.js",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4765a3507add39dd4821-e1eac5b7f5ebd4f0a019",
+              "file": "quote-load.live.spec.js",
+              "line": 150,
+              "column": 3
+            },
+            {
+              "title": "an empty cached quote read recovers by itself, without a refresh",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/app/tests/integration/quote-load.live.spec.js",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4765a3507add39dd4821-befbf80aa29b1bb24c24",
+              "file": "quote-load.live.spec.js",
+              "line": 163,
+              "column": 3
+            },
+            {
+              "title": "a quote that cannot be read shows an explicit state, never a blank form",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "/app/tests/integration/quote-load.live.spec.js",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "4765a3507add39dd4821-3ab03a29247a24a2599c",
+              "file": "quote-load.live.spec.js",
+              "line": 186,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-04T15:02:52.401Z",
+    "duration": 46.77100000000007,
+    "expected": 0,
+    "skipped": 4,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "name": "LeadTypeIntakeControl",
+  "type": "object",
+  "description": "Per-Lead-Type intake toggle. A record WITHOUT store_number is the global setting for that Lead Type; a record WITH store_number is a store-specific override for that Lead Type at that store. When the effective setting is not enabled, incoming leads are held out of intake (not created) at every lead-intake entry point (parsed Outlook email, Home Depot API). Admins/data_admins toggle these from Lead Automation.",
+  "properties": {
+    "lead_type": {
+      "type": "string",
+      "description": "Canonical Lead Type (top-level category) this control applies to, e.g. 'Bathroom', 'Kitchen', 'Tiles'."
+    },
+    "store_number": {
+      "type": "string",
+      "description": "Optional store number. When set, this record is a store-specific override that takes precedence over the global (no store) record for the same Lead Type. When empty, the record is the global setting."
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "When true, leads of this type flow through intake normally. When false, incoming leads of this type are held out (not created)."
+    },
+    "updated_by_email": {
+      "type": "string",
+      "description": "Email of the user who last toggled this control"
+    }
+  },
+  "required": [
+    "lead_type"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    }
+  }
+}

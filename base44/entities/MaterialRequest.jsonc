@@ -1,0 +1,185 @@
+{
+  "name": "MaterialRequest",
+  "type": "object",
+  "description": "A project manager's request for purchasing to source a material for a specific job. On submission a MaterialLineItem is auto-created on the job's MaterialOrder and purchasing (po_orderer) is notified.",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the Quote (job) this request is for"
+    },
+    "quote_number": {
+      "type": "string",
+      "description": "Snapshot of the quote number for display"
+    },
+    "customer_name": {
+      "type": "string",
+      "description": "Snapshot of the customer name for display"
+    },
+    "requested_by_email": {
+      "type": "string",
+      "description": "Email of the project manager who submitted the request"
+    },
+    "requested_by_name": {
+      "type": "string",
+      "description": "Display name of the project manager who submitted the request"
+    },
+    "material_name": {
+      "type": "string",
+      "description": "Name/description of the material being requested"
+    },
+    "quantity": {
+      "type": "number",
+      "default": 1,
+      "description": "Quantity requested"
+    },
+    "qty_unit": {
+      "type": "string",
+      "enum": [
+        "Each",
+        "FT",
+        "SQFT"
+      ],
+      "default": "Each",
+      "description": "Unit of measure for the quantity"
+    },
+    "needed_by_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the material is needed on site"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Optional notes for purchasing"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "fulfilled",
+        "cancelled"
+      ],
+      "default": "pending",
+      "description": "Fulfillment status \u2014 pending until purchasing marks it fulfilled (e.g. PO sent / ordered)"
+    },
+    "material_line_item_id": {
+      "type": "string",
+      "description": "Reference to the auto-created MaterialLineItem on the job's MaterialOrder"
+    },
+    "material_order_id": {
+      "type": "string",
+      "description": "Reference to the MaterialOrder the request was attached to"
+    },
+    "fulfilled_by_email": {
+      "type": "string",
+      "description": "Email of the purchasing user who marked this request fulfilled"
+    },
+    "fulfilled_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when the request was marked fulfilled"
+    }
+  },
+  "required": [
+    "quote_id",
+    "material_name",
+    "requested_by_email"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.requested_by_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "purchasing"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "purchasing"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

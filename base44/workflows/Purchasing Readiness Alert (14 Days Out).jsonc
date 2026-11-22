@@ -1,0 +1,45 @@
+{
+  "description": "Daily weekday alert for jobs starting within 14 days that still have one or more incomplete critical purchasing checklist items. Notifies the purchasing team so gaps close before the start date.",
+  "name": "Purchasing Readiness Alert (14 Days Out)",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 8 * * 1-5",
+      "one_time_date": null,
+      "timezone": "America/Toronto",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "purchasing_readiness_alert_14_days",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "scan_and_alert": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "alertPurchasingReadiness14Days",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Alert purchasing \u2014 incomplete critical items",
+            "description": "Jobs starting \u226414 days with incomplete checklist"
+          }
+        }
+      }
+    ]
+  }
+}

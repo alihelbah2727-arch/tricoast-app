@@ -1,0 +1,194 @@
+{
+  "name": "MaterialReturn",
+  "type": "object",
+  "properties": {
+    "material_order_id": {
+      "type": "string",
+      "description": "Reference to the MaterialOrder this return is for"
+    },
+    "order_number": {
+      "type": "string",
+      "description": "Snapshot of the PO order number"
+    },
+    "customer_name": {
+      "type": "string",
+      "description": "Snapshot of customer name"
+    },
+    "material_line_item_id": {
+      "type": "string",
+      "description": "Reference to the specific MaterialLineItem being returned"
+    },
+    "material_name": {
+      "type": "string",
+      "description": "Snapshot of the material name"
+    },
+    "sku": {
+      "type": "string",
+      "description": "SKU of the returned material"
+    },
+    "quantity_returned": {
+      "type": "number",
+      "default": 1,
+      "description": "Number of units returned"
+    },
+    "unit_cost": {
+      "type": "number",
+      "default": 0,
+      "description": "Per-unit cost (used to calculate COGS credit)"
+    },
+    "cogs_credit_amount": {
+      "type": "number",
+      "default": 0,
+      "description": "Total COGS credit amount = quantity_returned * unit_cost"
+    },
+    "reason": {
+      "type": "string",
+      "enum": [
+        "Wrong Item",
+        "Damaged",
+        "Excess / Over-ordered",
+        "Customer Cancelled",
+        "Other"
+      ],
+      "description": "Reason for the return"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Pending",
+        "Credited",
+        "Rejected"
+      ],
+      "default": "Pending",
+      "description": "Status of the COGS credit process"
+    },
+    "credited_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the COGS credit was applied"
+    },
+    "credited_by": {
+      "type": "string",
+      "description": "Email of the finance user who marked this as credited"
+    },
+    "initiated_by": {
+      "type": "string",
+      "description": "Email of the user who logged the return"
+    }
+  },
+  "required": [
+    "material_order_id",
+    "material_name",
+    "quantity_returned"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+
+          "user_condition": {
+
+            "role": "finance"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "contract_admin"
+
+          }
+
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+
+          "user_condition": {
+
+            "role": "finance"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "contract_admin"
+
+          }
+
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+
+          "user_condition": {
+
+            "role": "finance"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "contract_admin"
+
+          }
+
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

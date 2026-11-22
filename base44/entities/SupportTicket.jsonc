@@ -1,0 +1,96 @@
+{
+  "name": "SupportTicket",
+  "type": "object",
+  "properties": {
+    "reporter_name": {
+      "type": "string",
+      "description": "Name of the user who submitted the ticket"
+    },
+    "reporter_email": {
+      "type": "string",
+      "description": "Email of the reporter"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "bug",
+        "direct"
+      ],
+      "default": "direct",
+      "description": "Whether this was a bug report or a direct support request"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "bug",
+        "operations",
+        "sales",
+        "finance",
+        "hr",
+        "general",
+        "new_line_item_suggestion"
+      ],
+      "default": "general",
+      "description": "Support category for routing and prioritization"
+    },
+    "message": {
+      "type": "string",
+      "description": "The issue description submitted by the user"
+    },
+    "conversation_id": {
+      "type": "string",
+      "description": "Agent conversation ID linked to this ticket (if escalated from AI chat)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "in_progress",
+        "resolved"
+      ],
+      "default": "open",
+      "description": "Current status of the ticket"
+    },
+    "admin_notes": {
+      "type": "string",
+      "description": "Internal notes from admin about this ticket"
+    },
+    "resolved_by": {
+      "type": "string",
+      "description": "Email of the admin who resolved it"
+    },
+    "resolved_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the ticket was resolved"
+    }
+  },
+  "required": [
+    "message"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "data.reporter_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

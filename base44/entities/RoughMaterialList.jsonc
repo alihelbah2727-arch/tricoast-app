@@ -1,0 +1,119 @@
+{
+  "name": "RoughMaterialList",
+  "type": "object",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to Quote entity"
+    },
+    "quote_number": {
+      "type": "string",
+      "description": "Quote number snapshot"
+    },
+    "customer_name": {
+      "type": "string",
+      "description": "Customer name"
+    },
+    "created_by": {
+      "type": "string",
+      "description": "Who generated this list"
+    },
+    "date_created": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the list was created"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "final",
+        "approved"
+      ],
+      "default": "final",
+      "description": "List status \u2014 approved means PM has reviewed and signed off"
+    },
+    "approved_by": {
+      "type": "string",
+      "description": "Name or email of PM who approved this list"
+    },
+    "approved_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the list was approved"
+    },
+    "manual_approval": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when an admin or project manager signed off the job WITHOUT running the Rough Materials Advisor. Used for jobs that already started or completed, so they drop off the 'Rough Materials Not Approved' work list without generating material line items. A placeholder list created this way has item_count 0 and can still be replaced later by a real generated list."
+    },
+    "manual_approval_note": {
+      "type": "string",
+      "description": "Optional reason recorded when the job was manually approved without generating rough materials"
+    },
+    "item_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Number of material items in this list"
+    },
+    "generation_duration_seconds": {
+      "type": "number",
+      "default": 0,
+      "description": "How many seconds the Rough Materials Advisor took to generate this list (from the initial user request to when saveRoughMaterials ran). Set automatically by recordRoughMaterialGenerationTime."
+    },
+    "original_snapshot": {
+      "type": "string",
+      "description": "JSON string snapshot of the advisor's original material items at save time (post price-backfill, pre-PM-edit). Used by captureRoughMaterialLearnings to diff the PM's edited version against the advisor's original output and write an AgentLearningNote."
+    },
+    "learnings_captured_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When captureRoughMaterialLearnings last ran successfully for this list"
+    },
+    "is_delta": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when this list is a scope-change DELTA produced by generateRoughMaterialDelta \u2014 it contains only the additional materials for an after-sale scope change, not a full regenerate. Delta lists are appended to the job's MaterialOrder without removing the baseline's rough line items."
+    },
+    "delta_summary": {
+      "type": "string",
+      "description": "Short human-readable summary of a delta list's additions (e.g. '+2 sand mix, +1 DensShield sheet'). Empty for full lists."
+    },
+    "delta_of_list_id": {
+      "type": "string",
+      "description": "For delta lists: the id of the baseline RoughMaterialList this delta was generated against."
+    }
+  },
+  "required": [
+    "customer_name"
+  ],
+  "rls": {
+    "create": true,
+    "read": true,
+    "update": {
+      "user_condition": {
+        "role": {
+          "$in": [
+            "admin",
+            "po_orderer",
+            "project_manager"
+          ]
+        }
+      }
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        }
+      ]
+    }
+  }
+}

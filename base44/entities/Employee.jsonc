@@ -1,0 +1,262 @@
+{
+  "name": "Employee",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "Linked app User ID (if this employee has a system account)"
+    },
+    "full_name": {
+      "type": "string",
+      "description": "Employee full name"
+    },
+    "email": {
+      "type": "string",
+      "description": "Work email"
+    },
+    "phone": {
+      "type": "string"
+    },
+    "job_title": {
+      "type": "string",
+      "description": "e.g. Sales Representative, Project Manager, Operations Lead"
+    },
+    "department": {
+      "type": "string",
+      "enum": [
+        "Sales",
+        "Operations",
+        "Finance",
+        "HR",
+        "Management",
+        "Admin"
+      ],
+      "description": "Department"
+    },
+    "employment_type": {
+      "type": "string",
+      "enum": [
+        "Full-Time",
+        "Part-Time",
+        "Contract",
+        "Seasonal"
+      ],
+      "default": "Full-Time"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Active",
+        "On Leave",
+        "Terminated",
+        "Pending Onboarding"
+      ],
+      "default": "Active"
+    },
+    "is_archived": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this employee record has been archived"
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Employment start date"
+    },
+    "end_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Employment end date (if terminated or contract expiry)"
+    },
+    "region": {
+      "type": "string",
+      "enum": [
+        "Ontario",
+        "British Columbia",
+        "Calgary",
+        "Edmonton",
+        "National"
+      ],
+      "description": "Primary region. Calgary and Edmonton use Alberta pricing."
+    },
+    "store_number": {
+      "type": "string",
+      "description": "Assigned store number"
+    },
+    "manager_name": {
+      "type": "string",
+      "description": "Direct manager's name"
+    },
+    "manager_email": {
+      "type": "string",
+      "description": "Direct manager's email"
+    },
+    "emergency_contact_name": {
+      "type": "string"
+    },
+    "emergency_contact_phone": {
+      "type": "string"
+    },
+    "address": {
+      "type": "string",
+      "description": "Home address"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Internal HR notes"
+    },
+    "profile_photo_url": {
+      "type": "string",
+      "description": "URL to profile photo"
+    },
+    "assigned_quote_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "IDs of renovation project quotes this employee is assigned to"
+    },
+    "documents": {
+      "type": "array",
+      "default": [],
+      "description": "HR documents uploaded for this employee",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "description": "Document category, e.g. Signed Contract, Certification, ID"
+          },
+          "url": {
+            "type": "string"
+          },
+          "file_type": {
+            "type": "string"
+          },
+          "file_size": {
+            "type": "number"
+          },
+          "uploaded_date": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "onboarding_checklist": {
+      "type": "object",
+      "default": {},
+      "description": "Map of onboarding step keys to boolean completion status",
+      "additionalProperties": {
+        "type": "boolean"
+      }
+    },
+    "onboarding_notes": {
+      "type": "string",
+      "description": "HR notes specific to the onboarding process"
+    }
+  },
+  "required": [
+    "full_name",
+    "email"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "hr"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "id": "{{user.id}}"
+        },
+        {
+          "data.email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "hr"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "id": "{{user.id}}"
+        },
+        {
+          "data.email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "hr"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

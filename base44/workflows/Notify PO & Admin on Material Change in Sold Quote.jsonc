@@ -1,0 +1,36 @@
+{
+  "name": "Notify PO & Admin on Material Change in Sold Quote",
+  "description": "Sends in-app + email notifications to PO orderers (purchasing) whenever a material line item is added, updated, or removed on a Sold / Sold Paid in Full quote.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "entity_name": "MaterialLineItem"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "notify_po_admin_on_material_change_in_sold_quote",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "notifyPOOrderers",
+            "args": {}
+          },
+          "then": "end"
+        }
+      }
+    ]
+  }
+}

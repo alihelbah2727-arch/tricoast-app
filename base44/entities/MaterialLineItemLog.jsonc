@@ -1,0 +1,120 @@
+{
+  "name": "MaterialLineItemLog",
+  "type": "object",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the Quote"
+    },
+    "material_line_item_id": {
+      "type": "string",
+      "description": "Reference to the MaterialLineItem"
+    },
+    "material_name": {
+      "type": "string",
+      "description": "Snapshot of the material name"
+    },
+    "actor_email": {
+      "type": "string",
+      "description": "Email of the user who made the change"
+    },
+    "actor_name": {
+      "type": "string",
+      "description": "Name of the user who made the change"
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "created",
+        "updated",
+        "deleted"
+      ],
+      "description": "Type of action performed"
+    },
+    "description": {
+      "type": "string",
+      "description": "Human-readable summary of what changed"
+    },
+    "changes": {
+      "type": "string",
+      "description": "JSON string of field-level changes {field: {old, new}}"
+    },
+    "email_pending": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this log entry is awaiting inclusion in the next summary email to PO orderers"
+    },
+    "email_sent": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this log entry has been included in a summary email"
+    }
+  },
+  "required": [
+    "quote_id",
+    "action",
+    "description"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "purchasing"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+
+          "user_condition": {
+
+            "role": "finance"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "contract_admin"
+
+          }
+
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "update": false,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

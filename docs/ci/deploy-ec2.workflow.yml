@@ -1,0 +1,80 @@
+name: Deploy TriCoast OS to AWS EC2
+
+# Deployments run on every push to main (and on manual workflow_dispatch)
+# without waiting for Vitest or Playwright: this workflow has no regression
+# gate, so a failing or slow test run never holds up a deploy.
+#
+# The tests still run and stay visible through the separate "Playwright
+# Regression" workflow (.github/workflows/regression.yml), which triggers on
+# pull_request and on push to main on its own. A test failure shows up there as
+# a red check; it does not block this deployment.
+#
+# The existing EC2 SSH, build and rsync deployment steps are unchanged.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy to EC2
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Configure SSH
+        env:
+          SSH_KEY_B64: ${{ secrets.EC2_SSH_KEY_B64 }}
+          SSH_KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          echo "$SSH_KEY_B64" | base64 -d > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Deploy to EC2
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+        run: |
+          ssh -o StrictHostKeyChecking=yes \
+            "$EC2_USER@$EC2_HOST" 'bash -se' <<'EOF'
+          set -euo pipefail
+
+          cd /opt/tricoast-os-new
+
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "ERROR: Working tree is not clean"
+            exit 1
+          fi
+
+          git pull --ff-only origin main
+
+          npm ci
+
+          if [ -f .env.production ]; then
+            set -a
+            source .env.production
+            set +a
+          fi
+
+          export NODE_OPTIONS="--max-old-space-size=3072"
+          npm run build
+
+          test -f dist/index.html
+
+          sudo -n rsync -a --delete \
+            dist/ /var/www/tricoast-os/
+
+          curl -fsS \
+            https://mirror.tricoast-os.com/ \
+            > /dev/null
+
+          echo "TriCoast OS deployment successful"
+          EOF

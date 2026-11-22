@@ -1,0 +1,106 @@
+{
+  "name": "JobIssue",
+  "type": "object",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the Quote/job"
+    },
+    "quote_number": {
+      "type": "string"
+    },
+    "customer_name": {
+      "type": "string"
+    },
+    "reported_by_name": {
+      "type": "string"
+    },
+    "reported_by_email": {
+      "type": "string"
+    },
+    "trade": {
+      "type": "string",
+      "enum": [
+        "Labour",
+        "Plumbing",
+        "Electrical",
+        "HVAC",
+        "General"
+      ],
+      "description": "Trade the deficiency belongs to"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "Blocked Access",
+        "Missing Information",
+        "Material Issue",
+        "Safety Concern",
+        "Scope Change Needed",
+        "Customer Not Available",
+        "Deficiency - Final Walkthrough",
+        "Other"
+      ]
+    },
+    "description": {
+      "type": "string",
+      "description": "Full description of the issue"
+    },
+    "is_walkthrough_deficiency": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when submitted from the final walkthrough step"
+    },
+    "notified_emails": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Emails that were notified of this deficiency"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Open",
+        "In Progress",
+        "Resolved"
+      ],
+      "default": "Open"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "Low",
+        "Medium",
+        "High"
+      ],
+      "default": "Medium"
+    },
+    "resolved_by": {
+      "type": "string"
+    },
+    "resolved_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "resolution_notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "quote_id",
+    "category",
+    "description"
+  ],
+  "rls": {
+    "create": true,
+    "read": true,
+    "update": true,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

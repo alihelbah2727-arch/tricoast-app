@@ -1,0 +1,38 @@
+{
+  "name": "Notify on Custom Line Item Approval Change",
+  "description": "",
+  "trigger": {
+    "condition": "${ (.trigger.data.is_custom == true) }",
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "create",
+        "update"
+      ],
+      "entity_name": "ServiceLineItem"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "notify_on_custom_line_item_approval_change",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "onServiceLineItemChange",
+            "args": {}
+          },
+          "then": "end"
+        }
+      }
+    ]
+  },
+  "x-base44-migrated-from-automation": {
+    "legacy_payload_function": "onServiceLineItemChange"
+  }
+}

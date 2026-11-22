@@ -1,0 +1,45 @@
+{
+  "description": "Keeps every rough materials generation run moving: continues the advisor whenever its turn ends before the list has been saved, and closes the run out once a saved list exists \u2014 so a run finishes on its own with nobody watching it.",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "drive_rough_materials_runs",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "drive_runs": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "watchRoughMaterialRun",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Continue rough materials runs",
+            "description": "Resumes stalled runs and closes out finished ones"
+          }
+        }
+      }
+    ]
+  },
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "*/5 * * * *",
+      "one_time_date": null,
+      "timezone": "America/Toronto",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "name": "Drive Rough Materials Runs"
+}

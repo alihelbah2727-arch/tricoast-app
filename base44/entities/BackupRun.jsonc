@@ -1,0 +1,221 @@
+{
+  "name": "BackupRun",
+  "type": "object",
+  "description": "One run of the TriCoast OS database backup to AWS S3. The record carries the live export progress (per-entity cursor, records, uploaded parts and their byte sizes), the verification result compared against the S3 listing, and the totals shown on the Database Backup dashboard. A run is only marked completed when every entity was completely exported and every uploaded object was verified; any entity that could not be read leaves the run partial and is listed in failed_entities and in the manifest. BackupRun is the backup pipeline's own operational record and is never itself part of an export.",
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "exporting",
+        "exported",
+        "verifying",
+        "completed",
+        "partial",
+        "failed"
+      ],
+      "default": "exporting",
+      "description": "exporting = entities are still being read and uploaded; exported = every entity finished, waiting for verification; verifying = the manifest is being written and uploads are being checked; completed = every entity was exported and every object verified; partial = some entities were exported but at least one could not be read or did not match its record count; failed = nothing was exported or the manifest could not be written"
+    },
+    "trigger": {
+      "type": "string",
+      "default": "manual",
+      "description": "What started the run: manual (Backup Now on the dashboard) or scheduled (the nightly job)"
+    },
+    "run_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Backup day (company timezone) that names the S3 folder"
+    },
+    "prefix": {
+      "type": "string",
+      "description": "S3 key prefix holding this run: backups/daily/YYYY-MM-DD/run-<timestamp>/"
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "duration_ms": {
+      "type": "number",
+      "default": 0
+    },
+    "triggered_by_email": {
+      "type": "string"
+    },
+    "triggered_by_name": {
+      "type": "string"
+    },
+    "entity_total": {
+      "type": "number",
+      "default": 0,
+      "description": "Entities the run set out to export"
+    },
+    "entities_completed": {
+      "type": "number",
+      "default": 0
+    },
+    "entities_failed": {
+      "type": "number",
+      "default": 0
+    },
+    "expected_records": {
+      "type": "number",
+      "default": 0,
+      "description": "Sum of the record counts the API reported for the entities exported so far"
+    },
+    "exported_records": {
+      "type": "number",
+      "default": 0
+    },
+    "exported_bytes": {
+      "type": "number",
+      "default": 0
+    },
+    "file_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Number of entity part files uploaded (excludes the manifest)"
+    },
+    "count_mismatches": {
+      "type": "number",
+      "default": 0,
+      "description": "Entities whose exported record count did not match the count reported by the API"
+    },
+    "verified": {
+      "type": "boolean",
+      "default": false,
+      "description": "True only when every entity was exported completely, every object was found in the S3 listing with a matching size, and the manifest was written"
+    },
+    "manifest_key": {
+      "type": "string",
+      "description": "S3 key of this run's manifest.json"
+    },
+    "objects_expected": {
+      "type": "number",
+      "default": 0
+    },
+    "objects_found": {
+      "type": "number",
+      "default": 0
+    },
+    "missing_object_count": {
+      "type": "number",
+      "default": 0
+    },
+    "size_mismatch_count": {
+      "type": "number",
+      "default": 0
+    },
+    "extra_object_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Objects under the run prefix that the manifest does not account for (for example leftovers from an interrupted slice)"
+    },
+    "entity_progress": {
+      "type": "array",
+      "default": [],
+      "description": "Per-entity export and verification state",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "in_progress",
+              "completed",
+              "failed"
+            ]
+          },
+          "attempts": {
+            "type": "number",
+            "default": 0,
+            "description": "How many slices have tried to read this entity. A failed entity is retried by later slices (a throttled read is usually transient) until this reaches the retry limit, after which it is reported as unexported."
+          },
+          "expected_records": {
+            "type": "number"
+          },
+          "count_checked": {
+            "type": "boolean",
+            "description": "Whether the API record count has been read for this entity yet"
+          },
+          "records": {
+            "type": "number"
+          },
+          "part_sizes": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "Byte size of each uploaded part file, in part order"
+          },
+          "cursor": {
+            "type": "string",
+            "description": "Paging cursor to resume this entity from"
+          },
+          "completeness": {
+            "type": "string",
+            "description": "paging / paging_exhausted / single_capped_read"
+          },
+          "count_ok": {
+            "type": "boolean",
+            "description": "Whether the exported count matched the API count (null when no count was available)"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "failed_entities": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Entities this run could not export completely - reported explicitly so nothing is silently skipped"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Warnings recorded during the run (for example a manifest upload failure)"
+    }
+  },
+  "required": [
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

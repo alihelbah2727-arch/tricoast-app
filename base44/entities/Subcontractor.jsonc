@@ -1,0 +1,452 @@
+{
+  "name": "Subcontractor",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Subcontractor or company name"
+    },
+    "parent_subcontractor_id": {
+      "type": "string",
+      "description": "ID of the parent subcontractor company (if this is a child/branch)"
+    },
+    "trade": {
+      "type": "string",
+      "enum": [
+        "Carpentry",
+        "Countertops",
+        "Electrical",
+        "Glass",
+        "HVAC",
+        "Labour",
+        "Multiple",
+        "Painting",
+        "Plumbing",
+        "Remediation",
+        "Tile"
+      ],
+      "description": "Trade type this subcontractor covers"
+    },
+    "contacts": {
+      "type": "array",
+      "default": [],
+      "description": "Multiple contact persons for this subcontractor",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "contact_person": {
+      "type": "string",
+      "description": "Primary contact person (legacy)"
+    },
+    "email": {
+      "type": "string",
+      "description": "Primary contact email (legacy)"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Primary contact phone (legacy)"
+    },
+    "address": {
+      "type": "string",
+      "description": "Physical address"
+    },
+    "region": {
+      "type": "string",
+      "description": "Region this subcontractor operates in"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes"
+    },
+    "notes_log": {
+      "type": "array",
+      "default": [],
+      "description": "Activity/notes log entries for this subcontractor",
+      "items": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    },
+    "onboarding_status": {
+      "type": "string",
+      "enum": [
+        "Onboarding",
+        "Active"
+      ],
+      "default": "Onboarding",
+      "description": "Whether this subcontractor has completed the onboarding process"
+    },
+    "onboarding_completed_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "onboarding_checklist": {
+      "type": "object",
+      "default": {},
+      "description": "Map of onboarding step keys to boolean completion status",
+      "additionalProperties": {
+        "type": "boolean"
+      }
+    },
+    "onboarding_notes": {
+      "type": "string",
+      "description": "Admin notes specific to the onboarding process"
+    },
+    "welcome_email_sent": {
+      "type": "boolean",
+      "default": false
+    },
+    "compliance_status": {
+      "type": "string",
+      "enum": [
+        "Active",
+        "Pending",
+        "Expired"
+      ],
+      "default": "Pending",
+      "description": "Overall certification/compliance status of this subcontractor"
+    },
+    "installer_name": {
+      "type": "string",
+      "description": "Primary installer full name"
+    },
+    "installer_trade": {
+      "type": "string",
+      "enum": [
+        "Carpentry",
+        "Countertops",
+        "Electrical",
+        "Glass",
+        "HVAC",
+        "Labour",
+        "Multiple",
+        "Painting",
+        "Plumbing",
+        "Remediation",
+        "Tile"
+      ],
+      "description": "Trade specialty of the primary installer"
+    },
+    "installer_email": {
+      "type": "string",
+      "description": "Primary installer email"
+    },
+    "installer_phone": {
+      "type": "string",
+      "description": "Primary installer phone"
+    },
+    "installers": {
+      "type": "array",
+      "default": [],
+      "description": "All installers/technicians associated with this subcontractor company",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "trade": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "installer": {
+      "type": "object",
+      "description": "Additional installer details (legacy)",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "trade": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "phone": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "availability_overrides": {
+      "type": "object",
+      "default": {},
+      "description": "Map of installer name to manual availability override. Key is installer name, value is {status, reason, expires_at}",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "limited",
+              "full"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      }
+    },
+    "liability_insurance_expiry": {
+      "type": "string",
+      "format": "date"
+    },
+    "wsib_expiry": {
+      "type": "string",
+      "format": "date"
+    },
+    "wsib_document_url": {
+      "type": "string"
+    },
+    "wsib_document_name": {
+      "type": "string"
+    },
+    "liability_insurance_document_url": {
+      "type": "string"
+    },
+    "liability_insurance_document_name": {
+      "type": "string"
+    },
+    "license_document_url": {
+      "type": "string"
+    },
+    "license_document_name": {
+      "type": "string"
+    },
+    "license_number": {
+      "type": "string"
+    },
+    "hst_number": {
+      "type": "string"
+    },
+    "home_depot_badges": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "properties": {
+          "installer_name": {
+            "type": "string"
+          },
+          "badge_number": {
+            "type": "string"
+          },
+          "expiry_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "document_url": {
+            "type": "string"
+          },
+          "document_name": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "documents": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "file_type": {
+            "type": "string"
+          },
+          "uploaded_date": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "hr"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "data.email": "{{user.email}}"
+        },
+        {
+          "data.installer_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "hr"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.email": "{{user.email}}"
+        },
+        {
+          "data.installer_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "hr"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

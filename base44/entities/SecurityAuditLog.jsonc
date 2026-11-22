@@ -1,0 +1,75 @@
+{
+  "name": "SecurityAuditLog",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "description": "Email of the user"
+    },
+    "user_name": {
+      "type": "string",
+      "description": "Full name of the user"
+    },
+    "user_role": {
+      "type": "string",
+      "description": "Role of the user at time of event"
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "pin_verification_success",
+        "pin_verification_failed",
+        "pin_lockout",
+        "pin_bypass_enabled",
+        "pin_bypass_disabled",
+        "pin_changed",
+        "login",
+        "kill_switch_armed",
+        "kill_switch_released",
+        "read_only_enabled",
+        "read_only_disabled"
+      ],
+      "description": "Type of security event"
+    },
+    "ip_address": {
+      "type": "string",
+      "description": "IP address if available"
+    },
+    "user_agent": {
+      "type": "string",
+      "description": "Browser/device information"
+    },
+    "failed_attempts": {
+      "type": "number",
+      "default": 0,
+      "description": "Number of failed attempts (for failure/lockout events)"
+    },
+    "locked_until": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Lockout expiry time (for lockout events)"
+    },
+    "details": {
+      "type": "string",
+      "description": "Additional details about the event"
+    }
+  },
+  "required": [
+    "user_email",
+    "event_type"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": false,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

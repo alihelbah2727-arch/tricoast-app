@@ -1,0 +1,51 @@
+{
+  "name": "PINLockout",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "description": "Email of the locked out user"
+    },
+    "user_role": {
+      "type": "string",
+      "description": "Role of the user"
+    },
+    "failed_attempts": {
+      "type": "number",
+      "default": 0,
+      "description": "Number of failed attempts"
+    },
+    "locked_until": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO timestamp when lockout expires"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether lockout is currently active"
+    }
+  },
+  "required": [
+    "user_email",
+    "locked_until"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

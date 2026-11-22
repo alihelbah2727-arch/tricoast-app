@@ -1,0 +1,45 @@
+{
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "*/5 * * * *",
+      "one_time_date": null,
+      "timezone": "America/Toronto",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "poll_inbox_for_lead_emails",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "poll_inbox": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "pollOutlookInboxForLeads",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Poll Outlook inbox for new lead emails",
+            "description": "Feeds recent inbox messages into the lead parser"
+          }
+        }
+      }
+    ]
+  },
+  "description": "Polling fallback that walks the connected Outlook inbox every 5 minutes for new lead emails and feeds each into parseOutlookLeadEmail. Used because the platform is not reliably creating the Microsoft Graph webhook subscription for the Outlook connector trigger.",
+  "name": "Poll Inbox for Lead Emails (Outlook)"
+}

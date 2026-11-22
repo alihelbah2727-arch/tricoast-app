@@ -1,0 +1,37 @@
+{
+  "name": "Notify Finance - Installer Restricted (6a284bb02fa4b512f083cc19)",
+  "description": "Alerts finance team when an installer is restricted due to compliance issues",
+  "trigger": {
+    "condition": "${ ((.trigger.changed_fields | index(\"is_restricted\") != null) and (.trigger.data.is_restricted == true)) }",
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "update"
+      ],
+      "entity_name": "Installer"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "notify_finance_installer_restricted_6a284bb02fa4b512f083cc19",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "notifyFinanceOfNonCompliance",
+            "args": {}
+          },
+          "then": "end"
+        }
+      }
+    ]
+  },
+  "x-base44-migrated-from-automation": {
+    "legacy_payload_function": "notifyFinanceOfNonCompliance"
+  }
+}

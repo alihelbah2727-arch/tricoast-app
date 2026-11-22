@@ -1,0 +1,47 @@
+{
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "daily_database_backup",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "start_backup": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "runScheduledBackup",
+            "args": {
+              "mode": "start"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Start the nightly backup",
+            "description": "Refuses overlap, resumes instead"
+          }
+        }
+      }
+    ]
+  },
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 2 * * *",
+      "one_time_date": null,
+      "timezone": "America/Toronto",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "description": "Starts the full verified database backup to AWS S3 every day at 2:00 AM America/Toronto. The five minute driver then advances it to completion; a run already in flight is never duplicated.",
+  "name": "Daily Database Backup"
+}

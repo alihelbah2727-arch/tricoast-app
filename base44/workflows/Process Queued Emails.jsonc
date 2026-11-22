@@ -1,0 +1,47 @@
+{
+  "name": "Process Queued Emails",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "*/5 * * * *",
+      "one_time_date": null,
+      "timezone": "America/Toronto",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "description": "Safety net for the Undo Send queue. Every 5 minutes it submits any queued email whose undo window has already closed (in case the inline submitter was interrupted) and closes out claims whose submitter disappeared. A cancelled email is left untouched and an interrupted claim is marked failed rather than resent, so a cancellation is never undone and no duplicate email is ever created.",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "process_queued_emails",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "process_queued": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "processQueuedEmails",
+            "args": {
+              "limit": 20
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Process queued emails",
+            "description": "Submit emails past their undo window"
+          }
+        }
+      }
+    ]
+  }
+}

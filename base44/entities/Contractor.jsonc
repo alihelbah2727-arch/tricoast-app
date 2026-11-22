@@ -1,0 +1,151 @@
+{
+  "name": "Contractor",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Contractor or company name"
+    },
+    "trade": {
+      "type": "string",
+      "enum": [
+        "Plumbing",
+        "Electrical",
+        "HVAC",
+        "General"
+      ],
+      "description": "Trade type this contractor covers"
+    },
+    "email": {
+      "type": "string",
+      "description": "Contractor email address"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Contractor phone number"
+    },
+    "region": {
+      "type": "string",
+      "description": "Region this contractor operates in"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes"
+    },
+    "documents": {
+      "type": "array",
+      "default": [],
+      "description": "Certifications, insurance, and compliance documents",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "description": "e.g. Insurance, WSIB, Red Seal"
+          },
+          "url": {
+            "type": "string"
+          },
+          "file_type": {
+            "type": "string"
+          },
+          "uploaded_date": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "report_photos": {
+      "type": "array",
+      "default": [],
+      "description": "Photos attached to this contractor's report from the gallery",
+      "items": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "customer": {
+            "type": "string"
+          },
+          "quote_number": {
+            "type": "string"
+          },
+          "stage": {
+            "type": "string"
+          },
+          "room_type": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "name",
+    "trade"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": {
+          "$in": [
+            "admin",
+            "scheduling",
+            "po_orderer"
+          ]
+        }
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "data.email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": {
+              "$in": [
+                "admin",
+                "scheduling",
+                "po_orderer",
+                "project_manager",
+                "finance",
+                "contract_admin"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": {
+              "$in": [
+                "admin",
+                "scheduling",
+                "po_orderer"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

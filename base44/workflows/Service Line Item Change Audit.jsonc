@@ -1,0 +1,38 @@
+{
+  "name": "Service Line Item Change Audit",
+  "description": "Audits service line item changes and routes custom-item approvals. Passes the entity trigger payload through to the handler function.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "entity_name": "ServiceLineItem"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "service_line_item_change_audit",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "onServiceLineItemChange",
+            "args": {
+              "event": "${ .trigger }"
+            }
+          },
+          "then": "end"
+        }
+      }
+    ]
+  }
+}

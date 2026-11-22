@@ -1,0 +1,298 @@
+name: Playwright Regression
+
+# Phase 3 of automated regression protection for TriCoast OS.
+#
+# Three jobs run in this reusable workflow:
+#
+#   1. regression   — the fully-mocked Playwright suite, split into 4 shards that
+#      run in PARALLEL. It intercepts every /api/ call with page.route and aborts
+#      any non-localhost host, so it can never read or write a production Base44
+#      record. No signed-in session and no secrets are required. Sharding keeps a
+#      growing suite inside the job's time budget instead of one serial run.
+#
+#   2. merge-results — reporting only. Downloads every shard's JSON report,
+#      merges it into ONE playwright-results.json (scripts/mergePlaywrightReports.mjs)
+#      and posts that single merged report to the QA Dashboard. Without it each
+#      shard would import a partial run and overwrite the previous shard.
+#      It is `continue-on-error`, so reporting can never change the verdict.
+#
+#   3. unit-tests   — the Vitest unit suite. Pure logic tests with no network
+#      access; they never touch the Base44 database.
+#
+# DEPLOY STAYS INDEPENDENT: the deploy workflow consumes this file through
+# `workflow_call`, so a deploy can only start after the sharded regression
+# matrix AND the unit suite pass for the same commit. No deploy step lives here,
+# and this file never deploys anything itself.
+#
+# Triggers:
+#   - pull_request          : status feedback on every PR
+#   - push to main          : status badge on the deployed branch
+#   - workflow_call         : reused by deploy-ec2.yml as the release gate
+#
+# SECRETS (workflow_call): the reusable call does NOT inherit the caller's
+# secrets. The caller (deploy-ec2.yml) must pass QA_REGRESSION_IMPORT_TOKEN
+# explicitly, and this file declares it as a required workflow_call secret, so
+# the "Post results to QA Dashboard" step can authenticate in the reusable
+# context. For the pull_request / push triggers the same repo secret is
+# available directly. If the token is ever empty in a context, the reporting
+# step reports `no_token` (a warning) instead of sending an empty header.
+#
+# REPORTING vs TEST FAILURES: the test steps alone decide the job conclusion, so
+# only an actual test failure blocks a deploy. The reporting (POST) steps are
+# `continue-on-error` and always exit 0: they never fail the job, but they
+# surface the HTTP status, curl exit code and the response body (never the
+# token) plus a ::warning:: annotation, so a reporting failure is visible
+# without silently blocking or silently passing.
+#
+# The authenticated quote-load suite is intentionally NOT run here: it needs a
+# signed-in session and has no isolated staging backend, so running it in CI
+# would risk touching production data.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_call:
+    secrets:
+      QA_REGRESSION_IMPORT_TOKEN:
+        description: Shared bearer token mirrored from the app secret; used to authenticate the QA Dashboard result import.
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    name: Playwright regression (shard ${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      # One failing shard must not cancel the others: every shard's report is
+      # needed for the merged QA import, and a partial cancel hides real failures.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build application
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      # This step's outcome ALONE decides whether the shard job passes — so a
+      # test failure always blocks the gate. --shard splits by test, not by file
+      # guessing: Playwright balances specs across the 4 shards itself.
+      - name: Run Playwright regression (shard ${{ matrix.shard }}/4)
+        id: pw_tests
+        run: npx playwright test --config playwright.traffic.config.js --shard=${{ matrix.shard }}/4
+
+      # Keep each shard's JSON report under its own name so the merge job can
+      # download all four without them clashing in one artifact.
+      - name: Keep this shard's JSON report
+        if: always()
+        run: |
+          if [ -f playwright-results.json ]; then
+            mv playwright-results.json playwright-results-${{ matrix.shard }}.json
+          else
+            echo "::warning::shard ${{ matrix.shard }} produced no playwright-results.json (tests: ${{ steps.pw_tests.outcome }})."
+          fi
+
+      - name: Upload shard JSON report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results-shard-${{ matrix.shard }}
+          path: playwright-results-${{ matrix.shard }}.json
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Upload shard HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-shard-${{ matrix.shard }}
+          path: playwright-report
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Upload shard failure artifacts (screenshots + traces)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-shard-${{ matrix.shard }}
+          path: test-results
+          retention-days: 14
+          if-no-files-found: ignore
+
+  merge-results:
+    name: Merge shard results and post to QA Dashboard
+    # Runs after every shard even when one failed, so the QA Dashboard still
+    # receives the failures that matter.
+    needs: regression
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Download shard JSON reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: playwright-results-shard-*
+          path: shard-results
+          merge-multiple: true
+
+      # Reporting only: a merge problem is surfaced as a warning and can never
+      # change the regression verdict.
+      - name: Merge shard reports
+        id: merge
+        continue-on-error: true
+        run: |
+          shopt -s nullglob
+          files=(shard-results/*.json)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "::warning::no shard JSON reports were uploaded; QA import will be skipped."
+            exit 0
+          fi
+          node scripts/mergePlaywrightReports.mjs playwright-results.json "${files[@]}"
+
+      - name: Post merged Playwright results to the QA Dashboard
+        id: pw_report
+        if: always()
+        continue-on-error: true
+        env:
+          QA_TOKEN: ${{ secrets.QA_REGRESSION_IMPORT_TOKEN }}
+        run: |
+          echo "status=skipped" >> "$GITHUB_OUTPUT"
+          if [ ! -f playwright-results.json ]; then
+            echo "::warning::playwright-results.json not found; QA import skipped (regression: ${{ needs.regression.result }})."
+            exit 0
+          fi
+          if [ -z "${QA_TOKEN:-}" ]; then
+            echo "status=no_token" >> "$GITHUB_OUTPUT"
+            echo "::warning::QA_REGRESSION_IMPORT_TOKEN is empty in this context; Playwright QA import skipped. For workflow_call, the caller must pass the secret (see docs/ci/deploy-ec2.workflow.yml)."
+            exit 0
+          fi
+          http_code=$(curl -s -o /tmp/pw_resp.txt -w "%{http_code}" -X POST \
+            -H "Authorization: Bearer $QA_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data @playwright-results.json \
+            "${{ vars.APP_BASE_URL || 'https://tricoast-os.base44.app' }}/functions/importRegressionResults?source=playwright&run_id=${{ github.run_id }}&run_number=${{ github.run_number }}&commit_sha=${{ github.sha }}&branch=${{ github.ref_name }}&trigger_event=${{ github.event_name }}&run_url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}")
+          curl_exit=$?
+          echo "Playwright QA import — HTTP status: $http_code | curl exit: $curl_exit"
+          if [ "$http_code" = "200" ]; then
+            echo "status=ok" >> "$GITHUB_OUTPUT"
+            echo "Playwright results posted to QA Dashboard:"
+            cat /tmp/pw_resp.txt
+          else
+            echo "status=failed" >> "$GITHUB_OUTPUT"
+            echo "::warning::Playwright QA import failed (HTTP $http_code, curl exit $curl_exit). Tests result is unaffected (regression: ${{ needs.regression.result }})."
+            echo "--- response (first 20 lines) ---"
+            head -n 20 /tmp/pw_resp.txt || true
+          fi
+
+      - name: Upload merged Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results-merged
+          path: playwright-results.json
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Playwright reporting status
+        if: always()
+        run: |
+          echo "Regression shards       : ${{ needs.regression.result }}"
+          echo "Report merge            : ${{ steps.merge.outcome }}"
+          echo "Playwright QA import    : ${{ steps.pw_report.outputs.status }}"
+
+  unit-tests:
+    name: Vitest unit suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      # This step's outcome ALONE decides whether the job passes — the json
+      # reporter writes vitest-results.json even on failure, so the import step
+      # below always has a report to send.
+      - name: Run Vitest unit suite
+        id: vt_tests
+        run: npx vitest run --reporter=json --outputFile=vitest-results.json
+
+      # NON-BLOCKING (continue-on-error + always exit 0); surfaces HTTP status,
+      # curl exit code and response body on failure via ::warning::. The token
+      # is never echoed.
+      - name: Post Vitest results to the QA Dashboard
+        id: vt_report
+        if: always()
+        continue-on-error: true
+        env:
+          QA_TOKEN: ${{ secrets.QA_REGRESSION_IMPORT_TOKEN }}
+        run: |
+          echo "status=skipped" >> "$GITHUB_OUTPUT"
+          if [ ! -f vitest-results.json ]; then
+            echo "::warning::vitest-results.json not found; QA import skipped (tests: ${{ steps.vt_tests.outcome }})."
+            exit 0
+          fi
+          if [ -z "${QA_TOKEN:-}" ]; then
+            echo "status=no_token" >> "$GITHUB_OUTPUT"
+            echo "::warning::QA_REGRESSION_IMPORT_TOKEN is empty in this context; Vitest QA import skipped. For workflow_call, the caller must pass the secret (see docs/ci/deploy-ec2.workflow.yml)."
+            exit 0
+          fi
+          http_code=$(curl -s -o /tmp/vt_resp.txt -w "%{http_code}" -X POST \
+            -H "Authorization: Bearer $QA_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data @vitest-results.json \
+            "${{ vars.APP_BASE_URL || 'https://tricoast-os.base44.app' }}/functions/importRegressionResults?source=vitest&run_id=${{ github.run_id }}&run_number=${{ github.run_number }}&commit_sha=${{ github.sha }}&branch=${{ github.ref_name }}&trigger_event=${{ github.event_name }}&run_url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}")
+          curl_exit=$?
+          echo "Vitest QA import — HTTP status: $http_code | curl exit: $curl_exit"
+          if [ "$http_code" = "200" ]; then
+            echo "status=ok" >> "$GITHUB_OUTPUT"
+            echo "Vitest results posted to QA Dashboard:"
+            cat /tmp/vt_resp.txt
+          else
+            echo "status=failed" >> "$GITHUB_OUTPUT"
+            echo "::warning::Vitest QA import failed (HTTP $http_code, curl exit $curl_exit). Tests result is unaffected (tests: ${{ steps.vt_tests.outcome }})."
+            echo "--- response (first 20 lines) ---"
+            head -n 20 /tmp/vt_resp.txt || true
+          fi
+
+      - name: Vitest reporting status
+        if: always()
+        run: |
+          echo "Vitest tests outcome : ${{ steps.vt_tests.outcome }}"
+          echo "Vitest QA import     : ${{ steps.vt_report.outputs.status }}"

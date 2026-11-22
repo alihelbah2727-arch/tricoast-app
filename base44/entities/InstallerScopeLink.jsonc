@@ -1,0 +1,171 @@
+{
+  "name": "InstallerScopeLink",
+  "type": "object",
+  "description": "A shareable, no-sign-in link a subcontractor creates to hand scope of work to one of their installers. Stores the parent job and trade, the installer it was issued for, optionally the exact line items that installer is responsible for (line_item_ids \u2014 empty means the whole trade scope), and the pricing options chosen for that trade. The token is the only thing in the URL, so the link can be opened and printed by someone who has no app account. Revoking a link (revoked = true) makes it stop resolving immediately.",
+  "properties": {
+    "token": {
+      "type": "string",
+      "description": "Random, unguessable token carried in the shared URL (/installer-scope/<token>)"
+    },
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the Quote (job) the scope belongs to"
+    },
+    "quote_number": {
+      "type": "string",
+      "description": "Snapshot of the job's quote number"
+    },
+    "customer_name": {
+      "type": "string",
+      "description": "Snapshot of the customer name"
+    },
+    "trade": {
+      "type": "string",
+      "description": "Trade the scope document covers (Labour, Plumbing, Electrical, HVAC, ...)"
+    },
+    "subcontractor_id": {
+      "type": "string",
+      "description": "Reference to the Subcontractor that issued the link"
+    },
+    "subcontractor_name": {
+      "type": "string",
+      "description": "Snapshot of the subcontractor company name"
+    },
+    "installer_name": {
+      "type": "string",
+      "description": "Installer the scope was issued to"
+    },
+    "installer_email": {
+      "type": "string",
+      "description": "Installer email on file at issue time"
+    },
+    "line_item_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "ServiceLineItem records of the trade this installer is assigned to. When set, the shared document shows only these lines; empty means the installer covers the whole trade scope."
+    },
+    "pricing_options": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "totals_mgmt",
+          "totals_only",
+          "mgmt_only",
+          "no_pricing",
+          "line_amounts",
+          "general_labour"
+        ]
+      },
+      "default": [
+        "totals_only",
+        "line_amounts"
+      ],
+      "description": "Everything the shared document shows: totals_mgmt = totals, tax and management fee; totals_only = totals and tax with the fee hidden; mgmt_only = management fee only; no_pricing = no dollar figures; line_amounts = the total amount on each line item; general_labour = the General Labour scope included in the document. Several can be selected at once."
+    },
+    "pricing_mode": {
+      "type": "string",
+      "enum": [
+        "totals_mgmt",
+        "totals_only",
+        "mgmt_only",
+        "no_pricing"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "yellow",
+        "gray"
+      ],
+      "default": "totals_only",
+      "description": "The totals treatment within pricing_options, kept as a single value for older screens and links created before multiple options were supported."
+    },
+    "revoked": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true the link no longer resolves for the installer"
+    },
+    "view_count": {
+      "type": "number",
+      "default": 0,
+      "description": "How many times the link has been opened"
+    },
+    "last_viewed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp the link was last opened"
+    },
+    "created_by_email": {
+      "type": "string",
+      "description": "Email of the subcontractor user who created the link"
+    },
+    "created_by_name": {
+      "type": "string",
+      "description": "Display name of the subcontractor user who created the link"
+    }
+  },
+  "required": [
+    "token",
+    "quote_id",
+    "trade",
+    "pricing_options"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "subcontractor"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

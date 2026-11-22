@@ -1,0 +1,283 @@
+{
+  "name": "QARegressionResult",
+  "type": "object",
+  "description": "One result row from an automated or manual regression suite. Rows arrive in a batch: every row of a single import shares a batch_id and run_at, so the Regression tab can show the latest run alongside manual test results without reading the whole history. Automated rows are parsed from a Playwright or Vitest JSON report. Playwright rows arrive from the manual importPlaywrightResults function (paste) and from the automated importRegressionResults function (GitHub Actions push); Vitest rows arrive only from importRegressionResults. Manual rows are written when a tester records a suite result by hand. For GitHub-Actions imports the batch_id is stable per source + run (e.g. 'playwright-12345'), so a retry or rerun of the same workflow run replaces the previous rows instead of creating duplicates, and the commit_sha ties the results to a specific commit so a newer release can never be approved by stale results from an older commit.",
+  "properties": {
+    "batch_id": {
+      "type": "string",
+      "description": "Groups every row produced by one import or manual run"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "Playwright",
+        "Vitest",
+        "Manual"
+      ],
+      "default": "Playwright",
+      "description": "Where the result came from"
+    },
+    "suite_name": {
+      "type": "string",
+      "description": "Suite / spec group the test belongs to"
+    },
+    "spec_file": {
+      "type": "string",
+      "description": "Spec file the test lives in, for Playwright results"
+    },
+    "test_name": {
+      "type": "string",
+      "description": "Full test title, including nested describe blocks"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "passed",
+        "failed",
+        "skipped",
+        "timedout",
+        "flaky",
+        "interrupted"
+      ]
+    },
+    "duration_ms": {
+      "type": "number",
+      "default": 0
+    },
+    "retries": {
+      "type": "number",
+      "default": 0
+    },
+    "project": {
+      "type": "string",
+      "description": "Playwright project (browser) the test ran in"
+    },
+    "run_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the suite ran. Shared by every row in the batch."
+    },
+    "release": {
+      "type": "string"
+    },
+    "environment": {
+      "type": "string",
+      "enum": [
+        "Staging",
+        "Production"
+      ],
+      "default": "Staging"
+    },
+    "app_version": {
+      "type": "string"
+    },
+    "error_message": {
+      "type": "string",
+      "description": "First line of the failure message, when the test failed"
+    },
+    "linked_test_case_id": {
+      "type": "string",
+      "description": "QATestCase this automated result maps to, when the spec is linked to a case"
+    },
+    "commit_sha": {
+      "type": "string",
+      "description": "Full commit SHA the GitHub Actions run was built from. Set on automated imports; empty for manually pasted reports. The Release Gate only counts results whose commit_sha matches the release's linked commit, so a newer release can never be approved by results from an older commit."
+    },
+    "commit_short": {
+      "type": "string",
+      "description": "First 7 characters of commit_sha, for compact display"
+    },
+    "commit_message": {
+      "type": "string",
+      "description": "First line of the commit message, captured on import"
+    },
+    "branch": {
+      "type": "string",
+      "description": "Branch the GitHub Actions run executed on"
+    },
+    "trigger_event": {
+      "type": "string",
+      "description": "GitHub Actions event that started the run (push, pull_request, workflow_dispatch, workflow_call)"
+    },
+    "workflow_name": {
+      "type": "string",
+      "description": "Name of the GitHub Actions workflow that produced the result"
+    },
+    "workflow_run_id": {
+      "type": "string",
+      "description": "GitHub Actions run id. Together with source it forms a stable batch_id, so retries of the same run dedupe to one batch."
+    },
+    "workflow_run_number": {
+      "type": "number",
+      "default": 0,
+      "description": "GitHub Actions run number"
+    },
+    "workflow_run_url": {
+      "type": "string",
+      "description": "HTML URL of the GitHub Actions run, for a deep link from the QA Dashboard"
+    },
+    "imported_by_email": {
+      "type": "string"
+    },
+    "imported_by_name": {
+      "type": "string"
+    },
+    "imported_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "batch_id",
+    "test_name",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    }
+  }
+}

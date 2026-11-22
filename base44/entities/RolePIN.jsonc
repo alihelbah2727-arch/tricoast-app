@@ -1,0 +1,65 @@
+{
+  "name": "RolePIN",
+  "type": "object",
+  "properties": {
+    "role": {
+      "type": "string",
+      "description": "User role this PIN applies to (e.g. admin, consultant, project_manager)"
+    },
+    "pin_hash": {
+      "type": "string",
+      "description": "Hashed PIN value (never store plain text)"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether this role PIN is currently enforced"
+    },
+    "created_by_email": {
+      "type": "string",
+      "description": "Email of admin who configured this PIN"
+    },
+    "last_updated_by_email": {
+      "type": "string",
+      "description": "Email of admin who last updated this PIN"
+    },
+    "max_attempts": {
+      "type": "number",
+      "default": 3,
+      "description": "Maximum failed attempts before lockout"
+    },
+    "lockout_duration_minutes": {
+      "type": "number",
+      "default": 15,
+      "description": "Lockout duration in minutes after max attempts"
+    },
+    "failed_attempts": {
+      "type": "number",
+      "default": 0,
+      "description": "Current failed attempt count"
+    },
+    "locked_until": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO timestamp when lockout expires"
+    }
+  },
+  "required": [
+    "role",
+    "pin_hash"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": true,
+    "update": true,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

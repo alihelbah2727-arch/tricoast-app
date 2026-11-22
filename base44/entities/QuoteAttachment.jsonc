@@ -1,0 +1,178 @@
+{
+  "name": "QuoteAttachment",
+  "type": "object",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to Quote"
+    },
+    "trade": {
+      "type": "string",
+      "enum": [
+        "Labour",
+        "Plumbing",
+        "Electrical",
+        "HVAC",
+        "General"
+      ],
+      "description": "Trade this attachment is associated with (optional)"
+    },
+    "attachment_type": {
+      "type": "string",
+      "enum": [
+        "Drawing",
+        "Photo",
+        "Material",
+        "Other",
+        "Visualizer",
+        "Home Depot Orders"
+      ],
+      "default": "Other",
+      "description": "Type of attachment"
+    },
+    "hd_section": {
+      "type": "string",
+      "enum": [
+        "finished",
+        "rough"
+      ],
+      "description": "For Home Depot Orders attachments: whether this is a finished or rough order document"
+    },
+    "room_type": {
+      "type": "string",
+      "enum": [
+        "Bathroom",
+        "Kitchen",
+        "Basement",
+        "Living Room",
+        "Bedroom",
+        "Hallway",
+        "Other"
+      ],
+      "description": "Room or area this photo belongs to"
+    },
+    "stage": {
+      "type": "string",
+      "enum": [
+        "Before",
+        "During",
+        "After",
+        "General"
+      ],
+      "default": "General",
+      "description": "Renovation stage when the photo was taken"
+    },
+    "file_name": {
+      "type": "string",
+      "description": "Original file name or JSON payload for Visualizer type"
+    },
+    "file_url": {
+      "type": "string",
+      "description": "URL to the uploaded file"
+    },
+    "file_type": {
+      "type": "string",
+      "description": "MIME type of the file"
+    },
+    "file_size": {
+      "type": "number",
+      "description": "File size in bytes"
+    }
+  },
+  "required": [
+    "quote_id",
+    "file_name",
+    "file_url"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "data.quote_id": {
+            "$exists": true
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.quote_id": {
+            "$exists": true
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.quote_id": {
+            "$exists": true
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        }
+      ]
+    }
+  }
+}

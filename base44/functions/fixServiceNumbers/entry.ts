@@ -1,0 +1,52 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+
+// Converts "10-10-0086" → "10.10.86" (hyphens to dots, strip leading zeros from each segment)
+function normalizeServiceNumber(sn) {
+  if (!sn || typeof sn !== 'string') return sn;
+  // Only process if it contains hyphens (old format)
+  if (!sn.includes('-')) return sn;
+  return sn
+    .split('-')
+    .map(seg => String(parseInt(seg, 10))) // removes leading zeros
+    .join('.');
+}
+
+Deno.serve(async (req) => {
+  try {
+    const base44 = createClientFromRequest(req);
+    const user = await base44.auth.me();
+    if (user?.role !== 'admin') {
+      return Response.json({ error: 'Admin access required' }, { status: 403 });
+    }
+
+    // Parse offset from request body
+    const body = await req.json().catch(() => ({}));
+    const offset = body.offset || 0;
+    const batchSize = 50;
+
+    // Fetch one batch
+    const batch = await base44.asServiceRole.entities.Services.list(null, batchSize, offset);
+
+    // Find ones with hyphens in this batch
+    const toFix = batch.filter(s => s.service_number && s.service_number.includes('-'));
+
+    // Update them one at a time with a delay to avoid rate limits
+    let updatedCount = 0;
+    for (const s of toFix) {
+      const fixed = normalizeServiceNumber(s.service_number);
+      await base44.asServiceRole.entities.Services.update(s.id, { service_number: fixed });
+      updatedCount++;
+      await new Promise(r => setTimeout(r, 1500));
+    }
+
+    return Response.json({
+      fixed: updatedCount,
+      batchSize: batch.length,
+      offset,
+      hasMore: batch.length >= batchSize,
+      examples: toFix.slice(0, 5).map(s => ({ before: s.service_number, after: normalizeServiceNumber(s.service_number) }))
+    });
+  } catch (error) {
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+});

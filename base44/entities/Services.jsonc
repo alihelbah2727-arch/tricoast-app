@@ -1,0 +1,124 @@
+{
+  "name": "Services",
+  "type": "object",
+  "properties": {
+    "service_number": {
+      "type": "string",
+      "description": "Service number (e.g. 10.10.11)"
+    },
+    "renovation_type": {
+      "type": "string",
+      "description": "Type of renovation (e.g. 3PC Bathroom)"
+    },
+    "title": {
+      "type": "string",
+      "description": "Service title/category"
+    },
+    "title_fr": {
+      "type": "string",
+      "description": "French translation of the service title/category, used for Quebec quotes/contracts."
+    },
+    "line_item": {
+      "type": "string",
+      "description": "Line item description (English)"
+    },
+    "line_item_fr": {
+      "type": "string",
+      "description": "French translation of the line item description, used for Quebec quotes/contracts."
+    },
+    "description": {
+      "type": "string",
+      "description": "Detailed description of the service (English)"
+    },
+    "description_fr": {
+      "type": "string",
+      "description": "French translation of the detailed service description, used for Quebec quotes/contracts."
+    },
+    "unit_price": {
+      "type": "number",
+      "default": 0,
+      "description": "Unit price"
+    },
+    "region": {
+      "type": "string",
+      "description": "Region (e.g. Ontario)"
+    },
+    "sharepoint_id": {
+      "type": "string",
+      "description": "SharePoint item ID"
+    },
+    "plumbing": {
+      "type": "number",
+      "default": 0,
+      "description": "Plumbing cost component"
+    },
+    "labour": {
+      "type": "number",
+      "default": 0,
+      "description": "Labour cost component"
+    },
+    "electrical": {
+      "type": "number",
+      "default": 0,
+      "description": "Electrical cost component"
+    },
+    "hvac": {
+      "type": "number",
+      "default": 0,
+      "description": "HVAC cost component"
+    },
+    "plumbing_description": {
+      "type": "string",
+      "description": "Plumbing work description (English)"
+    },
+    "plumbing_description_fr": {
+      "type": "string",
+      "description": "French translation of the plumbing work description."
+    },
+    "labour_description": {
+      "type": "string",
+      "description": "Labour work description (English)"
+    },
+    "labour_description_fr": {
+      "type": "string",
+      "description": "French translation of the labour work description."
+    },
+    "electrical_description": {
+      "type": "string",
+      "description": "Electrical work description (English)"
+    },
+    "electrical_description_fr": {
+      "type": "string",
+      "description": "French translation of the electrical work description."
+    },
+    "hvac_description": {
+      "type": "string",
+      "description": "HVAC work description (English)"
+    },
+    "hvac_description_fr": {
+      "type": "string",
+      "description": "French translation of the HVAC work description."
+    }
+  },
+  "required": [
+    "line_item"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": true,
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

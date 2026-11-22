@@ -1,0 +1,511 @@
+{
+  "name": "Lead",
+  "type": "object",
+  "properties": {
+    "lead_number": {
+      "type": "string",
+      "description": "Sequential lead number (e.g. 1001, 1002, ...)"
+    },
+    "booking_id": {
+      "type": "string",
+      "description": "External Booking ID No from the Home Depot lead email (e.g. 701697076)"
+    },
+    "customer_name": {
+      "type": "string",
+      "description": "Lead's full name"
+    },
+    "email": {
+      "type": "string",
+      "description": "Lead email"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Lead phone number"
+    },
+    "address": {
+      "type": "string",
+      "description": "Lead address"
+    },
+    "city": {
+      "type": "string",
+      "description": "City"
+    },
+    "postal_code": {
+      "type": "string",
+      "description": "Postal code"
+    },
+    "lead_type": {
+      "type": "string",
+      "enum": [
+        "Bathroom",
+        "Cancelled Purchase Order",
+        "Revised Purchase Order",
+        "Purchase Order",
+        "Basement",
+        "Measure",
+        "Accessible Homes",
+        "INSTALL",
+        "Kitchen",
+        "Tiles"
+      ],
+      "description": "Top-level lead category. The renovation_type is a subcategory filtered by this lead type."
+    },
+    "renovation_type": {
+      "type": "string",
+      "enum": [
+        "3PC Bathroom",
+        "4 Piece Bathroom",
+        "Powder Room",
+        "Basement Bath New Build",
+        "Full Kitchen Renovation",
+        "Home Renos",
+        "Miscellaneous Fees",
+        "Tub to Shower Conversion",
+        "Tile Install"
+      ],
+      "description": "Type of renovation interested in. 'Home Renos' is a general type that ties to Full Kitchen Renovation line items & pricing. Subcategory of lead_type \u2014 the available options are filtered by the selected lead type."
+    },
+    "project_type": {
+      "type": "string",
+      "description": "Project type (e.g. Supply & Install, Labour Only)"
+    },
+    "region": {
+      "type": "string",
+      "description": "Canadian province/territory for this lead"
+    },
+    "district": {
+      "type": "string",
+      "description": "District this lead belongs to"
+    },
+    "store_number": {
+      "type": "string",
+      "description": "Store the lead came from"
+    },
+    "store_name": {
+      "type": "string"
+    },
+    "assigned_to_email": {
+      "type": "string",
+      "description": "Email of the sales rep this lead is assigned to. Readable by every staff role, but only managers, admins and data admins may write it \u2014 sales consultants can never reassign a lead.",
+      "rls": {
+        "write": {
+          "$or": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "user_condition": {
+                "role": "sales_manager"
+              }
+            },
+            {
+              "user_condition": {
+                "role": "data_admin"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "assigned_to_name": {
+      "type": "string",
+      "description": "Name of the sales rep this lead is assigned to. Written together with assigned_to_email by the same permitted roles.",
+      "rls": {
+        "write": {
+          "$or": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "user_condition": {
+                "role": "sales_manager"
+              }
+            },
+            {
+              "user_condition": {
+                "role": "data_admin"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "assigned_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp of when this lead was last assigned to a rep (set on auto-intake and on manual reassign)."
+    },
+    "assignment_email_sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp of when the rep was last emailed a notification about this lead assignment. When present, the Lead Intake tab shows a green 'Sent' badge."
+    },
+    "lead_nudge_sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp of when the rep was last sent a per-lead follow-up reminder nudge (after 24h of no action on an assigned New lead). Used by the scheduled Lead Assignment Nudge workflow to avoid duplicate nudges."
+    },
+    "coverage_rep_email": {
+      "type": "string",
+      "description": "Temporarily covering rep while the original assigned rep is on leave. Cleared automatically after coverage_end_date."
+    },
+    "coverage_rep_name": {
+      "type": "string",
+      "description": "Display name of the covering rep"
+    },
+    "coverage_end_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the temporary coverage ends (leave end date). A scheduled job reverts the lead to the original rep on/after this date."
+    },
+    "original_assigned_to_email": {
+      "type": "string",
+      "description": "Snapshot of the original assigned rep email before temporary leave coverage, used to revert the lead."
+    },
+    "original_assigned_to_name": {
+      "type": "string",
+      "description": "Snapshot of the original assigned rep display name before temporary leave coverage."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "New",
+        "In Progress",
+        "On Hold",
+        "Pending",
+        "Lost",
+        "Sold",
+        "No Opportunity"
+      ],
+      "default": "New",
+      "description": "Current status of the lead"
+    },
+    "closing_reason_category": {
+      "type": "string",
+      "enum": [
+        "Quoted - Over CX budget",
+        "Quoted Virtually - Over CX budget",
+        "Quoted - Unrealistic Timeline for Completion",
+        "Quoted - Not approved for HD finance",
+        "Quoted - No response after",
+        "Quoted - Work already completed",
+        "Quoted - Hired another contractor",
+        "Quoted - Reno on hold for now",
+        "Strong Relationship",
+        "Best Value",
+        "Referral",
+        "Price",
+        "Timeline",
+        "Other"
+      ],
+      "description": "Category reason for winning or losing this lead"
+    },
+    "closing_reason_notes": {
+      "type": "string",
+      "description": "Free-text notes explaining why the lead was won or lost"
+    },
+    "date_lead_captured": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the lead was originally captured"
+    },
+    "pre_qualifying_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the lead was pre-qualified, recorded before the site visit is booked"
+    },
+    "site_visit_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Scheduled date for the site visit. Setting this auto-creates a quote."
+    },
+    "site_visit_time_window": {
+      "type": "string",
+      "enum": [
+        "morning",
+        "afternoon",
+        "evening",
+        "all_day",
+        "custom"
+      ],
+      "description": "Preset time window for the site visit (Morning/Afternoon/Evening/All Day, or Custom start & end times)"
+    },
+    "site_visit_start_time": {
+      "type": "string",
+      "description": "Start of the site visit time window (HH:MM, 24h)"
+    },
+    "site_visit_end_time": {
+      "type": "string",
+      "description": "End of the site visit time window (HH:MM, 24h)"
+    },
+    "quote_created_from_site_visit": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether a quote has already been auto-created from the site visit date"
+    },
+    "buzz_code": {
+      "type": "string",
+      "description": "Building buzzer / intercom code for site access"
+    },
+    "has_concierge": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the building has a concierge for site access"
+    },
+    "concierge_info": {
+      "type": "string",
+      "description": "Concierge contact details / instructions (e.g. name, phone, hours)"
+    },
+    "lockbox_code": {
+      "type": "string",
+      "description": "Lockbox code for key access to the property"
+    },
+    "parking_instructions": {
+      "type": "string",
+      "description": "Parking instructions for contractors visiting the site"
+    },
+    "secondary_contact": {
+      "type": "string",
+      "description": "Secondary contact name and phone for the project (e.g. property manager, spouse)"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes about the lead"
+    },
+    "source": {
+      "type": "string",
+      "description": "Where the lead came from (e.g. Walk-in, Phone, Online)"
+    },
+    "customer_id": {
+      "type": "string",
+      "description": "Reference to the linked Customer entity record"
+    },
+    "parent_lead_id": {
+      "type": "string",
+      "description": "ID of the parent lead if this lead belongs to the same customer at a different address"
+    },
+    "is_private": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, any quote auto-created from this lead uses the TriCoast private contract template instead of the Home Depot Proposal & Agreement. Copied onto new Quotes at creation; the Quote's own flag then drives contract rendering."
+    },
+    "project_photo_urls": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Links to project photos provided in the lead email"
+    },
+    "project_photos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "default": [],
+      "description": "Project photos uploaded by sales reps"
+    },
+    "lead_documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "file",
+              "note"
+            ]
+          },
+          "content": {
+            "type": "string"
+          },
+          "uploaded_at": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          }
+        }
+      },
+      "default": [],
+      "description": "Documents attached or created for this lead"
+    },
+    "email_attachments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "content_type": {
+            "type": "string"
+          }
+        }
+      },
+      "default": [],
+      "description": "Attachments from the original lead email (e.g. PDFs)"
+    },
+    "conversation": {
+      "type": "array",
+      "default": [],
+      "description": "Internal dialog history between sales rep and client",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sender": {
+            "type": "string",
+            "description": "Name or email of the message sender"
+          },
+          "sender_role": {
+            "type": "string",
+            "enum": [
+              "sales_rep",
+              "client"
+            ],
+            "description": "Role of the sender"
+          },
+          "content": {
+            "type": "string",
+            "description": "Message content"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the message was sent"
+          }
+        },
+        "required": [
+          "sender",
+          "content",
+          "timestamp"
+        ]
+      }
+    },
+    "ai_do_not_call": {
+      "type": "boolean",
+      "default": false,
+      "description": "Hard stop set by the AI calling system when the customer opts out. When true, no automatic AI calls may be placed for this lead unless an authorized administrator documents a valid reason to remove the restriction."
+    },
+    "ai_opt_out_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when the customer opted out of AI calls during a qualification call"
+    },
+    "ai_last_contacted_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last time the AI assistant successfully reached the customer"
+    },
+    "ai_qualified_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the AI assistant last qualified this lead"
+    },
+    "latitude": {
+      "type": "number",
+      "description": "Geocoded latitude of the lead's service address. Populated by the route-aware scheduling engine (ensureLeadCoordinates) when coordinates do not already exist, so the Map and AI Calling can compute travel time."
+    },
+    "longitude": {
+      "type": "number",
+      "description": "Geocoded longitude of the lead's service address. Populated by the route-aware scheduling engine (ensureLeadCoordinates) when coordinates do not already exist."
+    },
+    "site_visit_booked_by_ai": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the site visit was booked by the AI Calling Agent (vs manually by a rep). Surfaced on the Map as an AI-booked indicator."
+    }
+  },
+  "required": [
+    "customer_name"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.assigned_to_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.assigned_to_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    }
+  }
+}

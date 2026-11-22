@@ -1,0 +1,144 @@
+{
+  "name": "QuoteView",
+  "type": "object",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the Quote that was viewed"
+    },
+    "quote_number": {
+      "type": "string",
+      "description": "Snapshot of the quote number"
+    },
+    "viewer_email": {
+      "type": "string",
+      "description": "Email of the customer who viewed the quote"
+    },
+    "viewer_name": {
+      "type": "string",
+      "description": "Name of the customer who viewed the quote"
+    },
+    "session_id": {
+      "type": "string",
+      "description": "Unique ID for this viewing session"
+    },
+    "view_start": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the customer opened/expanded the quote"
+    },
+    "view_end": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the customer closed/collapsed the quote"
+    },
+    "duration_seconds": {
+      "type": "number",
+      "description": "Total seconds spent viewing this session"
+    },
+    "view_type": {
+      "type": "string",
+      "enum": [
+        "quote",
+        "contract"
+      ],
+      "default": "quote",
+      "description": "Which public surface was viewed: 'quote' (the customer quote portal) or 'contract' (the contract signing page). Older records without this field are treated as 'quote'."
+    }
+  },
+  "required": [
+    "quote_id",
+    "viewer_email"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "data.viewer_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+
+          "user_condition": {
+
+            "role": "finance"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "contract_admin"
+
+          }
+
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.viewer_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

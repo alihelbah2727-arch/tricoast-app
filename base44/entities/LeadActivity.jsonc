@@ -1,0 +1,179 @@
+{
+  "name": "LeadActivity",
+  "type": "object",
+  "properties": {
+    "lead_id": {
+      "type": "string",
+      "description": "Reference to the Lead"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "phone_call",
+        "text",
+        "follow_up",
+        "email",
+        "status_change",
+        "note"
+      ],
+      "description": "Type of activity"
+    },
+    "title": {
+      "type": "string",
+      "description": "Short title / subject"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Details about the interaction"
+    },
+    "follow_up_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Scheduled follow-up date (if type is follow_up)"
+    },
+    "actor_email": {
+      "type": "string",
+      "description": "Email of the sales rep who logged this activity"
+    },
+    "actor_name": {
+      "type": "string",
+      "description": "Name of the sales rep who logged this activity"
+    },
+    "old_status": {
+      "type": "string",
+      "description": "Previous status (for status_change type)"
+    },
+    "new_status": {
+      "type": "string",
+      "description": "New status (for status_change type)"
+    },
+    "reply_to_activity_id": {
+      "type": "string",
+      "description": "ID of the original LeadActivity this note is replying to (set on reply notes)"
+    },
+    "mentioned_actor_email": {
+      "type": "string",
+      "description": "Email of the original activity creator being replied to / mentioned (set on reply notes)"
+    },
+    "reactions": {
+      "type": "array",
+      "default": [],
+      "description": "Lightweight emoji reactions on this activity. Each entry is one user's reaction; toggling removes the matching actor_email+emoji entry.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "emoji": {
+            "type": "string",
+            "description": "The emoji character (e.g. \ud83d\udc4d, \ud83d\udc40, \u2705, \u2753)"
+          },
+          "actor_email": {
+            "type": "string"
+          },
+          "actor_name": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "emoji",
+          "actor_email",
+          "timestamp"
+        ]
+      }
+    },
+    "acknowledgements": {
+      "type": "array",
+      "default": [],
+      "description": "Users who have acknowledged/seen this activity. Appended on ack, removed on un-ack. Drives the \u2705/acknowledged state per user.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "actor_email": {
+            "type": "string"
+          },
+          "actor_name": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "actor_email",
+          "timestamp"
+        ]
+      }
+    }
+  },
+  "required": [
+    "lead_id",
+    "type"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "data.actor_email": "{{user.email}}"
+        },
+        {
+          "data.mentioned_actor_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.actor_email": "{{user.email}}"
+        },
+        {
+          "data.mentioned_actor_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

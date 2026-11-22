@@ -1,0 +1,115 @@
+{
+  "name": "Notification",
+  "type": "object",
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  },
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "description": "Email of the user who should receive this notification"
+    },
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the Quote"
+    },
+    "quote_number": {
+      "type": "string"
+    },
+    "service_line_item_id": {
+      "type": "string",
+      "description": "Reference to the ServiceLineItem"
+    },
+    "line_item_name": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "pending_approval",
+        "approved",
+        "rejected",
+        "po_message",
+        "scheduling",
+        "mention",
+        "comment",
+        "customer_reply",
+        "custom_item_updated",
+        "ai_call",
+        "qa_bug",
+        "qa_retest",
+        "afs_change"
+      ],
+      "description": "Type of notification ('mention' = someone @mentioned this user in a comment; 'comment' = a new internal discussion comment on a job this user has participated in; 'customer_reply' = a customer replied to an outbound scope/quote email; 'custom_item_updated' = an admin edited a custom line item the rep submitted, without changing its approval status; 'ai_call' = an AI lead-qualification call requires the consultant's attention; 'qa_bug' = a Critical QA bug was raised and needs the IT Manager; 'qa_retest' = a QA fix is ready and the tester should re-run the case; 'afs_change' = an AFS change order on a job was added, updated or cancelled and the project management, scheduling and subcontractor teams must review it)"
+    },
+    "afs_action": {
+      "type": "string",
+      "enum": [
+        "created",
+        "updated",
+        "cancelled"
+      ],
+      "description": "For type 'afs_change': whether the AFS change order was added, changed or cancelled"
+    },
+    "afs_addon_id": {
+      "type": "string",
+      "description": "For type 'afs_change': the AFS add-on quote the alert is about. quote_id holds the parent job."
+    },
+    "message": {
+      "type": "string"
+    },
+    "mentioned_by_email": {
+      "type": "string",
+      "description": "Email of the user who created the mention or comment"
+    },
+    "mentioned_by_name": {
+      "type": "string",
+      "description": "Display name of the user who created the mention or comment"
+    },
+    "read": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "user_email",
+    "type",
+    "message"
+  ]
+}

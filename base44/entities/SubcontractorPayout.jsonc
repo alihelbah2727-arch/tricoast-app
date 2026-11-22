@@ -1,0 +1,178 @@
+{
+  "name": "SubcontractorPayout",
+  "type": "object",
+  "description": "One payout Finance released to a subcontractor against a job and trade. Stores the amount paid plus any extra charge attached to the payment, flagged as either Material or Extras, with the date and a note for audit. Payouts recorded here reduce the balance due shown in the Finance Hub subcontractor payments view.",
+  "properties": {
+    "subcontractor_id": {
+      "type": "string",
+      "description": "Subcontractor the payout was released to"
+    },
+    "subcontractor_name": {
+      "type": "string",
+      "description": "Snapshot of the subcontractor name for display"
+    },
+    "trade": {
+      "type": "string",
+      "description": "Trade the payout covers (Labour, Plumbing, Electrical, HVAC, ...)"
+    },
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the main job (root quote) the payout applies to"
+    },
+    "quote_number": {
+      "type": "string",
+      "description": "Snapshot of the job's quote number"
+    },
+    "customer_name": {
+      "type": "string",
+      "description": "Snapshot of the customer name"
+    },
+    "payout_amount": {
+      "type": "number",
+      "default": 0,
+      "description": "Amount released to the subcontractor in this payout"
+    },
+    "charge_type": {
+      "type": "string",
+      "enum": [
+        "extras",
+        "material"
+      ],
+      "enumColors": [
+        "purple",
+        "blue"
+      ],
+      "default": "extras",
+      "description": "What kind of extra charge is attached to this payout: 'extras' for additional work charged on top of the payment, 'material' for material charges covered by the payment"
+    },
+    "extras_amount": {
+      "type": "number",
+      "default": 0,
+      "description": "Charged amount attached to this payout (extras or materials, per charge_type)"
+    },
+    "extras_note": {
+      "type": "string",
+      "description": "What the attached charge is for"
+    },
+    "payout_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the payout was released"
+    },
+    "note": {
+      "type": "string",
+      "description": "Payment reference or note (e-transfer, cheque #, etc.)"
+    },
+    "created_by_email": {
+      "type": "string",
+      "description": "Finance user who recorded the payout"
+    },
+    "created_by_name": {
+      "type": "string",
+      "description": "Display name of the finance user who recorded the payout"
+    }
+  },
+  "required": [
+    "subcontractor_id",
+    "quote_id",
+    "payout_date"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        }
+      ]
+    }
+  }
+}

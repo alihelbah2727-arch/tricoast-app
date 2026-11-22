@@ -1,0 +1,45 @@
+{
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "send_payment_verification_email",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "sendPaymentVerificationEmail",
+            "args": {
+              "data": "${ .trigger.data }",
+              "event": {
+                "changed_fields": "${ .trigger.changed_fields }",
+                "entity_id": "${ .trigger.data.id }",
+                "type": "${ .trigger.event_type }",
+                "entity_name": "${ .trigger.entity_name }"
+              }
+            }
+          },
+          "then": "end"
+        }
+      }
+    ]
+  },
+  "name": "Send Payment Verification Email",
+  "description": "Sends payment verification email to customer when 1st payment is verified",
+  "trigger": {
+    "condition": "${ ((.trigger.changed_fields | index(\"payment_1_verified\") != null) and (.trigger.data.payment_1_verified == true)) }",
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "update"
+      ],
+      "entity_name": "QuoteReport"
+    }
+  },
+  "x-base44-migrated-from-automation": {
+    "legacy_payload_function": "sendPaymentVerificationEmail"
+  }
+}

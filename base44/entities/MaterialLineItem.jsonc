@@ -1,0 +1,197 @@
+{
+  "name": "MaterialLineItem",
+  "type": "object",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to Quote (optional if linked to MaterialOrder)"
+    },
+    "client_row_id": {
+      "type": "string",
+      "description": "Stable identity of this row as the Quote Builder sees it. It lets a save recognise the row it already wrote even when the record id is not available on screen (a row added in this editing session, a retried or overlapping save), so a save can never insert a second copy of the same material line."
+    },
+    "section_id": {
+      "type": "string",
+      "description": "Renovation section of the quote this material belongs to (QuoteSection.section_id). Empty means the quote's single implicit section. It only groups the material \u2014 the quote, its contract and its job stay single, and purchasing keeps one PO stream per job."
+    },
+    "section_name": {
+      "type": "string",
+      "description": "Snapshot of the renovation section's label at save time (e.g. 'Main Bathroom'), used by purchase orders, scope documents and downstream hubs."
+    },
+    "source_renovation_type": {
+      "type": "string",
+      "description": "Renovation type of the source quote (used for merged quotes) \u2014 on a multi-renovation quote this carries the section's renovation type so material markup, contract grouping and reporting stay section-aware."
+    },
+    "source_quote_id": {
+      "type": "string",
+      "description": "ID of the source quote this material was copied from (used for merged quotes). Lets merged-quote output group materials by their source quote so quotes sharing the same renovation type still get separate headers."
+    },
+    "material_order_id": {
+      "type": "string",
+      "description": "Reference to MaterialOrder (optional if linked to Quote)"
+    },
+    "vendor_id": {
+      "type": "string",
+      "description": "Reference to Vendor entity"
+    },
+    "vendor_name": {
+      "type": "string",
+      "description": "Vendor name snapshot"
+    },
+    "material": {
+      "type": "string"
+    },
+    "sku": {
+      "type": "string"
+    },
+    "store": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "Stock",
+        "Online",
+        "N/A",
+        "AFS Archive"
+      ],
+      "default": "N/A",
+      "description": "Where the material will be sourced from. 'AFS Archive' marks read-only snapshots stored on an AFS add-on quote so the configurator can round-trip prior prices; the Quote Builder hides these from its Materials tab."
+    },
+    "online_order_status": {
+      "type": "string",
+      "enum": [
+        "N/A",
+        "Ordered",
+        "Shipped",
+        "Delivered"
+      ],
+      "default": "N/A",
+      "description": "Status of online orders (only used when source is Online)"
+    },
+    "online_order_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the online order was placed"
+    },
+    "eta": {
+      "type": "string",
+      "description": "Estimated time of arrival (required when source is Online)"
+    },
+    "eta_change_reason": {
+      "type": "string",
+      "description": "Reason provided when the ETA date was changed from an existing value"
+    },
+    "reason": {
+      "type": "string",
+      "description": "Reason for the most recent significant change (used by automation triggers)"
+    },
+    "quantity": {
+      "type": "number",
+      "default": 1
+    },
+    "qty_unit": {
+      "type": "string",
+      "enum": [
+        "Each",
+        "FT",
+        "SQFT"
+      ],
+      "default": "Each",
+      "description": "Unit of measure for quantity \u2014 Each, FT (linear feet), or SQFT (square feet)"
+    },
+    "unit_price": {
+      "type": "number",
+      "default": 0
+    },
+    "material_allowance": {
+      "type": "number",
+      "default": 0
+    },
+    "retail": {
+      "type": "number",
+      "default": 0
+    },
+    "price_per_unit_sold": {
+      "type": "number",
+      "default": 0
+    },
+    "total_allowance": {
+      "type": "number",
+      "default": 0
+    },
+    "description": {
+      "type": "string"
+    },
+    "orig_material": {
+      "type": "string",
+      "description": "Original material name from the sold parent contract, captured on AFS Archive line items so the AFS configurator can round-trip and display material-name adjustments on reopen."
+    },
+    "orig_sku": {
+      "type": "string",
+      "description": "Original SKU from the sold parent contract, captured on AFS Archive line items for SKU-adjustment round-trip."
+    },
+    "orig_description": {
+      "type": "string",
+      "description": "Original description from the sold parent contract, captured on AFS Archive line items for description-adjustment round-trip."
+    },
+    "orig_quantity": {
+      "type": "number",
+      "default": 0,
+      "description": "Original quantity from the sold parent contract, captured on AFS Archive line items for quantity-adjustment round-trip. Lets the AFS configurator detect a quantity-only change (no price, SKU, or description change) and carry it into the contract notes."
+    },
+    "is_optional": {
+      "type": "boolean",
+      "default": false,
+      "description": "Optional material line items are shown in a separate 'Optional Items' section in the Quote Builder, excluded from the quote total, and held back from purchasing/PO generation until converted to required (is_optional=false)."
+    },
+    "is_required": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this material is required for the job to start \u2014 triggers PM alert if not received 48h before job start"
+    },
+    "received_on_site": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the contractor has confirmed receiving this material on-site"
+    },
+    "is_highlighted": {
+      "type": "boolean",
+      "default": false,
+      "description": "Manual highlight flag for PO line items"
+    },
+    "needs_review": {
+      "type": "boolean",
+      "default": false,
+      "description": "Set by the Rough Materials Advisor for low-confidence rough items (guessed SKU, missing price, inferred dimension). Flagged items land in the PO but are routed to a purchasing review queue rather than being silently ordered."
+    },
+    "review_reason": {
+      "type": "string",
+      "description": "Why this line needs review (mirrors the RoughMaterialItem.confidence_reason for low-confidence items)."
+    },
+    "material_type": {
+      "type": "string",
+      "enum": [
+        "Rough",
+        "Finished"
+      ],
+      "description": "Whether this line item is a rough material (generated by the Rough Materials Advisor) or a finished material. Rough items are linked back to their source RoughMaterialList via rough_material_list_id."
+    },
+    "rough_material_list_id": {
+      "type": "string",
+      "description": "Reference to the RoughMaterialList this rough material line item was generated from. Set when the Rough Materials Advisor (or scope-change delta) writes items to the MaterialOrder, so a list can be deleted everywhere without orphaning its mirror line items."
+    },
+    "po_sent_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Date when this material was included in a sent PO"
+    },
+    "po_sent_to": {
+      "type": "string",
+      "description": "Email address the PO was sent to"
+    }
+  },
+  "required": [
+    "material"
+  ]
+}

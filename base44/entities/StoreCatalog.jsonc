@@ -1,0 +1,161 @@
+{
+  "name": "StoreCatalog",
+  "type": "object",
+  "description": "Unified store record for lead automation. Holds the store identity plus the routing fields (status, lead types, assigned reps, address, store hours) used to auto-assign inbound leads.",
+  "properties": {
+    "store_number": {
+      "type": "string",
+      "description": "Store ID / number (unique key leads are matched on)"
+    },
+    "store_name": {
+      "type": "string"
+    },
+    "district": {
+      "type": "string"
+    },
+    "address": {
+      "type": "string",
+      "description": "Store street address"
+    },
+    "store_hours_open": {
+      "type": "string",
+      "description": "Store opening time (HH:MM, 24h). Used by the route planner to validate the route finish time aligns with store hours. When empty, the planner falls back to a default 06:00\u201322:00 window."
+    },
+    "store_hours_close": {
+      "type": "string",
+      "description": "Store closing time (HH:MM, 24h). Used by the route planner to validate the route finish time aligns with store hours. When empty, the planner falls back to a default 06:00\u201322:00 window."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Active",
+        "Inactive"
+      ],
+      "default": "Active",
+      "description": "Only Active stores participate in lead routing"
+    },
+    "lead_types": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Lead / renovation types this store handles. When non-empty, leads whose type is not listed here will not route through this store."
+    },
+    "representative_emails": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Emails of the reps who cover this store. New leads round-robin among the available, capacity-cleared reps here."
+    },
+    "rep_names": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Display-name snapshots of the assigned reps, parallel to representative_emails"
+    },
+    "rep_percentages": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "default": [],
+      "description": "Per-rep target share (0-100) for distributing this store's inbound leads, parallel to representative_emails. Each rep's share is its percentage / sum of all percentages on the store; when empty or all-zero, new leads distribute evenly. A rep at 0% never receives new store leads (unless they're the only eligible fallback)."
+    },
+    "lead_type_rep_percentages": {
+      "type": "object",
+      "description": "Per-lead-type rep percentage overrides, parallel to representative_emails. Keys are lead type names (matching Lead.renovation_type); values are arrays of percentages (one per rep in representative_emails). When a lead's renovation_type matches a key here, that array overrides rep_percentages for routing that lead.",
+      "default": {},
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        }
+      }
+    },
+    "leave_coverage_added_reps": {
+      "type": "array",
+      "default": [],
+      "description": "Reps temporarily added to this store during another rep's leave. Each entry records the covering rep and the leave end date so the daily revert can remove them from the store's rep pool when the leave ends.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "covering_rep_email": {
+            "type": "string",
+            "description": "Email of the rep temporarily added to cover this store"
+          },
+          "covering_rep_name": {
+            "type": "string",
+            "description": "Display name snapshot of the covering rep"
+          },
+          "leave_rep_email": {
+            "type": "string",
+            "description": "Email of the on-leave rep whose spot this covering rep is filling"
+          },
+          "leave_end_date": {
+            "type": "string",
+            "format": "date",
+            "description": "End date of the leave window \u2014 the daily revert removes this entry once the date is reached"
+          }
+        },
+        "required": [
+          "covering_rep_email",
+          "leave_end_date"
+        ]
+      }
+    }
+  },
+  "required": [
+    "store_number",
+    "store_name"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "read": true,
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    }
+  }
+}

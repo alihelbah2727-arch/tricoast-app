@@ -1,0 +1,40 @@
+{
+  "name": "Sync Lead Contact to Quotes",
+  "description": "When a lead's contact details change (name, phone, email, address, city, postal code), push them onto every quote linked to that lead, so the quote, its contract and every quote-generated document show the current customer details \u2014 no matter which screen the lead was edited from",
+  "trigger": {
+    "condition": "${ (.trigger.changed_fields | index(\"customer_name\") != null) or (.trigger.changed_fields | index(\"phone\") != null) or (.trigger.changed_fields | index(\"email\") != null) or (.trigger.changed_fields | index(\"address\") != null) or (.trigger.changed_fields | index(\"city\") != null) or (.trigger.changed_fields | index(\"postal_code\") != null) }",
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "update"
+      ],
+      "entity_name": "Lead"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "sync_lead_contact_to_quotes",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "sync_linked_quotes": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "syncLeadContactToQuotes",
+            "args": {
+              "lead_id": "${ .trigger.entity_id }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Update the lead's quotes",
+            "description": "Name, phone, email, address"
+          }
+        }
+      }
+    ]
+  }
+}

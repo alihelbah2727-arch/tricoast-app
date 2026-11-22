@@ -1,0 +1,274 @@
+{
+  "name": "QuoteReport",
+  "type": "object",
+  "rls": {
+    "read": true,
+    "create": true,
+    "update": true,
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        }
+      ]
+    }
+  },
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to Quote"
+    },
+    "lead_id": {
+      "type": "string",
+      "description": "Lead ID reference"
+    },
+    "labour_cost": {
+      "type": "number",
+      "default": 0
+    },
+    "plumbing_cost": {
+      "type": "number",
+      "default": 0
+    },
+    "electrical_cost": {
+      "type": "number",
+      "default": 0
+    },
+    "hvac_cost": {
+      "type": "number",
+      "default": 0,
+      "description": "HVAC cost component"
+    },
+    "disposal_fee": {
+      "type": "number",
+      "default": 350,
+      "description": "Disposal fee cost (default $350)"
+    },
+    "hd_fee_pct": {
+      "type": "number",
+      "default": 12.5,
+      "description": "HD fee percentage (default 12.5%)"
+    },
+    "payment_1_amount": {
+      "type": "number",
+      "default": 0
+    },
+    "payment_1_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "payment_1_verified": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether payment 1 has been verified by admin"
+    },
+    "payment_1_status": {
+      "type": "string",
+      "enum": [
+        "",
+        "Declined",
+        "Processed"
+      ],
+      "description": "Payment 1 processing status"
+    },
+    "payment_1_declined_notes": {
+      "type": "string",
+      "description": "Notes from the call when P1 was declined"
+    },
+    "payment_1_reprocess_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Scheduled re-process date for P1 after decline"
+    },
+    "payment_1_email_sent": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether verification email was sent for payment 1"
+    },
+    "payment_1_email_sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when verification email was sent for payment 1"
+    },
+    "commission_paid_1": {
+      "type": "number",
+      "default": 0,
+      "description": "Commission amount paid to the sales rep upon verification of payment 1"
+    },
+    "commission_billed_1": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the consultant has billed the office for their commission on payment 1"
+    },
+    "commission_billed_1_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the consultant billed the office for payment 1 commission"
+    },
+    "commission_invoice_url_1": {
+      "type": "string",
+      "description": "URL of the consultant-uploaded invoice file for payment 1 commission (empty when the invoice was system-generated)"
+    },
+    "payment_2_amount": {
+      "type": "number",
+      "default": 0
+    },
+    "payment_2_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "payment_2_verified": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether payment 2 has been verified by admin"
+    },
+    "payment_2_status": {
+      "type": "string",
+      "enum": [
+        "",
+        "Declined",
+        "Processed"
+      ],
+      "description": "Payment 2 processing status"
+    },
+    "payment_2_declined_notes": {
+      "type": "string",
+      "description": "Notes from the call when P2 was declined"
+    },
+    "payment_2_reprocess_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Scheduled re-process date for P2 after decline"
+    },
+    "commission_paid_2": {
+      "type": "number",
+      "default": 0,
+      "description": "Commission amount paid to the sales rep upon verification of payment 2"
+    },
+    "commission_billed_2": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the consultant has billed the office for their commission on payment 2"
+    },
+    "commission_billed_2_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the consultant billed the office for payment 2 commission"
+    },
+    "commission_invoice_url_2": {
+      "type": "string",
+      "description": "URL of the consultant-uploaded invoice file for payment 2 commission (empty when the invoice was system-generated)"
+    },
+    "payment_3_amount": {
+      "type": "number",
+      "default": 0
+    },
+    "payment_3_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "payment_3_verified": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether payment 3 has been verified by admin"
+    },
+    "payment_3_status": {
+      "type": "string",
+      "enum": [
+        "",
+        "Declined",
+        "Processed"
+      ],
+      "description": "Payment 3 processing status"
+    },
+    "payment_3_declined_notes": {
+      "type": "string",
+      "description": "Notes from the call when P3 was declined"
+    },
+    "payment_3_reprocess_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Scheduled re-process date for P3 after decline"
+    },
+    "commission_paid_3": {
+      "type": "number",
+      "default": 0,
+      "description": "Commission amount paid to the sales rep upon verification of payment 3"
+    },
+    "commission_billed_3": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the consultant has billed the office for their commission on payment 3"
+    },
+    "commission_billed_3_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the consultant billed the office for payment 3 commission"
+    },
+    "commission_invoice_url_3": {
+      "type": "string",
+      "description": "URL of the consultant-uploaded invoice file for payment 3 commission (empty when the invoice was system-generated)"
+    },
+    "addon_payment_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the add-on contract payment was received"
+    },
+    "addon_payment_verified": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the add-on contract payment has been verified by finance"
+    },
+    "site_visit_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "site_visit_time_window": {
+      "type": "string",
+      "enum": [
+        "morning",
+        "afternoon",
+        "evening",
+        "all_day",
+        "custom"
+      ],
+      "description": "Preset time window for the site visit (Morning/Afternoon/Evening/All Day, or Custom start & end times)"
+    },
+    "site_visit_start_time": {
+      "type": "string",
+      "description": "Start of the site visit time window (HH:MM, 24h)"
+    },
+    "site_visit_end_time": {
+      "type": "string",
+      "description": "End of the site visit time window (HH:MM, 24h)"
+    },
+    "comments": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "quote_id"
+  ]
+}

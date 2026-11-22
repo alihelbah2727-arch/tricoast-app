@@ -1,0 +1,156 @@
+{
+  "name": "QuoteTemplate",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Template name (e.g., 'Standard 4-Piece Bathroom')"
+    },
+    "renovation_type": {
+      "type": "string",
+      "enum": [
+        "3PC Bathroom",
+        "4 Piece Bathroom",
+        "Powder Room",
+        "Basement Bath New Build",
+        "Full Kitchen Renovation",
+        "Miscellaneous Fees",
+        "Tub to Shower Conversion",
+        "Tile Install"
+      ],
+      "description": "Type of renovation this template is for"
+    },
+    "description": {
+      "type": "string",
+      "description": "Optional description of what's included in the template"
+    },
+    "service_lines": {
+      "type": "array",
+      "description": "Array of service line item configurations",
+      "items": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "service_type": {
+            "type": "string",
+            "description": "Service type shown in the Quote Builder service dropdown"
+          },
+          "line_item_name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "unit_price": {
+            "type": "number"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "is_optional": {
+            "type": "boolean"
+          }
+        }
+      },
+      "default": []
+    },
+    "material_lines": {
+      "type": "array",
+      "description": "Array of material line item configurations",
+      "items": {
+        "type": "object",
+        "properties": {
+          "material": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "unit_price": {
+            "type": "number"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "source": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "default": []
+    },
+    "management_fee_enabled": {
+      "type": "boolean",
+      "default": false
+    },
+    "materials_markup_pct": {
+      "type": "number",
+      "default": 0
+    },
+    "created_by_email": {
+      "type": "string",
+      "description": "Email of the user who created the template"
+    },
+    "is_global": {
+      "type": "boolean",
+      "default": false,
+      "description": "If true, template is available to all users; if false, only to creator"
+    }
+  },
+  "required": [
+    "name",
+    "renovation_type"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "data.is_global": true
+        },
+        {
+          "data.created_by_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.created_by_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.created_by_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "name": "LeadTypeAssignment",
+  "type": "object",
+  "description": "Maps a lead type (renovation type) to the sales reps responsible for it. Used by lead auto-assignment to route new leads to the correct rep based on the lead's renovation_type, as a complement to store-based routing. When multiple reps are assigned to the same renovation_type, rep_percentages drives weighted distribution; when percentages are missing or all zero, leads are split evenly among the reps of that type.",
+  "properties": {
+    "renovation_type": {
+      "type": "string",
+      "description": "Renovation / lead type this assignment routes (matches Lead.renovation_type enum). Multiple rows with the same renovation_type are aggregated to read that type's rep pool + percentages."
+    },
+    "rep_email": {
+      "type": "string",
+      "description": "Sales rep email leads of this type should be assigned to"
+    },
+    "rep_name": {
+      "type": "string",
+      "description": "Rep display name snapshot"
+    },
+    "percentage": {
+      "type": "number",
+      "default": 0,
+      "description": "Per-rep target share (0-100) for distributing inbound leads of this renovation_type. Each rep's effective share is its percentage / sum of all percentages set on the type's rows; when empty or all-zero, leads distribute evenly. A rep at 0% never receives new leads of this type unless they're the only eligible fallback."
+    }
+  },
+  "required": [
+    "renovation_type",
+    "rep_email"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "read": true,
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    }
+  }
+}

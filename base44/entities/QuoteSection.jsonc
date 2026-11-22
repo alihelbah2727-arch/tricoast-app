@@ -1,0 +1,135 @@
+{
+  "name": "QuoteSection",
+  "type": "object",
+  "description": "One renovation section inside a multi-renovation quote (e.g. Main Bathroom, Ensuite Bathroom, Kitchen). A quote keeps ONE master Quote record, ONE customer and ONE sold job; a section is only a labelled grouping of that quote's service and material line items. Every ServiceLineItem / MaterialLineItem carries the section_id it belongs to. A single-renovation quote simply has one section.",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the master Quote this section belongs to"
+    },
+    "section_id": {
+      "type": "string",
+      "description": "Stable identity of the section, stamped onto the section's line items as ServiceLineItem.section_id / MaterialLineItem.section_id. It is generated in the Quote Builder and never changes, so a re-save updates this section in place instead of re-creating it."
+    },
+    "renovation_type": {
+      "type": "string",
+      "description": "Renovation type of this section (matches Quote.renovation_type values). Drives catalog filtering, templates and section pricing rules. Empty means 'follow the quote's renovation type'."
+    },
+    "name": {
+      "type": "string",
+      "description": "Optional label shown instead of the renovation type, e.g. 'Main Bathroom' or 'Ensuite Bathroom'. Needed to tell two sections of the same renovation type apart."
+    },
+    "sort_order": {
+      "type": "number",
+      "default": 0,
+      "description": "Display order of the section within the quote"
+    },
+    "is_collapsed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Last collapse state of the section card in the Quote Builder"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Optional internal note about this section"
+    }
+  },
+  "required": [
+    "quote_id",
+    "section_id"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    }
+  }
+}

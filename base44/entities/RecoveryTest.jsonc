@@ -1,0 +1,386 @@
+{
+  "name": "RecoveryTest",
+  "type": "object",
+  "description": "One dry-run recovery test of a verified TriCoast OS database backup. The test reads the selected backup's manifest and part files from AWS S3 (read-only) and validates JSON integrity, per-entity record counts, record id validity and uniqueness, cross-entity relationship references and manifest completeness, then produces a dry-run report of what could be restored. Broken relationship references are grouped and classified as critical (broken active operational relationships affecting Leads, Quotes, Contracts, Jobs, Customers, Payments or Material Orders), optional (other non-historical sources) or historical (audit-log and history tables referencing records that have since been deleted, which are expected and are not recovery failures). No production data is ever restored or modified by a test. A backup is never marked fully recoverable here: recoverable stays false until a real isolated restore into a separate Base44 test app or independent database has been successfully completed, which this module does not perform.",
+  "properties": {
+    "run_id": {
+      "type": "string",
+      "description": "The BackupRun this test examined. Empty when the test targeted a raw prefix (for example a monthly recovery point) instead of a run record."
+    },
+    "run_date": {
+      "type": "string"
+    },
+    "prefix": {
+      "type": "string",
+      "description": "S3 prefix of the backup that was tested"
+    },
+    "manifest_key": {
+      "type": "string",
+      "description": "S3 key of the manifest that was validated"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "daily_run",
+        "prefix"
+      ],
+      "default": "daily_run",
+      "description": "Whether the test was selected from a BackupRun record or a raw S3 prefix"
+    },
+    "tested_by_email": {
+      "type": "string"
+    },
+    "tested_by_name": {
+      "type": "string"
+    },
+    "tested_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "passed",
+        "warning",
+        "failed"
+      ],
+      "description": "failed = missing required entities, corrupt JSON, incomplete manifest, record-count mismatches or invalid ids; warning = backup intact but has critical findings, optional/historical references, unvalidated references or sampled reads; passed = clean"
+    },
+    "manifest_valid": {
+      "type": "boolean"
+    },
+    "manifest_status": {
+      "type": "string",
+      "description": "ok | not_found | invalid_json | missing_fields"
+    },
+    "manifest_verification_status": {
+      "type": "string",
+      "description": "verification_status recorded in the manifest itself (verified | incomplete)"
+    },
+    "manifest_incomplete": {
+      "type": "boolean",
+      "description": "True when the manifest's own verification_status is not verified"
+    },
+    "corrupt_json": {
+      "type": "boolean",
+      "description": "True when any part file could not be parsed as JSON or did not match the expected part shape"
+    },
+    "entities_total": {
+      "type": "number",
+      "default": 0,
+      "description": "Entities the backup plan expects (BACKUP_ENTITY_NAMES length at test time)"
+    },
+    "entities_present": {
+      "type": "number",
+      "default": 0,
+      "description": "Entities that appear in the manifest"
+    },
+    "entities_verified_in_manifest": {
+      "type": "number",
+      "default": 0
+    },
+    "entities_validated": {
+      "type": "number",
+      "default": 0,
+      "description": "Entities whose part files were actually read and parsed during this test"
+    },
+    "entities_fully_validated": {
+      "type": "number",
+      "default": 0,
+      "description": "Validated entities whose every part was read with no parse errors and no sampling (complete id set, excluding capped reads)"
+    },
+    "entities_passed": {
+      "type": "number",
+      "default": 0,
+      "description": "Validated entities with valid ids, unique ids, matching counts and no parse errors"
+    },
+    "entities_with_issues": {
+      "type": "number",
+      "default": 0
+    },
+    "missing_entities": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Required entities that do not appear in the manifest"
+    },
+    "record_total": {
+      "type": "number",
+      "default": 0,
+      "description": "Records counted across the part files actually read during this test"
+    },
+    "ids_valid": {
+      "type": "boolean"
+    },
+    "ids_unique": {
+      "type": "boolean"
+    },
+    "duplicate_id_count": {
+      "type": "number",
+      "default": 0
+    },
+    "broken_reference_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Total relationship references whose target id does not exist in the referenced entity's complete id set (all classifications combined)"
+    },
+    "unvalidated_reference_count": {
+      "type": "number",
+      "default": 0,
+      "description": "References whose target entity was not read or had an incomplete id set, so they could not be confirmed or refuted"
+    },
+    "validated_reference_count": {
+      "type": "number",
+      "default": 0
+    },
+    "critical_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Broken references from active operational entities (Leads, Quotes, Customers, Material Orders, etc.) to active operational targets \u2014 genuine data-integrity findings affecting live business data"
+    },
+    "optional_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Broken references from non-historical, non-critical sources (optional or unclassified relationships)"
+    },
+    "historical_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Broken references from audit-log, activity, view, cache and version tables to deleted records \u2014 expected, not recovery failures"
+    },
+    "critical_affected_records": {
+      "type": "number",
+      "default": 0,
+      "description": "Distinct source records affected by critical broken references (capped)"
+    },
+    "reference_groups": {
+      "type": "array",
+      "default": [],
+      "description": "Broken references grouped by source entity, relationship field and referenced entity, with a classification and count, sorted by count descending",
+      "items": {
+        "type": "object",
+        "properties": {
+          "from_entity": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "to_entity": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          },
+          "classification": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "optional",
+              "historical"
+            ]
+          },
+          "affected_count": {
+            "type": "number",
+            "description": "Distinct source records affected (critical groups only; 0 for others)"
+          },
+          "sample_values": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "broken_references_sample": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "properties": {
+          "from_entity": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "to_entity": {
+            "type": "string"
+          },
+          "classification": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "optional",
+              "historical"
+            ]
+          }
+        }
+      }
+    },
+    "count_mismatches": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "properties": {
+          "entity": {
+            "type": "string"
+          },
+          "manifest_count": {
+            "type": "number"
+          },
+          "part_count": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "part_read_count": {
+      "type": "number",
+      "default": 0
+    },
+    "part_total_count": {
+      "type": "number",
+      "default": 0
+    },
+    "sampled": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the test stopped reading part files before reaching the end because of the time, part or byte budget, so the dry-run is partial"
+    },
+    "validation_errors": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "integrity_summary": {
+      "type": "string",
+      "description": "Plain-language integrity summary with actionable findings and affected record counts"
+    },
+    "dry_run_summary": {
+      "type": "string",
+      "description": "Plain-language summary of what could be restored from this backup"
+    },
+    "recoverable": {
+      "type": "boolean",
+      "default": false,
+      "description": "Always false. A backup is only fully recoverable after a real isolated restore into a separate Base44 test app or independent database has succeeded, which this module never performs."
+    },
+    "isolated_restore_tested": {
+      "type": "boolean",
+      "default": false,
+      "description": "Always false. No isolated restore is performed by this module."
+    },
+    "restore_requirements": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "The requirements that must be met to restore this backup into a separate Base44 test app or independent database"
+    },
+    "per_entity": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "parts": {
+            "type": "number"
+          },
+          "parts_read": {
+            "type": "number"
+          },
+          "records": {
+            "type": "number"
+          },
+          "manifest_count": {
+            "type": "number"
+          },
+          "count_ok": {
+            "type": "boolean"
+          },
+          "ids_valid": {
+            "type": "boolean"
+          },
+          "ids_unique": {
+            "type": "boolean"
+          },
+          "duplicate_ids": {
+            "type": "number"
+          },
+          "broken_refs": {
+            "type": "number"
+          },
+          "complete_id_set": {
+            "type": "boolean"
+          },
+          "fully_validated": {
+            "type": "boolean",
+            "description": "True when every part was read, no parse errors, no sampling and not a capped read"
+          },
+          "verified_in_manifest": {
+            "type": "boolean"
+          },
+          "sampled": {
+            "type": "boolean"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "warning",
+              "failed",
+              "not_validated"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "status",
+    "prefix",
+    "tested_at"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

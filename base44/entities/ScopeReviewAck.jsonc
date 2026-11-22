@@ -1,0 +1,159 @@
+{
+  "name": "ScopeReviewAck",
+  "type": "object",
+  "description": "One role's acknowledgement that it has reviewed a job's scope of work. There is one record per job + role, shared by everyone in that role: Scheduling, Project Manager and Subcontractor each acknowledge once, and a scope review counts as complete only when all three roles have acknowledged. Records are created on the first acknowledgement and updated in place afterwards, so one role can never overwrite another role's acknowledgement.",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the Quote (job) whose scope was reviewed"
+    },
+    "quote_number": {
+      "type": "string",
+      "description": "Snapshot of the job's quote number"
+    },
+    "customer_name": {
+      "type": "string",
+      "description": "Snapshot of the customer name"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "scheduling",
+        "project_manager",
+        "subcontractor"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "green"
+      ],
+      "description": "Which of the three roles acknowledged the scope review. Senior project managers acknowledge as project_manager."
+    },
+    "acknowledged": {
+      "type": "boolean",
+      "default": true,
+      "description": "True once the role has acknowledged the scope review"
+    },
+    "acknowledged_by_email": {
+      "type": "string",
+      "description": "Email of the person who acknowledged on behalf of the role"
+    },
+    "acknowledged_by_name": {
+      "type": "string",
+      "description": "Display name of the person who acknowledged on behalf of the role"
+    },
+    "acknowledged_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the role acknowledged the scope review (updated if the same role re-acknowledges)"
+    }
+  },
+  "required": [
+    "quote_id",
+    "role"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "subcontractor"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "subcontractor"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "subcontractor"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

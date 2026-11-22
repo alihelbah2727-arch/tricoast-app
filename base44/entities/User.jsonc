@@ -1,0 +1,151 @@
+{
+  "name": "User",
+  "type": "object",
+  "properties": {
+    "role": {
+      "type": "string",
+      "enum": [
+        "admin",
+        "user",
+        "sales_manager",
+        "scheduling",
+        "po_orderer",
+        "contractor",
+        "subcontractor",
+        "finance",
+        "data_admin",
+        "project_manager",
+        "senior_project_manager",
+        "operations_manager",
+        "contract_admin"
+      ],
+      "default": "user"
+    },
+    "available_roles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Additional roles this user can switch to in-app via the role switcher in the sidebar. Values should match the role enum. Assigned by admins on the Users page; the user's active `role` is updated to one of these on switch."
+    },
+    "phone": {
+      "type": "string"
+    },
+    "region": {
+      "type": "string",
+      "description": "Geographic region assigned to this user (used for filtering and lead routing)"
+    },
+    "managed_regions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Regions this user manages, set by admins on the Users page. A sales manager's Reporting access is limited to these regions; a sales manager with none assigned sees no reporting data. Admins and finance users are unaffected."
+    },
+    "signature": {
+      "type": "string"
+    },
+    "signature_image_url": {
+      "type": "string",
+      "description": "User-uploaded branded email signature image. Appended to the footer of outgoing system emails the user sends (quotes, contracts, POs, scope, etc.). Set from the Profile page signature area."
+    },
+    "first_sign_in_date": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "language": {
+      "type": "string",
+      "enum": [
+        "en",
+        "fr"
+      ],
+      "default": "en"
+    },
+    "last_active_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Most recent heartbeat timestamp from the user's active session \u2014 written every ~60s while authenticated and used to compute the currently-live user count on the Security Activity Log."
+    },
+    "last_seen_whats_new_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp of the most recent 'What's New' dismissal. The navbar badge counts active WhatsNewFeature entries with published_at after this value; updated via auth.updateMe when the user dismisses the popover."
+    },
+    "gst_number": {
+      "type": "string",
+      "description": "Consultant's GST/HST tax registration number, shown on commission invoices submitted to the office. Set from the My Commission Tracker tab."
+    },
+    "po_recent_to_emails": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Recently-used recipient emails in the Send PO dialog 'To' field. Persisted on the user profile (server-side) so they survive cookie / site-data clears; previously stored only in localStorage, which is wiped alongside cookies."
+    },
+    "service_price_adjustment_pct": {
+      "type": "number",
+      "default": 0,
+      "description": "Percentage price adjustment applied to catalog line items for this rep (e.g. 10 = +10%). Set by admins on the Users page; applied in the Quote Builder when the quote's sales_rep_email matches this user."
+    },
+    "requires_quote_approval": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, quotes created by this rep must be submitted for manager approval before they can be sent to the customer."
+    },
+    "can_bypass_custom_approval": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, custom line items added by this rep are auto-approved (do not require manager approval)."
+    },
+    "passcode_verified": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the user has passed the role-PIN security verification for this session. Set to true by PasscodeGate on a correct PIN, cleared on logout/inactivity timeout. Read by AuthContext to restore verification state across refreshes."
+    },
+    "invited_by_email": {
+      "type": "string",
+      "description": "Email of the app user who sent the invitation that created this account. Recorded by the invite flow on the Users page at invite time; shown in the row's admin menu and on the Pending Sign-in list so admins can see who brought a user in."
+    },
+    "invited_by_name": {
+      "type": "string",
+      "description": "Display name of the user who sent the invitation, snapshotted at invite time."
+    },
+    "invited_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp of when the invitation was sent for this account."
+    },
+    "route_planner_prefs": {
+      "type": "object",
+      "default": {},
+      "description": "Saved default preferences for the maps route planner: start_time, finish_time, route_order ('nearest_first' | 'furthest_first'), return_to_office, avoid_tolls, avoid_highways. Loaded as defaults and overridden per-route in the planner. Written via auth.updateMe.",
+      "properties": {
+        "start_time": {
+          "type": "string"
+        },
+        "finish_time": {
+          "type": "string"
+        },
+        "route_order": {
+          "type": "string",
+          "enum": [
+            "nearest_first",
+            "furthest_first"
+          ]
+        },
+        "return_to_office": {
+          "type": "boolean"
+        },
+        "avoid_tolls": {
+          "type": "boolean"
+        },
+        "avoid_highways": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

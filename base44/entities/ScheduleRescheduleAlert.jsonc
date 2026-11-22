@@ -1,0 +1,166 @@
+{
+  "name": "ScheduleRescheduleAlert",
+  "type": "object",
+  "description": "One alert raised when a subcontractor moves a task on a job's Gantt schedule. Written only by the rescheduleContractorTasks function after the move is saved, and shown as a banner on the Scheduling Hub and the Project Manager Hub until a staff member acknowledges it. Keeps the prior and the new dates so the change can be reviewed without guessing what moved.",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the Quote (job) whose schedule changed"
+    },
+    "quote_number": {
+      "type": "string",
+      "description": "Snapshot of the job's quote number"
+    },
+    "customer_name": {
+      "type": "string",
+      "description": "Snapshot of the customer name"
+    },
+    "schedule_task_id": {
+      "type": "string",
+      "description": "Reference to the ScheduleTask the subcontractor moved"
+    },
+    "task_name": {
+      "type": "string",
+      "description": "Name of the task that was moved"
+    },
+    "trade": {
+      "type": "string",
+      "description": "Trade of the moved task (Labour, Plumbing, Electrical, HVAC, ...)"
+    },
+    "subcontractor_name": {
+      "type": "string",
+      "description": "Subcontractor the task is assigned to, as recorded when the move was made"
+    },
+    "changed_by_name": {
+      "type": "string",
+      "description": "Display name of the user who moved the task"
+    },
+    "changed_by_email": {
+      "type": "string",
+      "description": "Email of the user who moved the task"
+    },
+    "previous_start_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Task start date before the move"
+    },
+    "previous_end_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Task end date before the move"
+    },
+    "new_start_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Task start date after the move"
+    },
+    "new_end_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Task end date after the move"
+    },
+    "days_moved": {
+      "type": "number",
+      "default": 0,
+      "description": "Calendar days the task start moved by (negative = pulled earlier)"
+    },
+    "acknowledged": {
+      "type": "boolean",
+      "default": false,
+      "description": "True once a Scheduling or Project Manager user has reviewed the change; acknowledged alerts leave the hub banner"
+    },
+    "acknowledged_by_email": {
+      "type": "string"
+    },
+    "acknowledged_by_name": {
+      "type": "string"
+    },
+    "acknowledged_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "quote_id",
+    "task_name"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

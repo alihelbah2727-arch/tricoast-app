@@ -1,0 +1,77 @@
+{
+  "name": "CallingAvailabilityBlock",
+  "type": "object",
+  "description": "A personal time range a user has blocked off from AI calling / site-visit routing. The engine excludes any candidate appointment slot overlapping this window for the blocking rep. Blocks are personal to their creator; only the owner (and admins) can read, change, or remove them.",
+  "properties": {
+    "rep_email": {
+      "type": "string",
+      "description": "Email of the rep whose availability is blocked. Set to the creator's email so the route-aware engine can match it to the assigned consultant."
+    },
+    "rep_name": {
+      "type": "string",
+      "description": "Display name snapshot of the blocking rep"
+    },
+    "start_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Block start (ISO date-time, local wall-clock time, e.g. 2026-10-09T13:00:00)"
+    },
+    "end_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Block end (ISO date-time, local wall-clock time)"
+    },
+    "title": {
+      "type": "string",
+      "description": "Optional short label shown on the calendar chip (e.g. 'Lunch', 'Client meeting')"
+    },
+    "reason": {
+      "type": "string",
+      "description": "Optional internal note for why the time is blocked"
+    }
+  },
+  "required": [
+    "rep_email",
+    "start_at",
+    "end_at"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

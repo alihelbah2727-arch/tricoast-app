@@ -1,0 +1,92 @@
+{
+  "name": "RepCapacityConfig",
+  "type": "object",
+  "description": "Per-rep capacity and availability rules consumed by lead auto-assignment. Set is_active=false to pause assignments; set on_leave (optionally bounded by dates) to skip a rep during a leave window; set max_open_leads (0 = unlimited) to cap how many open leads a rep should hold.",
+  "properties": {
+    "rep_email": {
+      "type": "string",
+      "description": "Sales rep email (links to a User)"
+    },
+    "rep_name": {
+      "type": "string",
+      "description": "Rep display name snapshot"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Master toggle for new lead assignment. Inactive reps are skipped entirely"
+    },
+    "on_leave": {
+      "type": "boolean",
+      "default": false,
+      "description": "Currently on leave \u2014 skip this rep during auto-assignment while true"
+    },
+    "leave_start_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Optional inclusive start date of the leave window"
+    },
+    "leave_end_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Optional inclusive end date of the leave window"
+    },
+    "max_open_leads": {
+      "type": "number",
+      "default": 0,
+      "description": "Maximum simultaneous open leads a rep should hold (0 = unlimited). Reps at or above this are skipped for new auto-assignments"
+    },
+    "updated_by_email": {
+      "type": "string",
+      "description": "Email of the admin or data_admin who last updated this config"
+    }
+  },
+  "required": [
+    "rep_email"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "read": true,
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    }
+  }
+}

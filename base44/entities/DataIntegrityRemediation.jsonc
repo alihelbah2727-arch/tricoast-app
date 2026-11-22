@@ -1,0 +1,133 @@
+{
+  "name": "DataIntegrityRemediation",
+  "type": "object",
+  "description": "One remediation pass applied to production data-integrity findings. Records exactly which records were changed, the old and new values, the reason, the matching evidence and the administrator who approved it. Append-only: once written it is not updated, so it is a permanent audit trail of every production mutation performed under data-integrity remediation. Remediation only ever updates optional reference fields (for example Customer.lead_id) to remove dangling pointers or re-link to a verified alternative; it never creates, deletes or relinks active business records, and it never touches historical audit logs or backup records.",
+  "properties": {
+    "remediated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "remediated_by_email": {
+      "type": "string"
+    },
+    "remediated_by_name": {
+      "type": "string"
+    },
+    "target": {
+      "type": "string",
+      "description": "The relationship remediated, e.g. Customer.lead_id"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "dry_run",
+        "applied"
+      ],
+      "description": "dry_run = no production records changed, plan only; applied = production Customer.lead_id values updated"
+    },
+    "approved": {
+      "type": "boolean",
+      "default": false,
+      "description": "True only when the admin explicitly confirmed the dry-run plan"
+    },
+    "total_broken_active": {
+      "type": "number",
+      "default": 0,
+      "description": "Broken-active references found for this target before remediation"
+    },
+    "relinked": {
+      "type": "number",
+      "default": 0,
+      "description": "References re-linked to a verified alternative parent (exact email match)"
+    },
+    "cleared": {
+      "type": "number",
+      "default": 0,
+      "description": "Dangling references cleared (field set to empty) because no verified alternative exists"
+    },
+    "review_required": {
+      "type": "number",
+      "default": 0,
+      "description": "References left unchanged because only an ambiguous name-only match exists \u2014 require manual review"
+    },
+    "skipped": {
+      "type": "number",
+      "default": 0,
+      "description": "Broken-active references skipped for other reasons"
+    },
+    "changes": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string"
+          },
+          "customer_email": {
+            "type": "string"
+          },
+          "customer_name": {
+            "type": "string"
+          },
+          "old_lead_id": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "relink",
+              "clear",
+              "review",
+              "skip"
+            ]
+          },
+          "new_lead_id": {
+            "type": "string",
+            "description": "The new lead_id for relink; empty for clear; empty for review (unchanged)"
+          },
+          "match_type": {
+            "type": "string",
+            "description": "email | name | none"
+          },
+          "candidate_lead_id": {
+            "type": "string"
+          },
+          "active_quotes": {
+            "type": "string",
+            "description": "Active quote identifiers depending on this customer"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "remediated_at",
+    "target",
+    "mode"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": false,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

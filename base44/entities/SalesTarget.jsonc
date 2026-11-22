@@ -1,0 +1,74 @@
+{
+  "name": "SalesTarget",
+  "type": "object",
+  "properties": {
+    "rep_email": {
+      "type": "string",
+      "description": "Email of the sales rep this target is for"
+    },
+    "rep_name": {
+      "type": "string",
+      "description": "Name of the sales rep"
+    },
+    "month": {
+      "type": "string",
+      "description": "Target month in YYYY-MM format"
+    },
+    "revenue_target": {
+      "type": "number",
+      "default": 0,
+      "description": "Monthly revenue target in dollars"
+    }
+  },
+  "required": [
+    "rep_email",
+    "month",
+    "revenue_target"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": {
+          "$in": [
+            "admin",
+            "sales_manager"
+          ]
+        }
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "data.rep_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": {
+              "$in": [
+                "admin",
+                "sales_manager",
+                "finance",
+                "contract_admin"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": {
+          "$in": [
+            "admin",
+            "sales_manager"
+          ]
+        }
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

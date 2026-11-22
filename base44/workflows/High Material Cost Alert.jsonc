@@ -1,0 +1,46 @@
+{
+  "name": "High Material Cost Alert",
+  "description": "Flags a quote and notifies Finance & Admin when material/product cost exceeds 30% of the job subtotal",
+  "trigger": {
+    "config": {
+      "trigger_type": "entity",
+      "entity_name": "Quote",
+      "events": [
+        "create",
+        "update"
+      ]
+    },
+    "condition": "${ (.trigger.data.subtotal // 0) > 0 and (.trigger.data.material_total // 0) / .trigger.data.subtotal > 0.30 }"
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "high_material_cost_alert",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "notify_high_material_cost": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "notifyHighMaterialCost",
+            "args": {
+              "event": {
+                "entity_name": "${ .trigger.entity_name }",
+                "type": "${ .trigger.event_type }"
+              },
+              "data": "${ .trigger.data }",
+              "old_data": "${ .trigger.old_data }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Flag quote & notify Finance/Admin",
+            "description": "Material cost > 30% of subtotal"
+          }
+        }
+      }
+    ]
+  }
+}

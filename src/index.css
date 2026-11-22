@@ -1,0 +1,351 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --font-inter: 'Inter', sans-serif;
+    --background: 220 20% 97%;
+    --foreground: 220 40% 13%;
+    --card: 0 0% 100%;
+    --card-foreground: 220 40% 13%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 40% 13%;
+    --primary: 18 90% 54%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 50% 18%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 220 14% 92%;
+    --muted-foreground: 220 10% 46%;
+    --accent: 220 50% 18%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 220 13% 88%;
+    --input: 220 13% 88%;
+    --ring: 18 90% 54%;
+    --chart-1: 18 90% 54%;
+    --chart-2: 220 50% 18%;
+    --chart-3: 173 58% 39%;
+    --chart-4: 43 74% 66%;
+    --chart-5: 27 87% 67%;
+    --radius: 0.75rem;
+    --sidebar-background: 220 50% 18%;
+    --sidebar-foreground: 220 14% 92%;
+    --sidebar-primary: 18 90% 54%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 220 45% 24%;
+    --sidebar-accent-foreground: 220 14% 92%;
+    --sidebar-border: 220 45% 24%;
+    --sidebar-ring: 18 90% 54%;
+  }
+
+  .dark {
+    --background: 220 30% 8%;
+    --foreground: 0 0% 95%;
+    --card: 220 30% 12%;
+    --card-foreground: 0 0% 95%;
+    --popover: 220 30% 12%;
+    --popover-foreground: 0 0% 95%;
+    --primary: 18 90% 54%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 30% 20%;
+    --secondary-foreground: 0 0% 95%;
+    --muted: 220 20% 18%;
+    --muted-foreground: 220 10% 55%;
+    --accent: 220 30% 20%;
+    --accent-foreground: 0 0% 95%;
+    --destructive: 0 62% 30%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 220 20% 20%;
+    --input: 220 20% 20%;
+    --ring: 18 90% 54%;
+    --chart-1: 18 90% 54%;
+    --chart-2: 220 50% 40%;
+    --chart-3: 173 58% 39%;
+    --chart-4: 43 74% 66%;
+    --chart-5: 27 87% 67%;
+    --sidebar-background: 220 30% 8%;
+    --sidebar-foreground: 0 0% 95%;
+    --sidebar-primary: 18 90% 54%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 220 30% 15%;
+    --sidebar-accent-foreground: 0 0% 95%;
+    --sidebar-border: 220 30% 15%;
+    --sidebar-ring: 18 90% 54%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body {
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  body {
+    @apply bg-background text-foreground font-inter;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  /* Native WebView safe-area: keep content clear of the iOS notch / Android nav bar */
+  header.fixed {
+    padding-top: env(safe-area-inset-top);
+  }
+  /* Prevent text selection on interactive chrome (tabs, icons, buttons) for a native app feel */
+  button,
+  [role="tab"],
+  [role="tablist"],
+  nav,
+  nav a,
+  nav button,
+  svg {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Ensure tappable controls in lists/tables meet the 44×44 minimum on mobile */
+  @media (max-width: 767px) {
+    table button,
+    .divide-y button,
+    nav button,
+    [role="tab"] {
+      min-height: 44px;
+      min-width: 44px;
+    }
+  }
+}
+
+/* Rich-text editor (react-quill-new) — ensure the editable area is tall enough
+   to be visible/clickable inside narrow dialogs and the toolbar wraps cleanly. */
+.ql-toolbar.ql-snow { flex-wrap: wrap; }
+.ql-container.ql-snow { min-height: 110px; font-size: 14px; }
+.ql-editor.ql-snow { min-height: 100px; }
+
+/* Compact rich-text editor inside dense dialogs (scope/message fields) */
+.rich-message-editor .ql-toolbar.ql-snow { padding: 4px 6px; }
+.rich-message-editor .ql-container.ql-snow { min-height: 80px; font-size: 13px; border-bottom-left-radius: 6px; border-bottom-right-radius: 6px; }
+.rich-message-editor .ql-editor.ql-snow { min-height: 80px; padding: 6px 8px; line-height: 1.4; }
+.rich-message-editor .ql-editor.ql-snow p { margin: 0 0 4px; }
+
+/* Scheduling Today's Overview — a customer waiting on the tentative-start call
+   keeps a soft, repeating highlight until they are marked as called. */
+@keyframes call-pulse {
+  0%, 100% {
+    background-color: rgba(239, 246, 255, 0.65);
+    box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.35);
+  }
+  50% {
+    background-color: rgba(219, 234, 254, 0.9);
+    box-shadow: inset 0 0 0 2px rgba(37, 99, 235, 0.6), 0 0 0 3px rgba(59, 130, 246, 0.12);
+  }
+}
+.call-pulse { animation: call-pulse 2.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .call-pulse { animation: none; background-color: rgba(219, 234, 254, 0.9); box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.6); }
+}
+
+/* Leads — a newly arrived action item or activity flashes until it is seen. */
+@keyframes lead-item-flash {
+  0%, 100% {
+    background-color: rgba(254, 249, 195, 0.5);
+    box-shadow: inset 3px 0 0 rgba(245, 158, 11, 0.55);
+  }
+  50% {
+    background-color: rgba(254, 240, 138, 0.95);
+    box-shadow: inset 3px 0 0 rgba(217, 119, 6, 0.95);
+  }
+}
+.lead-item-flash {
+  animation: lead-item-flash 1.8s ease-in-out infinite;
+  border-radius: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lead-item-flash {
+    animation: none;
+    background-color: rgba(254, 240, 138, 0.75);
+    box-shadow: inset 3px 0 0 rgba(217, 119, 6, 0.8);
+  }
+}
+
+/* The whole Action Items card pulses while it holds items nobody has seen yet. */
+@keyframes lead-card-flash {
+  0%, 100% {
+    border-color: rgba(245, 158, 11, 0.55);
+    box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35), 0 0 0 0 rgba(245, 158, 11, 0);
+  }
+  50% {
+    border-color: rgba(217, 119, 6, 0.95);
+    box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.8), 0 0 16px 3px rgba(245, 158, 11, 0.35);
+  }
+}
+.lead-card-flash {
+  animation: lead-card-flash 2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lead-card-flash {
+    animation: none;
+    border-color: rgba(217, 119, 6, 0.95);
+    box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.5);
+  }
+}
+
+/* Animations for the AI Calling live-monitoring panel */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes livedot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.48; transform: scale(0.72); }
+}
+@keyframes kpi-flash {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+  50% { transform: scale(1.04); box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.45); }
+}
+.animate-kpi-flash { animation: kpi-flash 0.7s ease-in-out 5; }
+
+/* Sales Dashboard — Warm Cream Deluxe entrance animations */
+@keyframes salesfade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes salesrise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Executive command dashboard ───────────────────────────────── */
+.exec-shell {
+  background: #f7f4ed;
+  color: #17243a;
+  font-family: "Helvetica Neue", Arial, sans-serif;
+}
+.exec-head {
+  font-family: "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.exec-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.exec-section-head {
+  border-top: 4px solid #17243a;
+  padding-top: 14px;
+}
+.exec-panel {
+  background: #fbf9f4;
+  border: 1px solid #e7dfd1;
+}
+.exec-hero-tint {
+  background: linear-gradient(120deg, rgba(23, 36, 58, 0.92), rgba(217, 92, 43, 0.35), rgba(23, 36, 58, 0.85));
+  background-size: 200% 200%;
+  animation: exec-shift 14s ease-in-out infinite alternate;
+}
+@keyframes exec-shift {
+  from { background-position: 0 0; }
+  to { background-position: 100% 100%; }
+}
+@keyframes exec-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.exec-rise { animation: exec-rise 0.9s ease-out both; }
+.exec-rise-1 { animation-delay: 0.25s; }
+.exec-rise-2 { animation-delay: 0.5s; }
+.exec-rise-3 { animation-delay: 0.75s; }
+.exec-btn {
+  font: 700 12px Arial, sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 12px 22px;
+  border: 1px solid #f7f4ed;
+  background: transparent;
+  color: #f7f4ed;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.exec-btn:hover { background: #f7f4ed; color: #17243a; }
+.exec-btn:active { opacity: 0.85; }
+.exec-btn:focus-visible { outline: 2px solid #d95c2b; outline-offset: 2px; }
+.exec-btn-on,
+.exec-btn-on:hover {
+  background: #d95c2b;
+  border-color: #d95c2b;
+  color: #fff;
+}
+@media (min-width: 1024px) {
+  .exec-kpi-grid > :first-child .exec-stat-value {
+    color: #d95c2b;
+    font-size: 38px;
+    line-height: 0.95;
+  }
+}
+
+@media print {
+  aside,
+  nav,
+  .print-hide,
+  .print-admin-only,
+  [data-sonner-toaster],
+  [data-radix-toast-viewport],
+  [data-radix-collection-item],
+  ol[tabindex],
+  li[data-radix-toast-announce-exclude],
+  li[data-state="open"],
+  li[data-state="closed"],
+  [role="region"][aria-label],
+  section[aria-label="Notifications (F8)"],
+  [role="status"],
+  [role="alert"]:not(p):not(div.border-l-4),
+  [data-radix-popper-content-wrapper],
+  [data-state="open"][role="dialog"],
+  ol[data-sonner-toaster],
+  [class*="toaster"],
+  [class*="toast"],
+  [class*="Toaster"],
+  [class*="Toast"] {
+    display: none !important;
+  }
+  a[href*="base44.com"] {
+    display: none !important;
+  }
+  body {
+    background: white !important;
+    color: black !important;
+    font-size: 11pt;
+  }
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+  .flex.gap-0 {
+    display: block !important;
+  }
+  pre {
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+  }
+  h1, h2, h3 {
+    page-break-after: avoid;
+  }
+  table {
+    page-break-inside: avoid;
+  }
+  /* Each SOP section starts on its own page */
+  .sop-section {
+    page-break-before: always;
+  }
+  .sop-section:first-of-type {
+    page-break-before: auto;
+  }
+}

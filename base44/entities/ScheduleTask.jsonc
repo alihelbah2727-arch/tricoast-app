@@ -1,0 +1,184 @@
+{
+  "name": "ScheduleTask",
+  "type": "object",
+  "description": "A single task in a job's generated construction schedule, snapped to Monday\u2013Friday workdays. Moving a task reschedules its dependents. baseline_start_date/baseline_end_date capture the original plan for tracking-Gantt variance; is_milestone renders the task as a point-in-time diamond.",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the Quote this task belongs to"
+    },
+    "template_id": {
+      "type": "string",
+      "description": "Reference to the SchedulingTemplate used to generate this schedule"
+    },
+    "task_id": {
+      "type": "string",
+      "description": "Stable id copied from the template task (e.g. t1)"
+    },
+    "name": {
+      "type": "string"
+    },
+    "trade": {
+      "type": "string",
+      "enum": [
+        "General",
+        "Labour",
+        "Plumbing",
+        "Electrical",
+        "HVAC",
+        "Tile",
+        "Carpentry"
+      ],
+      "default": "General"
+    },
+    "sequence": {
+      "type": "number",
+      "default": 0
+    },
+    "duration_days": {
+      "type": "number",
+      "default": 1
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "end_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "start_time": {
+      "type": "string",
+      "description": "Optional time frame the crew is on site from, entered by scheduling per task when the schedule is generated (24h HH:MM, e.g. 08:00). Pairs with end_time."
+    },
+    "end_time": {
+      "type": "string",
+      "description": "Optional time frame the crew is on site until (24h HH:MM, e.g. 16:00). Pairs with start_time."
+    },
+    "baseline_start_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Original planned start date (snapshot at generation or when baseline is set). Used by the tracking Gantt to show variance against the current plan."
+    },
+    "baseline_end_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Original planned end date (snapshot at generation or when baseline is set)."
+    },
+    "is_milestone": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, this task renders as a point-in-time milestone diamond on the Gantt instead of a duration bar."
+    },
+    "depends_on": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "task_ids this task depends on within the same schedule"
+    },
+    "same_day_with_prev": {
+      "type": "boolean",
+      "default": false
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "NotStarted",
+        "In Progress",
+        "Completed",
+        "Delayed"
+      ],
+      "default": "NotStarted"
+    },
+    "assigned_contractor_name": {
+      "type": "string",
+      "description": "Primary contractor/subcontractor assigned to this task \u2014 the first name in assigned_contractor_names, kept in sync so Gantt, portal and notification code that reads a single name keeps working."
+    },
+    "assigned_contractor_names": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Every subcontractor assigned to this task. A task can be shared by more than one crew (e.g. Labour and Garbage Pickup on the same day); scheduled through the template task list. assigned_contractor_name mirrors the first entry."
+    },
+    "due_reminder_end_date": {
+      "type": "string",
+      "format": "date",
+      "description": "The task end_date the last due-date reminder was sent for. Set by the daily notifyUpcomingTaskDue job to avoid repeat reminders; if the task is rescheduled (end_date changes) a fresh reminder is sent."
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "quote_id",
+    "name"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "subcontractor"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

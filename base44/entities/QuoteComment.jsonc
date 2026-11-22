@@ -1,0 +1,135 @@
+{
+  "name": "QuoteComment",
+  "type": "object",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to Quote"
+    },
+    "author_email": {
+      "type": "string",
+      "description": "Email of the commenter"
+    },
+    "author_name": {
+      "type": "string",
+      "description": "Full name of the commenter"
+    },
+    "author_role": {
+      "type": "string",
+      "description": "Role of the commenter at time of posting"
+    },
+    "message": {
+      "type": "string",
+      "description": "Comment text"
+    },
+    "mentioned_emails": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Emails of users mentioned with @mention in this comment"
+    }
+  },
+  "required": [
+    "quote_id",
+    "author_email",
+    "message"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "data.author_email": "{{user.email}}"
+        },
+        {
+
+          "user_condition": {
+
+            "role": "admin"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "sales_manager"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "scheduling"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "project_manager"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "po_orderer"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "finance"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "contract_admin"
+
+          }
+
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.author_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

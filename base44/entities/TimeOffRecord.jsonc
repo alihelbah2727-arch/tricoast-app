@@ -1,0 +1,182 @@
+{
+  "name": "TimeOffRecord",
+  "type": "object",
+  "description": "A time-off / leave record for an employee (Vacation, PTO, Sick, Personal, Bereavement, Unpaid, Maternity/Paternity, Other). Tracks individual leave periods with start/end dates, status, and optional return notes. Drives the HR Portal 'Who's Out' widget and employee-card active-leave badges.",
+  "properties": {
+    "employee_id": {
+      "type": "string",
+      "description": "Reference to the Employee record this leave belongs to"
+    },
+    "employee_name": {
+      "type": "string",
+      "description": "Snapshot of the employee's full name for display"
+    },
+    "employee_email": {
+      "type": "string",
+      "description": "Snapshot of the employee's email"
+    },
+    "department": {
+      "type": "string",
+      "description": "Snapshot of the employee's department"
+    },
+    "region": {
+      "type": "string",
+      "description": "Snapshot of the employee's region"
+    },
+    "leave_type": {
+      "type": "string",
+      "enum": [
+        "Vacation",
+        "PTO",
+        "Sick Leave",
+        "Personal Leave",
+        "Bereavement",
+        "Unpaid Leave",
+        "Maternity/Paternity",
+        "Other"
+      ],
+      "description": "Category of time off"
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date",
+      "description": "First day of leave (inclusive)"
+    },
+    "end_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Last day of leave (inclusive). For single-day leave, set equal to start_date."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Scheduled",
+        "Active",
+        "Completed",
+        "Cancelled"
+      ],
+      "default": "Scheduled",
+      "description": "Scheduled = future leave; Active = currently on leave (today within range); Completed = past leave; Cancelled = voided"
+    },
+    "reason": {
+      "type": "string",
+      "description": "Optional notes about the leave"
+    },
+    "coverage_notes": {
+      "type": "string",
+      "description": "Who is covering the employee's work while they are out, or handoff instructions"
+    },
+    "created_by_email": {
+      "type": "string",
+      "description": "Email of the HR/admin user who created this record"
+    }
+  },
+  "required": [
+    "employee_id",
+    "employee_name",
+    "leave_type",
+    "start_date",
+    "end_date"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "hr"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "hr"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "data.employee_email": "{{user.email}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "hr"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "hr"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        }
+      ]
+    }
+  }
+}

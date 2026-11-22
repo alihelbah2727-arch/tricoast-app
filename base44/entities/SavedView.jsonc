@@ -1,0 +1,86 @@
+{
+  "name": "SavedView",
+  "type": "object",
+  "description": "A named, per-user saved view of a tree hub (scheduling, purchasing, pm) \u2014 persists filter/search/quick-view/metric combinations beyond the browser session.",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "User-given name for this saved view (e.g. 'My GTA jobs this week')"
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "scheduling",
+        "purchasing",
+        "pm"
+      ],
+      "default": "scheduling",
+      "description": "Which hub this saved view belongs to"
+    },
+    "filters": {
+      "type": "object",
+      "default": {},
+      "description": "Snapshot of the hub's filter object at save time"
+    },
+    "search": {
+      "type": "string",
+      "default": ""
+    },
+    "active_quick_view": {
+      "type": "string",
+      "default": ""
+    },
+    "active_metric": {
+      "type": "string",
+      "default": ""
+    },
+    "extra": {
+      "type": "object",
+      "default": {},
+      "description": "Hub-specific toggles captured with the view (e.g. showSeparateAddOns)"
+    }
+  },
+  "required": [
+    "name",
+    "scope"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

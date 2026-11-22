@@ -1,0 +1,108 @@
+{
+  "name": "POAuditLog",
+  "type": "object",
+  "properties": {
+    "po_id": {
+      "type": "string",
+      "description": "Reference to the MaterialOrder"
+    },
+    "order_number": {
+      "type": "string",
+      "description": "Snapshot of the PO order number"
+    },
+    "actor_email": {
+      "type": "string",
+      "description": "Email of the user who performed the action"
+    },
+    "actor_name": {
+      "type": "string",
+      "description": "Name of the user who performed the action"
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "created",
+        "updated",
+        "status_changed",
+        "approval_requested",
+        "approved",
+        "rejected",
+        "credit_claim_initiated",
+        "credit_claim_resolved",
+        "materials_added",
+        "materials_removed",
+        "materials_updated"
+      ],
+      "description": "Type of action performed"
+    },
+    "description": {
+      "type": "string",
+      "description": "Human-readable summary of what changed"
+    },
+    "changes": {
+      "type": "string",
+      "description": "JSON string of field-level changes {field: {old, new}}"
+    },
+    "metadata": {
+      "type": "string",
+      "description": "Additional JSON context (e.g. material count, approval notes)"
+    }
+  },
+  "required": [
+    "po_id",
+    "action",
+    "description"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+
+          "user_condition": {
+
+            "role": "finance"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "contract_admin"
+
+          }
+
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        }
+      ]
+    },
+    "update": false,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

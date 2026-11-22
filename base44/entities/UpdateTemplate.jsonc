@@ -1,0 +1,54 @@
+{
+  "name": "UpdateTemplate",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Template name"
+    },
+    "subject": {
+      "type": "string",
+      "description": "Email subject line"
+    },
+    "message": {
+      "type": "string",
+      "description": "Email body content (HTML)"
+    },
+    "created_by_email": {
+      "type": "string",
+      "description": "Email of the user who created the template"
+    },
+    "is_global": {
+      "type": "boolean",
+      "default": false,
+      "description": "If true, template is available to all users; if false, only to creator"
+    }
+  },
+  "required": [
+    "name",
+    "subject",
+    "message"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "name": "NotificationRule",
+  "type": "object",
+  "properties": {
+    "notification_key": {
+      "type": "string",
+      "description": "Unique key identifying this notification event (e.g. quote_sold, custom_line_item_pending)"
+    },
+    "label": {
+      "type": "string",
+      "description": "Human-readable label for the notification"
+    },
+    "description": {
+      "type": "string",
+      "description": "What triggers this notification"
+    },
+    "enabled_roles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Roles that should receive this notification"
+    },
+    "channels": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "email",
+          "in_app"
+        ]
+      },
+      "default": [
+        "email"
+      ],
+      "description": "Delivery channels for this notification: 'email' routes via Resend, 'in_app' posts to the Notification bell."
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether this notification is active at all"
+    }
+  },
+  "required": [
+    "notification_key",
+    "label"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": true,
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "name": "CustomerSignatureLog",
+  "type": "object",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the Quote entity"
+    },
+    "quote_number": {
+      "type": "string",
+      "description": "Quote number at time of signing"
+    },
+    "customer_name": {
+      "type": "string",
+      "description": "Customer name at time of signing"
+    },
+    "customer_printed_name": {
+      "type": "string",
+      "description": "Name printed by customer on the contract"
+    },
+    "customer_signature": {
+      "type": "string",
+      "description": "Base64 signature data URI backup"
+    },
+    "customer_signature_date": {
+      "type": "string",
+      "description": "Date/time when customer signed"
+    },
+    "signed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Server timestamp when this backup was recorded"
+    },
+    "ip_address": {
+      "type": "string",
+      "description": "IP address of the signing request"
+    }
+  },
+  "required": [
+    "quote_id"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "user_condition": {
+        "role": {
+          "$in": [
+            "admin",
+            "sales_manager",
+            "finance",
+            "contract_admin"
+          ]
+        }
+      }
+    },
+    "update": false,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

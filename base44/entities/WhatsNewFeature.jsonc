@@ -1,0 +1,94 @@
+{
+  "name": "WhatsNewFeature",
+  "type": "object",
+  "description": "Feature announcement shown in the navbar 'What's New' popover. Entries are created automatically from every software update emailed to the team (source = 'update_log', linked by source_id) and can also be written by hand in Settings. Users see entries whose published_at is after their last_seen_whats_new_at timestamp; visible_roles optionally restricts which roles see a given entry (empty = all roles).",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Feature title shown in the popover"
+    },
+    "description": {
+      "type": "string",
+      "description": "Short summary of the feature shown under the title"
+    },
+    "link_route": {
+      "type": "string",
+      "description": "Optional deep-link route (e.g. '/quotes') for the 'View' button"
+    },
+    "published_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When this feature was published; compared against user.last_seen_whats_new_at to determine which entries are unseen. Auto-created entries use the update's send time."
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Inactive entries are hidden from users"
+    },
+    "visible_roles": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "admin",
+          "user",
+          "sales_manager",
+          "scheduling",
+          "po_orderer",
+          "contractor",
+          "subcontractor",
+          "finance",
+          "data_admin",
+          "project_manager",
+          "senior_project_manager",
+          "contract_admin"
+        ]
+      },
+      "default": [],
+      "description": "Roles that should see this feature announcement. Empty array = visible to all roles."
+    },
+    "created_by_email": {
+      "type": "string",
+      "description": "Email of the admin who created this entry (the sender of the update, for auto-created entries)"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "manual",
+        "update_log"
+      ],
+      "enumColors": [
+        "gray",
+        "blue"
+      ],
+      "default": "manual",
+      "description": "How the entry was created: 'manual' = written by an admin in Settings, 'update_log' = mirrored automatically from a software update announcement."
+    },
+    "source_id": {
+      "type": "string",
+      "description": "SystemUpdateLog record this entry was generated from. Used to keep the sync idempotent so the same announcement is never published twice."
+    }
+  },
+  "required": [
+    "title",
+    "published_at"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": true,
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

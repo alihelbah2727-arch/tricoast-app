@@ -1,0 +1,158 @@
+{
+  "name": "Escalation",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Short title of the escalation"
+    },
+    "customer_name": {
+      "type": "string",
+      "description": "Customer name related to this escalation"
+    },
+    "quote_number": {
+      "type": "string",
+      "description": "Associated quote number"
+    },
+    "linked_lead_id": {
+      "type": "string",
+      "description": "ID of the linked Lead entity record. When set, the quote picker is restricted to this lead's quotes."
+    },
+    "linked_quote_id": {
+      "type": "string",
+      "description": "ID of the linked Quote entity record"
+    },
+    "linked_customer_id": {
+      "type": "string",
+      "description": "ID of the linked Customer entity record"
+    },
+    "description": {
+      "type": "string",
+      "description": "Detailed description of the issue"
+    },
+    "investigation": {
+      "type": "string",
+      "description": "Investigation findings or steps taken to look into the escalation"
+    },
+    "escalation_notes": {
+      "type": "string",
+      "description": "Escalation notes captured during review"
+    },
+    "resolution": {
+      "type": "string",
+      "description": "Resolution summary for the escalation"
+    },
+    "resolved_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the escalation was resolved"
+    },
+    "validity": {
+      "type": "string",
+      "enum": [
+        "Valid",
+        "Invalid"
+      ],
+      "default": "Valid",
+      "description": "Whether the escalation is valid or invalid"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "Low",
+        "Medium",
+        "High",
+        "Critical"
+      ],
+      "default": "Medium"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Open",
+        "In Progress",
+        "Resolved",
+        "Closed"
+      ],
+      "default": "Open"
+    },
+    "assigned_to": {
+      "type": "string",
+      "description": "Name or email of person responsible"
+    },
+    "resolution_notes": {
+      "type": "string",
+      "description": "Notes on how the issue was resolved"
+    },
+    "date_raised": {
+      "type": "string",
+      "format": "date"
+    },
+    "date_resolved": {
+      "type": "string",
+      "format": "date"
+    }
+  },
+  "required": [
+    "title",
+    "customer_name"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "data.assigned_to": "{{user.email}}"
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.assigned_to": "{{user.email}}"
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

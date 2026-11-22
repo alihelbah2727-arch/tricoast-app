@@ -1,0 +1,92 @@
+{
+  "name": "ServiceCatalog",
+  "type": "object",
+  "properties": {
+    "service_number": {
+      "type": "number",
+      "description": "Unique service number"
+    },
+    "renovation_type": {
+      "type": "string",
+      "description": "Type of renovation this service applies to (e.g. Kitchen, Bathroom)"
+    },
+    "service_type": {
+      "type": "string",
+      "description": "Type of service trade (e.g. Plumbing, Electrical, HVAC, Labour, Custom)"
+    },
+    "line_item": {
+      "type": "string",
+      "description": "Specific line item name shown on the quote"
+    },
+    "description": {
+      "type": "string",
+      "description": "Detailed description of the service"
+    },
+    "unit_price": {
+      "type": "number",
+      "default": 0,
+      "description": "Default unit price"
+    },
+    "region": {
+      "type": "string",
+      "description": "Region this pricing applies to (e.g. GTA, Ontario)"
+    },
+    "plumbing": {
+      "type": "number",
+      "default": 0,
+      "description": "Plumbing cost component"
+    },
+    "labour": {
+      "type": "number",
+      "default": 0,
+      "description": "Labour cost component"
+    },
+    "electrical": {
+      "type": "number",
+      "default": 0,
+      "description": "Electrical cost component"
+    },
+    "hvac": {
+      "type": "number",
+      "default": 0,
+      "description": "HVAC cost component"
+    },
+    "plumbing_description": {
+      "type": "string",
+      "description": "Description of plumbing work"
+    },
+    "labour_description": {
+      "type": "string",
+      "description": "Description of labour work"
+    },
+    "electrical_description": {
+      "type": "string",
+      "description": "Description of electrical work"
+    },
+    "hvac_description": {
+      "type": "string",
+      "description": "Description of HVAC work"
+    }
+  },
+  "required": [
+    "line_item"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": true,
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

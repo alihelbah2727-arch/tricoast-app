@@ -1,0 +1,76 @@
+{
+  "name": "StoreAssignment",
+  "type": "object",
+  "description": "Maps a store to the sales rep responsible for it. Used by lead auto-assignment to route new leads to the correct rep based on the lead's store_number.",
+  "properties": {
+    "store_number": {
+      "type": "string",
+      "description": "Store number this assignment maps (links to StoreCatalog.store_number)"
+    },
+    "store_name": {
+      "type": "string",
+      "description": "Store name snapshot"
+    },
+    "region": {
+      "type": "string",
+      "description": "Optional region this store belongs to"
+    },
+    "rep_email": {
+      "type": "string",
+      "description": "Sales rep email this store is assigned to"
+    },
+    "rep_name": {
+      "type": "string",
+      "description": "Rep display name snapshot"
+    }
+  },
+  "required": [
+    "store_number",
+    "rep_email"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "read": true,
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    }
+  }
+}

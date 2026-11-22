@@ -1,0 +1,148 @@
+{
+  "name": "HRDocument",
+  "type": "object",
+  "properties": {
+    "employee_id": {
+      "type": "string",
+      "description": "Reference to Employee entity (optional \u2014 null means company-wide document)"
+    },
+    "employee_name": {
+      "type": "string",
+      "description": "Snapshot of employee name"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "Signed Contract",
+        "Offer Letter",
+        "NDA",
+        "Tax Form",
+        "ID / Verification",
+        "Policy Document",
+        "Onboarding Document",
+        "Certification",
+        "Performance Review",
+        "Termination",
+        "Other"
+      ],
+      "default": "Other",
+      "description": "Document category"
+    },
+    "file_name": {
+      "type": "string",
+      "description": "Original filename"
+    },
+    "file_url": {
+      "type": "string",
+      "description": "URL to the uploaded file"
+    },
+    "file_type": {
+      "type": "string",
+      "description": "MIME type"
+    },
+    "file_size": {
+      "type": "number",
+      "description": "File size in bytes"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Optional notes about the document"
+    },
+    "uploaded_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the document was uploaded"
+    },
+    "uploaded_by_email": {
+      "type": "string",
+      "description": "Email of the uploader"
+    }
+  },
+  "required": [
+    "file_name",
+    "file_url",
+    "category"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "hr"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "data.employee_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "hr"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "hr"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "name": "Material",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Material name"
+    },
+    "sku": {
+      "type": "string",
+      "description": "SKU or product code"
+    },
+    "store": {
+      "type": "string",
+      "description": "Store location"
+    },
+    "category": {
+      "type": "string",
+      "description": "Material category (e.g., Tiles, Fixtures, Paint)"
+    },
+    "material_type": {
+      "type": "string",
+      "enum": [
+        "Finished",
+        "Rough"
+      ],
+      "default": "Finished",
+      "description": "Whether this is a finished (customer-facing) or rough (trade/sub-contractor) material"
+    },
+    "description": {
+      "type": "string",
+      "description": "Material description"
+    },
+    "renovation_type": {
+      "type": "string",
+      "description": "Renovation type this catalog row is scoped to (e.g. 'Tile Install'). When set, the row only surfaces as a material option for quotes of that renovation type. Blank/missing rows stay available for all other renovation types."
+    },
+    "unit_price": {
+      "type": "number",
+      "default": 0,
+      "description": "Master unit price for this material (e.g. Home Depot Pricing master cost). Used as the auto-filled Unit $ when this material is selected on a quote line."
+    },
+    "is_general": {
+      "type": "boolean",
+      "default": false,
+      "description": "True for the general material catalog that every rep sees in quote material pickers. Entries added by individual reps have this false, so they only appear for the rep who created them."
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "rls": {
+    "create": true,
+    "read": true,
+    "update": {
+      "user_condition": {
+        "role": {
+          "$in": [
+            "admin",
+            "po_orderer"
+          ]
+        }
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

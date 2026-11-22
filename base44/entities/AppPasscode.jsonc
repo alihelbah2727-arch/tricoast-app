@@ -1,0 +1,63 @@
+{
+  "name": "AppPasscode",
+  "type": "object",
+  "properties": {
+    "passcode": {
+      "type": "string",
+      "description": "The passcode for security verification"
+    },
+    "created_by_email": {
+      "type": "string",
+      "description": "Email of the admin who set this passcode"
+    },
+    "max_attempts": {
+      "type": "number",
+      "default": 3,
+      "description": "Maximum failed attempts before lockout"
+    },
+    "lockout_duration_minutes": {
+      "type": "number",
+      "default": 15,
+      "description": "Lockout duration in minutes after max attempts"
+    },
+    "failed_attempts": {
+      "type": "number",
+      "default": 0,
+      "description": "Current failed attempt count"
+    },
+    "locked_until": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO timestamp when lockout expires"
+    },
+    "locked_user_email": {
+      "type": "string",
+      "description": "Email of the user who is currently locked out"
+    }
+  },
+  "required": [
+    "passcode"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

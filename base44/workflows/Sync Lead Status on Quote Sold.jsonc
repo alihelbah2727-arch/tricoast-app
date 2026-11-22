@@ -1,0 +1,42 @@
+{
+  "name": "Sync Lead Status on Quote Sold",
+  "description": "When a Quote becomes Sold or Sold Paid in Full (on create or update), updates the linked Lead's status to Sold so the lead pipeline stays in sync.",
+  "trigger": {
+    "config": {
+      "trigger_type": "entity",
+      "entity_name": "Quote",
+      "events": [
+        "create",
+        "update"
+      ]
+    },
+    "condition": "${ (.trigger.data.status == \"Sold\" or .trigger.data.status == \"Sold Paid in Full\") and (.trigger.event_type == \"create\" or (.trigger.old_data.status != \"Sold\" and .trigger.old_data.status != \"Sold Paid in Full\")) }"
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "sync_lead_on_quote_sold",
+      "version": "1.1",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "sync_lead": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "syncLeadStatusOnQuoteSold",
+            "args": {
+              "lead_id": "${ .trigger.data.lead_id }",
+              "quote_id": "${ .trigger.entity_id }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Sync Lead status to Sold",
+            "description": "Update linked Lead.status = Sold"
+          }
+        }
+      }
+    ]
+  }
+}

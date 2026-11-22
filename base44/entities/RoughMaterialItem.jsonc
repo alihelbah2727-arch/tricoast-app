@@ -1,0 +1,119 @@
+{
+  "name": "RoughMaterialItem",
+  "type": "object",
+  "properties": {
+    "list_id": {
+      "type": "string",
+      "description": "Reference to RoughMaterialList"
+    },
+    "description": {
+      "type": "string",
+      "description": "Material description"
+    },
+    "sku": {
+      "type": "string",
+      "description": "Product SKU"
+    },
+    "store_qty": {
+      "type": "number",
+      "default": 0,
+      "description": "Quantity to order from store"
+    },
+    "shop_qty": {
+      "type": "number",
+      "default": 0,
+      "description": "Quantity from shop inventory"
+    },
+    "colour": {
+      "type": "string",
+      "description": "Colour specification"
+    },
+    "unit": {
+      "type": "string",
+      "description": "Unit of measure"
+    },
+    "unit_price": {
+      "type": "number",
+      "default": 0,
+      "description": "Price per unit"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes or flags"
+    },
+    "confidence": {
+      "type": "string",
+      "enum": [
+        "high",
+        "medium",
+        "low"
+      ],
+      "default": "medium",
+      "description": "Advisor confidence in this item. low = guessed SKU / missing price / inferred dimension; medium = SKU present but price web-looked-up or qty approximate; high = workbook-validated SKU + confirmed price + scope-calculated qty. Low-confidence items are flagged for PM review and held from automatic PO ordering."
+    },
+    "confidence_reason": {
+      "type": "string",
+      "description": "Short reason explaining a non-high confidence grade (e.g. 'missing price', 'inferred from photo')."
+    },
+    "sort_order": {
+      "type": "number",
+      "default": 0,
+      "description": "Display order"
+    },
+    "is_highlighted": {
+      "type": "boolean",
+      "default": false,
+      "description": "Manual highlight flag for PO line items"
+    },
+    "received_status": {
+      "type": "string",
+      "enum": [
+        "yes",
+        "no"
+      ],
+      "description": "Whether this material was received on site"
+    },
+    "not_received_reason": {
+      "type": "string",
+      "enum": [
+        "Wrong Item",
+        "Damaged",
+        "Missing / Not Delivered",
+        "Incorrect Quantity",
+        "Other"
+      ],
+      "description": "Reason material was not received"
+    },
+    "not_received_photos": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Photo URLs uploaded when material was not received"
+    }
+  },
+  "required": [
+    "list_id",
+    "description"
+  ],
+  "rls": {
+    "create": true,
+    "read": true,
+    "update": true,
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        }
+      ]
+    }
+  }
+}

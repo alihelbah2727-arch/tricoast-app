@@ -1,0 +1,347 @@
+{
+  "name": "QATestCase",
+  "type": "object",
+  "description": "One QA test case in the TriCoast OS QA module. A test case belongs to a module, carries a priority, a release it was written for, an environment (Staging or Production) and an assigned tester, and holds the steps the tester follows plus the expected result. It is a QA-only record: it never reads or writes any business entity, so running the QA module cannot change live business data. Last_run_at / last_result / last_run_by are stamped each time the case is executed and a QATestRun record is written.",
+  "properties": {
+    "test_id": {
+      "type": "string",
+      "description": "Human-readable reference shown in the UI (TC-0001, TC-0002, ...). Assigned on create."
+    },
+    "title": {
+      "type": "string",
+      "description": "Short name of what this test verifies"
+    },
+    "module": {
+      "type": "string",
+      "description": "Area of the OS the test covers (Quotes, Scheduling, Purchasing, ...)"
+    },
+    "description": {
+      "type": "string",
+      "description": "What the test verifies and any context the tester needs"
+    },
+    "preconditions": {
+      "type": "string",
+      "description": "State that must exist before the test can run (a sold quote, a signed contract, ...)"
+    },
+    "steps": {
+      "type": "array",
+      "default": [],
+      "description": "Ordered steps the tester performs",
+      "items": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "string",
+            "description": "Action to perform"
+          },
+          "expected": {
+            "type": "string",
+            "description": "What should happen after the action"
+          }
+        }
+      }
+    },
+    "expected_result": {
+      "type": "string",
+      "description": "Overall pass condition for the test case"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "Critical",
+        "High",
+        "Medium",
+        "Low"
+      ],
+      "default": "Medium"
+    },
+    "test_type": {
+      "type": "string",
+      "enum": [
+        "Manual",
+        "Automated"
+      ],
+      "default": "Manual",
+      "description": "Manual = executed by a tester and recorded as a QATestRun; Automated = backed by a Playwright spec whose results land in QARegressionResult"
+    },
+    "automation_spec": {
+      "type": "string",
+      "description": "Playwright spec file that automates this case, when test_type is Automated"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Draft",
+        "Ready",
+        "In Progress",
+        "Passed",
+        "Failed",
+        "Blocked",
+        "Skipped"
+      ],
+      "default": "Draft",
+      "description": "Current outcome/state of the case. Stamped from the latest QATestRun when the case is executed."
+    },
+    "tester_email": {
+      "type": "string",
+      "description": "Tester the case is assigned to"
+    },
+    "tester_name": {
+      "type": "string"
+    },
+    "release": {
+      "type": "string",
+      "description": "Release / build this case is being validated for"
+    },
+    "environment": {
+      "type": "string",
+      "enum": [
+        "Staging",
+        "Production"
+      ],
+      "default": "Staging",
+      "description": "Where the case is expected to run. Staging is a non-production copy where testing must not touch live business data; Production cases are read-only checks against the live app."
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "last_run_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_result": {
+      "type": "string",
+      "enum": [
+        "",
+        "Passed",
+        "Failed",
+        "Blocked",
+        "Skipped"
+      ],
+      "default": ""
+    },
+    "last_run_by": {
+      "type": "string",
+      "description": "Email of the tester who most recently executed this case"
+    },
+    "linked_bug_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Bugs raised from a failure of this test case"
+    },
+    "archived": {
+      "type": "boolean",
+      "default": false
+    },
+    "created_by_email": {
+      "type": "string"
+    },
+    "created_by_name": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "title",
+    "module"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    }
+  }
+}

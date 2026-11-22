@@ -1,0 +1,117 @@
+{
+  "name": "MonthlyBackup",
+  "type": "object",
+  "description": "One monthly recovery point: a server-side copy of a verified daily run into backups/monthly/<YYYY-MM>/. The copy is made file by file across background ticks and is only recorded as completed once the copied set has been verified against the target listing, so a monthly point never claims to exist before it really does.",
+  "properties": {
+    "month_key": {
+      "type": "string",
+      "description": "Calendar month this recovery point belongs to, in the company timezone (YYYY-MM)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "copying",
+        "completed",
+        "failed"
+      ],
+      "default": "copying",
+      "description": "copying = files are still being copied in the background; completed = the copied set was verified against the target listing; failed = the copy stopped on an error and this month has no recovery point"
+    },
+    "source_run_id": {
+      "type": "string",
+      "description": "The verified daily run this recovery point was copied from"
+    },
+    "source_prefix": {
+      "type": "string",
+      "description": "S3 prefix of the source run"
+    },
+    "target_prefix": {
+      "type": "string",
+      "description": "S3 prefix holding the monthly copy"
+    },
+    "last_key": {
+      "type": "string",
+      "description": "Last source key copied. The source listing is key-ordered, so this is the exact resume point: a file is never copied twice, however many ticks the copy takes."
+    },
+    "objects_copied": {
+      "type": "number",
+      "default": 0
+    },
+    "bytes_copied": {
+      "type": "number",
+      "default": 0
+    },
+    "objects_verified": {
+      "type": "number",
+      "default": 0,
+      "description": "Objects found in the target listing when the copy was verified"
+    },
+    "object_mismatch_count": {
+      "type": "number",
+      "default": 0
+    },
+    "byte_mismatch": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the copied bytes did not match the source listing"
+    },
+    "manifest_copied": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the run's manifest.json was part of the copied set, so the recovery point can be restored and audited"
+    },
+    "verified": {
+      "type": "boolean",
+      "default": false
+    },
+    "attempts": {
+      "type": "number",
+      "default": 1,
+      "description": "How many background passes have worked on this copy"
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "error": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    }
+  },
+  "required": [
+    "month_key",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "drive_database_backup_runs",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "advance_backup": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "runScheduledBackup",
+            "args": {
+              "mode": "tick"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Advance the backup",
+            "description": "One bounded step per pass"
+          }
+        }
+      }
+    ]
+  },
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "*/5 * * * *",
+      "one_time_date": null,
+      "timezone": "America/Toronto",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "description": "Advances any in-flight database backup by one bounded step every five minutes: an export slice, verification, the monthly recovery point copy or keeping the retention rules in force. Idle ticks are a no-op.",
+  "name": "Drive Database Backup Runs"
+}

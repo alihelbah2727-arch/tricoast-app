@@ -1,0 +1,40 @@
+{
+  "name": "Enforce Contract Value Lock",
+  "description": "Whenever a locked quote's value fields (service total, material total, surcharges, subtotal, tax or total) are written by any save, formula or automation, restores the frozen contract value from the job's snapshot and refreshes the approved-changes summary.",
+  "trigger": {
+    "condition": "${ .trigger.data.contract_value_locked == true and any((.trigger.changed_fields // [])[]; . == \"total\" or . == \"subtotal\" or . == \"tax_amount\" or . == \"service_total\" or . == \"material_total\" or . == \"management_fee\" or . == \"condo_charge\" or . == \"manual_total_override\") }",
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "update"
+      ],
+      "entity_name": "Quote"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "enforce_contract_value_lock",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "enforce_lock": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "enforceContractValueLock",
+            "args": {
+              "quote_id": "${ .trigger.entity_id }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Restore locked value",
+            "description": "Re-assert the frozen contract value"
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,196 @@
+{
+  "name": "BackupPolicy",
+  "type": "object",
+  "description": "Single record describing how TriCoast OS database backups run unattended: the schedule, the background driver cadence, the retention window and whether the S3 lifecycle rules are in force, plus the summary the dashboard shows (last successful run, duration, storage usage, verification status, recovery points) and the data set plan the runs are measured against.",
+  "properties": {
+    "enabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether the automatic schedule is expected to run"
+    },
+    "schedule_cron": {
+      "type": "string",
+      "default": "0 2 * * *",
+      "description": "Cron expression of the nightly backup job"
+    },
+    "schedule_label": {
+      "type": "string",
+      "description": "Human-readable schedule shown on the dashboard"
+    },
+    "schedule_timezone": {
+      "type": "string",
+      "default": "America/Toronto"
+    },
+    "driver_cron": {
+      "type": "string",
+      "default": "*/5 * * * *",
+      "description": "Cron expression of the background driver that advances an in-flight run one bounded step at a time"
+    },
+    "driver_interval_minutes": {
+      "type": "number",
+      "default": 5
+    },
+    "daily_retention_days": {
+      "type": "number",
+      "default": 30,
+      "description": "How long daily backup folders are kept"
+    },
+    "monthly_retention_days": {
+      "type": "number",
+      "default": 365,
+      "description": "How long monthly recovery points are kept (12 months)"
+    },
+    "lifecycle_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "applied",
+        "deferred",
+        "error"
+      ],
+      "default": "pending",
+      "description": "applied = both S3 lifecycle rules are in force; deferred = only the monthly rule is in force, because the daily set is still the only recovery point and must not expire; error = the lifecycle configuration could not be read or written"
+    },
+    "lifecycle_rules": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "The rules the automation has applied, in plain language"
+    },
+    "lifecycle_checked_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "lifecycle_applied_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "notify_on_failure": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether administrators are emailed about failed, incomplete or unusually small backups"
+    },
+    "small_backup_threshold_pct": {
+      "type": "number",
+      "default": 80,
+      "description": "A verified run below this share of the recent average record count counts as unusually small"
+    },
+    "last_run_id": {
+      "type": "string"
+    },
+    "last_status": {
+      "type": "string"
+    },
+    "last_run_started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_success_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the most recent fully verified backup finished"
+    },
+    "last_duration_ms": {
+      "type": "number",
+      "default": 0
+    },
+    "last_records": {
+      "type": "number",
+      "default": 0
+    },
+    "last_verified": {
+      "type": "boolean",
+      "default": false
+    },
+    "last_success_notified_run_id": {
+      "type": "string",
+      "description": "The BackupRun id that administrators were last emailed a success notification for, so a completed run processed more than once never sends a duplicate success alert"
+    },
+    "storage_objects": {
+      "type": "number",
+      "default": 0,
+      "description": "Objects found under the backup folders when storage usage was last measured"
+    },
+    "storage_bytes": {
+      "type": "number",
+      "default": 0
+    },
+    "storage_daily_bytes": {
+      "type": "number",
+      "default": 0
+    },
+    "storage_monthly_bytes": {
+      "type": "number",
+      "default": 0
+    },
+    "storage_listed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "monthly_snapshot_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Verified monthly recovery points currently held"
+    },
+    "monthly_last_month_key": {
+      "type": "string"
+    },
+    "plan_entity_count": {
+      "type": "number",
+      "default": 0,
+      "description": "How many data sets the backup plan covered when the plan was last recorded"
+    },
+    "plan_entities": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "The data sets the runs are measured against"
+    },
+    "plan_recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "next_action": {
+      "type": "string",
+      "description": "The most recent step the automation took, shown on the dashboard"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

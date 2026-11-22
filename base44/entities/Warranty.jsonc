@@ -1,0 +1,198 @@
+{
+  "name": "Warranty",
+  "type": "object",
+  "properties": {
+    "customer_name": {
+      "type": "string",
+      "description": "Customer name"
+    },
+    "quote_number": {
+      "type": "string",
+      "description": "Associated quote number"
+    },
+    "linked_quote_id": {
+      "type": "string",
+      "description": "ID of the linked Quote record (when the warranty is attached to a quote)"
+    },
+    "linked_lead_id": {
+      "type": "string",
+      "description": "ID of the linked Lead record (when the warranty is attached to a lead)"
+    },
+    "customer_address": {
+      "type": "string",
+      "description": "Project address"
+    },
+    "customer_phone": {
+      "type": "string"
+    },
+    "customer_email": {
+      "type": "string"
+    },
+    "renovation_type": {
+      "type": "string",
+      "description": "Type of renovation covered"
+    },
+    "warranty_type": {
+      "type": "string",
+      "enum": [
+        "Workmanship",
+        "Materials",
+        "Full"
+      ],
+      "default": "Workmanship"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Active",
+        "Claimed",
+        "Expired",
+        "Void"
+      ],
+      "default": "Active"
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Warranty start date"
+    },
+    "end_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Warranty expiry date"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional warranty notes or claim details"
+    },
+    "claim_title": {
+      "type": "string",
+      "description": "Short title summarizing the warranty claim"
+    },
+    "claim_number": {
+      "type": "string",
+      "description": "Auto-assigned claim reference number (e.g. WC-000123)"
+    },
+    "claim_category": {
+      "type": "string",
+      "description": "Claim category bucket",
+      "enum": [
+        "Unassigned",
+        "Workmanship",
+        "Materials",
+        "Installation",
+        "Other"
+      ],
+      "default": "Unassigned"
+    },
+    "claim_priority": {
+      "type": "string",
+      "description": "Claim priority level",
+      "enum": [
+        "Low",
+        "Medium",
+        "High",
+        "Critical"
+      ],
+      "default": "Low"
+    },
+    "problem_description": {
+      "type": "string",
+      "description": "Description of the problem reported by the client"
+    },
+    "internal_comments": {
+      "type": "string",
+      "description": "Internal comments not shown to the client (unless show_client is true)"
+    },
+    "service_coordinator": {
+      "type": "string",
+      "description": "User assigned to coordinate this claim, or 'All' for unassigned",
+      "default": "All"
+    },
+    "classification": {
+      "type": "string",
+      "description": "Required classification of the claim (e.g. Defective Material, Workmanship Issue)"
+    },
+    "added_cost": {
+      "type": "number",
+      "default": 0,
+      "description": "Additional cost incurred by the claim, in dollars"
+    },
+    "show_client": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether this claim is visible to the client"
+    },
+    "orig_item_user": {
+      "type": "string",
+      "description": "Original item or user the claim is attributed to, or N/A",
+      "enum": [
+        "N/A",
+        "Material",
+        "Fixture",
+        "Labour",
+        "Appliance",
+        "Other"
+      ],
+      "default": "N/A"
+    },
+    "follow_up_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Scheduled follow-up date for the claim"
+    },
+    "claim_description": {
+      "type": "string",
+      "description": "Description of warranty claim if applicable"
+    },
+    "claim_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "resolved_by": {
+      "type": "string",
+      "description": "Who resolved the warranty claim"
+    }
+  },
+  "required": [
+    "customer_name"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "data.customer_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": {
+              "$in": [
+                "admin",
+                "sales_manager",
+                "finance",
+                "contract_admin"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": {
+          "$in": [
+            "admin",
+            "finance",
+            "contract_admin"
+          ]
+        }
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "auto_populate_commission_on_payment_verification",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "populateCommissionOnVerification",
+            "args": {
+              "data": "${ .trigger.data }",
+              "old_data": "${ .trigger.old_data }",
+              "event": {
+                "changed_fields": "${ .trigger.changed_fields }",
+                "entity_id": "${ .trigger.data.id }",
+                "type": "${ .trigger.event_type }",
+                "entity_name": "${ .trigger.entity_name }"
+              }
+            }
+          },
+          "then": "end"
+        }
+      }
+    ]
+  },
+  "trigger": {
+    "condition": "${ ((.trigger.changed_fields | index(\"payment_1_verified\") != null) or (.trigger.changed_fields | index(\"payment_2_verified\") != null) or (.trigger.changed_fields | index(\"payment_3_verified\") != null)) }",
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "update"
+      ],
+      "entity_name": "QuoteReport"
+    }
+  },
+  "name": "Auto-populate commission on payment verification",
+  "description": "",
+  "x-base44-migrated-from-automation": {
+    "legacy_payload_function": "populateCommissionOnVerification"
+  }
+}

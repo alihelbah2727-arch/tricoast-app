@@ -1,0 +1,133 @@
+{
+  "name": "SchedulingTemplate",
+  "type": "object",
+  "description": "Reusable construction scheduling recipe per renovation type. Each task defines its duration, trade, dependency on earlier tasks, and whether it may start on the same workday its predecessor ends.",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Display name (e.g. Bathroom Renovation)"
+    },
+    "renovation_type": {
+      "type": "string",
+      "enum": [
+        "3PC Bathroom",
+        "4 Piece Bathroom",
+        "Powder Room",
+        "Basement Bath New Build",
+        "Full Kitchen Renovation",
+        "Home Renos",
+        "Miscellaneous Fees",
+        "Tub to Shower Conversion",
+        "Tile Install"
+      ],
+      "description": "Renovation type this template applies to. 'Home Renos' quotes resolve to the Full Kitchen Renovation template at match time."
+    },
+    "description": {
+      "type": "string"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    },
+    "tasks": {
+      "type": "array",
+      "default": [],
+      "description": "Ordered list of task definitions used to generate a job schedule",
+      "items": {
+        "type": "object",
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "description": "Stable id, unique within the template (e.g. t1, t2)"
+          },
+          "name": {
+            "type": "string"
+          },
+          "trade": {
+            "type": "string",
+            "enum": [
+              "General",
+              "Labour",
+              "Plumbing",
+              "Electrical",
+              "HVAC",
+              "Tile",
+              "Carpentry"
+            ],
+            "default": "General"
+          },
+          "duration_days": {
+            "type": "number",
+            "default": 1
+          },
+          "sequence": {
+            "type": "number",
+            "default": 0
+          },
+          "depends_on": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "description": "task_ids this task depends on (runs after all of them)"
+          },
+          "same_day_with_prev": {
+            "type": "boolean",
+            "default": false,
+            "description": "When true, this task may start on the same workday its predecessor ends; otherwise it starts the next workday"
+          },
+          "is_milestone": {
+            "type": "boolean",
+            "default": false,
+            "description": "When true, generated tasks from this template task render as milestone diamonds on the tracking Gantt"
+          }
+        },
+        "required": [
+          "task_id",
+          "name"
+        ]
+      }
+    }
+  },
+  "required": [
+    "name",
+    "renovation_type"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

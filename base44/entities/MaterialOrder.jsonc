@@ -1,0 +1,459 @@
+{
+  "name": "MaterialOrder",
+  "type": "object",
+  "properties": {
+    "order_number": {
+      "type": "string",
+      "description": "Unique identifier for the material order"
+    },
+    "lead_id": {
+      "type": "string",
+      "description": "Reference to Lead entity"
+    },
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to Quote entity"
+    },
+    "parent_material_order_id": {
+      "type": "string",
+      "description": "Reference to a related/parent MaterialOrder"
+    },
+    "customer_id": {
+      "type": "string",
+      "description": "Reference to Customer entity"
+    },
+    "customer_name": {
+      "type": "string",
+      "description": "Customer name"
+    },
+    "customer_email": {
+      "type": "string",
+      "description": "Customer email"
+    },
+    "customer_phone": {
+      "type": "string",
+      "description": "Customer phone number"
+    },
+    "customer_address": {
+      "type": "string",
+      "description": "Customer shipping address"
+    },
+    "brand": {
+      "type": "string",
+      "enum": [
+        "TriCoast",
+        "Cerastone"
+      ],
+      "default": "TriCoast",
+      "description": "Brand whose logo + header appear on generated standalone POs. Defaults to TriCoast."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Incomplete",
+        "Complete"
+      ],
+      "default": "Incomplete",
+      "description": "Current status of the material order"
+    },
+    "po_status": {
+      "type": "string",
+      "enum": [
+        "Pending",
+        "Ordered",
+        "Received"
+      ],
+      "default": "Pending",
+      "description": "Procurement status of this PO"
+    },
+    "approval_status": {
+      "type": "string",
+      "enum": [
+        "not_required",
+        "pending_approval",
+        "approved",
+        "rejected"
+      ],
+      "default": "not_required",
+      "description": "Approval workflow status \u2014 required for POs >= $5,000"
+    },
+    "approval_requested_by": {
+      "type": "string",
+      "description": "Name/email of user who submitted the PO for approval"
+    },
+    "approval_requested_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when approval was requested"
+    },
+    "approved_by": {
+      "type": "string",
+      "description": "Name/email of the finance/admin user who approved or rejected"
+    },
+    "approved_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when the PO was approved or rejected"
+    },
+    "approval_notes": {
+      "type": "string",
+      "description": "Notes or reason provided when approving or rejecting"
+    },
+    "credit_claim_status": {
+      "type": "string",
+      "enum": [
+        "Pending",
+        "In Review",
+        "Resolved",
+        "Rejected"
+      ],
+      "description": "Status of a materials-not-received credit claim back to Tri Coast"
+    },
+    "credit_claim_initiated_by": {
+      "type": "string",
+      "description": "Email of the user who initiated the credit claim"
+    },
+    "credit_claim_initiated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the credit claim was initiated"
+    },
+    "credit_claim_amount": {
+      "type": "number",
+      "description": "Claimed credit amount in dollars"
+    },
+    "credit_claim_notes": {
+      "type": "string",
+      "description": "Description of materials not received and reason for credit"
+    },
+    "credit_claim_resolved_by": {
+      "type": "string",
+      "description": "Finance user who resolved the credit claim"
+    },
+    "credit_claim_resolved_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the credit claim was resolved"
+    },
+    "credit_claim_resolution_notes": {
+      "type": "string",
+      "description": "Notes from finance when resolving the credit claim"
+    },
+    "duplicate_flag": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this PO has been flagged as a potential duplicate"
+    },
+    "duplicate_flag_reason": {
+      "type": "string",
+      "description": "Reason for duplicate flag"
+    },
+    "order_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the material order was created"
+    },
+    "delivery_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Expected delivery date for this purchase order"
+    },
+    "delivery_time": {
+      "type": "string",
+      "description": "Preferred delivery time window"
+    },
+    "buzz_code": {
+      "type": "string",
+      "description": "Buzz/access code for building entry at delivery"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes for the order"
+    },
+    "checklist_overrides": {
+      "type": "object",
+      "default": {},
+      "description": "Manual per-step overrides for the Purchasing Hub checklist. Keys are checklist step keys (p1_verified, po_sent, quotes_received, online_order_placed, rough_materials, rough_approved, final_order_sent, order_confirmation, materials_delivered); boolean values override the derived state for that step.",
+      "additionalProperties": {
+        "type": "boolean"
+      }
+    },
+    "purchasing_checklist": {
+      "type": "object",
+      "default": {},
+      "description": "Per-item manual state for the job-centred Purchasing Hub tree checklist. Keys are checklist item keys (see src/lib/purchasingChecklist.js CHECKLIST_SECTIONS). Values override the auto-derived status and carry manual metadata for items the system cannot verify automatically.",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_started",
+              "in_progress",
+              "waiting",
+              "blocked",
+              "complete",
+              "n_a"
+            ]
+          },
+          "assignee": {
+            "type": "string"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "completion_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "last_updated_by": {
+            "type": "string"
+          },
+          "last_updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "comments": {
+      "type": "array",
+      "default": [],
+      "description": "Internal comments log for this material order",
+      "items": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "author_email": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "total_amount": {
+      "type": "number",
+      "default": 0,
+      "description": "Total calculated amount for all materials in this order"
+    },
+    "target_store_number": {
+      "type": "string",
+      "description": "Store number this PO is routed to"
+    },
+    "target_store_name": {
+      "type": "string",
+      "description": "Store name this PO is routed to"
+    },
+    "vendor_name": {
+      "type": "string",
+      "description": "Custom free-text vendor this PO is sent to (for standalone POs)"
+    },
+    "vendor_email": {
+      "type": "string",
+      "description": "Email address of the vendor this PO is sent to (used as default send recipient)"
+    },
+    "quotes_received_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "rough_materials_approved_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "final_order_sent_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "order_confirmation_received_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "finished_vendor_order_number": {
+      "type": "string"
+    },
+    "finished_vendor_order_details": {
+      "type": "string"
+    },
+    "finished_vendor_order_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "finished_online_order_number": {
+      "type": "string"
+    },
+    "rough_vendor_order_number": {
+      "type": "string"
+    },
+    "rough_vendor_order_details": {
+      "type": "string"
+    },
+    "rough_vendor_order_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "rough_online_order_number": {
+      "type": "string"
+    },
+    "online_order_received": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the online order date set for this job has been confirmed received. Drives the green state of the 'Online Order Date Set' Purchasing Hub checklist step."
+    },
+    "online_order_not_received_reason": {
+      "type": "string",
+      "description": "Reason code recorded when the online order was confirmed NOT received (e.g. backorder, cancelled, wrong item)."
+    },
+    "online_order_received_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when the online order was marked received (or the not-received reason was last recorded)."
+    },
+    "po_email_sent_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "materials_arrived_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date when materials were confirmed as arrived on-site"
+    },
+    "hd_order_attachments": {
+      "type": "array",
+      "default": [],
+      "description": "Home Depot order confirmation documents attached by purchasing (e.g. order confirmations, receipts). Tagged by section: 'finished' or 'rough'.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "finished",
+              "rough"
+            ]
+          },
+          "uploaded_by": {
+            "type": "string"
+          },
+          "uploaded_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "url",
+          "section"
+        ]
+      }
+    }
+  },
+  "required": [
+    "order_number",
+    "customer_name"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "data.customer_email": "{{user.email}}"
+        },
+        {
+          "data.quote_id": {
+            "$exists": true
+          }
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.customer_email": "{{user.email}}"
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

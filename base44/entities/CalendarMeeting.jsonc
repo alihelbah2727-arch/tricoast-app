@@ -1,0 +1,227 @@
+{
+  "name": "CalendarMeeting",
+  "type": "object",
+  "description": "A virtual meeting created from the Master Calendar event form. Carries the generated video meeting link and the list of invitees (internal app users and external guests) the invitation was emailed to. A recurring meeting is stored as one record per occurrence, all sharing a series_id, so calendar, RSVP and reminder flows work unchanged while the organizer can still edit or cancel the series.",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Meeting title shown on the calendar and in the invitation"
+    },
+    "description": {
+      "type": "string",
+      "description": "Agenda / notes included in the invitation"
+    },
+    "meeting_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Day the meeting takes place"
+    },
+    "start_time": {
+      "type": "string",
+      "description": "Start time (HH:MM, 24h)"
+    },
+    "end_time": {
+      "type": "string",
+      "description": "End time (HH:MM, 24h)"
+    },
+    "meeting_link": {
+      "type": "string",
+      "description": "Generated video meeting link \u2014 opens in the browser, no download required"
+    },
+    "meeting_provider": {
+      "type": "string",
+      "enum": [
+        "Jitsi Meet"
+      ],
+      "default": "Jitsi Meet",
+      "description": "Video provider that hosts the generated meeting link"
+    },
+    "organizer_email": {
+      "type": "string",
+      "description": "Email of the user who created the meeting"
+    },
+    "organizer_name": {
+      "type": "string",
+      "description": "Display name of the user who created the meeting"
+    },
+    "invitee_emails": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Everyone the invitation was emailed to \u2014 internal app users and external guests"
+    },
+    "invite_status": {
+      "type": "string",
+      "enum": [
+        "Pending",
+        "Sent",
+        "Partial",
+        "Failed"
+      ],
+      "default": "Pending",
+      "description": "Delivery state of the invitation emails: Sent = every invitee received it, Partial = some failed, Failed = none were delivered"
+    },
+    "invite_sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the invitation emails were last sent"
+    },
+    "invite_error": {
+      "type": "string",
+      "description": "Delivery error details when the invitation could not be fully sent"
+    },
+    "reminder_24h_sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the 24-hour reminder was emailed to every invitee. Set by the scheduled reminder job so the same reminder is never sent twice; cleared only if the meeting is recreated."
+    },
+    "reminder_1h_sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the 1-hour reminder was emailed to every invitee. Tracked separately from the 24-hour reminder so each fires once and only once."
+    },
+    "series_id": {
+      "type": "string",
+      "description": "Groups the occurrences of a recurring meeting. Each occurrence stays its own CalendarMeeting record with its own video link, reminders and RSVP responses, and shares this id so series-wide edits and cancellations can find the remaining occurrences. Empty for a one-off meeting."
+    },
+    "recurrence_frequency": {
+      "type": "string",
+      "enum": [
+        "daily",
+        "weekly",
+        "monthly"
+      ],
+      "description": "How often a recurring series repeats"
+    },
+    "recurrence_interval": {
+      "type": "number",
+      "default": 1,
+      "description": "Repeat every N days, weeks or months"
+    },
+    "recurrence_until": {
+      "type": "string",
+      "format": "date",
+      "description": "Last date the series may create an occurrence on"
+    },
+    "series_sequence": {
+      "type": "number",
+      "description": "1-based position of this meeting within its series"
+    },
+    "series_total": {
+      "type": "number",
+      "description": "How many occurrences were created for the series"
+    }
+  },
+  "required": [
+    "title",
+    "meeting_date"
+  ],
+  "rls": {
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "hr"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contractor"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "subcontractor"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

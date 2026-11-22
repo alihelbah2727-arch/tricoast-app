@@ -1,0 +1,91 @@
+{
+  "name": "ActionPin",
+  "type": "object",
+  "properties": {
+    "item_id": {
+      "type": "string",
+      "description": "The action item ID being pinned (e.g. sig-quoteId)"
+    },
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the Quote"
+    },
+    "quote_customer_name": {
+      "type": "string",
+      "description": "Customer name snapshot"
+    },
+    "message": {
+      "type": "string",
+      "description": "Action item message text"
+    },
+    "target_roles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Which roles this pin is visible to (empty = all roles)"
+    },
+    "pinned_by_name": {
+      "type": "string"
+    },
+    "pinned_by_email": {
+      "type": "string"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "item_id",
+    "quote_id"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": {
+          "$in": [
+            "admin",
+            "sales_manager",
+            "project_manager",
+            "scheduling"
+          ]
+        }
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "data.target_roles": {
+            "$in": [
+              "{{user.role}}"
+            ]
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

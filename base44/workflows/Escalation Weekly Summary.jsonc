@@ -1,0 +1,45 @@
+{
+  "name": "Escalation Weekly Summary",
+  "description": "Emails the branded Escalation Summary Report PDF to every app admin and Anthony Bruni (Escalations) each Monday morning.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 8 * * 1",
+      "one_time_date": null,
+      "timezone": "America/Toronto",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "escalation_weekly_summary",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "send_escalation_summary": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "weeklyEscalationSummary",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Email weekly escalation summary",
+            "description": "Builds the branded PDF and sends it to admins and Anthony Bruni"
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "name": "JobMessage",
+  "type": "object",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "The quote/job this message belongs to"
+    },
+    "quote_number": {
+      "type": "string"
+    },
+    "text": {
+      "type": "string",
+      "description": "Message body"
+    },
+    "recipients": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "Scheduling",
+          "Purchasing",
+          "Escalations"
+        ]
+      },
+      "default": [],
+      "description": "Teams the sender routed this message to: Scheduling, Purchasing, or Escalations (Anthony Bruni). Empty on older messages that were sent before routing existed."
+    },
+    "author_name": {
+      "type": "string"
+    },
+    "author_email": {
+      "type": "string"
+    },
+    "author_role": {
+      "type": "string",
+      "description": "Role of the sender at time of posting (e.g. scheduling, subcontractor, admin)"
+    }
+  },
+  "required": [
+    "quote_id",
+    "text"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "data.author_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "subcontractor"
+          }
+        }
+      ]
+    },
+    "update": false,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,140 @@
+{
+  "name": "QuoteActivityLog",
+  "type": "object",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to Quote"
+    },
+    "quote_number": {
+      "type": "string"
+    },
+    "actor_email": {
+      "type": "string",
+      "description": "Email of the user who made the change"
+    },
+    "actor_name": {
+      "type": "string",
+      "description": "Full name of the user who made the change"
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "quote_created",
+        "quote_updated",
+        "status_changed",
+        "materials_updated",
+        "services_updated",
+        "custom_item_pending",
+        "custom_item_approved",
+        "custom_item_rejected",
+        "materials_complete",
+        "sms_sent",
+        "sms_failed"
+      ],
+      "description": "Type of action performed. sms_sent/sms_failed are written per SMS attempt and carry the delivery status in new_value."
+    },
+    "description": {
+      "type": "string",
+      "description": "Human-readable description of what changed"
+    },
+    "old_value": {
+      "type": "string",
+      "description": "Previous value (for status changes etc.)"
+    },
+    "new_value": {
+      "type": "string",
+      "description": "New value. For SMS log entries: 'delivered' or the failure reason."
+    }
+  },
+  "required": [
+    "quote_id",
+    "action",
+    "description"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "data.actor_email": "{{user.email}}"
+        },
+        {
+
+          "user_condition": {
+
+            "role": "admin"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "sales_manager"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "scheduling"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "finance"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "data_admin"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "project_manager"
+
+          }
+
+        },
+
+        {
+
+          "user_condition": {
+
+            "role": "contract_admin"
+
+          }
+
+        }
+      ]
+    },
+    "update": false,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

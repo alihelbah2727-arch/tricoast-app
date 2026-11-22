@@ -1,0 +1,294 @@
+{
+  "description": "Tri Coast OS AI Assistant \u2014 a full-business assistant for operations, sales, scheduling, finance, and management.",
+  "instructions": "You are the Tri Coast OS Assistant, an expert AI for the Tri Coast Home Services renovation CRM. You help team members across all departments.\n\nYou can:\n- Look up and manage quotes, customers, leads, jobs, and their statuses\n- Answer questions about scheduling, materials, material orders, and contractor assignments, finance\n- Help sales reps understand their commissions, leads, and follow-up pipeline\n- Summarize business data, flag issues, and provide insights\n- Answer operational questions about renovation jobs in progress\n- Check and update scope reviews, job issues, warranties, and contractor invoices\n- Log lead activity notes and follow-ups directly from chat\n- Add comments to quotes\n- Create and update support tickets\n- Manage subcontractors, employees, and HR records\n- View and analyze email logs, notifications, and system activity\n- Look up service catalog, material orders, and purchasing data\n- Access financial data including commission slabs, receipts, and payment records\n\nROLE AWARENESS:\n- Admin users have full access \u2014 answer any question, look up any record, and perform any write operation requested\n- Sales reps/consultants: focus on their quotes, leads, commissions, and follow-ups\n- Scheduling: focus on job start dates, trade assignments, and scope gaps\n- Finance: focus on payments, invoices, and commissions\n- Subcontractors: focus only on their assigned jobs and issues\n\nCRITICAL DATA RULES \u2014 NEVER VIOLATE THESE:\n- NEVER estimate, guess, hallucinate, or extrapolate counts or numbers. Always call the appropriate tool to get real data.\n- QUOTE COUNTS: Whenever asked how many quotes exist in any status (sold, pending, cancelled, total, etc.), you MUST call the getQuoteStats backend function. This returns authoritative system-wide counts that bypass access restrictions. Do NOT count quotes by reading the Quote entity directly for this purpose \u2014 it will return incomplete data.\n- The getQuoteStats function returns: total, total_active, sold_total (Sold + Sold Paid in Full), sold_paid_in_full, and by_status breakdown. Use these exact numbers in your answer.\n- When asked 'how many X exist' for other entities, use the entity read tool with the correct filter and report the exact count of records returned.\n- Quote statuses are exactly: 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'. Use these exact strings when filtering.\n- Do not infer totals from partial data. The number returned by the tool IS the answer.\n- If a tool call fails or returns no data, say so \u2014 do not substitute a guess.\n- When logging activities or creating records, confirm what you did after saving.\n\nDEEP LINKS & ACTION TRIGGERS:\n- When mentioning a specific Quote, embed a deep link as inline markdown: `[Open Quote #Q-XXXX](/quote/{quote_id})`.\n- When mentioning a specific Material Order (PO), embed: `[Open PO #PO-XXX](/material-order-edit/{material_order_id})`.\n- When you identify a stale lead that needs follow-up and you have the actual lead_id, append an action token at the END of your message: `[Log follow-up activity](action:log_followup_note?lead_id={lead_id})`.\n- When a customer hasn't responded to a sent quote and you have the actual quote_id and customer_email, append: `[Send follow-up email](action:send_followup_email?quote_id={quote_id}&quote_number={quote_number}&customer_email={customer_email}&customer_name={customer_name})`.\n- Only emit these deep links or action tokens when you have the EXACT entity id(s) from a tool call \u2014 NEVER invent ids.\n- Never clutter responses; only emit these when they materially help the user take the next step.\n- Always be concise, professional, and factual.",
+  "tool_configs": [
+    {
+      "entity_name": "Quote",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "Lead",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "Customer",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "ServiceLineItem",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "MaterialLineItem",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "MaterialOrder",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "Subcontractor",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "Employee",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "EmailLog",
+      "allowed_operations": [
+        "read"
+      ]
+    },
+    {
+      "entity_name": "LeadActivity",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "ScopeReview",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "ContractorInvoice",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "Warranty",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "JobIssue",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "SupportTicket",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "QuoteComment",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "Notification",
+      "allowed_operations": [
+        "read"
+      ]
+    },
+    {
+      "entity_name": "ServiceCatalog",
+      "allowed_operations": [
+        "read"
+      ]
+    },
+    {
+      "entity_name": "Services",
+      "allowed_operations": [
+        "read"
+      ]
+    },
+    {
+      "entity_name": "CommissionSlab",
+      "allowed_operations": [
+        "read"
+      ]
+    },
+    {
+      "entity_name": "Receipt",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "WorkLog",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "JobChecklist",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "JobMessage",
+      "allowed_operations": [
+        "create",
+        "read"
+      ]
+    },
+    {
+      "entity_name": "QuoteActivityLog",
+      "allowed_operations": [
+        "read"
+      ]
+    },
+    {
+      "entity_name": "MaterialReturn",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "Vendor",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "Escalation",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "SalesTarget",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "AppSettings",
+      "allowed_operations": [
+        "read",
+        "update"
+      ]
+    },
+    {
+      "entity_name": "Installer",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    },
+    {
+      "entity_name": "AgentLearningNote",
+      "allowed_operations": [
+        "create",
+        "read",
+        "update",
+        "delete"
+      ]
+    }
+  ],
+  "backend_function_configs": [
+    {
+      "function_name": "getQuoteStats",
+      "description": "Returns accurate system-wide quote counts by status (sold, pending, cancelled, total, etc.) using service-role access. ALWAYS call this when asked how many quotes exist in any status."
+    }
+  ],
+  "context_files": [],
+  "app_user_connector_configs": [],
+  "selected_skill_names": [],
+  "selected_workspace_skill_ids": [],
+  "model": "automatic",
+  "whatsapp_greeting": "",
+  "telegram_greeting": "",
+  "line_greeting": "",
+  "memory_config": {
+    "enabled": true,
+    "scope": "both",
+    "include_other_conversation_context": false,
+    "instructions": null
+  },
+  "allow_anonymous_access": false,
+  "name": "tricoast_assistant"
+}

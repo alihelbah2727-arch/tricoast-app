@@ -1,0 +1,369 @@
+{
+  "name": "QARelease",
+  "type": "object",
+  "description": "One TriCoast OS release going through the QA Release Gate. The record holds the build/version, the GitHub commit the release is built from, the criteria evaluation (each criterion with whether it is satisfied, whether it blocks the release, and why), the unresolved bug / test / regression / data-integrity position behind that evaluation, the affected workflows that must be retested, the documented High-severity exceptions the IT Manager has authorised, and the IT Manager approval itself with the commit it was granted against. Approving a release only records the QA sign-off: it never deploys or publishes the application. When the branch moves after approval the approval is automatically invalidated and must be granted again. Every evaluation, approval, exception and decision is appended to the record's activity trail.",
+  "properties": {
+    "version": {
+      "type": "string",
+      "description": "Release / version being gated, for example 1.0.0. Test cases, runs, bugs and Playwright results that carry this release (or no release) are evaluated against it."
+    },
+    "build": {
+      "type": "string",
+      "description": "Build label or number for this release, when the build is tracked separately from the version"
+    },
+    "environment": {
+      "type": "string",
+      "enum": [
+        "Staging",
+        "Production"
+      ],
+      "default": "Staging",
+      "description": "Environment the release is being validated for"
+    },
+    "repo": {
+      "type": "string",
+      "default": "tritech647/Tricoast-Os",
+      "description": "GitHub repository (owner/name) the release is built from"
+    },
+    "branch": {
+      "type": "string",
+      "default": "main",
+      "description": "Branch whose latest commit is linked to this release"
+    },
+    "commit_sha": {
+      "type": "string",
+      "description": "Full SHA of the commit the release is currently built from, read from GitHub"
+    },
+    "commit_short": {
+      "type": "string"
+    },
+    "commit_message": {
+      "type": "string"
+    },
+    "commit_author": {
+      "type": "string"
+    },
+    "commit_date": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "commit_url": {
+      "type": "string",
+      "description": "Link to the commit on GitHub"
+    },
+    "commit_checked_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the linked commit was last read from GitHub"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Ready for Release",
+        "At Risk",
+        "Blocked"
+      ],
+      "default": "Blocked",
+      "description": "Ready for Release = every criterion passes with no residual warnings; At Risk = every blocking criterion passes but warnings remain (waived High bugs, skipped or failing tests, lower-severity issues, an invalidated approval); Blocked = at least one blocking criterion fails."
+    },
+    "criteria": {
+      "type": "array",
+      "default": [],
+      "description": "The release-gating criteria and their current evaluation, in the order they are shown",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "satisfied": {
+            "type": "boolean"
+          },
+          "blocking": {
+            "type": "boolean",
+            "description": "Whether this criterion prevents release approval when it is not satisfied"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Exactly what the evidence behind this criterion says"
+          }
+        }
+      }
+    },
+    "blocking_reasons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Plain-language list of the criteria currently preventing approval"
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Residual risk that keeps a passing release at At Risk rather than Ready for Release"
+    },
+    "counts": {
+      "type": "object",
+      "default": {},
+      "additionalProperties": true,
+      "description": "The figures behind the evaluation: test totals, pass rate, critical-case position, open bugs by severity, Playwright regression totals, workflow and data-integrity counts"
+    },
+    "affected_workflows": {
+      "type": "array",
+      "default": [],
+      "description": "The workflows this release touches. Every one must be retested before approval.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "retested": {
+            "type": "boolean",
+            "default": false
+          },
+          "retested_by": {
+            "type": "string"
+          },
+          "retested_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "exceptions": {
+      "type": "array",
+      "default": [],
+      "description": "Documented High-severity exceptions authorised by an IT Manager. Critical bugs can never be waived.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "bug_id": {
+            "type": "string",
+            "description": "Record id of the waived QABug"
+          },
+          "bug_ref": {
+            "type": "string",
+            "description": "Human-readable bug reference (BUG-0001)"
+          },
+          "title": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the IT Manager is accepting this unresolved High bug in this release"
+          },
+          "waived_by": {
+            "type": "string"
+          },
+          "waived_by_name": {
+            "type": "string"
+          },
+          "waived_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "commit_sha": {
+            "type": "string",
+            "description": "The commit that was current when the exception was granted"
+          }
+        }
+      }
+    },
+    "approved": {
+      "type": "boolean",
+      "default": false,
+      "description": "True only while a valid IT Manager approval stands for the currently linked commit. Cleared automatically when the code changes or the criteria stop being met."
+    },
+    "approved_by": {
+      "type": "string"
+    },
+    "approved_by_name": {
+      "type": "string"
+    },
+    "approved_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "approved_commit_sha": {
+      "type": "string",
+      "description": "The commit the approval was granted against. A newer commit on the branch invalidates the approval."
+    },
+    "approval_count": {
+      "type": "number",
+      "default": 0,
+      "description": "How many approvals have been granted on this release; an invalidation means the next one is the next count"
+    },
+    "approval_invalidated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "approval_invalidated_reason": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Release notes / scope for this build"
+    },
+    "evaluated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the criteria were last evaluated"
+    },
+    "evaluated_by_name": {
+      "type": "string"
+    },
+    "activity": {
+      "type": "array",
+      "default": [],
+      "description": "Append-only audit trail of everything that happened on this release: commit links, status changes, evaluations, workflow retests, exceptions, approvals, revocations and invalidations",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "by_name": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "created_by_email": {
+      "type": "string"
+    },
+    "created_by_name": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "version",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    }
+  }
+}

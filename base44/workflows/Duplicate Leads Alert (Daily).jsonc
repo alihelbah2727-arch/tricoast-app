@@ -1,0 +1,45 @@
+{
+  "name": "Duplicate Leads Alert (Daily)",
+  "description": "Every morning at 8am (America/Toronto), scans for potential duplicate leads and emails all Data_Admin users a summary for review.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 8 * * *",
+      "one_time_date": null,
+      "timezone": "America/Toronto",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "duplicate_leads_alert_daily",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "scan_duplicates": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "notifyDataAdminDuplicates",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Scan & notify data admins of duplicate leads",
+            "description": "Daily duplicate lead review digest"
+          }
+        }
+      }
+    ]
+  }
+}

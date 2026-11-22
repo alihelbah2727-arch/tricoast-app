@@ -1,0 +1,79 @@
+{
+  "name": "ServiceDescriptionPreference",
+  "type": "object",
+  "description": "A user's personal default wording for a single service, remembered across quotes. Keyed per user + stable service identity (service_number, or line_item + renovation_type + region when no service number). The shared Service Catalog is never modified \u2014 only this personal preference.",
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "description": "Email of the user who owns this preference. Set server-side to the current user."
+    },
+    "service_key": {
+      "type": "string",
+      "description": "Stable identity key: 'sn:<service_number>' when a service number exists, otherwise 'li:<line_item>|<renovation_type>|<region>'."
+    },
+    "service_number": {
+      "type": "string",
+      "description": "Catalog service number snapshot (e.g. 10.10.11), when available."
+    },
+    "line_item": {
+      "type": "string",
+      "description": "Catalog line item name snapshot."
+    },
+    "renovation_type": {
+      "type": "string",
+      "description": "Renovation type snapshot from the quote where the preference was saved."
+    },
+    "region": {
+      "type": "string",
+      "description": "Region snapshot from the quote where the preference was saved."
+    },
+    "description": {
+      "type": "string",
+      "description": "The user's preferred wording for this service, applied to future quotes instead of the catalog description."
+    }
+  },
+  "required": [
+    "user_email",
+    "service_key",
+    "description"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

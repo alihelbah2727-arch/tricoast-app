@@ -1,0 +1,97 @@
+{
+  "name": "HDIntegrationLog",
+  "type": "object",
+  "properties": {
+    "interface_name": {
+      "type": "string",
+      "description": "e.g. MI_LeadCreateSAM_oa_OB, MI_LeadStatusSAM_oa_OB, MI_SFIOrderCreateStatus_oa_OB, MI_SurveyQuestionnaireSAM_oa_OB, MI_SFIOrderCreate_oa_IB"
+    },
+    "direction": {
+      "type": "string",
+      "enum": [
+        "Inbound",
+        "Outbound"
+      ],
+      "default": "Inbound"
+    },
+    "http_status": {
+      "type": "number"
+    },
+    "processing_status": {
+      "type": "string",
+      "enum": [
+        "Received",
+        "Validated",
+        "Processed",
+        "Duplicate",
+        "Failed",
+        "Queued",
+        "Retrying",
+        "Paused",
+        "Unrecognized"
+      ],
+      "default": "Received"
+    },
+    "error_message": {
+      "type": "string"
+    },
+    "raw_xml": {
+      "type": "string",
+      "description": "Original XML payload (truncated to 16000 chars)"
+    },
+    "parsed_json": {
+      "type": "string",
+      "description": "JSON representation of parsed XML"
+    },
+    "source_ip": {
+      "type": "string"
+    },
+    "hd_lead_id": {
+      "type": "string",
+      "description": "Home Depot Lead ID extracted from payload"
+    },
+    "internal_lead_id": {
+      "type": "string",
+      "description": "Compass OS Lead entity ID"
+    },
+    "idempotency_key": {
+      "type": "string",
+      "description": "Unique key to prevent duplicate processing"
+    },
+    "retry_count": {
+      "type": "number",
+      "default": 0
+    },
+    "duration_ms": {
+      "type": "number",
+      "description": "Processing time in milliseconds"
+    }
+  },
+  "required": [
+    "interface_name",
+    "direction"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "update": true,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

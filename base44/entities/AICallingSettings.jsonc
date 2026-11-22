@@ -1,0 +1,233 @@
+{
+  "name": "AICallingSettings",
+  "type": "object",
+  "description": "Single-record admin configuration for the AI Lead Calling feature. There should be one active record; the system reads the most recently updated one.",
+  "properties": {
+    "automatic_calling_enabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "Master toggle for automatic calling when eligible leads are created"
+    },
+    "calling_days": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "mon",
+          "tue",
+          "wed",
+          "thu",
+          "fri",
+          "sat",
+          "sun"
+        ]
+      },
+      "default": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri"
+      ],
+      "description": "Days of the week calls are permitted"
+    },
+    "calling_hours_start": {
+      "type": "string",
+      "default": "09:00",
+      "description": "Start of the daily calling window (HH:MM, lead local time)"
+    },
+    "calling_hours_end": {
+      "type": "string",
+      "default": "20:00",
+      "description": "End of the daily calling window (HH:MM, lead local time)"
+    },
+    "default_timezone": {
+      "type": "string",
+      "default": "America/Toronto",
+      "description": "Default timezone for calling-hours checks when the lead has no region-derived timezone"
+    },
+    "max_attempts": {
+      "type": "number",
+      "default": 3,
+      "description": "Maximum call attempts per lead"
+    },
+    "retry_interval_hours": {
+      "type": "number",
+      "default": 24,
+      "description": "Minimum hours between attempts (no same-day retries unless customer requested)"
+    },
+    "voicemail_on_attempts": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "default": [
+        2
+      ],
+      "description": "Attempt numbers on which leaving a voicemail is permitted"
+    },
+    "live_transfer_enabled": {
+      "type": "boolean",
+      "default": false
+    },
+    "live_transfer_hours_start": {
+      "type": "string",
+      "default": "09:00"
+    },
+    "live_transfer_hours_end": {
+      "type": "string",
+      "default": "17:00"
+    },
+    "qualification_thresholds": {
+      "type": "object",
+      "default": {
+        "hot": 80,
+        "qualified": 60,
+        "nurture": 40
+      },
+      "description": "Score thresholds: >= hot = Hot Lead, >= qualified = Qualified, >= nurture = Nurture, else Not Qualified",
+      "properties": {
+        "hot": {
+          "type": "number"
+        },
+        "qualified": {
+          "type": "number"
+        },
+        "nurture": {
+          "type": "number"
+        }
+      }
+    },
+    "recording_enabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "transcript_retention_days": {
+      "type": "number",
+      "default": 365,
+      "description": "Days to retain transcripts before purge (informational; purge handled separately)"
+    },
+    "auto_book_appointments": {
+      "type": "boolean",
+      "default": false,
+      "description": "Automatically book a site visit when the customer requests an appointment"
+    },
+    "escalation_contact_emails": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Admins notified on routing exceptions and human-review escalations"
+    },
+    "vapi_assistant_id": {
+      "type": "string",
+      "description": "Vapi assistant id override (falls back to VAPI_ASSISTANT_ID secret)"
+    },
+    "vapi_phone_number_id": {
+      "type": "string",
+      "description": "Vapi phone number id override (falls back to VAPI_PHONE_NUMBER_ID secret)"
+    },
+    "consultation_duration_minutes": {
+      "type": "number",
+      "default": 60,
+      "description": "Default site-visit/consultation duration in minutes. Used by the route-aware scheduling engine to size candidate slots."
+    },
+    "travel_buffer_minutes": {
+      "type": "number",
+      "default": 15,
+      "description": "Buffer (minutes) added to drive time before/after an appointment so a consultant is never scheduled back-to-back across town."
+    },
+    "max_drive_minutes": {
+      "type": "number",
+      "default": 60,
+      "description": "Maximum one-way drive time (minutes) the engine will accept between appointments. Drives above this disqualify the slot."
+    },
+    "consultant_working_hours_start": {
+      "type": "string",
+      "default": "08:00",
+      "description": "Start of the consultant working window (HH:MM) used for route-aware site-visit scheduling."
+    },
+    "consultant_working_hours_end": {
+      "type": "string",
+      "default": "18:00",
+      "description": "End of the consultant working window (HH:MM) used for route-aware site-visit scheduling."
+    },
+    "max_appointments_per_day": {
+      "type": "number",
+      "default": 5,
+      "description": "Maximum site visits / appointments a consultant can be scheduled for in one day."
+    },
+    "geo_optimization_enabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "When true, the scheduling engine enforces travel-time and max-drive constraints. When false, it falls back to calendar-conflict-only availability."
+    },
+    "geo_weight": {
+      "type": "number",
+      "default": 0.5,
+      "description": "Weight (0-1) of geographic proximity vs existing lead-allocation rules when ranking appointment options. 0 = pure allocation rules; 1 = pure geographic optimization."
+    },
+    "service_territories": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Regions the company services. Leads outside these territories are flagged by the route-aware engine."
+    },
+    "store_filter_enabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, only leads from stores listed in allowed_store_numbers are eligible for AI calls (an empty list means no store is eligible). When false or never saved, all stores are eligible (legacy behavior)."
+    },
+    "allowed_store_numbers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Store numbers (from Lead Automation's store catalog) whose leads are eligible for AI calls. Only enforced when store_filter_enabled is true."
+    },
+    "updated_by_email": {
+      "type": "string"
+    }
+  },
+  "required": [],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

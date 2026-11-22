@@ -1,0 +1,37 @@
+{
+  "name": "Notify Quote Sold",
+  "description": "Sends automatic email notifications to customer, operations team, and finance team when a quote status changes to Sold",
+  "trigger": {
+    "condition": "${ .trigger.data.status == \"Sold\" and .trigger.old_data.status != \"Sold\" and (.trigger.changed_fields | index(\"status\") != null) }",
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "update"
+      ],
+      "entity_name": "Quote"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "notify_quote_sold",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "notifyQuoteSold",
+            "args": {}
+          },
+          "then": "end"
+        }
+      }
+    ]
+  },
+  "x-base44-migrated-from-automation": {
+    "legacy_payload_function": "notifyQuoteSold"
+  }
+}

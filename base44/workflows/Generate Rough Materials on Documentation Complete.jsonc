@@ -1,0 +1,47 @@
+{
+  "name": "Generate Rough Materials on Documentation Complete",
+  "description": "When a Quote's documentation check transitions to complete, automatically triggers the Rough Materials Advisor to generate a materials list, unless Payment 1 already started one. Whichever gate a job reaches first starts the list; the assigned Project Manager is emailed once the list has actually been saved. Skipped for quotes that already have a list (rough_materials_generated_at).",
+  "trigger": {
+    "config": {
+      "trigger_type": "entity",
+      "entity_name": "Quote",
+      "events": [
+        "update"
+      ]
+    },
+    "condition": "${ .trigger.data.documentation_status == \"complete\" and .trigger.old_data.documentation_status != \"complete\" }"
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "generate_rough_materials_on_doc_complete",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "generateRoughMaterialsOnP1",
+            "args": {
+              "data": "${ .trigger.data }",
+              "old_data": "${ .trigger.old_data }",
+              "event": {
+                "changed_fields": "${ .trigger.changed_fields }",
+                "entity_id": "${ .trigger.entity_id }",
+                "type": "${ .trigger.event_type }",
+                "entity_name": "${ .trigger.entity_name }"
+              }
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Generate rough materials",
+            "description": "On documentation complete"
+          }
+        }
+      }
+    ]
+  }
+}

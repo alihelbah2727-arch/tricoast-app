@@ -1,0 +1,45 @@
+{
+  "name": "Quote Lifecycle",
+  "description": "Archives unsold quotes 60 days after creation and moves them to recoverable Trash after 6 calendar months, daily at 3:00 AM America/Toronto. Never touches quotes that have ever been Sold, have signed contracts, payments, or active jobs. The function queries only eligible candidates in small resumable batches and rechecks eligibility before every change.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 3 * * *",
+      "one_time_date": null,
+      "timezone": "America/Toronto",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "quote_lifecycle",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_lifecycle": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "processQuoteLifecycle",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Archive and trash stale unsold quotes",
+            "description": "60 days -> Auto-Archive, 6 months -> Trash"
+          }
+        }
+      }
+    ]
+  }
+}

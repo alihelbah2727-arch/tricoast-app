@@ -1,0 +1,165 @@
+{
+  "name": "ServiceLineItem",
+  "type": "object",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to Quote"
+    },
+    "client_row_id": {
+      "type": "string",
+      "description": "Stable identity of this row as the Quote Builder sees it. It lets a save recognise the row it already wrote even when the record id is not available on screen (a row added in this editing session, a retried or overlapping save), so a save can never insert a second copy of the same line. Never shown to the customer."
+    },
+    "section_id": {
+      "type": "string",
+      "description": "Renovation section of the quote this line belongs to (QuoteSection.section_id). Empty means the quote's single implicit section. It only groups the line \u2014 the quote, its contract and its job stay single."
+    },
+    "section_name": {
+      "type": "string",
+      "description": "Snapshot of the renovation section's label at save time (e.g. 'Main Bathroom'), so documents and downstream hubs can name the section without a lookup."
+    },
+    "source_renovation_type": {
+      "type": "string",
+      "description": "Renovation type this line was priced for \u2014 the section's type on a multi-renovation quote, the source quote's type on a merged quote. Drives section-specific pricing, commission eligibility and contract grouping."
+    },
+    "source_quote_id": {
+      "type": "string",
+      "description": "ID of the source quote this line item was copied from (used for merged quotes). Lets merged-quote output group line items by their source quote so quotes sharing the same renovation type still get separate headers."
+    },
+    "category": {
+      "type": "string",
+      "description": "Service category (e.g. Plumbing, Electrical, HVAC, Labour, or catalog section name)"
+    },
+    "service_type": {
+      "type": "string",
+      "description": "Service type from catalog (e.g. Labour, Plumbing, Electrical, HVAC, or catalog section name)"
+    },
+    "service_number": {
+      "type": "string",
+      "description": "Catalog service number (e.g. 10.10.11). Persisted so dependency / permit-already-added checks survive a page refresh."
+    },
+    "line_item_name": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "labour_description": {
+      "type": "string",
+      "description": "Labour-specific description from ServiceCatalog"
+    },
+    "plumbing_description": {
+      "type": "string",
+      "description": "Plumbing-specific description from ServiceCatalog"
+    },
+    "electrical_description": {
+      "type": "string",
+      "description": "Electrical-specific description from ServiceCatalog"
+    },
+    "hvac_description": {
+      "type": "string",
+      "description": "HVAC-specific description from ServiceCatalog"
+    },
+    "contractor_notes": {
+      "type": "string",
+      "description": "Special instructions or notes for the contractor"
+    },
+    "quantity": {
+      "type": "number",
+      "default": 1
+    },
+    "unit_price": {
+      "type": "number",
+      "default": 0
+    },
+    "total_price": {
+      "type": "number",
+      "default": 0
+    },
+    "is_custom": {
+      "type": "boolean",
+      "default": false
+    },
+    "is_optional": {
+      "type": "boolean",
+      "default": false,
+      "description": "Optional items are shown in a separate gallery and excluded from quote totals"
+    },
+    "is_hidden_from_subcontractor": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, this line item is excluded from trade scope documents sent to subcontractors"
+    },
+    "approval_status": {
+      "type": "string",
+      "enum": [
+        "N/A",
+        "Pending",
+        "Approved",
+        "Rejected"
+      ],
+      "default": "N/A"
+    },
+    "approved_unit_price": {
+      "type": "number"
+    },
+    "approved_by": {
+      "type": "string",
+      "description": "Name/email of the user who approved or rejected this custom line item"
+    },
+    "approved_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when this line item was approved or rejected"
+    },
+    "sort_order": {
+      "type": "number",
+      "default": 0
+    },
+    "assigned_scopes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "Labour",
+          "Plumbing",
+          "Electrical",
+          "HVAC"
+        ]
+      },
+      "default": [],
+      "description": "Trade scopes assigned to this line item"
+    },
+    "scope_labour_prices": {
+      "type": "object",
+      "description": "Labour price per assigned scope (e.g. {Labour: 100, Plumbing: 200})",
+      "default": {}
+    },
+    "scope_description": {
+      "type": "string",
+      "description": "General description for the assigned scopes"
+    },
+    "include_management_fee": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the 25% management fee applies to this line item's scope pricing"
+    },
+    "assigned_contractor_name": {
+      "type": "string",
+      "description": "Name of the contractor assigned to this scope trade"
+    },
+    "assigned_contractor_trade": {
+      "type": "string",
+      "description": "The trade scope this contractor assignment is for (Labour, Plumbing, Electrical, HVAC)"
+    },
+    "stale_notified_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp of the last stale approval notification sent for this item \u2014 used to prevent duplicate daily alerts"
+    }
+  },
+  "required": [
+    "quote_id",
+    "line_item_name"
+  ]
+}

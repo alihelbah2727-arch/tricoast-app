@@ -1,0 +1,144 @@
+import React, { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import { base44 } from '@/api/base44Client';
+import {
+  CalendarClock, Wrench, HardHat, CheckCircle2, ArrowRight,
+  LayoutDashboard, MessageSquare, Headphones, UserCircle, CalendarDays,
+  Hammer,
+} from 'lucide-react';
+
+function KpiCard({ label, value, sub, icon: Icon, color, to }) {
+  const accent = color || 'bg-slate-100 text-slate-600';
+  return (
+    <Link to={to} className="block group">
+      <div className="group relative overflow-hidden rounded-2xl border border-slate-200/70 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-slate-200/60 hover:border-slate-300">
+        <span className="block h-1 w-10 rounded-full mb-4 bg-gradient-to-r from-orange-400 to-emerald-400" />
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex-1 min-w-0">
+            <p className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider truncate">{label}</p>
+            <p className="text-2xl font-bold mt-2 leading-tight tracking-tight text-slate-800">{value}</p>
+            {sub && <p className="text-xs text-slate-400 mt-2 truncate">{sub}</p>}
+          </div>
+          <div className={`p-2.5 rounded-xl ${accent} shrink-0 ring-1 ring-inset ring-white/50`}>
+            <Icon className="w-5 h-5" />
+          </div>
+        </div>
+        <ArrowRight className="w-4 h-4 text-slate-300 absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+      </div>
+    </Link>
+  );
+}
+
+function QuickLink({ label, description, icon: Icon, to, color }) {
+  return (
+    <Link to={to} className="block group">
+      <div className="relative overflow-hidden rounded-2xl border border-slate-200/70 bg-white p-4 h-full transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-slate-200/60 hover:border-slate-300">
+        <div className="flex items-center gap-3">
+          <div className={`p-2.5 rounded-xl ${color} shrink-0 ring-1 ring-inset ring-white/50`}>
+            <Icon className="w-5 h-5" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-slate-800">{label}</p>
+            {description && <p className="text-xs text-slate-400 mt-0.5 truncate">{description}</p>}
+          </div>
+          <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-slate-500 group-hover:translate-x-0.5 transition-all shrink-0" />
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+export default function PMDashboard({ user }) {
+  const { data: myJobs = [] } = useQuery({
+    queryKey: ['pm-dashboard-my-jobs', user?.email],
+    queryFn: () =>
+      base44.entities.Quote.filter(
+        { project_manager_email: user.email, status: { $in: ['Sold', 'Sold Paid in Full'] }, is_active: true },
+        '-updated_date',
+        500
+      ),
+    enabled: !!user?.email,
+    staleTime: 120000,
+  });
+
+  const withoutStart = useMemo(() => myJobs.filter(q => !q.job_start_date), [myJobs]);
+  const scopeChanges = useMemo(() => myJobs.filter(q => q.scope_change_for_scheduling), [myJobs]);
+  const acceptancePending = useMemo(
+    () => myJobs.filter(q => !q.contractor_acceptance_verified && !q.job_accepted_by_contractor),
+    [myJobs]
+  );
+  const activeJobs = useMemo(() => myJobs.filter(q => q.job_start_date), [myJobs]);
+
+  return (
+    <div className="space-y-8">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-800">Project Manager Dashboard</h1>
+          <p className="text-sm text-slate-500 mt-1">
+            Your assigned jobs, outstanding actions, and quick access to operations.
+          </p>
+        </div>
+      </div>
+
+      {/* KPIs */}
+      <section>
+        <div className="flex items-center gap-2 mb-4">
+          <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
+          <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">At a Glance</h2>
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <KpiCard
+            label="My Active Jobs"
+            value={myJobs.length}
+            sub={`${activeJobs.length} with a start date`}
+            icon={CheckCircle2}
+            color="bg-emerald-100 text-emerald-700"
+            to="/project-manager"
+          />
+          <KpiCard
+            label="Jobs Without Start Date"
+            value={withoutStart.length}
+            sub={withoutStart.length > 0 ? 'Needs scheduling' : 'All scheduled'}
+            icon={CalendarClock}
+            color={withoutStart.length > 0 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}
+            to="/project-manager"
+          />
+          <KpiCard
+            label="Scope Changes Pending"
+            value={scopeChanges.length}
+            sub={scopeChanges.length > 0 ? 'After-sold notes updated' : 'No changes flagged'}
+            icon={Wrench}
+            color={scopeChanges.length > 0 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}
+            to="/project-manager"
+          />
+          <KpiCard
+            label="Contractor Acceptance"
+            value={acceptancePending.length}
+            sub={acceptancePending.length > 0 ? 'Awaiting acknowledgment' : 'All verified'}
+            icon={HardHat}
+            color={acceptancePending.length > 0 ? 'bg-amber-100 text-amber-700' : 'bg-teal-100 text-teal-600'}
+            to="/project-manager"
+          />
+        </div>
+      </section>
+
+      {/* Quick Links */}
+      <section>
+        <div className="flex items-center gap-2 mb-4">
+          <span className="h-4 w-1 rounded-full bg-gradient-to-b from-orange-400 to-emerald-400" />
+          <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">Quick Access</h2>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <QuickLink label="Project Manager & Ops Dashboard" description="Your jobs & project progress" icon={LayoutDashboard} to="/project-manager" color="bg-orange-100 text-orange-700" />
+          <QuickLink label="Rough Materials Advisor" description="AI rough materials generation" icon={Hammer} to="/rough-materials-advisor" color="bg-amber-100 text-amber-700" />
+          <QuickLink label="Master Calendar" description="Project timeline & installs" icon={CalendarDays} to="/master-calendar" color="bg-blue-100 text-blue-700" />
+          <QuickLink label="Messages" description="Mentions & job discussions" icon={MessageSquare} to="/messages" color="bg-sky-100 text-sky-700" />
+          <QuickLink label="Support" description="Get help & report issues" icon={Headphones} to="/support" color="bg-rose-100 text-rose-700" />
+          <QuickLink label="My Profile" description="Account & preferences" icon={UserCircle} to="/profile" color="bg-slate-100 text-slate-600" />
+        </div>
+      </section>
+    </div>
+  );
+}

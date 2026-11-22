@@ -1,0 +1,38 @@
+{
+  "name": "Notify Scheduling When Materials Complete",
+  "description": "Triggers when a MaterialLineItem is updated. If all materials for the linked quote have a SKU and unit_price > 0, notifies the scheduling team via in-app notification and email, and marks the quote scheduling_ready (the Sold/Sold Paid in Full status is preserved).",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "create",
+        "update"
+      ],
+      "entity_name": "MaterialLineItem"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "notify_scheduling_when_materials_complete",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "notifySchedulingIfMaterialsComplete",
+            "args": {}
+          },
+          "then": "end"
+        }
+      }
+    ]
+  },
+  "x-base44-migrated-from-automation": {
+    "legacy_payload_function": "notifySchedulingIfMaterialsComplete"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "name": "ScopeAuditLog",
+  "type": "object",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the Quote whose scope document was changed"
+    },
+    "quote_number": {
+      "type": "string"
+    },
+    "trade": {
+      "type": "string",
+      "description": "Trade the change applies to (Labour, Plumbing, Electrical, HVAC) or blank for quote-wide"
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "added",
+        "updated",
+        "removed",
+        "contractor_assigned",
+        "contractor_assigned_all",
+        "scheduled",
+        "sched_all",
+        "sent",
+        "review_requested",
+        "mgmt_fee_toggled",
+        "attachment_added",
+        "attachment_removed"
+      ],
+      "description": "Type of change made to the scope document"
+    },
+    "description": {
+      "type": "string",
+      "description": "Human-readable summary of the change"
+    },
+    "actor_email": {
+      "type": "string",
+      "description": "Email of the user who made the change"
+    },
+    "actor_name": {
+      "type": "string",
+      "description": "Name of the user who made the change"
+    }
+  },
+  "required": [
+    "quote_id",
+    "action",
+    "description"
+  ],
+  "rls": {
+    "create": true,
+    "read": true,
+    "update": false,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

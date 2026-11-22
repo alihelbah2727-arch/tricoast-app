@@ -1,0 +1,81 @@
+{
+  "name": "CustomerCardVault",
+  "type": "object",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the Quote entity"
+    },
+    "quote_number": {
+      "type": "string",
+      "description": "Quote number snapshot"
+    },
+    "customer_name": {
+      "type": "string",
+      "description": "Customer name snapshot"
+    },
+    "stripe_payment_method_id": {
+      "type": "string",
+      "description": "Stripe PaymentMethod ID (pm_xxx) \u2014 tokenized, not a real card number"
+    },
+    "card_last4": {
+      "type": "string",
+      "description": "Last 4 digits of the card (safe to display)"
+    },
+    "card_brand": {
+      "type": "string",
+      "description": "Card brand (e.g. Visa, Mastercard)"
+    },
+    "card_exp_month": {
+      "type": "number",
+      "description": "Card expiry month"
+    },
+    "card_exp_year": {
+      "type": "number",
+      "description": "Card expiry year"
+    },
+    "cardholder_name": {
+      "type": "string",
+      "description": "Name as entered by the customer"
+    },
+    "submitted_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the card was submitted"
+    }
+  },
+  "required": [
+    "quote_id",
+    "stripe_payment_method_id"
+  ],
+  "rls": {
+    "create": {},
+    "read": {
+      "user_condition": {
+        "role": {
+          "$in": [
+            "admin",
+            "finance",
+            "contract_admin"
+          ]
+        }
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": {
+          "$in": [
+            "admin",
+            "finance",
+            "contract_admin"
+          ]
+        }
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

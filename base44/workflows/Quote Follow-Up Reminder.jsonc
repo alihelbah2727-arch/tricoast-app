@@ -1,0 +1,45 @@
+{
+  "name": "Quote Follow-Up Reminder",
+  "description": "Sends an automated 'confirm you received your quote' follow-up email to customers ~24 hours after a quote is sent, skipping quotes already engaged with or already followed up.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 */6 * * *",
+      "one_time_date": null,
+      "timezone": "America/Toronto",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "quote_follow_up_reminder",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "send_follow_ups": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "sendQuoteFollowUp",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Send quote follow-ups",
+            "description": "Auto-follow-up with customers 24h after quote send"
+          }
+        }
+      }
+    ]
+  }
+}

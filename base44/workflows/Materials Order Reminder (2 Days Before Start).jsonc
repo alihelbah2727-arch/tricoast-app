@@ -1,0 +1,41 @@
+{
+  "name": "Materials Order Reminder (3 Days Before Start)",
+  "description": "Runs every morning at 8am. Finds all sold quotes with a trade start date exactly 3 days from today and sends an email + in-app notification to the purchasing team (po_orderer role) and admins.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 12 * * *",
+      "one_time_date": null,
+      "timezone": "UTC",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "materials_order_reminder_3_days_before_start",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "materialOrderReminder",
+            "args": {}
+          },
+          "then": "end"
+        }
+      }
+    ]
+  }
+}

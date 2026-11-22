@@ -1,0 +1,41 @@
+{
+  "name": "Flag Scheduling on After Sold Notes Change",
+  "description": "When a Quote's after_sold_notes is updated, flag scheduling that the job scope changed for that job",
+  "trigger": {
+    "condition": "${ ((.trigger.changed_fields | index(\"after_sold_notes\") != null) and (.trigger.data.after_sold_notes != null and .trigger.data.after_sold_notes != \"\")) }",
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "update"
+      ],
+      "entity_name": "Quote"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "flag_scheduling_scope_change",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "flag_scope_change": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "flagSchedulingScopeChange",
+            "args": {
+              "quote_id": "${ .trigger.entity_id }",
+              "notes": "${ .trigger.data.after_sold_notes }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Flag scheduling scope change",
+            "description": "Set flag & notify scheduling users"
+          }
+        }
+      }
+    ]
+  }
+}

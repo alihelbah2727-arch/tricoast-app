@@ -1,0 +1,89 @@
+{
+  "name": "ScopeLineItem",
+  "type": "object",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to Quote"
+    },
+    "trade": {
+      "type": "string",
+      "enum": [
+        "Labour",
+        "Plumbing",
+        "Electrical",
+        "HVAC"
+      ],
+      "description": "Trade this line item belongs to"
+    },
+    "line_item_name": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "quantity": {
+      "type": "number",
+      "default": 1
+    },
+    "scope_labour_prices": {
+      "type": "object",
+      "description": "Price per trade scope (e.g. {Labour: 100})",
+      "default": {}
+    },
+    "include_management_fee": {
+      "type": "boolean",
+      "default": false
+    },
+    "is_hidden_from_subcontractor": {
+      "type": "boolean",
+      "default": false
+    },
+    "assigned_contractor_name": {
+      "type": "string",
+      "description": "Name of the contractor assigned to this specific line item"
+    }
+  },
+  "required": [
+    "quote_id",
+    "trade",
+    "line_item_name"
+  ],
+  "rls": {
+    "create": true,
+    "read": true,
+    "update": null,
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    }
+  }
+}

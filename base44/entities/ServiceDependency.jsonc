@@ -1,0 +1,45 @@
+{
+  "name": "ServiceDependency",
+  "type": "object",
+  "properties": {
+    "service_number": {
+      "type": "string",
+      "description": "The service number that has a dependency (e.g., 10.10.57)"
+    },
+    "depends_on_service_number": {
+      "type": "string",
+      "description": "The service number that must be selected first (e.g., 10.10.53)"
+    },
+    "error_message": {
+      "type": "string",
+      "description": "Custom error message to show when dependency is not met"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether this dependency rule is active"
+    }
+  },
+  "required": [
+    "service_number",
+    "depends_on_service_number"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

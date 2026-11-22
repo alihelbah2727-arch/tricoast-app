@@ -1,0 +1,45 @@
+{
+  "description": "Daily weekday alert for jobs starting within 10 days that have a purchase order still pending approval. Notifies finance / admin / contract_admin so approvals resolve before the job start date.",
+  "name": "Unapproved PO Alert (10 Days Out)",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 8 * * 1-5",
+      "one_time_date": null,
+      "timezone": "America/Toronto",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "unapproved_po_alert_10_days",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "scan_and_alert": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "alertUnapprovedPO10Days",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Alert finance \u2014 unapproved POs",
+            "description": "Jobs starting \u226410 days with a PO pending approval"
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,51 @@
+<mjml>
+  <mj-head>
+    <mj-title>Backup alert: {{alert_label}}</mj-title>
+    <mj-preview>{{alert_reason}}</mj-preview>
+    <mj-attributes>
+      <mj-all font-family="Inter, Arial, Helvetica, sans-serif" />
+      <mj-section background-color="#ffffff" padding="0 36px" />
+      <mj-text color="#141d2e" font-size="15px" line-height="1.6" padding="0 0 6px 0" />
+      <mj-button background-color="#f35f20" color="#000000" border-radius="10px" font-weight="700" inner-padding="14px 28px" align="left" />
+    </mj-attributes>
+  </mj-head>
+  <mj-body background-color="#f6f7f9">
+    <mj-section background-color="#f35f20" padding="22px 36px">
+      <mj-column>
+        <mj-image src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/7d79be8af_download6.png" width="132px" align="left" alt="Tri Coast OS" />
+        <mj-text color="#000000" font-size="16px" font-weight="700" padding="10px 0 0 0">Tri Coast OS</mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section padding="34px 36px 6px">
+      <mj-column>
+        <mj-text font-size="28px" font-weight="700" line-height="1.2">Backup alert: {{alert_label}}</mj-text>
+        <mj-text color="#6a7181" font-size="15px" padding="8px 0 0 0">{{alert_reason}}</mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section padding="12px 36px 6px">
+      <mj-column>
+        <mj-text font-size="16px" font-weight="700">Run detail</mj-text>
+        <mj-text>Status: {{run_status}}</mj-text>
+        <mj-text>Started: {{run_started}}</mj-text>
+        <mj-text>Finished: {{run_finished}}</mj-text>
+        <mj-text>Duration: {{run_duration}}</mj-text>
+        <mj-text>Data sets verified: {{run_entities}}</mj-text>
+        <mj-text>Records: {{run_records}}</mj-text>
+        <mj-text>Files: {{run_files}} ({{run_size}})</mj-text>
+        <mj-text>Not exported: {{run_unexported}}</mj-text>
+        <mj-text>Folder: {{run_prefix}}</mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section padding="10px 36px 28px">
+      <mj-column>
+        <mj-text>{{run_action}}</mj-text>
+        <mj-button href="https://tricoast-os.com/database-backup">Open the backup dashboard</mj-button>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#e5e7eb" padding="18px 36px">
+      <mj-column>
+        <mj-text color="#6a7181" font-size="12px">Automated message from Tri Coast OS. Every scheduled backup is checked against the storage listing before it counts as a recovery point.</mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

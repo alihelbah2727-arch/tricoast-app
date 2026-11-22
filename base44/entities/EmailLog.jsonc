@@ -1,0 +1,212 @@
+{
+  "name": "EmailLog",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "quote",
+        "contract",
+        "general",
+        "payment_verification",
+        "scope",
+        "onboarding",
+        "purchase_order",
+        "inbound"
+      ],
+      "description": "Type of email sent (or 'inbound' for received replies)"
+    },
+    "direction": {
+      "type": "string",
+      "enum": [
+        "outbound",
+        "inbound"
+      ],
+      "default": "outbound",
+      "description": "Whether this log is an outbound send or an inbound reply captured via Resend Inbound"
+    },
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to Quote"
+    },
+    "quote_number": {
+      "type": "string"
+    },
+    "customer_name": {
+      "type": "string"
+    },
+    "recipient_email": {
+      "type": "string",
+      "description": "Primary recipient email (for inbound, the internal rep the reply is routed to)"
+    },
+    "recipients": {
+      "type": "string",
+      "description": "Comma-separated list of recipient emails (for inbound, the sender of the reply)"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "sent_by_email": {
+      "type": "string",
+      "description": "Email of the user who triggered the send (for inbound, the replying sender)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "sending",
+        "sent",
+        "delivered",
+        "cancelled",
+        "failed",
+        "success"
+      ],
+      "default": "success",
+      "description": "Delivery status. pending = queued and still cancellable through its undo window (Undo Send); sending = submitted and no longer recallable; sent = accepted by the mail provider; delivered = confirmed delivered by the provider webhook (cannot be recalled); cancelled = genuinely prevented before submission; failed = the submission failed; success = a direct send that completed (legacy rows and senders that do not use the undo queue)"
+    },
+    "scheduled_email_id": {
+      "type": "string",
+      "description": "Reference to the ScheduledEmail queue record backing this send. Set when the email went through the Undo Send queue, so the log row and the queue record always agree."
+    },
+    "undo_expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Instant the undo window closes and the email is submitted to the provider. Until then the send can still be cancelled."
+    },
+    "sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the mail provider accepted the email"
+    },
+    "delivered_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When delivery was confirmed by the provider webhook"
+    },
+    "cancelled_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the pending send was cancelled before submission"
+    },
+    "cancelled_by": {
+      "type": "string",
+      "description": "Email of the user who cancelled the pending send"
+    },
+    "cancelled_reason": {
+      "type": "string",
+      "description": "Why the pending send was cancelled (e.g. Undo Send)"
+    },
+    "error_details": {
+      "type": "string",
+      "description": "Error message if delivery failed"
+    },
+    "details": {
+      "type": "string",
+      "description": "Additional details about the email"
+    },
+    "pdf_url": {
+      "type": "string",
+      "description": "URL of the PDF that was actually attached/sent to the customer \u2014 snapshot at time of sending"
+    },
+    "reply_from": {
+      "type": "string",
+      "description": "Inbound only: email address of the person who replied"
+    },
+    "inbound_to": {
+      "type": "string",
+      "description": "Inbound only: the encoded Reply-To address the reply was sent to (e.g. reply+quote.<id>@inbound.tricoast-os.com)"
+    },
+    "body_text": {
+      "type": "string",
+      "description": "Plain-text message body. Set on outbound queue rows at queue time so a cancelled send can be restored as an editable draft; inbound rows hold the received reply body."
+    },
+    "body_html": {
+      "type": "string",
+      "description": "Inbound only: HTML body of the received reply"
+    },
+    "matched_entity_type": {
+      "type": "string",
+      "description": "Inbound only: entity type decoded from the Reply-To address (quote, lead, po, etc.)"
+    },
+    "matched_entity_id": {
+      "type": "string",
+      "description": "Inbound only: entity id decoded from the Reply-To address"
+    },
+    "in_reply_to_message_id": {
+      "type": "string",
+      "description": "Inbound only: the Resend/SMTP message_id of the received reply, used for idempotency"
+    },
+    "resend_email_id": {
+      "type": "string",
+      "description": "Resend email id (UUID). For inbound, taken from the webhook payload so the full body can be re-fetched; for outbound queue rows, the id returned when the email was submitted, which ties provider delivery events back to this row."
+    }
+  },
+  "required": [
+    "type",
+    "status"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "data.sent_by_email": "{{user.email}}"
+        },
+        {
+          "data.recipient_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "purchasing"
+          }
+        }
+      ]
+    },
+    "update": false,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

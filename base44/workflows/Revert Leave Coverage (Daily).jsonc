@@ -1,0 +1,41 @@
+{
+  "name": "Revert Leave Coverage (Daily)",
+  "description": "Reverts leads temporarily reassigned for leave coverage back to the original rep once the leave end date has passed.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 7 * * *",
+      "one_time_date": null,
+      "timezone": "America/Toronto",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "revert_leave_coverage_daily",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "revertLeaveCoverage",
+            "args": {}
+          },
+          "then": "end"
+        }
+      }
+    ]
+  }
+}

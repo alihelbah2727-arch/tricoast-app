@@ -1,0 +1,220 @@
+{
+  "name": "TradeInstallerPricing",
+  "type": "object",
+  "description": "What an installer's trade scope document shows on one job + trade, chosen by scheduling when they assign the subcontractor: any combination of a totals treatment (Totals & Mgmt Fee, Totals Only, Mgmt Fee Only, No Pricing), line item total amounts, and the General Labour scope. Saved on assignment, shown to that subcontractor in the job details, and used as the default on the installer scope links they create for the trade. One record per job + trade; changing the choice updates the existing record.",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the Quote (job) the assignment belongs to"
+    },
+    "quote_number": {
+      "type": "string",
+      "description": "Snapshot of the job's quote number"
+    },
+    "customer_name": {
+      "type": "string",
+      "description": "Snapshot of the customer name"
+    },
+    "trade": {
+      "type": "string",
+      "description": "Trade the pricing applies to (Labour, Plumbing, Electrical, HVAC, ...)"
+    },
+    "subcontractor_name": {
+      "type": "string",
+      "description": "Subcontractor assigned to that trade when the pricing was chosen"
+    },
+    "pricing_options": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "totals_mgmt",
+          "totals_only",
+          "mgmt_only",
+          "no_pricing",
+          "line_amounts",
+          "general_labour"
+        ]
+      },
+      "default": [
+        "totals_only",
+        "line_amounts"
+      ],
+      "description": "Everything this trade's installer document shows: totals_mgmt = totals, tax and management fee; totals_only = totals and tax with the fee hidden; mgmt_only = management fee only; no_pricing = no dollar figures; line_amounts = the total amount on each line item; general_labour = the General Labour scope included in the document. Several can be selected at once."
+    },
+    "pricing_mode": {
+      "type": "string",
+      "enum": [
+        "totals_mgmt",
+        "totals_only",
+        "mgmt_only",
+        "no_pricing"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "yellow",
+        "gray"
+      ],
+      "default": "totals_only",
+      "description": "The totals treatment within pricing_options, kept as a single value for older screens and records saved before multiple options were supported."
+    },
+    "set_by_email": {
+      "type": "string",
+      "description": "Email of the user who chose the pricing"
+    },
+    "set_by_name": {
+      "type": "string",
+      "description": "Display name of the user who chose the pricing"
+    },
+    "set_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the pricing choice was last set"
+    }
+  },
+  "required": [
+    "quote_id",
+    "trade",
+    "pricing_options"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "subcontractor"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

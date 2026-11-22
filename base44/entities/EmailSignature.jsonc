@@ -1,0 +1,152 @@
+{
+  "name": "EmailSignature",
+  "type": "object",
+  "description": "A saved TriCoast-branded email signature generated from the HR portal signature builder. The rendered signature HTML (which embeds base64 logos and is too large for an entity field) is uploaded as a file and referenced by signature_html_url. Looked up by user_email and embedded into the sender's outgoing system emails (quote, contract, material list, PO, scope, follow-up, payment verification, generic).",
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "description": "Email of the app user this signature belongs to (lookup key)"
+    },
+    "full_name": {
+      "type": "string",
+      "description": "Display name shown in the signature"
+    },
+    "job_title": {
+      "type": "string",
+      "description": "Job title shown under the name"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Office phone number"
+    },
+    "mobile": {
+      "type": "string",
+      "description": "Mobile phone number"
+    },
+    "email": {
+      "type": "string",
+      "description": "Email address shown in the signature"
+    },
+    "website": {
+      "type": "string",
+      "description": "Website shown in the signature"
+    },
+    "tagline": {
+      "type": "string",
+      "description": "Brand tagline shown above the logos"
+    },
+    "notice": {
+      "type": "string",
+      "description": "Confidentiality / legal notice shown at the bottom"
+    },
+    "color_hex": {
+      "type": "string",
+      "default": "#E8632C",
+      "description": "Brand accent color used for the accent bar and label text"
+    },
+    "language": {
+      "type": "string",
+      "enum": [
+        "en",
+        "fr"
+      ],
+      "default": "en"
+    },
+    "show_tri": {
+      "type": "boolean",
+      "default": true
+    },
+    "show_hd": {
+      "type": "boolean",
+      "default": true
+    },
+    "show_cera": {
+      "type": "boolean",
+      "default": true
+    },
+    "signature_html_url": {
+      "type": "string",
+      "description": "URL to the uploaded file containing the fully-rendered signature HTML (with inline base64 logos). Fetched at email-send time by getUserSignatureHtml."
+    },
+    "signature_html": {
+      "type": "string",
+      "description": "Legacy inline signature HTML kept for backward compatibility with older records; new saves use signature_html_url instead."
+    }
+  },
+  "required": [
+    "user_email"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "hr"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "hr"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    }
+  }
+}

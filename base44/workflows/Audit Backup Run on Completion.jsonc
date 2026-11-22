@@ -1,0 +1,40 @@
+{
+  "name": "Audit Backup Run on Completion",
+  "description": "When a BackupRun reaches a final state (completed, partial or failed) from an in-flight state, re-audits it against the full backup plan, the S3 object listing and the manifest. If any expected data set is missing or verification fails, the run is marked incomplete and administrators are notified. Idempotent, so a repeated audit does not re-flag or re-notify.",
+  "trigger": {
+    "config": {
+      "trigger_type": "entity",
+      "entity_name": "BackupRun",
+      "events": [
+        "update"
+      ]
+    },
+    "condition": "${ (.trigger.data.status == \"completed\" or .trigger.data.status == \"partial\" or .trigger.data.status == \"failed\") and .trigger.old_data.status != \"completed\" and .trigger.old_data.status != \"partial\" and .trigger.old_data.status != \"failed\" }"
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "audit_backup_run_on_completion",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "audit_run": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "auditBackupRun",
+            "args": {
+              "run_id": "${ .trigger.entity_id }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Audit completed backup run",
+            "description": "Verify all data sets, S3 objects and manifest"
+          }
+        }
+      }
+    ]
+  }
+}

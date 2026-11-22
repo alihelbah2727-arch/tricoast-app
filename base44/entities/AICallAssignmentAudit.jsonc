@@ -1,0 +1,92 @@
+{
+  "name": "AICallAssignmentAudit",
+  "type": "object",
+  "description": "Audit trail of every consultant assignment made by the AI calling system, including the allocation score and whether it was automatic.",
+  "properties": {
+    "lead_id": {
+      "type": "string",
+      "description": "Reference to the Lead"
+    },
+    "queue_id": {
+      "type": "string",
+      "description": "Reference to the AICallQueue row"
+    },
+    "store_number": {
+      "type": "string"
+    },
+    "consultant_email": {
+      "type": "string"
+    },
+    "consultant_name": {
+      "type": "string"
+    },
+    "allocation_score": {
+      "type": "number",
+      "default": 0,
+      "description": "Weighted allocation score (actual share / target share deficit) used to pick this consultant"
+    },
+    "assignment_reason": {
+      "type": "string",
+      "enum": [
+        "existing_assignment",
+        "store_match",
+        "lead_type_match",
+        "capacity_region",
+        "fallback",
+        "none"
+      ],
+      "description": "Which routing rule produced the assignment"
+    },
+    "previous_consultant_email": {
+      "type": "string",
+      "description": "Consultant previously assigned to the lead, if any"
+    },
+    "assigned_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "is_automatic": {
+      "type": "boolean",
+      "default": true
+    },
+    "performed_by_email": {
+      "type": "string",
+      "description": "Email of the user who triggered a manual assignment"
+    }
+  },
+  "required": [
+    "lead_id",
+    "consultant_email"
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "data.consultant_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "update": false,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

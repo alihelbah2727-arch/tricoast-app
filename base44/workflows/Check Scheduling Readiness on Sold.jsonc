@@ -1,0 +1,37 @@
+{
+  "name": "Check Scheduling Readiness on Sold",
+  "description": "Automatically checks if a sold quote has all required documents (signed contract, scope items, attachments) and marks it as ready for scheduling",
+  "trigger": {
+    "condition": "${ ((.trigger.changed_fields | index(\"status\") != null) and (.trigger.data.status == \"Sold\" or .trigger.data.status == \"Sold Paid in Full\")) }",
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "update"
+      ],
+      "entity_name": "Quote"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "check_scheduling_readiness_on_sold",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "checkSchedulingReadiness",
+            "args": {}
+          },
+          "then": "end"
+        }
+      }
+    ]
+  },
+  "x-base44-migrated-from-automation": {
+    "legacy_payload_function": "checkSchedulingReadiness"
+  }
+}
