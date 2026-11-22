@@ -1,6 +1,25 @@
 import base44 from "@base44/vite-plugin"
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { fileURLToPath } from 'node:url'
+
+// Backend test harness (tests/harness): under vitest only, the Deno-style imports in
+// base44/functions and base44/shared resolve to in-process fakes. `test.alias` is
+// read by vitest alone, so the app build and dev server never see these.
+const harness = (file) => fileURLToPath(new URL(`./tests/harness/${file}`, import.meta.url))
+const backendTestAliases = [
+  { find: /^npm:@base44\/sdk(@.*)?$/, replacement: harness('sdkStub.js') },
+  { find: /^base44:runtime$/, replacement: harness('base44RuntimeStub.js') },
+  // npm: packages that are not installed in this repo get small stubs.
+  { find: /^npm:resend(@.*)?$/, replacement: harness('stubs/resend.js') },
+  { find: /^npm:stripe(@.*)?$/, replacement: harness('stubs/stripe.js') },
+  { find: /^npm:qrcode(@.*)?$/, replacement: harness('stubs/qrcode.js') },
+  { find: /^npm:cheerio(@.*)?$/, replacement: harness('stubs/cheerio.js') },
+  { find: /^npm:aws4fetch(@.*)?$/, replacement: harness('stubs/aws4fetch.js') },
+  { find: /^npm:spark-md5(@.*)?$/, replacement: harness('stubs/spark-md5.js') },
+  // Any other npm:<pkg>@<version> uses the installed package (e.g. xlsx).
+  { find: /^npm:((?:@[^/@]+\/)?[^@]+)(@.*)?$/, replacement: '$1' },
+]
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -19,6 +38,7 @@ export default defineConfig({
     },
   },
   test: {
+    alias: backendTestAliases,
     // Browser specs (Playwright) live in tests/e2e and must never run in the unit
     // runner: they import @playwright/test, which the unit environment has no
     // business installing, and one stray copy failed the whole unit run. Every
