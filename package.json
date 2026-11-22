@@ -5,6 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:local": "node server/devLocal.js",
+    "server": "node server/index.js",
+    "db:migrate": "node server/db/migrate.js",
+    "db:seed": "node server/seed.js",
     "build": "vite build",
     "lint": "eslint . --quiet",
     "lint:fix": "eslint . --fix",

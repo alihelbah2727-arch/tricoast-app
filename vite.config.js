@@ -3,13 +3,14 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { fileURLToPath } from 'node:url'
 
-// Backend test harness (tests/harness): under vitest only, the Deno-style imports in
+// Backend test harness (tests/harness, core in server/platform): under vitest only, the Deno-style imports in
 // base44/functions and base44/shared resolve to in-process fakes. `test.alias` is
 // read by vitest alone, so the app build and dev server never see these.
-const harness = (file) => fileURLToPath(new URL(`./tests/harness/${file}`, import.meta.url))
+// The same mapping is used by the local server's Node module hooks (server/runtime/hooks.mjs).
+const harness = (file) => fileURLToPath(new URL(`./server/platform/${file}`, import.meta.url))
 const backendTestAliases = [
   { find: /^npm:@base44\/sdk(@.*)?$/, replacement: harness('sdkStub.js') },
-  { find: /^base44:runtime$/, replacement: harness('base44RuntimeStub.js') },
+  { find: /^base44:runtime$/, replacement: harness('runtimeStub.js') },
   // npm: packages that are not installed in this repo get small stubs.
   { find: /^npm:resend(@.*)?$/, replacement: harness('stubs/resend.js') },
   { find: /^npm:stripe(@.*)?$/, replacement: harness('stubs/stripe.js') },
@@ -21,9 +22,19 @@ const backendTestAliases = [
   { find: /^npm:((?:@[^/@]+\/)?[^@]+)(@.*)?$/, replacement: '$1' },
 ]
 
+// Stage 1 local backend (`npm run dev:local` sets VITE_BASE44_APP_ID=local): the
+// @base44/vite-plugin already proxies /api/apps to VITE_BASE44_APP_BASE_URL; the
+// realtime socket (/ws-user-apps) needs its own WebSocket proxy. Dev server only,
+// and only for the local app id, so `npm run dev`, builds and Base44 deploys are
+// unaffected.
+const localBackendProxy = process.env.VITE_BASE44_APP_ID === 'local' && process.env.VITE_BASE44_APP_BASE_URL
+  ? { '/ws-user-apps': { target: process.env.VITE_BASE44_APP_BASE_URL, ws: true, changeOrigin: true } }
+  : undefined
+
 // https://vite.dev/config/
 export default defineConfig({
   logLevel: 'error', // Suppress warnings, only show errors
+  ...(localBackendProxy ? { server: { proxy: localBackendProxy } } : {}),
   resolve: {
     dedupe: ['react', 'react-dom'],
   },
