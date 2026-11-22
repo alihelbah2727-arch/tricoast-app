@@ -23,7 +23,7 @@ import {
 } from './schedulingTree';
 import { getConflictReasons } from '@/lib/schedulingCascade';
 import SchedulingTreeFilters from './SchedulingTreeFilters';
-import SchedulingTree from './SchedulingTree';
+import SchedulingTree from './SchedulingTree.jsx';
 import SchedulingJobWorkspace from './SchedulingJobWorkspace';
 import SavedViewsBar from './SavedViewsBar';
 import DailyBriefingOverview from '@/components/scheduling/DailyBriefingOverview';
