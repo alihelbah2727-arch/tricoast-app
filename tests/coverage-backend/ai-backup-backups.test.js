@@ -357,6 +357,31 @@ describe('runScheduledBackup (nightly driver)', () => {
     expect(env.writes()).toEqual([]);
     expect(env.emails()).toEqual([]);
   });
+
+  // When fixed, change it.fails to it
+  // The nightly schedule runs as the admin who created it. If that person is later
+  // demoted, tonight's backup is refused. Correct behaviour: the refusal is recorded
+  // and the remaining admins are told, so backups don't stop unnoticed.
+  it.fails('KNOWN BUG D24: when the schedule owner is no longer an admin, the refused backup is audited and admins are alerted', async () => {
+    freeze();
+    const { env, drv } = await driverEnv({ user: { ...admin, role: 'user' }, users: [admin2] });
+    const res = await drv.call({ mode: 'start' });
+    expect(res.status).toBe(403);
+    expect(audits(env).length + env.emails().length).toBeGreaterThan(0);
+  });
+
+  // When fixed, change it.fails to it
+  // Backups save each attachment's link, not the file. If the file store is lost or
+  // a file is deleted, the backup can't bring it back.
+  it.fails('KNOWN BUG D24: a verified backup contains the uploaded files themselves, not just their links', async () => {
+    freeze();
+    const { env, s3 } = await backupEnv({ extra: { QuoteAttachment: [{ id: 'att-1', quote_id: 'quote-1', file_name: 'scope.pdf', file_url: 'https://files.example.test/scope.pdf' }] } });
+    const { run } = await manualBackup(env);
+    const nonRecordObjects = s3.keys(run.prefix).filter((k) => !k.includes('/entities/') && !k.endsWith('manifest.json'));
+    expect(nonRecordObjects.length).toBeGreaterThan(0);
+  });
+
+  it.todo('D24: a verified backup can be restored into a separate test app, keeping record ids so customer links still work');
 });
 
 describe('testBackupRecovery (dry run)', () => {
