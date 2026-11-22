@@ -11,6 +11,7 @@
     "typecheck": "tsc -p ./jsconfig.json",
     "test": "vitest run --root .",
     "test:coverage": "vitest run --coverage.enabled --coverage.provider=v8 --coverage.reportOnFailure=true --coverage.include='src/**/*.{js,jsx,ts,tsx}' --coverage.include='base44/**/*.ts' --coverage.reporter=json-summary --coverage.reporter=json --coverage.reporter=html --coverage.reporter=text-summary",
+    "test:coverage:logic": "vitest run --coverage.enabled --coverage.provider=v8 --coverage.reportOnFailure=true --coverage.include='base44/functions/**/*.ts' --coverage.include='base44/shared/**/*.ts' --coverage.include='src/lib/**/*.{js,jsx,ts}' --coverage.include='src/hooks/**/*.{js,jsx,ts}' --coverage.reporter=json-summary --coverage.reporter=html --coverage.reporter=text-summary --coverage.reportsDirectory=coverage-logic",
     "preview": "vite preview",
     "test:unit": "vitest run tests/quoteLoad.test.js",
     "test:e2e": "playwright test",

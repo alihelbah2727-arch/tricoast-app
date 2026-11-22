@@ -40,3 +40,4 @@ CLAUDE.local.md
 
 # Coverage reports (npm run test:coverage)
 coverage/
+coverage-logic/
