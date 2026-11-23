@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Check, ChevronDown, Search, UserCheck, X } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Input } from '@/components/ui/input';
@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 export default function TaskContractorPicker({ value = [], options = [], onChange, disabled = false }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const listRef = useRef(null);
 
   const assigned = Array.isArray(value) ? value : [];
   // Names already on the task always stay listed, even if the roster changed.
@@ -23,6 +24,19 @@ export default function TaskContractorPicker({ value = [], options = [], onChang
   const handleOpenChange = (next) => {
     setOpen(next);
     if (!next) setQuery('');
+  };
+
+  // The picker is opened from inside a dialog, whose scroll lock swallows wheel
+  // events for content portalled outside it. When the browser did not move the
+  // crew list itself, the list is scrolled here so the wheel always works.
+  const handleListWheel = (e) => {
+    const el = listRef.current;
+    if (!el) return;
+    const before = el.scrollTop;
+    const delta = e.deltaY;
+    requestAnimationFrame(() => {
+      if (el.scrollTop === before) el.scrollTop = before + delta;
+    });
   };
 
   const toggle = (name) => {
@@ -86,7 +100,7 @@ export default function TaskContractorPicker({ value = [], options = [], onChang
             )}
           </div>
         </div>
-        <div className="max-h-56 overflow-y-auto py-1">
+        <div ref={listRef} onWheel={handleListWheel} className="max-h-56 overflow-y-auto overscroll-contain py-1">
           {list.length === 0 && (
             <p className="px-1.5 py-2 text-[11px] text-muted-foreground italic">No subcontractors on file.</p>
           )}
