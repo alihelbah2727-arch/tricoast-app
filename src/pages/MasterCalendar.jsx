@@ -833,26 +833,9 @@ export default function MasterCalendar() {
             </div>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-4">
-            <Card className="p-3 h-[70vh] flex flex-col">
-              <GanttJobPicker
-                quotes={data?.quotes || []}
-                selectedId={selectedGanttQuoteId}
-                onSelect={setSelectedGanttQuoteId}
-              />
-            </Card>
-            <Card className="p-4">
-              {selectedGanttQuoteId ? (
-                <GanttChart quotes={(data?.quotes || []).filter(q => q.id === selectedGanttQuoteId)} />
-              ) : (
-                <div className="flex flex-col items-center justify-center py-24 text-center text-muted-foreground">
-                  <HardHat className="w-10 h-10 mb-3 opacity-40" />
-                  <p className="text-sm font-medium">Select a job to view its schedule</p>
-                  <p className="text-xs mt-1">Pick a job from the list on the left.</p>
-                </div>
-              )}
-            </Card>
-          </div>
+          <Card className="p-4">
+            <GanttChart quotes={data?.quotes || []} />
+          </Card>
         )
       ) : topTab === 'wbs' ? (
         isLoading ? (

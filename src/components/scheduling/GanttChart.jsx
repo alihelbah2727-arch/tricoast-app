@@ -3,9 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { addDays, format, parseISO, startOfDay, differenceInDays, addWeeks, subWeeks, isToday } from 'date-fns';
-import { ChevronLeft, ChevronRight, ExternalLink, Search, X, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ExternalLink, Search, X, Plus, Folder, ListChecks } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import GanttFilterSelect from './GanttFilterSelect';
+import GanttDateFilter from './GanttDateFilter';
 import GanttTradeBars, { TRADE_COLORS } from './GanttTradeBars';
 import GanttAddTaskDialog from './GanttAddTaskDialog';
 import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
@@ -134,6 +136,21 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
   const [query, setQuery] = useState('');
   const [activeTrades, setActiveTrades] = useState(() => new Set());
   const [regionFilter, setRegionFilter] = useState('All');
+  const [projectIds, setProjectIds] = useState(() => new Set());
+  const [taskNames, setTaskNames] = useState(() => new Set());
+  const [filterDate, setFilterDate] = useState(null);
+
+  const availableProjects = useMemo(() => rows.map(r => ({
+    value: r.quote.id,
+    label: r.quote.customer_name || 'Untitled',
+    sublabel: r.quote.quote_number ? `#${r.quote.quote_number}` : '',
+  })), [rows]);
+
+  const availableTasks = useMemo(() => {
+    const set = new Set();
+    rows.forEach(r => r.trades.forEach(t => { if (t.name) set.add(t.name); }));
+    return Array.from(set).sort((a, b) => a.localeCompare(b)).map(n => ({ value: n, label: n }));
+  }, [rows]);
 
   const availableTrades = useMemo(() => {
     const set = new Set();
@@ -157,17 +174,31 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
 
   const filteredRows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return rows.filter(r => {
-      const matchSearch = !q ||
-        r.quote.customer_name?.toLowerCase().includes(q) ||
-        r.quote.quote_number?.toLowerCase().includes(q) ||
-        r.quote.renovation_type?.toLowerCase().includes(q) ||
-        r.quote.customer_address?.toLowerCase().includes(q);
-      const matchTrade = activeTrades.size === 0 || r.trades.some(t => activeTrades.has(t.trade));
-      const matchRegion = regionFilter === 'All' || r.quote.region === regionFilter;
-      return matchSearch && matchTrade && matchRegion;
-    });
-  }, [rows, query, activeTrades, regionFilter]);
+    return rows
+      .filter(r => {
+        const matchSearch = !q ||
+          r.quote.customer_name?.toLowerCase().includes(q) ||
+          r.quote.quote_number?.toLowerCase().includes(q) ||
+          r.quote.renovation_type?.toLowerCase().includes(q) ||
+          r.quote.customer_address?.toLowerCase().includes(q);
+        const matchTrade = activeTrades.size === 0 || r.trades.some(t => activeTrades.has(t.trade));
+        const matchRegion = regionFilter === 'All' || r.quote.region === regionFilter;
+        const matchProject = projectIds.size === 0 || projectIds.has(r.quote.id);
+        return matchSearch && matchTrade && matchRegion && matchProject;
+      })
+      .map(r => {
+        let trades = r.trades;
+        if (taskNames.size > 0) trades = trades.filter(t => t.name && taskNames.has(t.name));
+        if (filterDate) trades = trades.filter(t => t.start <= filterDate && t.end >= filterDate);
+        return { ...r, trades };
+      })
+      .filter(r => r.trades.length > 0);
+  }, [rows, query, activeTrades, regionFilter, projectIds, taskNames, filterDate]);
+
+  // Jump the visible window to the filtered date so its bars are on screen.
+  useEffect(() => {
+    if (filterDate) setWindowStart(startOfDay(addDays(filterDate, -7)));
+  }, [filterDate]);
 
   // Flag counts across visible (filtered) rows
   const today = startOfDay(new Date());
@@ -204,8 +235,13 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
     );
   }
 
-  const hasFilters = query.trim() || activeTrades.size > 0 || regionFilter !== 'All';
-  const clearFilters = () => { setQuery(''); setActiveTrades(new Set()); setRegionFilter('All'); };
+  const hasFilters = query.trim() || activeTrades.size > 0 || regionFilter !== 'All' ||
+    projectIds.size > 0 || taskNames.size > 0 || !!filterDate;
+  const clearFilters = () => {
+    setQuery(''); setActiveTrades(new Set()); setRegionFilter('All');
+    setProjectIds(new Set()); setTaskNames(new Set()); setFilterDate(null);
+  };
+  const visibleBarCount = filteredRows.reduce((n, r) => n + r.trades.length, 0);
 
   const getBarStyle = (start, end) => {
     const startOffset = differenceInDays(start, windowStart);
@@ -270,7 +306,7 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
 
         {/* Search + filters */}
         <div className="flex flex-col lg:flex-row lg:items-center gap-2 mb-3">
-          <div className="relative w-full lg:w-72">
+          <div className="relative w-full lg:w-64">
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
             <Input
               value={query}
@@ -284,6 +320,23 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
               </button>
             )}
           </div>
+          <GanttFilterSelect
+            label="Projects"
+            icon={Folder}
+            options={availableProjects}
+            selected={projectIds}
+            onChange={setProjectIds}
+            searchPlaceholder="Search customer, quote #…"
+          />
+          <GanttFilterSelect
+            label="Tasks"
+            icon={ListChecks}
+            options={availableTasks}
+            selected={taskNames}
+            onChange={setTaskNames}
+            searchPlaceholder="Search task name…"
+          />
+          <GanttDateFilter value={filterDate} onChange={setFilterDate} />
           <select
             className="h-8 rounded-md border border-input bg-transparent px-2 text-xs"
             value={regionFilter}
@@ -314,7 +367,7 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
           </div>
           <div className="flex items-center gap-2 lg:ml-auto">
             <span className="text-xs text-muted-foreground whitespace-nowrap">
-              {filteredRows.length} / {rows.length} projects
+              {filteredRows.length} / {rows.length} jobs · {visibleBarCount} tasks
             </span>
             {hasFilters && (
               <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" onClick={clearFilters}>
@@ -401,7 +454,7 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
           <div className="divide-y">
             {filteredRows.length === 0 ? (
               <div className="p-10 text-center text-sm text-muted-foreground">
-                No projects match your filters.
+                No tasks match your filters.
                 <button onClick={clearFilters} className="ml-2 text-primary hover:underline">Clear filters</button>
               </div>
             ) : filteredRows.map(({ quote, trades }) => (
