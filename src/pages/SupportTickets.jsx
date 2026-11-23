@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
 import { Headphones, Bug, AlertCircle, CheckCircle2, Clock, Loader2, User, Send, MessageSquare, ChevronDown, ChevronUp, Paperclip, X, Image } from 'lucide-react';
-import { formatDistanceToNow } from 'date-fns';
+import { formatDistanceToNow, format } from 'date-fns';
 import ReactMarkdown from 'react-markdown';
 
 const STATUS_CONFIG = {
@@ -28,6 +28,14 @@ const SOURCE_CONFIG = {
 };
 
 const getSource = (ticket) => (ticket?.type === 'bug' ? 'ai' : 'direct');
+
+// Full date & timestamp, e.g. "Nov 23, 2026 at 11:58 AM"
+const formatTimestamp = (value) => {
+  if (!value) return '';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${format(d, 'MMM d, yyyy')} at ${format(d, 'h:mm a')}`;
+};
 
 export default function SupportTickets() {
   const { user } = useAuth();
@@ -347,8 +355,14 @@ const CATEGORY_CONFIG = {
                       )}
                     </div>
                     <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{ticket.message}</p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {ticket.created_date ? formatDistanceToNow(new Date(ticket.created_date), { addSuffix: true }) : ''}
+                    <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1.5">
+                      <Clock className="w-3 h-3" />
+                      <span className="font-medium text-foreground/80">{formatTimestamp(ticket.created_date)}</span>
+                      {ticket.created_date && (
+                        <span className="text-muted-foreground">
+                          ({formatDistanceToNow(new Date(ticket.created_date), { addSuffix: true })})
+                        </span>
+                      )}
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
@@ -389,6 +403,11 @@ const CATEGORY_CONFIG = {
                     {CATEGORY_CONFIG[selectedTicket.category].label}
                   </Badge>
                 )}
+              </div>
+
+              <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
+                <Clock className="w-3.5 h-3.5" />
+                <span>Submitted <span className="font-medium text-foreground/80">{formatTimestamp(selectedTicket.created_date)}</span></span>
               </div>
 
               <div>
@@ -458,6 +477,7 @@ const CATEGORY_CONFIG = {
               {selectedTicket.resolved_by && (
                 <p className="text-xs text-muted-foreground">
                   Resolved by {selectedTicket.resolved_by}
+                  {selectedTicket.resolved_at ? ` on ${formatTimestamp(selectedTicket.resolved_at)}` : ''}
                 </p>
               )}
 
