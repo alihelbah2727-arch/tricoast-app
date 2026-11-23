@@ -169,33 +169,44 @@ async function extractMeasurePoLead(base44: any, accessToken: string, messageId:
   let pdfUrl = await uploadAttachment(base44, pdf);
   if (!pdfUrl) pdfUrl = await fetchAttachmentBinaryUpload(base44, accessToken, messageId, pdf);
   if (!pdfUrl) return null;
+  // Keep the uploaded PO so the lead always carries it, even when the later
+  // Graph attachment read comes back empty.
+  const pdfAttachment = {
+    url: pdfUrl,
+    name: pdf.name || 'purchase-order.pdf',
+    content_type: pdf.contentType || 'application/pdf',
+  };
 
+  // A single transient extraction failure used to drop the whole measure PO
+  // silently, leaving the lead with no PO on file. Retry once before giving up.
   let out: any = null;
-  try {
-    const res = await base44.asServiceRole.integrations.Core.ExtractDataFromUploadedFile({
-      file_url: pdfUrl,
-      json_schema: {
-        type: 'object',
-        properties: {
-          po_number: { type: 'string' },
-          sales_order_number: { type: 'string' },
-          store_number: { type: 'string' },
-          order_date: { type: 'string' },
-          customer_name: { type: 'string' },
-          address: { type: 'string' },
-          city: { type: 'string' },
-          province: { type: 'string' },
-          postal_code: { type: 'string' },
-          phone: { type: 'string' },
-          service_or_project_type: { type: 'string' },
-          line_items: { type: 'array', items: { type: 'string' } },
+  for (let attempt = 0; attempt < 2 && !out; attempt++) {
+    if (attempt > 0) await new Promise((r) => setTimeout(r, 2000));
+    try {
+      const res = await base44.asServiceRole.integrations.Core.ExtractDataFromUploadedFile({
+        file_url: pdfUrl,
+        json_schema: {
+          type: 'object',
+          properties: {
+            po_number: { type: 'string' },
+            sales_order_number: { type: 'string' },
+            store_number: { type: 'string' },
+            order_date: { type: 'string' },
+            customer_name: { type: 'string' },
+            address: { type: 'string' },
+            city: { type: 'string' },
+            province: { type: 'string' },
+            postal_code: { type: 'string' },
+            phone: { type: 'string' },
+            service_or_project_type: { type: 'string' },
+            line_items: { type: 'array', items: { type: 'string' } },
+          },
         },
-      },
-    });
-    out = res?.output || null;
-  } catch (e) {
-    console.log('PO PDF extraction failed:', (e as Error).message);
-    return null;
+      });
+      out = res?.output || null;
+    } catch (e) {
+      console.log(`PO PDF extraction failed (attempt ${attempt + 1}):`, (e as Error).message);
+    }
   }
   if (!out) return null;
 
@@ -235,6 +246,7 @@ async function extractMeasurePoLead(base44: any, accessToken: string, messageId:
       orderNumber ? `Sales order: ${orderNumber}.` : '',
       lineItems.length ? `PO lines:\n${lineItems.map((l: string) => '- ' + l).join('\n')}` : '',
     ].filter(Boolean).join('\n') || null,
+    _po_attachment: pdfAttachment,
   };
 }
 
@@ -560,6 +572,11 @@ Deno.serve(async (req) => {
             const fileKey = (f: any) => String(f?.name || f?.url || '').trim().toLowerCase();
             const { uploadedPhotos: dupPhotos, uploadedAttachments: dupAttachments } =
               await fetchEmailAttachments(base44, accessToken, message, messageId, new Set(existingAtts.map(fileKey)));
+            // Same reason as for new leads: the measure PO PDF was already
+            // uploaded while its fields were read — never lose it.
+            if (poLead?._po_attachment?.url && !existingAtts.some((f: any) => fileKey(f) === fileKey(poLead._po_attachment))) {
+              dupAttachments.push(poLead._po_attachment);
+            }
             if (dupAttachments.length > 0) {
               const seenAtts = new Set(existingAtts.map(fileKey));
               const seenPhotos = new Set(existingPhotos.map(fileKey));
@@ -737,7 +754,12 @@ Deno.serve(async (req) => {
           });
         };
         const uploadedPhotos = dedupeByName(fetchedAttachments.uploadedPhotos);
-        const uploadedAttachments = dedupeByName(fetchedAttachments.uploadedAttachments);
+        // The measure PO PDF is already uploaded while its fields are read; keep
+        // it on the lead even when the follow-up Graph read returned nothing.
+        const uploadedAttachments = dedupeByName([
+          ...fetchedAttachments.uploadedAttachments,
+          ...(poLead?._po_attachment?.url ? [poLead._po_attachment] : []),
+        ]);
 
         // Create the lead
         const leadData = {
