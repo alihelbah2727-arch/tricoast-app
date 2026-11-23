@@ -209,7 +209,7 @@ function CallCustomerDialog({ quote, onClose, onConfirm, saving }) {
   );
 }
 
-export default function DailyActivityOverview({ quotes: allQuotes, quoteReports, materialLineItems, payment1VerifiedByQuote, materialEtaByQuote, schedulerLabelByQuoteId = {}, onScopeOpen, onScheduleOpen, onFilterNeedsAction }) {
+export default function DailyActivityOverview({ quotes: allQuotes, quoteReports, materialLineItems, payment1VerifiedByQuote, materialEtaByQuote, schedulerLabelByQuoteId = {}, onScopeOpen, onScheduleOpen, onFilterNeedsAction, focusedQuoteId = null }) {
   // Expanded by default so the day's pending actions are visible immediately;
   // the header still collapses it when the job detail is needed.
   const [open, setOpen] = useState(true);
@@ -222,7 +222,12 @@ export default function DailyActivityOverview({ quotes: allQuotes, quoteReports,
   const queryClient = useQueryClient();
 
   // Add-on / AFS quotes are included; they nest under their parent job in the list.
-  const quotes = allQuotes;
+  // When a job is selected, both tabs are limited to that job and its add-ons.
+  const quotes = useMemo(() => {
+    if (!focusedQuoteId) return allQuotes;
+    return allQuotes.filter(q => q.id === focusedQuoteId || q.parent_quote_id === focusedQuoteId);
+  }, [allQuotes, focusedQuoteId]);
+  const focusedQuote = focusedQuoteId ? allQuotes.find(q => q.id === focusedQuoteId) : null;
 
   const { data: leads = [] } = useQuery({
     queryKey: ['leads-for-scheduling-grid'],
@@ -338,7 +343,11 @@ export default function DailyActivityOverview({ quotes: allQuotes, quoteReports,
           </div>
           <div>
             <p className="text-sm font-semibold text-foreground">Today's Overview</p>
-            <p className="text-xs text-muted-foreground">{todayLabel}</p>
+            <p className="text-xs text-muted-foreground">
+              {focusedQuote
+                ? `${focusedQuote.quote_number || 'Selected job'}${focusedQuote.customer_name ? ` · ${focusedQuote.customer_name}` : ''} · ${todayLabel}`
+                : todayLabel}
+            </p>
           </div>
         </div>
         <div className="flex items-center gap-3">

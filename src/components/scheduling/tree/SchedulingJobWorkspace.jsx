@@ -245,6 +245,7 @@ function SchedulingJobWorkspace({
             onScopeOpen={onScopeOpenDefault}
             onScheduleOpen={onScheduleOpenDefault}
             onFilterNeedsAction={onFilterNeedsAction}
+            focusedQuoteId={job?.quote?.id || null}
           />
           {job && (
             <>
