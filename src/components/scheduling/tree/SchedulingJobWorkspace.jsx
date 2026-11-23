@@ -37,6 +37,7 @@ function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verif
   const scopeCardContractors = useScopeCardContractors(q.id);
   const contractorRows = getAssignedContractorRows(q, scopeCardContractors);
   const conflicts = getConflictReasons(q);
+  const otherConflicts = conflicts.filter(c => c.key !== 'scope_change');
   const eta = materialEtaByQuote[q.id] || { total: 0, withEta: 0, delivered: 0 };
   const urgency = paymentUrgency[q.id];
   const jobCity = resolveQuoteCity(q);
@@ -176,11 +177,12 @@ function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verif
         onOpenScope={(afsQuote) => onOpenScope({ quote: afsQuote })}
       />
 
-      {conflicts.length > 0 && (
+      {/* Scope changes are surfaced once, in the Scope Changed banner above — not repeated here. */}
+      {otherConflicts.length > 0 && (
         <Card className="p-3 border-red-200 bg-red-50/30">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-red-700 mb-1.5"><AlertTriangle className="w-3.5 h-3.5" /> Scheduling Conflicts</div>
           <ul className="space-y-1.5">
-            {conflicts.map(c => <li key={c.key} className="text-xs"><span className="font-medium text-foreground">{c.label}:</span> <span className="text-muted-foreground">{c.detail}</span></li>)}
+            {otherConflicts.map(c => <li key={c.key} className="text-xs"><span className="font-medium text-foreground">{c.label}:</span> <span className="text-muted-foreground">{c.detail}</span></li>)}
           </ul>
         </Card>
       )}
