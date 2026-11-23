@@ -4,8 +4,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Mail, Loader2, ChevronDown, CheckCircle2, Circle, StickyNote, X, Plus, Lock, Send, UserCheck, Eye, EyeOff, FileText, HardHat } from 'lucide-react';
-import { Textarea } from '@/components/ui/textarea';
+import { Mail, Loader2, ChevronDown, CheckCircle2, Circle, StickyNote, Lock, Send, UserCheck, Eye, EyeOff, FileText, HardHat } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
@@ -30,6 +29,7 @@ import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import SendScopeDialog from '@/components/quote/SendScopeDialog';
 import SchedulingProgressStepper from '@/components/scheduling/tree/SchedulingProgressStepper';
+import SchedulingNotesDialog from '@/components/scheduling/SchedulingNotesDialog';
 import { getCriticalGates } from '@/lib/schedulingGates';
 
 function getStartDate(quote) {
@@ -121,8 +121,8 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
   const ismRecipients = ismSettings.length > 0 ? (() => { try { return JSON.parse(ismSettings[0].value); } catch { return []; } })() : [];
   const [sending, setSending] = useState(null);
   const [notesOpen, setNotesOpen] = useState(false);
-  const [noteText, setNoteText] = useState('');
-  const [savingNote, setSavingNote] = useState(false);
+  // Count shown on the Notes action, updated as soon as the dialog saves one.
+  const [notesCount, setNotesCount] = useState((quote.scheduling_notes || []).length);
   const [confirmationEmailSent, setConfirmationEmailSent] = useState(false);
   const [tentativeEmailSent, setTentativeEmailSent] = useState(false);
   const [overrideMode, setOverrideMode] = useState(false);
@@ -443,37 +443,10 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
     }
   };
 
-  const existingNotes = quote.scheduling_notes || [];
-
-  const saveNote = async () => {
-    if (!noteText.trim()) return;
-    setSavingNote(true);
-    const newEntry = {
-      text: noteText.trim(),
-      author: user?.full_name || user?.email || 'Unknown',
-      timestamp: new Date().toISOString(),
-    };
-    const updated = [newEntry, ...existingNotes];
-    try {
-      await base44.entities.Quote.update(quote.id, { scheduling_notes: updated });
-      queryClient.invalidateQueries({ queryKey: ['quotes'] });
-      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
-      setNoteText('');
-      toast.success('Note saved');
-    } catch (err) {
-      toast.error('Failed to save note');
-    } finally {
-      setSavingNote(false);
-    }
-  };
-
-  const deleteNote = async (idx) => {
-    const updated = existingNotes.filter((_, i) => i !== idx);
-    await base44.entities.Quote.update(quote.id, { scheduling_notes: updated });
-    queryClient.invalidateQueries({ queryKey: ['quotes'] });
-    queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
-    toast.success('Note removed');
-  };
+  // Keep the Notes count in step when the quote record itself refreshes.
+  useEffect(() => {
+    setNotesCount((quote.scheduling_notes || []).length);
+  }, [quote.id, quote.updated_date]);
 
   const startDate = getStartDate(quote);
   const startDateStr = formatDate(startDate);
@@ -1046,7 +1019,7 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
     },
     {
       key: 'notes',
-      label: `Notes${existingNotes.length > 0 ? ` (${existingNotes.length})` : ''}`,
+      label: `Notes${notesCount > 0 ? ` (${notesCount})` : ''}`,
       icon: StickyNote,
       isNotes: true,
       send: () => setNotesOpen(true),
@@ -1093,50 +1066,12 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
         </DialogContent>
       </Dialog>
 
-      <Dialog open={notesOpen} onOpenChange={setNotesOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base">
-              <StickyNote className="w-4 h-4" />
-              Scheduling Notes — {quote.customer_name}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="flex flex-col gap-2">
-              <Textarea
-                value={noteText}
-                onChange={e => setNoteText(e.target.value)}
-                placeholder="Add a scheduling note..."
-                className="text-sm resize-none"
-                rows={3}
-              />
-              <Button size="sm" className="self-end gap-1.5" onClick={saveNote} disabled={!noteText.trim() || savingNote}>
-                {savingNote ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
-                Add Note
-              </Button>
-            </div>
-            {existingNotes.length === 0 ? (
-              <p className="text-sm text-muted-foreground italic text-center py-4">No notes yet.</p>
-            ) : (
-              <div className="space-y-2 max-h-64 overflow-y-auto">
-                {existingNotes.map((note, idx) => (
-                  <div key={idx} className="flex gap-2 p-3 rounded-lg border bg-muted/20 group">
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm whitespace-pre-wrap">{note.text}</p>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {note.author} · {note.timestamp ? format(new Date(note.timestamp), 'MMM d, yyyy · h:mm a') : ''}
-                      </p>
-                    </div>
-                    <button onClick={() => deleteNote(idx)} className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive shrink-0">
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
+      <SchedulingNotesDialog
+        open={notesOpen}
+        onOpenChange={setNotesOpen}
+        quote={quote}
+        onNotesChange={(updated) => setNotesCount(updated.length)}
+      />
       {/* Send Scope Dialog — original scope documents dialog */}
       <SendScopeDialog
         open={sendScopeOpen}
@@ -1199,7 +1134,7 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
               setSendScopeOpen(true);
             },
           }}
-          notes={{ count: existingNotes.length, onOpen: () => setNotesOpen(true) }}
+          notes={{ count: notesCount, onOpen: () => setNotesOpen(true) }}
           ism={{
             disabled: ismRecipients.length === 0,
             tooltip: ismRecipients.length === 0 ? 'No ISM recipients configured in Settings' : null,
