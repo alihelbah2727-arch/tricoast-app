@@ -14,7 +14,7 @@ import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/
 import { pickMergedTotals } from '@/lib/mergedQuoteTotals';
 import { buildContractHTML } from '@/lib/contractUtils';
 import { buildContractHtmlForQuote } from '@/lib/buildContractHtmlForQuote';
-import { CERA_STONE_LOGO_URL, isTileInstall } from '@/lib/tileInstallContract';
+import { CERA_STONE_LOGO_URL, isTileInstall, buildTileInstallContractHTML } from '@/lib/tileInstallContract';
 import { buildMergedGroups } from '@/lib/mergedQuoteGroups';
 import { sectionGroups } from '@/lib/quoteSectionsDisplay';
 import { renovationTotals } from '@/lib/quoteSectionTotals';
@@ -425,13 +425,14 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
       if (quote.signed_contract_url) {
         window.open(quote.signed_contract_url, '_blank');
       } else {
-        const html = buildContractHTML(
-          frenchMode ? frenchData.quote : quote,
-          frenchMode ? frenchData.services : services,
-          frenchMode ? frenchData.materials : materials,
-          null,
-          (frenchMode ? frenchData.sourceQuotes : sourceQuotes).filter(Boolean)
-        );
+        const srcQuote = frenchMode ? frenchData.quote : quote;
+        const srcServices = frenchMode ? frenchData.services : services;
+        const srcMaterials = frenchMode ? frenchData.materials : materials;
+        const srcSources = (frenchMode ? frenchData.sourceQuotes : sourceQuotes).filter(Boolean);
+        // Tile installs print the Cera Stone contract with one full payment at signing.
+        const html = isTileInstall(srcQuote)
+          ? buildTileInstallContractHTML(srcQuote, srcServices, srcMaterials, null, srcSources)
+          : buildContractHTML(srcQuote, srcServices, srcMaterials, null, srcSources);
         const w = window.open('', '_blank');
         w.document.write(html);
         w.document.close();

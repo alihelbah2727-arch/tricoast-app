@@ -5,6 +5,7 @@ import { formatCurrency, CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { buildContractHTML, buildAddOnContractHTML, buildPrivateContractHTML, buildAlbertaContractHTML, buildBCContractHTML, isBC } from '@/lib/contractUtils';
 const isAlbertaRegion = (region) => region === 'Calgary' || region === 'Edmonton';
 import { isQuebec, buildQuebecContractHTML } from '@/lib/quebecContract';
+import { buildTileInstallContractHTML, isTileInstall } from '@/lib/tileInstallContract';
 import { format } from 'date-fns';
 import { Loader2, CheckCircle2 } from 'lucide-react';
 
@@ -418,9 +419,11 @@ ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
   const subtotal = quote.subtotal || 0;
   const taxAmount = quote.tax_amount || 0;
   const taxRate = quote.tax_rate || 13;
-  const payment1 = total * 0.40;
-  const payment2 = total * 0.40;
-  const payment3 = total * 0.20;
+  // Tile-install jobs are paid in full upon signing — a single payment, not 40/40/20.
+  const isTileQuote = isTileInstall(quote);
+  const payment1 = isTileQuote ? total : total * 0.40;
+  const payment2 = isTileQuote ? 0 : total * 0.40;
+  const payment3 = isTileQuote ? 0 : total * 0.20;
   const quoteDate = quote.quote_date ? format(new Date(quote.quote_date), 'MMMM d, yyyy') : '';
 
   const validServices = services.filter(s => s.line_item_name);
@@ -472,7 +475,11 @@ ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
           </div>
           <iframe
             ref={iframeRef}
-            srcDoc={quote.is_private
+            srcDoc={isTileInstall(quote)
+              // Tile-install jobs get the dedicated Cera Stone contract with one
+              // full payment due upon signing, matching the contract PDF.
+              ? buildTileInstallContractHTML(quote, services, materials)
+              : quote.is_private
               ? buildPrivateContractHTML(quote, services, materials)
               : quote.parent_quote_id
                 // AFS add-on / change order: sign the same change-order layout the
@@ -503,20 +510,29 @@ ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
               <span>TOTAL</span><span className="text-orange-500">{formatCurrency(total)}</span>
             </div>
           </div>
-          <div className="mt-4 grid grid-cols-3 gap-2 text-center text-sm">
-            <div className="bg-gray-50 rounded-lg p-3">
-              <div className="text-xs text-gray-400 mb-1">On Signing (40%)</div>
-              <div className="font-bold">{formatCurrency(payment1)}</div>
+          {isTileQuote ? (
+            <div className="mt-4 grid grid-cols-1 gap-2 text-center text-sm">
+              <div className="bg-gray-50 rounded-lg p-3">
+                <div className="text-xs text-gray-400 mb-1">Due upon Signing (100%)</div>
+                <div className="font-bold">{formatCurrency(total)}</div>
+              </div>
             </div>
-            <div className="bg-gray-50 rounded-lg p-3">
-              <div className="text-xs text-gray-400 mb-1">Job Start (40%)</div>
-              <div className="font-bold">{formatCurrency(payment2)}</div>
+          ) : (
+            <div className="mt-4 grid grid-cols-3 gap-2 text-center text-sm">
+              <div className="bg-gray-50 rounded-lg p-3">
+                <div className="text-xs text-gray-400 mb-1">On Signing (40%)</div>
+                <div className="font-bold">{formatCurrency(payment1)}</div>
+              </div>
+              <div className="bg-gray-50 rounded-lg p-3">
+                <div className="text-xs text-gray-400 mb-1">Job Start (40%)</div>
+                <div className="font-bold">{formatCurrency(payment2)}</div>
+              </div>
+              <div className="bg-gray-50 rounded-lg p-3">
+                <div className="text-xs text-gray-400 mb-1">Completion (20%)</div>
+                <div className="font-bold">{formatCurrency(payment3)}</div>
+              </div>
             </div>
-            <div className="bg-gray-50 rounded-lg p-3">
-              <div className="text-xs text-gray-400 mb-1">Completion (20%)</div>
-              <div className="font-bold">{formatCurrency(payment3)}</div>
-            </div>
-          </div>
+          )}
         </div>
 
         {/* Service Provider Signature (already signed) */}
