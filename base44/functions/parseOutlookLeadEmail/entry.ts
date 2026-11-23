@@ -294,7 +294,8 @@ async function fetchEmailAttachments(
   base44: any,
   accessToken: string,
   message: any,
-  messageId: string
+  messageId: string,
+  skipNames?: Set<string>
 ): Promise<{ uploadedPhotos: any[]; uploadedAttachments: any[] }> {
   const uploadedPhotos: any[] = [];
   const uploadedAttachments: any[] = [];
@@ -312,6 +313,13 @@ async function fetchEmailAttachments(
     }
     console.log(`Found ${attachments.length} attachment(s) for message ${messageId}`);
     for (const att of attachments) {
+      // The polling fallback re-reads the same message on every pass, and each
+      // upload produces a new URL — so a URL-based check can never recognise it
+      // again and the lead collected many copies of one PDF. Skip by file name.
+      if (skipNames?.has(String(att.name || '').trim().toLowerCase())) {
+        console.log(`Skipping already-attached file "${att.name}"`);
+        continue;
+      }
       try {
         let url = await uploadAttachment(base44, att);
         if (!url && att.id) url = await fetchAttachmentBinaryUpload(base44, accessToken, messageId, att);
@@ -544,13 +552,25 @@ Deno.serve(async (req) => {
           console.log(`Duplicate lead detected (email=${extracted.email}, booking=${extracted.booking_id}, store=${extracted.store_number}); linking attachments to existing lead ${existingLead.id}`);
           let linked = 0;
           try {
+            const existingAtts = (existingLead.email_attachments as any[]) || [];
+            const existingPhotos = (existingLead.project_photos as any[]) || [];
+            // Identify a file by its name, not its URL: re-uploading the same
+            // attachment always yields a new URL, so URL matching let the same
+            // document pile up on the lead on every re-read of the email.
+            const fileKey = (f: any) => String(f?.name || f?.url || '').trim().toLowerCase();
             const { uploadedPhotos: dupPhotos, uploadedAttachments: dupAttachments } =
-              await fetchEmailAttachments(base44, accessToken, message, messageId);
+              await fetchEmailAttachments(base44, accessToken, message, messageId, new Set(existingAtts.map(fileKey)));
             if (dupAttachments.length > 0) {
-              const existingAtts = (existingLead.email_attachments as any[]) || [];
-              const existingPhotos = (existingLead.project_photos as any[]) || [];
-              const mergedAtts = [...existingAtts, ...dupAttachments.filter((a) => !existingAtts.some((x) => x.url === a.url))];
-              const mergedPhotos = [...existingPhotos, ...dupPhotos.filter((p) => !existingPhotos.some((x) => x.url === p.url))];
+              const seenAtts = new Set(existingAtts.map(fileKey));
+              const seenPhotos = new Set(existingPhotos.map(fileKey));
+              const keepOnce = (list: any[], seen: Set<string>) => list.filter((f) => {
+                const k = fileKey(f);
+                if (seen.has(k)) return false;
+                seen.add(k);
+                return true;
+              });
+              const mergedAtts = [...existingAtts, ...keepOnce(dupAttachments, seenAtts)];
+              const mergedPhotos = [...existingPhotos, ...keepOnce(dupPhotos, seenPhotos)];
               await base44.asServiceRole.entities.Lead.update(existingLead.id, {
                 email_attachments: mergedAtts,
                 project_photos: mergedPhotos,
@@ -705,7 +725,19 @@ Deno.serve(async (req) => {
 
         // Fetch and upload any files attached to the email, then route them
         // into project_photos (images) and email_attachments (all files).
-        const { uploadedPhotos, uploadedAttachments } = await fetchEmailAttachments(base44, accessToken, message, messageId);
+        const fetchedAttachments = await fetchEmailAttachments(base44, accessToken, message, messageId);
+        // One record per file, even if a message carries the same attachment twice.
+        const dedupeByName = (list: any[]) => {
+          const seen = new Set<string>();
+          return list.filter((f) => {
+            const k = String(f?.name || f?.url || '').trim().toLowerCase();
+            if (seen.has(k)) return false;
+            seen.add(k);
+            return true;
+          });
+        };
+        const uploadedPhotos = dedupeByName(fetchedAttachments.uploadedPhotos);
+        const uploadedAttachments = dedupeByName(fetchedAttachments.uploadedAttachments);
 
         // Create the lead
         const leadData = {
