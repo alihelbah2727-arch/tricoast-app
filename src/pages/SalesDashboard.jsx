@@ -63,14 +63,14 @@ export default function SalesDashboard() {
     return false;
   });
 
-  // Quotes is the landing view — reps land on their quotes and toggle to Lead
-  // only when they need the lead pipeline.
-  const [activeTab, setActiveTab] = useState('quotes');
+  // Leads is the landing view — reps land on their lead pipeline and toggle to
+  // Quotes when they need them.
+  const [activeTab, setActiveTab] = useState('leads');
   // Persisted record-type scope ('lead' | 'quote') — drives which secondary
   // tabs are shown and which scope the command strip highlights. Clicking a
   // secondary tab changes `activeTab` but leaves `scope` intact so the tab
   // group for that record type stays visible.
-  const [scope, setScope] = useState('quote');
+  const [scope, setScope] = useState('lead');
 
   // The briefing stays expanded until the user collapses it; the choice is
   // remembered so a tab switch or reload never folds it back on its own.
