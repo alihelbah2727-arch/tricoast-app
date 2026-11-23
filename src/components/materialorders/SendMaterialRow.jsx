@@ -26,6 +26,7 @@ export default function SendMaterialRow({
   onEtaChange,
   onOrderDateChange,
   onOnlineStatusChange,
+  onMarkReceived,
 }) {
   const o = overrides[material.id] || material;
   // Online materials carry an ETA / order date / order status. Those fields are
@@ -99,6 +100,7 @@ export default function SendMaterialRow({
             onEta={onEtaChange}
             onOrderDate={onOrderDateChange}
             onOrderStatus={onOnlineStatusChange}
+            onMarkReceived={onMarkReceived}
           />
         </div>
       )}
@@ -191,6 +193,7 @@ export default function SendMaterialRow({
               onEta={onEtaChange}
               onOrderDate={onOrderDateChange}
               onOrderStatus={onOnlineStatusChange}
+              onMarkReceived={onMarkReceived}
             />
           )}
         </div>

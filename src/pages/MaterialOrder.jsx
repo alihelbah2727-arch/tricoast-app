@@ -925,6 +925,7 @@ export default function MaterialOrder() {
                   onEtaChange={(v) => sourceUpdates.requestEta([m.id], v)}
                   onOrderDateChange={(v) => sourceUpdates.setOrderDate([m.id], v)}
                   onOnlineStatusChange={(v) => sourceUpdates.setOrderStatus([m.id], v)}
+                  onMarkReceived={() => sourceUpdates.setReceived([m.id])}
                 />
               ))}
             </div>

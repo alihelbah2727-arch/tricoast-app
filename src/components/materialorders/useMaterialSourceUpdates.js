@@ -52,6 +52,16 @@ export default function useMaterialSourceUpdates(quoteId, materials) {
     catch { toast.error('Failed to update order date'); }
   };
 
+  // Purchasing confirms an online material physically arrived on site.
+  const setReceived = async (ids) => {
+    try {
+      await save(ids, { received_on_site: true });
+      toast.success('Material marked as received');
+    } catch {
+      toast.error('Failed to mark material as received');
+    }
+  };
+
   // ETA: needs a reason if an ETA already exists on any target, or the item is saved
   // and gaining its first ETA (matches Quote Builder behaviour).
   const requestEta = async (ids, newEta) => {
@@ -85,5 +95,5 @@ export default function useMaterialSourceUpdates(quoteId, materials) {
     setEtaChange(null);
   };
 
-  return { setSource, setOrderStatus, setOrderDate, requestEta, etaChange, setEtaChange, confirmEta };
+  return { setSource, setOrderStatus, setOrderDate, setReceived, requestEta, etaChange, setEtaChange, confirmEta };
 }
