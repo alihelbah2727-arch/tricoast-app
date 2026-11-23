@@ -16,9 +16,10 @@ const meetingSortKey = (meeting) => `${meeting.meeting_date || ''} ${meeting.sta
 
 /**
  * App-wide reminder for a virtual meeting the signed-in user is invited to.
- * Appears 24 hours before, 1 hour before, and once the meeting starts. Each
- * stage is dismissed separately and only for this user, so a dismissal here
- * never hides the reminder from anyone else and never suppresses the next stage.
+ * Appears 15 minutes before the meeting starts and stays available from the
+ * start until the meeting ends. Each stage is dismissed separately and only for
+ * this user, so a dismissal here never hides the reminder from anyone else and
+ * never suppresses the next stage.
  */
 export default function MeetingReminderBanner({ offsetTop = 64 }) {
   const { user } = useAuth();

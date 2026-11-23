@@ -1,9 +1,8 @@
 /**
  * In-app virtual meeting reminders.
  *
- * A CalendarMeeting produces three reminder stages for everyone invited:
- *   24h  — less than 24 hours before the meeting starts
- *   1h   — less than an hour before it starts
+ * A CalendarMeeting produces two reminder stages for everyone invited:
+ *   15m   — during the 15 minutes before the meeting starts
  *   start — from the meeting start until its end time
  *
  * Times are plain local wall-clock values (HH:MM on YYYY-MM-DD), exactly how
@@ -12,11 +11,12 @@
 
 import { addDaysIso, formatTime12, parseTimeToMinutes, todayIso } from '@/lib/meetingAvailability';
 
-export const STAGES = ['24h', '1h', 'start'];
+export const STAGES = ['15m', 'start'];
 
 const HOUR = 60 * 60 * 1000;
+const LEAD_MINUTES = 15;
 
-/** Dates worth checking: today and tomorrow (a 24h window can reach tomorrow). */
+/** Dates worth checking: today and tomorrow (a late-evening window can reach tomorrow). */
 export function reminderDateRange() {
   const from = todayIso();
   return { from, to: addDaysIso(from, 1) };
@@ -55,8 +55,7 @@ export function activeStage(meeting, now = new Date()) {
   const end = meetingEndTime(meeting) || new Date(start.getTime() + HOUR);
   const until = start.getTime() - now.getTime();
   if (now >= start && now <= end) return 'start';
-  if (until > 0 && until <= HOUR) return '1h';
-  if (until > HOUR && until <= 24 * HOUR) return '24h';
+  if (until > 0 && until <= LEAD_MINUTES * 60 * 1000) return '15m';
   return null;
 }
 
@@ -87,8 +86,8 @@ export function reminderCopy(stage, meeting, now = new Date()) {
     return { badge: 'Meeting starting now', when: `Started at ${time}` };
   }
   const minutes = start ? Math.max(1, Math.round((start.getTime() - now.getTime()) / 60000)) : null;
-  const when = minutes != null && minutes <= 60
+  const when = minutes != null && minutes <= LEAD_MINUTES
     ? `Starts in ${minutes} min (${time})`
     : `${meeting.meeting_date === todayIso() ? 'Today' : 'Tomorrow'} at ${time}`;
-  return { badge: stage === '1h' ? 'Meeting in 1 hour' : 'Meeting reminder', when };
+  return { badge: 'Meeting in 15 minutes', when };
 }
