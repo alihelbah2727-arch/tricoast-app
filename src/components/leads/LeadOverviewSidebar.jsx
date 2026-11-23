@@ -36,6 +36,7 @@ export default function LeadOverviewSidebar({
   canNotifyRep = false,
   onPrivateChange,
   showAiActions = false,
+  showAiQueue = true,
 }) {
   if (!lead) return null;
 
@@ -93,7 +94,7 @@ export default function LeadOverviewSidebar({
             <span className="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-medium">TriCoast contract</span>
           )}
         </div>
-        {showAiActions && <AICallActions lead={lead} />}
+        {showAiActions && <AICallActions lead={lead} showQueue={showAiQueue} />}
       </div>
     </div>
   );

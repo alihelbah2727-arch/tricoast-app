@@ -817,7 +817,8 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                   notifyingRep={notifyingRep}
                   canNotifyRep={currentUser?.role !== 'user'}
                   onPrivateChange={handlePrivateChange}
-                  showAiActions={currentUser?.role !== 'user'}
+                  showAiActions={!!currentUser}
+                  showAiQueue={currentUser?.role !== 'user'}
                 />
               </div>
             </div>

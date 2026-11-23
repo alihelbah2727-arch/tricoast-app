@@ -22,7 +22,7 @@ const friendlyReason = (r) => REASON_LABELS[r] || r || 'Lead not eligible right 
  * they bypass the automatic eligibility gates (status, already-qualified,
  * calling-hours) via `force: true`; the Do-Not-Call hard block still applies.
  */
-export default function AICallActions({ lead }) {
+export default function AICallActions({ lead, showQueue = true }) {
   const [busy, setBusy] = useState('');
   if (!lead) return null;
   if (!lead.phone) return null;
@@ -65,10 +65,12 @@ export default function AICallActions({ lead }) {
         {busy === 'call' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <PhoneCall className="w-3.5 h-3.5" />}
         Call with AI
       </Button>
-      <Button size="sm" variant="outline" className="h-7 px-2 text-xs gap-1.5" onClick={enqueue} disabled={!!busy}>
-        {busy === 'queue' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ListPlus className="w-3.5 h-3.5" />}
-        Add to AI Call Queue
-      </Button>
+      {showQueue && (
+        <Button size="sm" variant="outline" className="h-7 px-2 text-xs gap-1.5" onClick={enqueue} disabled={!!busy}>
+          {busy === 'queue' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ListPlus className="w-3.5 h-3.5" />}
+          Add to AI Call Queue
+        </Button>
+      )}
     </div>
   );
 }
