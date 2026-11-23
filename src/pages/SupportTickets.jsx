@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useToast } from '@/components/ui/use-toast';
 import { Headphones, Bug, AlertCircle, CheckCircle2, Clock, Loader2, User, Send, MessageSquare, ChevronDown, ChevronUp, Paperclip, X, Image } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import ReactMarkdown from 'react-markdown';
@@ -30,6 +31,7 @@ const getSource = (ticket) => (ticket?.type === 'bug' ? 'ai' : 'direct');
 
 export default function SupportTickets() {
   const { user } = useAuth();
+  const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selectedTicket, setSelectedTicket] = useState(null);
   const [adminNotes, setAdminNotes] = useState('');
@@ -56,9 +58,28 @@ export default function SupportTickets() {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.SupportTicket.update(id, data),
-    onSuccess: () => {
+    onSuccess: async (_updated, variables) => {
       queryClient.invalidateQueries({ queryKey: ['support-tickets'] });
       setSelectedTicket(null);
+
+      // A status change emails the reporter. The status is already saved, so a
+      // failed notification is reported without undoing the change.
+      const previousStatus = variables?.previousStatus;
+      const newStatus = variables?.data?.status;
+      if (!previousStatus || !newStatus || previousStatus === newStatus) return;
+      try {
+        await base44.functions.invoke('notifySupportTicketStatus', {
+          ticket_id: variables.id,
+          previous_status: previousStatus,
+          new_status: newStatus,
+        });
+      } catch (e) {
+        toast({
+          variant: 'destructive',
+          title: 'Status saved — reporter not emailed',
+          description: e?.message || 'The status notification email could not be sent.',
+        });
+      }
     },
   });
 
@@ -81,7 +102,7 @@ export default function SupportTickets() {
       updates.resolved_by = user?.email;
       updates.resolved_at = new Date().toISOString();
     }
-    updateMutation.mutate({ id: ticket.id, data: updates });
+    updateMutation.mutate({ id: ticket.id, data: updates, previousStatus: ticket.status });
   };
 
   const handleSaveNotes = () => {
