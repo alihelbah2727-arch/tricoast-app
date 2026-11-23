@@ -50,6 +50,9 @@ const CATEGORY_COLORS = {
   'Other':              'bg-gray-100 text-gray-700',
 };
 
+// Categories that renew quarterly — only the newest company-wide file is kept.
+const RENEWAL_CATEGORIES = ['WSIB / WorkSafeBC / WCB / CNESST'];
+
 function UploadDocumentPanel({ employees, docs, onUploaded }) {
   const [uploading, setUploading] = useState(false);
   const [form, setForm] = useState({ employee_id: '', category: 'Signed Contract', notes: '' });
@@ -198,7 +201,7 @@ export default function DocumentRepository() {
         <p className="text-sm text-muted-foreground mt-1">Centralized storage for signed contracts, onboarding documents, and HR records.</p>
       </div>
 
-      <UploadDocumentPanel employees={employees} onUploaded={() => queryClient.invalidateQueries({ queryKey: ['hr-documents'] })} />
+      <UploadDocumentPanel employees={employees} docs={docs} onUploaded={() => queryClient.invalidateQueries({ queryKey: ['hr-documents'] })} />
 
       {/* Filters */}
       <Card className="p-4">
