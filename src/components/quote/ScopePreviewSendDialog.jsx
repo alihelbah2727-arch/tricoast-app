@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Combobox } from '@/components/ui/combobox';
 import { Loader2, Send, Eye, FileText } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
@@ -89,9 +90,10 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
 
   // Pull every active subcontractor (regardless of trade) so the sender can
   // route the scope to any subcontractor, not just trade-matching ones.
-  const tradeContractors = contractors.filter(c =>
-    c.is_active !== false && !c.parent_subcontractor_id
-  );
+  // Listed alphabetically by name so the sender can find a subcontractor quickly.
+  const tradeContractors = contractors
+    .filter(c => c.is_active !== false && !c.parent_subcontractor_id)
+    .sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' }));
   const contractorObj = contractors.find(c => c.name === contractorName);
   // All email addresses on file for the selected subcontractor — pulled from the
   // Contacts section of the Subcontractor edit page (plus the legacy email field),
@@ -254,18 +256,18 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
               tradeContractors.length === 0 ? (
                 <p className="text-xs text-muted-foreground p-3 bg-muted/30 rounded-md">No subcontractors available</p>
               ) : (
-                <select
+                <Combobox
                   value={contractorName}
-                  onChange={e => setContractorName(e.target.value)}
-                  className="h-9 w-full text-sm border border-input rounded-md bg-transparent px-2"
-                >
-                  <option value="">— Select subcontractor —</option>
-                  {tradeContractors.map(c => (
-                    <option key={c.name} value={c.name}>
-                      {c.name}{c.trade ? ` · ${c.trade}` : ''}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={setContractorName}
+                  placeholder="— Select subcontractor —"
+                  searchPlaceholder="Search subcontractors..."
+                  emptyText="No subcontractors found."
+                  className="h-9 text-sm"
+                  options={tradeContractors.map(c => ({
+                    value: c.name,
+                    label: `${c.name}${c.trade ? ` · ${c.trade}` : ''}`,
+                  }))}
+                />
               )
             ) : (
               <Input

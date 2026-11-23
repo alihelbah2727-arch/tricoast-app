@@ -8,6 +8,19 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 export function Combobox({ options = [], value, onValueChange, onChange, placeholder = "Select...", searchPlaceholder = "Search...", emptyText = "No results found.", disabled = false, className, onOpenChange, onSearchChange }) {
   const handleChange = onValueChange || onChange;
   const [open, setOpen] = React.useState(false);
+  const listRef = React.useRef(null);
+
+  // A dialog's scroll lock swallows wheel events for content portalled outside
+  // it, so when the browser did not move the list itself, the list is scrolled here.
+  const handleListWheel = (e) => {
+    const el = listRef.current;
+    if (!el) return;
+    const before = el.scrollTop;
+    const delta = e.deltaY;
+    requestAnimationFrame(() => {
+      if (el.scrollTop === before) el.scrollTop = before + delta;
+    });
+  };
 
   const selected = options.find(o => o.value === value);
 
@@ -28,7 +41,7 @@ export function Combobox({ options = [], value, onValueChange, onChange, placeho
       <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
         <Command shouldFilter={!onSearchChange}>
           <CommandInput placeholder={searchPlaceholder} onValueChange={onSearchChange} />
-          <CommandList>
+          <CommandList ref={listRef} onWheel={handleListWheel}>
             <CommandEmpty>{emptyText}</CommandEmpty>
             <CommandGroup>
               {options.map(opt => (
