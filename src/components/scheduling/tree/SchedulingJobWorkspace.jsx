@@ -41,13 +41,11 @@ function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verif
   const urgency = paymentUrgency[q.id];
   const jobCity = resolveQuoteCity(q);
   const inStockCount = (job.materials || []).filter(m => m.source === 'Stock').length;
-  // Required materials sent/delivered counts for the Materials ETA card.
+  // Required materials sent count for the Materials ETA card.
   // `sent` mirrors the tree-row badge (PO-sent + received + online-delivered).
-  // `delivered` is the subset actually received on site or online-delivered.
   const requiredMats = (job.materials || []).filter(m => m.material && !m.is_optional);
   const sentCount = job.materialsProgress?.delivered ?? 0;
   const sentRequired = job.materialsProgress?.required ?? requiredMats.length;
-  const deliveredCount = requiredMats.filter(m => m.received_on_site || m.online_order_status === 'Delivered').length;
 
   return (
     <div className="space-y-3">
@@ -140,8 +138,6 @@ function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verif
           {sentRequired > 0 ? (
             <p className="text-xs text-muted-foreground mt-1">
               <span className="font-semibold text-foreground">{sentCount}/{sentRequired} sent</span>
-              <span className="mx-1">·</span>
-              <span className="font-semibold text-foreground">{deliveredCount}/{sentRequired} delivered</span>
             </p>
           ) : (
             <p className="text-xs text-muted-foreground mt-1">No materials</p>
