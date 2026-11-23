@@ -50,7 +50,7 @@ const CATEGORY_COLORS = {
   'Other':              'bg-gray-100 text-gray-700',
 };
 
-function UploadDocumentPanel({ employees, onUploaded }) {
+function UploadDocumentPanel({ employees, docs, onUploaded }) {
   const [uploading, setUploading] = useState(false);
   const [form, setForm] = useState({ employee_id: '', category: 'Signed Contract', notes: '' });
 
@@ -58,6 +58,20 @@ function UploadDocumentPanel({ employees, onUploaded }) {
     const file = e.target.files?.[0];
     if (!file) return;
     e.target.value = '';
+
+    // Compliance certificates are renewed quarterly, not archived: the newest
+    // company-wide file replaces every older copy in the same category.
+    const isRenewal = RENEWAL_CATEGORIES.includes(form.category) && !form.employee_id;
+    const replaced = isRenewal
+      ? docs.filter(d => d.category === form.category && !d.employee_id)
+      : [];
+    if (replaced.length > 0) {
+      const ok = confirm(
+        `"${file.name}" will replace ${replaced.length} existing ${form.category} file${replaced.length !== 1 ? 's' : ''}. Only the newest copy is kept. Continue?`
+      );
+      if (!ok) return;
+    }
+
     setUploading(true);
     const { file_url } = await base44.integrations.Core.UploadFile({ file });
     await base44.entities.HRDocument.create({
@@ -73,8 +87,15 @@ function UploadDocumentPanel({ employees, onUploaded }) {
       notes: form.notes || '',
       uploaded_date: new Date().toISOString().split('T')[0],
     });
+    if (replaced.length > 0) {
+      await Promise.all(replaced.map(d => base44.entities.HRDocument.delete(d.id)));
+    }
     setUploading(false);
-    toast.success(`${file.name} uploaded`);
+    toast.success(
+      replaced.length > 0
+        ? `${file.name} uploaded — ${replaced.length} previous file${replaced.length !== 1 ? 's' : ''} removed`
+        : `${file.name} uploaded`
+    );
     onUploaded();
   };
 

@@ -23,10 +23,31 @@
         "Certification",
         "Performance Review",
         "Termination",
+        "WSIB / WorkSafeBC / WCB / CNESST",
+        "Certificate of Insurance",
+        "Renovator License",
+        "HST",
         "Other"
       ],
+      "enumColors": [
+        "green",
+        "blue",
+        "purple",
+        "yellow",
+        "gray",
+        "purple",
+        "green",
+        "blue",
+        "pink",
+        "red",
+        "red",
+        "green",
+        "blue",
+        "purple",
+        "gray"
+      ],
       "default": "Other",
-      "description": "Document category"
+      "description": "Document category. WSIB / WorkSafeBC / WCB / CNESST certificates are renewed quarterly \u2014 the newest company-wide file replaces the previous one."
     },
     "file_name": {
       "type": "string",
@@ -140,9 +161,18 @@
       ]
     },
     "delete": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
     }
   }
 }
