@@ -19,6 +19,8 @@ import QuickAddDialog from '@/components/calendar/QuickAddDialog';
 import MeetingDetailsDialog from '@/components/calendar/MeetingDetailsDialog';
 import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 import AvailabilityBlockDialog from '@/components/calendar/AvailabilityBlockDialog';
+import DayHoursBar from '@/components/calendar/DayHoursBar';
+import DayTimeline from '@/components/calendar/DayTimeline';
 import GanttChart from '@/components/scheduling/GanttChart';
 import GanttJobPicker from '@/components/scheduling/GanttJobPicker';
 import JobWbsTable from '@/components/scheduling/JobWbsTable';
@@ -30,6 +32,9 @@ import {
 } from 'date-fns';
 import { formatLocalDate } from '@/lib/dateUtils';
 import { getTradeStyle } from '@/lib/tradeColors';
+import {
+  loadDayHours, saveDayHours, defaultDayHours, hhmmToMinutes, PRESET_WINDOW_MINUTES,
+} from '@/lib/dayHours';
 
 const ALLOWED_ROLES = ['admin', 'sales_manager', 'finance', 'scheduling', 'po_orderer', 'project_manager', 'data_admin', 'contractor', 'subcontractor', 'contract_admin', 'user'];
 
@@ -120,6 +125,8 @@ export default function MasterCalendar() {
   const [enabledTypes, setEnabledTypes] = useState(() => user?.role === 'user' ? CONSULTANT_TYPES : Object.keys(EVENT_TYPES));
   const [role, setRole] = useState(null);
   const [viewMode, setViewMode] = useState('month');
+  // Per-weekday visible hours for the day view (persisted per browser).
+  const [dayHours, setDayHours] = useState(() => loadDayHours());
   const [search, setSearch] = useState('');
   const [matchesOpen, setMatchesOpen] = useState(false);
   const [repFilter, setRepFilter] = useState('all');
@@ -710,6 +717,76 @@ export default function MasterCalendar() {
   }, [data, quoteMap, enabledTypes]);
   const spannedTaskIds = useMemo(() => new Set(taskSpans.map(s => s.key)), [taskSpans]);
 
+  // ── Day view: visible hours of the open weekday ────────────────────────────
+  const dayWeekday = selectedDate.getDay();
+  const dayHoursForDate = dayHours[dayWeekday] || defaultDayHours()[dayWeekday];
+  const dayRangeStart = hhmmToMinutes(dayHoursForDate.start) ?? 8 * 60;
+  const dayRangeEnd = hhmmToMinutes(dayHoursForDate.end) ?? 18 * 60;
+
+  const updateDayHours = (next) => {
+    setDayHours((prev) => {
+      const merged = { ...prev, [dayWeekday]: next };
+      saveDayHours(merged);
+      return merged;
+    });
+  };
+
+  // Multi-day job / task spans covering the open day.
+  const daySpans = useMemo(
+    () => [...jobSpans, ...taskSpans].filter((s) => selectedDateStr >= s.start && selectedDateStr <= s.end),
+    [jobSpans, taskSpans, selectedDateStr],
+  );
+
+  // Day-view events — spanned jobs/tasks already render as one span chip.
+  const dayViewEvents = useMemo(
+    () => selectedEvents.filter((e) => !(
+      (e.type === 'job_start' && spannedQuoteIds.has(e.meta?.id))
+      || (e.type === 'gantt_task' && spannedTaskIds.has(e.meta?.id))
+    )),
+    [selectedEvents, spannedQuoteIds, spannedTaskIds],
+  );
+
+  // Time of day for a day-view event, when the record carries one.
+  const dayEventTime = (ev) => {
+    if (ev.type === 'meeting') {
+      const m = meetingMap[ev.meta?.id];
+      const s = hhmmToMinutes(m?.start_time);
+      if (s == null) return null;
+      return {
+        startMin: s,
+        endMin: hhmmToMinutes(m?.end_time),
+        label: [m.start_time, m.end_time].filter(Boolean).join('–'),
+      };
+    }
+    if (ev.type === 'site_visit') {
+      const l = leadMap[ev.meta?.id];
+      if (!l) return null;
+      const s = hhmmToMinutes(l.site_visit_start_time);
+      const e = hhmmToMinutes(l.site_visit_end_time);
+      if (s == null && e == null) {
+        const preset = PRESET_WINDOW_MINUTES[l.site_visit_time_window];
+        return preset ? { startMin: preset.start, endMin: preset.end, label: preset.label } : null;
+      }
+      return { startMin: s ?? e, endMin: e, label: siteVisitTimeLabel(l) };
+    }
+    if (ev.type === 'ai_block') {
+      const b = (data?.blocks || []).find((x) => x.id === ev.meta?.id);
+      if (!b) return null;
+      const startIso = String(b.start_at || '');
+      const endIso = String(b.end_at || '');
+      // A block spanning several days only has times on its first/last day.
+      const s = startIso.slice(0, 10) === selectedDateStr ? hhmmToMinutes(startIso.slice(11, 16)) : null;
+      const e = endIso.slice(0, 10) === selectedDateStr ? hhmmToMinutes(endIso.slice(11, 16)) : null;
+      if (s == null) return null;
+      return {
+        startMin: s,
+        endMin: e,
+        label: [startIso.slice(11, 16), endIso.slice(11, 16)].filter(Boolean).join('–'),
+      };
+    }
+    return null;
+  };
+
   if (role && !ALLOWED_ROLES.includes(role)) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center">
@@ -1051,6 +1128,28 @@ export default function MasterCalendar() {
             </div>
           ) : (
             <>
+              {viewMode === 'day' && (
+                <div onDragOver={handleDragOver} onDrop={(e) => handleDrop(e, selectedDate)}>
+                  <DayHoursBar
+                    weekdayLabel={format(selectedDate, 'EEEE')}
+                    value={dayHoursForDate}
+                    onChange={updateDayHours}
+                    onReset={() => updateDayHours(defaultDayHours()[dayWeekday])}
+                  />
+                  <DayTimeline
+                    events={dayViewEvents}
+                    spans={daySpans}
+                    startMin={dayRangeStart}
+                    endMin={dayRangeEnd}
+                    timeOf={dayEventTime}
+                    styleOf={eventStyle}
+                    isClickable={(ev) => CLICK_OPENS_RECORD.has(ev.type)}
+                    onEventClick={openLeadCard}
+                    isDraggable={(ev) => DRAGGABLE_TYPES.has(ev.type) && !!ev.meta}
+                    onDragStart={(evt, e) => handleDragStart(e, evt)}
+                  />
+                </div>
+              )}
               {viewMode !== 'day' && (
                 <div className="grid grid-cols-7 mb-2">
                   {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => (
@@ -1058,7 +1157,8 @@ export default function MasterCalendar() {
                   ))}
                 </div>
               )}
-              <div className={`grid grid-cols-7 gap-1 ${viewMode === 'day' ? '!grid-cols-1' : ''}`}>
+              {viewMode !== 'day' && (
+              <div className="grid grid-cols-7 gap-1">
                 {days.map(day => {
                   const ds = format(day, 'yyyy-MM-dd');
                   const dayEvents = byDate[ds] || [];
@@ -1178,6 +1278,7 @@ export default function MasterCalendar() {
                   );
                 })}
               </div>
+              )}
             </>
           )}
         </Card>
