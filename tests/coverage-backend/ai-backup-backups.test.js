@@ -381,6 +381,19 @@ describe('runScheduledBackup (nightly driver)', () => {
     expect(nonRecordObjects.length).toBeGreaterThan(0);
   });
 
+  // When fixed, change it.fails to it
+  // A scheduled run still exporting at 07:00 pauses ("resumes at 02:00"). At 02:00 the
+  // nightly start sees no progress for 19 hours, closes it as incomplete and starts over,
+  // so a backup that needs more than one night's window never finishes. The live run on
+  // Nov 22, 2026 took 4 h 8 min of the 5-hour window (Live System Log L14).
+  it.fails('KNOWN BUG NEW-BK-2: a backup paused by the 07:00 cut-off is resumed the next night, not thrown away', async () => {
+    freeze('2026-11-17T07:00:00.000Z'); // 02:00 Toronto
+    const lastNight = '2026-11-16T11:59:00.000Z'; // 06:59 Toronto, just before the pause
+    const { env, drv } = await driverEnv({ extra: { BackupRun: [{ id: 'paused', status: 'exporting', trigger: 'scheduled', run_date: '2026-11-16', started_at: '2026-11-16T07:00:00.000Z', updated_date: lastNight, created_date: lastNight, entities_completed: 100, entity_total: 121 }] } });
+    await drv.call({ mode: 'start' });
+    expect(env.records('BackupRun').find((r) => r.id === 'paused').status).not.toBe('partial');
+  });
+
   it.todo('D24: a verified backup can be restored into a separate test app, keeping record ids so customer links still work');
 });
 
