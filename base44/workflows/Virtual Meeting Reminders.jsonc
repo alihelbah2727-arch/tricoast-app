@@ -1,6 +1,6 @@
 {
   "name": "Virtual Meeting Reminders",
-  "description": "Every 10 minutes, emails all invitees of each upcoming virtual meeting a reminder 24 hours before and again 1 hour before the meeting. Each reminder is marked on the meeting so it is never sent twice.",
+  "description": "Every 10 minutes, emails all invitees of each upcoming virtual meeting a single reminder 15 minutes before it starts. The reminder is marked on the meeting so it is never sent twice.",
   "trigger": {
     "condition": null,
     "config": {
@@ -36,7 +36,7 @@
           "then": "end",
           "x-base44": {
             "title": "Send meeting reminders",
-            "description": "24-hour and 1-hour notice to invitees"
+            "description": "15-minute notice to invitees"
           }
         }
       }

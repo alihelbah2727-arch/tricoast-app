@@ -107,12 +107,12 @@ ${rsvpBlock(rsvpToken)}
 </html>`;
 }
 
-// ── Reminder emails (24 hours before and 1 hour before the meeting) ──────────
+// ── Reminder email (15 minutes before the meeting) ──────────────────────────
 
-export type ReminderWindow = '24h' | '1h';
+export type ReminderWindow = '15m';
 
 export function reminderLead(window: ReminderWindow): string {
-  return window === '24h' ? 'in 24 hours' : 'in 1 hour';
+  return window === '15m' ? 'in 15 minutes' : 'soon';
 }
 
 export function reminderSubject(meeting: any, window: ReminderWindow): string {

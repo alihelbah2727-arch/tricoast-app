@@ -89,6 +89,10 @@ export default async function (req) {
         // Only the occurrence being edited carries the organizer's new date; the
         // rest keep the slot they were created on.
         if (isPrimary) patch.meeting_date = meetingDate;
+        // A moved slot deserves its own 15-minute reminder.
+        const moved = String(occurrence.start_time || '') !== startTime
+          || (isPrimary && String(occurrence.meeting_date || '').slice(0, 10) !== meetingDate);
+        if (moved) patch.reminder_15m_sent_at = null;
 
         const saved = await base44.asServiceRole.entities.CalendarMeeting.update(occurrence.id, patch);
         if (isPrimary) updated = saved;
@@ -157,6 +161,9 @@ export default async function (req) {
     const added = invitees.filter((e) => !previous.includes(e));
     const removed = previous.filter((e) => !invitees.includes(e));
 
+    const moved = String(meeting.meeting_date || '').slice(0, 10) !== meetingDate
+      || String(meeting.start_time || '') !== startTime;
+
     let updated = await base44.asServiceRole.entities.CalendarMeeting.update(meetingId, {
       title,
       description,
@@ -164,6 +171,7 @@ export default async function (req) {
       start_time: startTime,
       end_time: endTime,
       invitee_emails: invitees,
+      ...(moved ? { reminder_15m_sent_at: null } : {}),
     });
 
     // Someone taken off the list no longer has a meeting to answer for.

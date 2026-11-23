@@ -25,8 +25,8 @@ function meetingStart(dateStr: string, timeStr: string): Date | null {
   return new Date(asUtc - (zonedAsUtc - asUtc));
 }
 
-// Scheduled job: emails every invitee of each upcoming virtual meeting a reminder
-// 24 hours before and again 1 hour before, each exactly once.
+// Scheduled job: emails every invitee of each upcoming virtual meeting a single
+// reminder 15 minutes before it starts, sent exactly once per meeting.
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -62,10 +62,10 @@ export default async function (req) {
       const untilStart = start.getTime() - now;
       if (untilStart <= 0) continue; // already under way or finished
 
-      // Each reminder has its own window so the same one never resends.
-      const windows = [];
-      if (!meeting.reminder_24h_sent_at && untilStart <= 24 * HOUR_MS && untilStart > 23 * HOUR_MS) windows.push('24h');
-      if (!meeting.reminder_1h_sent_at && untilStart <= HOUR_MS && untilStart >= 5 * MINUTE_MS) windows.push('1h');
+      // One reminder inside the final 15 minutes; the sent marker keeps it from
+      // going out again on the next poll.
+      const windows: Array<'15m'> = [];
+      if (!meeting.reminder_15m_sent_at && untilStart <= 15 * MINUTE_MS) windows.push('15m');
 
       for (const window of windows) {
         if (dryRun) {
@@ -76,10 +76,9 @@ export default async function (req) {
         const sent = delivery.filter((d) => d.status === 'sent').length;
         const failed = delivery.length - sent;
         if (sent > 0) {
-          const patch = window === '24h'
-            ? { reminder_24h_sent_at: new Date().toISOString() }
-            : { reminder_1h_sent_at: new Date().toISOString() };
-          await base44.asServiceRole.entities.CalendarMeeting.update(meeting.id, patch).catch(() => null);
+          await base44.asServiceRole.entities.CalendarMeeting
+            .update(meeting.id, { reminder_15m_sent_at: new Date().toISOString() })
+            .catch(() => null);
         }
         reminders.push({ meeting_id: meeting.id, window, sent, failed });
 
@@ -88,7 +87,7 @@ export default async function (req) {
             type: 'general',
             recipient_email: invitees.join(', ').slice(0, 500),
             recipients: invitees.join(', ').slice(0, 500),
-            subject: `${window === '24h' ? '24-hour' : '1-hour'} reminder: ${meeting.title} (${longDate(meeting.meeting_date)})`,
+            subject: `15-minute reminder: ${meeting.title} (${longDate(meeting.meeting_date)})`,
             sent_by_email: user.email || 'system',
             status: sent > 0 ? 'success' : 'failed',
             details: `virtual_meeting_reminder|meeting_id=${meeting.id}|window=${window}|sent=${sent}|failed=${failed}`,
