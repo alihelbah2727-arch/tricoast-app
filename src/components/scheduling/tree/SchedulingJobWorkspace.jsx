@@ -38,6 +38,7 @@ function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verif
   const contractorRows = getAssignedContractorRows(q, scopeCardContractors);
   const conflicts = getConflictReasons(q);
   const otherConflicts = conflicts.filter(c => c.key !== 'scope_change');
+  const readinessBlockers = job.readinessBlockers || [];
   const eta = materialEtaByQuote[q.id] || { total: 0, withEta: 0, delivered: 0 };
   const urgency = paymentUrgency[q.id];
   const jobCity = resolveQuoteCity(q);
@@ -164,6 +165,18 @@ function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verif
         <Card className="p-3">
           <div className="flex items-center gap-2"><CheckCircle2 className={`w-4 h-4 ${job.readyForStart ? 'text-emerald-500' : 'text-amber-500'}`} /><span className="text-xs font-semibold">Scheduling Status</span></div>
           <p className="text-xs text-muted-foreground mt-1">{job.schedStatus}{job.daysRemaining !== null ? ` · ${job.daysRemaining < 0 ? `${Math.abs(job.daysRemaining)}d late` : `${job.daysRemaining}d`}` : ''}</p>
+          {readinessBlockers.length > 0 ? (
+            <ul className="mt-1.5 space-y-1">
+              {readinessBlockers.map(b => (
+                <li key={b.key} className="flex items-start gap-1.5 text-[11px] leading-snug" title={b.detail}>
+                  <span className="mt-[5px] w-1 h-1 rounded-full bg-amber-500 shrink-0" />
+                  <span className="text-foreground/80">{b.label}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-[11px] font-medium text-emerald-600 mt-1">No blockers — ready to schedule</p>
+          )}
         </Card>
       </div>
 

@@ -22,6 +22,7 @@ import {
   getSchedulingStatus, hasSchedulingConflict, hasUnassignedTrades, SCHED_NEXT_6,
 } from './schedulingTree';
 import { getConflictReasons } from '@/lib/schedulingCascade';
+import { getReadinessBlockers } from '@/lib/schedulingReadiness';
 import SchedulingTreeFilters from './SchedulingTreeFilters';
 import SchedulingTree from './SchedulingTree';
 import SchedulingJobWorkspace from './SchedulingJobWorkspace';
@@ -419,6 +420,7 @@ export default function SchedulingTreeHub() {
       progressPct,
       eta,
       materialsProgress,
+      readinessBlockers: getReadinessBlockers(q, materials, poSentByOrderId),
       completed: completedSet.has(q.id),
       outstandingTaskCount,
       pendingApprovals: 0,
@@ -461,6 +463,7 @@ export default function SchedulingTreeHub() {
     return {
       quote: q, report, materials, schedStatus,
       readyForStart: true, readinessPct: 100, progressPct: getProgressPct(q, materials, report),
+      readinessBlockers: [],
       completed: true, outstandingTaskCount: 0, pendingApprovals: 0, unassignedTrades: 0, exceptions: 0,
       daysRemaining: daysUntilStart(q), startWeek: getStartWeek(q), territory: getJobTerritory(q),
       stage: getPurchasingStage(q, completedSet), childJobs: [],
