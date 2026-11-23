@@ -152,7 +152,9 @@ function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verif
                 : `ETA ${format(new Date(`${eta.earliest}T12:00:00`), 'MMM d')} – ${format(new Date(`${eta.latest}T12:00:00`), 'MMM d, yyyy')}`}
             </p>
           )}
-          <p className="text-xs text-muted-foreground mt-0.5">{inStockCount > 0 ? `${inStockCount} in stock` : 'None in stock'}</p>
+          {inStockCount > 0 && (
+            <p className="text-xs text-muted-foreground mt-0.5">{inStockCount} in stock</p>
+          )}
         </Card>
         <Card className="p-3">
           <div className="flex items-center gap-2"><AlertTriangle className={`w-4 h-4 ${conflicts.length > 0 ? 'text-red-500' : 'text-muted-foreground'}`} /><span className="text-xs font-semibold">Conflicts</span></div>
