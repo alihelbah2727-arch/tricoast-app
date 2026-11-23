@@ -140,3 +140,29 @@ describe('buildAfsScopeBlock: change orders folded into the job', () => {
     expect(block.text).not.toContain('Add second niche');
   });
 });
+
+describe('Re-check Scheduling Readiness automation on rough-material lines (NEW-WF-1)', () => {
+  // The automation "Re-check Scheduling Readiness on Material ETA Change" fires on every
+  // MaterialLineItem create/update/delete with no condition. Rough lines carry no quote_id
+  // (by design), so the function falls back to the event's entity id, which is the line's own
+  // id, finds no quote and answers 404. A rough list of 80 lines gives 80 failed runs.
+  const data = () => ({
+    Quote: [quote({ customer_signature_date: '2026-11-01' })],
+    MaterialOrder: [{ id: 'mo1', quote_id: 'q1', order_number: 'TC-700' }],
+    MaterialLineItem: [{ id: 'mli-1', material_order_id: 'mo1', material_type: 'Rough', material: 'Drywall', quantity: 6 }],
+  });
+  const event = { event: { type: 'create', entity_name: 'MaterialLineItem', entity_id: 'mli-1' }, data: { id: 'mli-1', material_order_id: 'mo1', material_type: 'Rough' } };
+
+  it('CURRENT: the run fails with "Quote not found" for a rough line', async () => {
+    const { fn } = await setup('checkSchedulingReadiness', { data: data() });
+    const res = await fn.call(event, { anonymous: true });
+    expect(res.status).toBe(404);
+  });
+
+  // When fixed, change it.fails to it
+  it.fails('KNOWN BUG NEW-WF-1: a rough-material line event finds its job through the material order (or is skipped) instead of failing', async () => {
+    const { fn } = await setup('checkSchedulingReadiness', { data: data() });
+    const res = await fn.call(event, { anonymous: true });
+    expect(res.status).toBeLessThan(400);
+  });
+});
