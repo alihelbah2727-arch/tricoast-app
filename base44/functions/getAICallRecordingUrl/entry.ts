@@ -23,10 +23,21 @@ Deno.serve(async (req) => {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const isPrivileged = ['admin', 'sales_manager', 'data_admin'].includes(user.role);
-    if (!isPrivileged) return Response.json({ error: 'Forbidden' }, { status: 403 });
 
     const log = await base44.asServiceRole.entities.AICallLog.get(call_log_id);
     if (!log) return Response.json({ error: 'Call log not found' }, { status: 404 });
+
+    // The consultant who owns the lead may hear their own lead's calls.
+    if (!isPrivileged) {
+      const lead = log.lead_id
+        ? await base44.asServiceRole.entities.Lead.get(log.lead_id).catch(() => null)
+        : null;
+      const email = String(user.email || '').toLowerCase();
+      const ownsLead = !!lead && [lead.assigned_to_email, lead.coverage_rep_email]
+        .filter(Boolean)
+        .some((e: string) => String(e).toLowerCase() === email);
+      if (!ownsLead) return Response.json({ error: 'Forbidden' }, { status: 403 });
+    }
     if (!log.vapi_call_id) return Response.json({ error: 'No Vapi call id on this log' }, { status: 404 });
 
     const apiKey = process.env.VAPI_API_KEY;
