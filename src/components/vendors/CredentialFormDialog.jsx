@@ -73,8 +73,11 @@ export default function CredentialFormDialog({ open, onClose, onSave, credential
   };
 
   const handleSave = () => {
-    const status = computeStatus(form.expiry_date, form.has_no_expiry, form.credential_type);
-    onSave({ ...form, document_url: docUrl, document_name: docName, status });
+    // has_no_expiry is screen-only: the saved record keeps the outcome as its
+    // status ('No Expiry'), so the tick box itself is never sent.
+    const { has_no_expiry, ...fields } = form;
+    const status = computeStatus(form.expiry_date, has_no_expiry, form.credential_type);
+    onSave({ ...fields, document_url: docUrl, document_name: docName, status });
   };
 
   return (
