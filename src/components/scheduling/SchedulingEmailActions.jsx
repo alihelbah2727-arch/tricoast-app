@@ -165,29 +165,6 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
     enabled: sendScopeOpen && !!quote.id,
   });
 
-  // Always-on lookups so the Confirmed Start Date action can be gated on
-  // whether the material list has been marked complete/arrived on-site.
-  const { data: gatingMaterialOrder = null } = useQuery({
-    queryKey: ['scheduling-material-order', quote.id],
-    queryFn: async () => {
-      const orders = await base44.entities.MaterialOrder.filter({ quote_id: quote.id }, '-created_date', 5);
-      return orders[0] || null;
-    },
-    enabled: !!quote.id,
-    staleTime: 30000,
-  });
-  const { data: gatingMaterialItems = [] } = useQuery({
-    queryKey: ['scheduling-material-items-gate', quote.id],
-    queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: quote.id }),
-    enabled: !!quote.id,
-    staleTime: 30000,
-  });
-  // Mirrors the SchedulingChecklist "Materials Arrived On-Site" logic.
-  const materialsComplete = useMemo(() => {
-    const allArrived = gatingMaterialItems.length > 0 && gatingMaterialItems.every(m => m.received_on_site);
-    return !!gatingMaterialOrder?.materials_arrived_date || allArrived;
-  }, [gatingMaterialOrder, gatingMaterialItems]);
-
   // Critical scheduling gates: Payment 1 verified + Contract signed.
   const { data: gateReport = null } = useQuery({
     queryKey: ['scheduling-gate-report', quote.id],
@@ -780,14 +757,7 @@ Email: admin@tricoastrenos.com<br/>
       label: 'Contact Customer — Confirmed Start Date',
       isCall: true,
       done: confirmedDone,
-      lockedBy: (!materialsComplete && !overrideActive)
-        ? 'Materials must be marked complete / arrived on-site before booking a confirmed start date'
-        : null,
       send: async () => {
-        if (!materialsComplete && !overrideActive) {
-          toast.error('Cannot book a confirmed start date — material list is not marked complete.');
-          return;
-        }
         // Already marked done — allow unchecking to correct a mistake.
         if (confirmedDone) {
           await toggleCallAction('confirmed', 'called_confirmed_start', true, 'Confirmed call');
