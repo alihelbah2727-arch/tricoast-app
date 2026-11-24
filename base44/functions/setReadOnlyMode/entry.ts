@@ -18,9 +18,6 @@ const KEY = 'read_only_mode';
 export default async function(req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
-    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
-
     const currentState = await getReadOnlyState(base44);
 
     let body: any = {};
@@ -30,9 +27,21 @@ export default async function(req: Request): Promise<Response> {
       body = {};
     }
 
+    // Reading the current state is the routine poll every signed-in page makes,
+    // so it must answer even when the caller's session has lapsed — otherwise a
+    // stale tab turns a harmless check into a server error.
     if (typeof body?.active !== 'boolean') {
       return Response.json({ state: currentState });
     }
+
+    // Only switching the mode needs an identified caller.
+    let user: any = null;
+    try {
+      user = await base44.auth.me();
+    } catch {
+      user = null;
+    }
+    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     if (user.role !== 'admin') {
       return Response.json({ error: 'Forbidden — admin only' }, { status: 403 });
