@@ -40,11 +40,12 @@ export async function createSentVersionLink(quoteId, { channel = 'email', recipi
 export async function getLatestSentVersionToken(quoteId) {
   if (!quoteId) return null;
   try {
-    const page = await base44.entities.QuoteSendSnapshot.filter(
+    const rows = await base44.entities.QuoteSendSnapshot.filter(
       { quote_id: quoteId },
-      { sort: '-version_number', limit: 1 }
+      '-version_number',
+      1
     );
-    return page?.items?.[0]?.token || null;
+    return rows?.[0]?.token || null;
   } catch (_) {
     return null;
   }

@@ -113,7 +113,8 @@ export async function createQuoteSendSnapshot(base44: any, { quoteId, user, chan
   try {
     const last = await base44.asServiceRole.entities.QuoteSendSnapshot.filter(
       { quote_id: quoteId },
-      { sort: '-version_number', limit: 1 }
+      '-version_number',
+      1
     );
     const rows = Array.isArray(last) ? last : (last?.items || []);
     versionNumber = (rows[0]?.version_number || 0) + 1;
@@ -179,7 +180,8 @@ export async function latestQuoteSnapshotToken(base44: any, quoteId: string) {
   try {
     const last = await base44.asServiceRole.entities.QuoteSendSnapshot.filter(
       { quote_id: quoteId },
-      { sort: '-version_number', limit: 1 }
+      '-version_number',
+      1
     );
     const rows = Array.isArray(last) ? last : (last?.items || []);
     return rows[0]?.token || null;
