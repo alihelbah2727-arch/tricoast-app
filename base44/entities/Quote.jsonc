@@ -375,6 +375,11 @@
       "type": "string",
       "format": "date-time"
     },
+    "approved_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the quote's approval decision (approved or rejected) was recorded. Shown in the Approvals list and My Approvals so a decision is never listed without its date."
+    },
     "is_active": {
       "type": "boolean",
       "default": true
@@ -421,6 +426,11 @@
       "type": "boolean",
       "default": false,
       "description": "When true, the contract PDF / signing page uses the TriCoast private contract template instead of the Home Depot Proposal & Agreement. Copied from the source Lead at quote creation; can also be edited directly on the quote."
+    },
+    "is_private_lead": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, this quote came from a private lead (a TriCoast-owned lead, or one whose lead number starts with PL-), so the builder treats it as a private job and does not offer the Home Depot-only steps. Set when a quote is created from a private lead and read by the Quote Builder."
     },
     "afs_pricing_visible": {
       "type": "boolean",
