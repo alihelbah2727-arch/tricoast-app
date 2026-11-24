@@ -262,9 +262,12 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
   const { data: customerQuotes = [] } = useQuery({
     queryKey: ['customerQuotes', linkedCustomer?.id, childLeadIds.join(',')],
     queryFn: async () => {
+      // One read for all child leads' quotes instead of one read per child lead.
       const results = await Promise.all([
         base44.entities.Quote.filter({ customer_id: linkedCustomer.id }, '-created_date', 50),
-        ...childLeadIds.map(cid => base44.entities.Quote.filter({ lead_id: cid }, '-created_date', 50)),
+        childLeadIds.length > 0
+          ? base44.entities.Quote.filter({ lead_id: { $in: childLeadIds } }, '-created_date', 100)
+          : Promise.resolve([]),
       ]);
       // Deduplicate by quote id
       const seen = new Set();
@@ -287,8 +290,9 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     queryKey: ['leadEmailLogs', quoteIds.join(',')],
     queryFn: async () => {
       if (!quoteIds.length) return [];
-      const results = await Promise.all(quoteIds.map(qid => base44.entities.EmailLog.filter({ quote_id: qid }, '-created_date', 50)));
-      return results.flat().sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
+      // One read for every quote's email log instead of one read per quote.
+      const logs = await base44.entities.EmailLog.filter({ quote_id: { $in: quoteIds } }, '-created_date', 200);
+      return logs.sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
     },
     enabled: quoteIds.length > 0 && open,
   });

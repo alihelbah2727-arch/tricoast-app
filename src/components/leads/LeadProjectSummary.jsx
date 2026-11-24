@@ -104,8 +104,8 @@ export default function LeadProjectSummary({ lead, linkedCustomer, customerQuote
     queryKey: ['leadMaterialOrders', customerQuotes.map(q => q.id).join(',')],
     queryFn: async () => {
       if (!customerQuotes || customerQuotes.length === 0) return [];
-      const results = await Promise.all(customerQuotes.map(q => base44.entities.MaterialOrder.filter({ quote_id: q.id })));
-      return results.flat();
+      // One read for every quote's material orders instead of one read per quote.
+      return base44.entities.MaterialOrder.filter({ quote_id: { $in: customerQuotes.map(q => q.id) } });
     },
     enabled: customerQuotes && customerQuotes.length > 0,
   });
