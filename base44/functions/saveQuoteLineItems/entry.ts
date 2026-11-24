@@ -252,10 +252,31 @@ export default async function(req) {
     // Materials: same rule — delete only managed rows the editor dropped, update the
     // rest in place, create new ones. AFS Archive snapshots are read-only
     // record-keeping owned by the AFS configurator, so they are never touched.
+    //
+    // A material row can be mid-edit when a save runs: a quantity being retyped
+    // arrives as '' (or text), an amount as a formatted string. MaterialLineItem
+    // stores real numbers and rejects the whole write on a string value, which
+    // failed every material line in the save. Coerce the numeric fields here so a
+    // half-typed field can never block a save; a blank quantity is 1, blank
+    // amounts are 0.
+    const toNumber = (v, fallback) => {
+      if (v === '' || v === null || v === undefined) return fallback;
+      const n = Number(v);
+      return Number.isFinite(n) ? n : fallback;
+    };
+    const coerceMaterialNumbers = (m) => {
+      const out = { ...m };
+      ['quantity', 'unit_price', 'material_allowance', 'retail', 'price_per_unit_sold', 'total_allowance', 'orig_quantity']
+        .forEach((f) => {
+          if (out[f] === undefined) return;
+          out[f] = toNumber(out[f], f === 'quantity' ? 1 : 0);
+        });
+      return out;
+    };
     await Promise.all(matToDelete.map((m) => retryWithBackoff(() => base44.asServiceRole.entities.MaterialLineItem.delete(m.id)).catch(() => {})));
     const savedMaterials = await Promise.all((Array.isArray(materials) ? materials : []).map((m) => {
       const { _key, id, created_date, updated_date, created_by, ...mData } = m;
-      const payload = { ...mData, quote_id: quoteId };
+      const payload = { ...coerceMaterialNumbers(mData), quote_id: quoteId };
       if (!payload.client_row_id && m?._key != null) payload.client_row_id = String(m._key);
       const match = matClaims.get(rowIdentity(m)) || claimRow(payload, oldMatById, oldMatByCid);
       if (match) {
