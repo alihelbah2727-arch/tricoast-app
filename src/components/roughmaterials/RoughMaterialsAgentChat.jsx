@@ -68,6 +68,7 @@ export default function RoughMaterialsAgentChat({ quote, listId, itemCount = 0, 
         action,
       });
       queryClient.invalidateQueries({ queryKey: ['roughMaterialInstructionProposals', listId] });
+      queryClient.invalidateQueries({ queryKey: ['roughMaterialInstructionProposalCount', listId] });
       toast.success(action === 'discard' ? 'Proposal discarded' : 'Instruction saved');
     } catch (e) {
       toast.error(e?.response?.data?.error || e?.message || 'That proposal could not be saved');

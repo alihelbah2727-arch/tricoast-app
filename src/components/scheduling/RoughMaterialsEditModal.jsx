@@ -76,7 +76,7 @@ export default function RoughMaterialsEditModal({ quote, open, onClose, childQuo
   // Instruction proposals the RM Agent drafted from this list's chat and the PM
   // has not confirmed yet (shown as a badge on the RM Agent button).
   const { data: proposalCount = 0 } = useQuery({
-    queryKey: ['roughMaterialInstructionProposals', latestList?.id],
+    queryKey: ['roughMaterialInstructionProposalCount', latestList?.id],
     queryFn: async () => {
       const rows = await base44.entities.RoughMaterialInstruction.filter(
         { list_id: latestList.id, status: 'Proposed' }, '-created_date', 50
