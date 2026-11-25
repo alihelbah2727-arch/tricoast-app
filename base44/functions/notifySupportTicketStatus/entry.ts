@@ -15,6 +15,31 @@ const STATUS_NOTES: Record<string, string> = {
 const LOGO_URL = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/7d79be8af_download6.png';
 const APP_URL = 'https://tricoast-os.com';
 
+const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
+
+// Reporter mailboxes on the company domain filter the platform's default sender,
+// so ticket updates go out through the app's verified branded domain — the same
+// path every other staff-facing notification in Tri Coast OS uses. The platform
+// integration is only the fallback when the branded key is not configured.
+async function sendBranded(to: string, subject: string, html: string): Promise<boolean> {
+  if (!RESEND_API_KEY) return false;
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      from: 'Tri Coast OS Support <noreply@tricoast-os.com>',
+      to,
+      subject,
+      html: `<!DOCTYPE html><html><head><meta charset="UTF-8"/></head><body style="margin:0;padding:0;">${html}</body></html>`,
+    }),
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(`Resend error: ${err}`);
+  }
+  return true;
+}
+
 // Emails the ticket reporter whenever an admin changes the ticket's status.
 // Called after the status has already been saved, so a mail failure never
 // reverts the ticket — the caller reports the failure instead.
@@ -95,14 +120,25 @@ Deno.serve(async (req) => {
   </div>
 </div>`.trim();
 
-    await base44.asServiceRole.integrations.Core.SendEmail({
-      to,
-      subject,
-      body: bodyHtml,
-      from_name: 'Tri Coast OS Support',
-    });
+    let via = 'resend';
+    let branded = false;
+    try {
+      branded = await sendBranded(to, subject, bodyHtml);
+    } catch (e) {
+      console.error('Branded ticket email failed, falling back to platform sender:', (e as Error).message);
+    }
+    if (!branded) {
+      via = 'platform';
+      await base44.asServiceRole.integrations.Core.SendEmail({
+        to,
+        subject,
+        body: bodyHtml,
+        from_name: 'Tri Coast OS Support',
+        category: 'transactional',
+      });
+    }
 
-    return Response.json({ success: true, emailed_to: to, status: new_status });
+    return Response.json({ success: true, emailed_to: to, status: new_status, via });
   } catch (error) {
     console.error('notifySupportTicketStatus error:', error);
     return Response.json({ error: (error as Error).message }, { status: 500 });

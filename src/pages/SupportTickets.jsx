@@ -84,28 +84,9 @@ export default function SupportTickets() {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.SupportTicket.update(id, data),
-    onSuccess: async (_updated, variables) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['support-tickets'] });
       setSelectedTicket(null);
-
-      // A status change emails the reporter. The status is already saved, so a
-      // failed notification is reported without undoing the change.
-      const previousStatus = variables?.previousStatus;
-      const newStatus = variables?.data?.status;
-      if (!previousStatus || !newStatus || previousStatus === newStatus) return;
-      try {
-        await base44.functions.invoke('notifySupportTicketStatus', {
-          ticket_id: variables.id,
-          previous_status: previousStatus,
-          new_status: newStatus,
-        });
-      } catch (e) {
-        toast({
-          variant: 'destructive',
-          title: 'Status saved — reporter not emailed',
-          description: e?.message || 'The status notification email could not be sent.',
-        });
-      }
     },
   });
 
@@ -122,7 +103,12 @@ export default function SupportTickets() {
     deleteMutation.mutate(selectedTicket.id);
   };
 
-  const handleStatusChange = (ticket, newStatus) => {
+  // A status change always emails the reporter. The notification is awaited right
+  // after the change is saved, so a mail problem is reported without undoing it.
+  const handleStatusChange = async (ticket, newStatus) => {
+    const previousStatus = ticket.status;
+    if (!newStatus || previousStatus === newStatus) return;
+
     const updates = { status: newStatus };
     if (newStatus === 'resolved') {
       updates.resolved_by = user?.email;
@@ -131,7 +117,39 @@ export default function SupportTickets() {
       // so they are saved with the status change before the email goes out.
       updates.admin_notes = adminNotes;
     }
-    updateMutation.mutate({ id: ticket.id, data: updates, previousStatus: ticket.status });
+
+    try {
+      await updateMutation.mutateAsync({ id: ticket.id, data: updates });
+    } catch (e) {
+      toast({
+        variant: 'destructive',
+        title: 'Status not saved',
+        description: e?.message || 'The ticket status could not be saved.',
+      });
+      return;
+    }
+
+    try {
+      const res = await base44.functions.invoke('notifySupportTicketStatus', {
+        ticket_id: ticket.id,
+        previous_status: previousStatus,
+        new_status: newStatus,
+      });
+      const payload = res?.data || res || {};
+      if (payload?.skipped === 'no_reporter_email') {
+        toast({
+          variant: 'destructive',
+          title: 'Status saved — reporter not emailed',
+          description: 'This ticket has no reporter email on file.',
+        });
+      }
+    } catch (e) {
+      toast({
+        variant: 'destructive',
+        title: 'Status saved — reporter not emailed',
+        description: e?.response?.data?.error || e?.message || 'The status notification email could not be sent.',
+      });
+    }
   };
 
   const handleSaveNotes = () => {
@@ -474,10 +492,7 @@ const CATEGORY_CONFIG = {
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Status</p>
                 <Select
                   value={selectedTicket.status}
-                  onValueChange={(val) => {
-                    setSelectedTicket(prev => ({ ...prev, status: val }));
-                    handleStatusChange(selectedTicket, val);
-                  }}
+                  onValueChange={(val) => handleStatusChange(selectedTicket, val)}
                 >
                   <SelectTrigger>
                     <SelectValue />
