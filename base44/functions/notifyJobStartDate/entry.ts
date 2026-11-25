@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
+import { buildConfirmedStartDateEmail } from '../../shared/customerStartDateEmail.ts';
 
 function formatDate(dateStr) {
   const d = new Date(dateStr + 'T12:00:00');
@@ -29,6 +30,62 @@ export default async function(req) {
     const startDateFormatted = formatDate(startDate);
     const materialOrderDate = subtractDays(startDate, 3);
 
+    // The customer is told their confirmed start date as soon as scheduling saves
+    // one — the same email the manual "Confirmed Start Date" action sends.
+    const customerEmail = String(quote.customer_email || '').trim();
+    let customerResult: { sent: boolean; to?: string; reason?: string } = { sent: false, reason: 'no_customer_email' };
+    if (customerEmail) {
+      // Only a real clock time belongs in the "between …" sentence; a preset
+      // label such as "All day" would read wrong, so the template's arrival
+      // window is used instead.
+      const deliveryWindow = [quote.customer_delivery_time, quote.customer_delivery_time_end]
+        .filter((v: unknown) => typeof v === 'string' && v.includes(':'))
+        .join(' – ');
+      const { subject: customerSubject, body: customerBody } = buildConfirmedStartDateEmail({
+        customerName: quote.customer_name,
+        startDateStr: startDateFormatted,
+        renovationType: quote.renovation_type,
+        quoteNumber: quote.quote_number || quoteId,
+        timeInterval: deliveryWindow,
+        senderName: user.full_name || user.email,
+      });
+      try {
+        await base44.asServiceRole.integrations.Core.SendEmail({
+          from_name: 'TriCoast Renovations',
+          to: customerEmail,
+          subject: customerSubject,
+          body: customerBody,
+          category: 'transactional',
+        });
+        customerResult = { sent: true, to: customerEmail };
+        try {
+          await base44.asServiceRole.entities.EmailLog.create({
+            type: 'general',
+            direction: 'outbound',
+            recipient_email: customerEmail,
+            recipients: customerEmail,
+            customer_name: quote.customer_name || '',
+            subject: customerSubject,
+            sent_by_email: user.email,
+            status: 'sent',
+            sent_at: new Date().toISOString(),
+            details: `Confirmed start date ${startDateFormatted} — ${quote.quote_number || quoteId}`,
+          });
+        } catch (logErr) {
+          console.error('Start date email log failed:', logErr);
+        }
+      } catch (mailErr) {
+        console.error('Customer start date email failed:', mailErr);
+        customerResult = { sent: false, reason: (mailErr as Error).message };
+      }
+    }
+
+    const customerNote = customerResult.sent
+      ? 'customer emailed'
+      : customerResult.reason === 'no_customer_email'
+        ? 'no customer email on file'
+        : 'customer email failed';
+
     const poOrderers = await base44.asServiceRole.entities.User.filter({ role: 'po_orderer' });
     const recipients = poOrderers.filter(
       (u, i, arr) => arr.findIndex(x => x.email === u.email) === i
@@ -44,13 +101,13 @@ export default async function(req) {
     );
 
     if (recipients.length === 0 && financeRecipients.length === 0) {
-      return Response.json({ success: true, message: 'No recipients configured.', notified: 0 });
+      return Response.json({ success: true, message: `Start date ${startDateFormatted} saved — ${customerNote}; no internal recipients configured.`, notified: 0, customer: customerResult });
     }
 
     const eligibleRecipients = await filterRecipientsByNotificationRule(base44, 'job_start_date', recipients);
     const eligibleFinance = await filterRecipientsByNotificationRule(base44, 'job_start_date', financeRecipients);
     if (eligibleRecipients.length === 0 && eligibleFinance.length === 0) {
-      return Response.json({ success: true, message: 'Job-start-date notification disabled by notification rules.', notified: 0 });
+      return Response.json({ success: true, message: `Start date ${startDateFormatted} saved — ${customerNote}; internal notification disabled by notification rules.`, notified: 0, customer: customerResult });
     }
 
     const message = `📅 Job start date set for ${quote.customer_name || '—'} (${quote.quote_number || quoteId}): ${startDateFormatted}. Please ensure all materials are ordered by ${materialOrderDate} (3 days prior).`;
@@ -117,8 +174,9 @@ export default async function(req) {
 
     return Response.json({
       success: true,
-      message: `Purchasing emailed & notified + finance alerted for 2nd payment (${startDateFormatted}) — ${eligibleRecipients.length} purchasing, ${eligibleFinance.length} finance.`,
+      message: `Start date ${startDateFormatted} saved — ${customerNote}, ${eligibleRecipients.length} purchasing and ${eligibleFinance.length} finance notified.`,
       notified: eligibleRecipients.length + eligibleFinance.length,
+      customer: customerResult,
     });
   } catch (error) {
     console.error('notifyJobStartDate error:', error);
