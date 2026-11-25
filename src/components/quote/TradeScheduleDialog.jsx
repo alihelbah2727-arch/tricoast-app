@@ -76,7 +76,7 @@ export default function TradeScheduleDialog({ open, onOpenChange, trade, quote, 
         && (existing.date !== startDate || existing.type !== 'confirmed');
       if (newlyConfirmed) {
         try {
-          const mail = await base44.functions.invoke('notifyJobStartDate', { quoteId: quote.id, startDate });
+          const mail = await base44.functions.invoke('notifyJobStartDate', { quoteId: quote.id, startDate, customerOnly: true });
           if (mail.data?.customer?.sent) customerNote = ' — customer emailed';
           else if (mail.data?.customer?.reason === 'no_customer_email') customerNote = ' — no customer email on file';
         } catch {

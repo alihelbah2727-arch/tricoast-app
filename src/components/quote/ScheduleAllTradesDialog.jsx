@@ -570,6 +570,25 @@ Scheduling — TriCoast Renovations
         onOpenChange(false);
       } else if (dateType === 'confirmed') {
         toast.success(`Confirmed start dates saved for ${selectedTrades.join(', ')}`);
+        // The customer gets the confirmed start date email the moment the job is
+        // confirmed from here — same email the scheduling hub sends.
+        try {
+          const mail = await base44.functions.invoke('notifyJobStartDate', {
+            quoteId: quote.id,
+            startDate: labourStartDate,
+            customerOnly: true,
+          });
+          const customer = mail.data?.customer;
+          if (customer?.sent) {
+            toast.success(`Confirmed start date email sent to ${customer.to}`);
+          } else if (customer?.reason === 'no_customer_email') {
+            toast.warning('Customer not emailed — no email address on file');
+          } else {
+            toast.warning('Customer confirmed start date email failed to send');
+          }
+        } catch {
+          toast.warning('Customer confirmed start date email failed to send');
+        }
         onOpenChange(false);
       } else {
         onOpenChange(false);
@@ -864,6 +883,7 @@ Scheduling — TriCoast Renovations
                 <ul className="space-y-1 text-amber-700 pl-5 list-disc">
                   <li><strong>PO Orderer:</strong> Order materials by <strong>{materialOrderDate}</strong> (3 days before Labour start)</li>
                   <li><strong>Finance:</strong> Verify 2nd payment for quote <strong>{quote?.quote_number}</strong></li>
+                  <li><strong>Customer:</strong> Confirmed start date email</li>
                 </ul>
               </div>
             )}

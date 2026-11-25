@@ -19,7 +19,7 @@ export default async function(req) {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { quoteId, startDate } = await req.json();
+    const { quoteId, startDate, customerOnly } = await req.json();
     if (!quoteId || !startDate) {
       return Response.json({ error: 'Missing quoteId or startDate' }, { status: 400 });
     }
@@ -85,6 +85,18 @@ export default async function(req) {
       : customerResult.reason === 'no_customer_email'
         ? 'no customer email on file'
         : 'customer email failed';
+
+    // Callers that already ran their own internal alerts (the scheduling dialogs
+    // notify purchasing and finance per trade) only need the customer email, so
+    // they must not trigger a second round of internal notifications.
+    if (customerOnly) {
+      return Response.json({
+        success: true,
+        message: `Confirmed start date ${startDateFormatted} — ${customerNote}`,
+        notified: 0,
+        customer: customerResult,
+      });
+    }
 
     const poOrderers = await base44.asServiceRole.entities.User.filter({ role: 'po_orderer' });
     const recipients = poOrderers.filter(
