@@ -68,6 +68,22 @@ export default function TradeScheduleDialog({ open, onOpenChange, trade, quote, 
       });
       refreshQuoteCaches(queryClient);
 
+      // The Labour start date IS the job's confirmed start date, so the customer
+      // gets the same confirmed-start-date email as from the scheduling hub.
+      // Re-saving an unchanged confirmed date never re-sends it.
+      let customerNote = '';
+      const newlyConfirmed = trade === 'Labour' && dateType === 'confirmed'
+        && (existing.date !== startDate || existing.type !== 'confirmed');
+      if (newlyConfirmed) {
+        try {
+          const mail = await base44.functions.invoke('notifyJobStartDate', { quoteId: quote.id, startDate });
+          if (mail.data?.customer?.sent) customerNote = ' — customer emailed';
+          else if (mail.data?.customer?.reason === 'no_customer_email') customerNote = ' — no customer email on file';
+        } catch {
+          customerNote = ' — customer email failed';
+        }
+      }
+
       const res = await base44.functions.invoke('notifyTradeScheduled', {
         quoteId: quote.id,
         trade,
@@ -77,7 +93,7 @@ export default function TradeScheduleDialog({ open, onOpenChange, trade, quote, 
 
       if (res.data?.success) {
         const label = dateType === 'tentative' ? 'Tentative' : 'Confirmed';
-        toast.success(`${trade} ${label.toLowerCase()} start ${format(new Date(startDate + 'T12:00:00'), 'MMMM d, yyyy')} — PO & Finance notified`);
+        toast.success(`${trade} ${label.toLowerCase()} start ${format(new Date(startDate + 'T12:00:00'), 'MMMM d, yyyy')} — PO & Finance notified${customerNote}`);
         onSaved?.(newDates);
         onOpenChange(false);
       } else {
@@ -158,6 +174,9 @@ export default function TradeScheduleDialog({ open, onOpenChange, trade, quote, 
               <ul className="space-y-1 text-amber-700 pl-5 list-disc break-words">
                 <li><strong>PO Orderer:</strong> Order materials by <strong>{materialOrderDate}</strong> (2 days before start)</li>
                 <li><strong>Finance:</strong> Verify 2nd payment for quote <strong>{quote?.quote_number}</strong></li>
+                {trade === 'Labour' && dateType === 'confirmed' && (
+                  <li><strong>Customer:</strong> Confirmed start date email</li>
+                )}
               </ul>
               {dateType === 'tentative' && (
                 <p className="text-amber-600 italic pt-0.5">Note: date is tentative — notifications will indicate this.</p>
