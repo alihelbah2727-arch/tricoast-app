@@ -13,6 +13,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { Headphones, Bug, AlertCircle, CheckCircle2, Clock, Loader2, User, Send, MessageSquare, ChevronDown, ChevronUp, Paperclip, X, Image } from 'lucide-react';
 import { formatDistanceToNow, format } from 'date-fns';
 import ReactMarkdown from 'react-markdown';
+import { useAllUsers } from '@/lib/useAllUsers';
 
 const STATUS_CONFIG = {
   open: { label: 'Open', color: 'bg-red-100 text-red-700', icon: AlertCircle },
@@ -28,6 +29,20 @@ const SOURCE_CONFIG = {
 };
 
 const getSource = (ticket) => (ticket?.type === 'bug' ? 'ai' : 'direct');
+
+// Some tickets are written straight to the entity by the AI support assistant,
+// which stores no reporter details. Fall back to the account that created the
+// ticket so those tickets name a real person instead of "Unknown User".
+const resolveReporter = (ticket, users = []) => {
+  const name = (ticket?.reporter_name || '').trim();
+  const email = (ticket?.reporter_email || '').trim();
+  if (name && email) return { name, email };
+  const creator = users.find(u => u.id === ticket?.created_by_id) || null;
+  return {
+    name: name || creator?.full_name || creator?.email || 'Unknown User',
+    email: email || creator?.email || '',
+  };
+};
 
 // Full date & timestamp, e.g. "Nov 23, 2026 at 11:58 AM"
 const formatTimestamp = (value) => {
@@ -63,6 +78,9 @@ export default function SupportTickets() {
     queryKey: ['support-tickets'],
     queryFn: () => base44.entities.SupportTicket.list('-created_date', 200),
   });
+
+  // Used to name the reporter on tickets that carry no reporter details.
+  const { data: allUsers = [] } = useAllUsers();
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.SupportTicket.update(id, data),
@@ -202,11 +220,12 @@ export default function SupportTickets() {
     if (!replyMessage.trim() && replyAttachments.length === 0) return;
     setIsSendingReply(true);
     try {
+      const reporter = resolveReporter(selectedTicket, allUsers);
       await base44.functions.invoke('replySupportTicket', {
         ticket_id: selectedTicket.id,
         reply_message: replyMessage,
-        reporter_email: selectedTicket.reporter_email,
-        reporter_name: selectedTicket.reporter_name,
+        reporter_email: reporter.email,
+        reporter_name: reporter.name,
         attachments: replyAttachments,
         cc_emails: replyCc.split(',').map(e => e.trim()).filter(Boolean),
       });
@@ -240,6 +259,10 @@ const CATEGORY_CONFIG = {
     in_progress: tickets.filter(t => t.status === 'in_progress').length,
     resolved: tickets.filter(t => t.status === 'resolved').length,
   };
+
+  const selectedReporter = selectedTicket
+    ? resolveReporter(selectedTicket, allUsers)
+    : { name: '', email: '' };
 
   const sourceCounts = {
     all: tickets.length,
@@ -331,6 +354,7 @@ const CATEGORY_CONFIG = {
             const StatusIcon = status.icon;
             const source = SOURCE_CONFIG[getSource(ticket)];
             const SourceIcon = source.icon;
+            const reporter = resolveReporter(ticket, allUsers);
             return (
               <Card
                 key={ticket.id}
@@ -345,8 +369,8 @@ const CATEGORY_CONFIG = {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-semibold text-sm">{ticket.reporter_name || 'Unknown User'}</span>
-                      <span className="text-xs text-muted-foreground">{ticket.reporter_email}</span>
+                      <span className="font-semibold text-sm">{reporter.name}</span>
+                      <span className="text-xs text-muted-foreground">{reporter.email}</span>
                       <Badge className={`${source.color} text-xs gap-1 inline-flex items-center`}>
                         <SourceIcon className="w-3 h-3" />
                         {source.label}
@@ -396,8 +420,8 @@ const CATEGORY_CONFIG = {
             <div className="space-y-4">
               <div className="flex items-center gap-2 text-sm flex-wrap">
                 <User className="w-4 h-4 text-muted-foreground" />
-                <span className="font-medium">{selectedTicket.reporter_name}</span>
-                <span className="text-muted-foreground">{selectedTicket.reporter_email}</span>
+                <span className="font-medium">{selectedReporter.name}</span>
+                <span className="text-muted-foreground">{selectedReporter.email}</span>
                 <Badge className={`${SOURCE_CONFIG[getSource(selectedTicket)].color} text-xs`}>
                   {SOURCE_CONFIG[getSource(selectedTicket)].label}
                 </Badge>
@@ -486,7 +510,7 @@ const CATEGORY_CONFIG = {
 
               <div className="border-t pt-4">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">
-                  Reply to {selectedTicket.reporter_name || selectedTicket.reporter_email}
+                  Reply to {selectedReporter.name}
                 </p>
                 <div className="flex items-center gap-2 mb-2">
                   <span className="text-xs text-muted-foreground shrink-0 w-6">CC:</span>
@@ -574,7 +598,7 @@ const CATEGORY_CONFIG = {
             </DialogHeader>
             <div className="py-4">
               <p className="text-sm text-muted-foreground">
-                Are you sure you want to delete this ticket from <strong className="font-medium">{selectedTicket?.reporter_name || selectedTicket?.reporter_email}</strong>?
+                Are you sure you want to delete this ticket from <strong className="font-medium">{selectedReporter.name}</strong>?
                 This action cannot be undone.
               </p>
             </div>
