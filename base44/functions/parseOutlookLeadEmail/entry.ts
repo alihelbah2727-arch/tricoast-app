@@ -828,6 +828,7 @@ Deno.serve(async (req) => {
             region: leadData.region,
             address: leadData.address,
             store_name: (leadData as any).store_name,
+            store_number: (leadData as any).store_number,
             renovation_type: leadData.renovation_type,
             lead_type: (leadData as any).lead_type,
           });

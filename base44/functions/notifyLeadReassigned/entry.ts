@@ -102,6 +102,7 @@ Deno.serve(async (req) => {
       region: lead.region,
       address: lead.address,
       store_name: lead.store_name,
+      store_number: lead.store_number,
       renovation_type: lead.renovation_type,
       lead_type: lead.lead_type,
     });

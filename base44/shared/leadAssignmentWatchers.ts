@@ -10,6 +10,8 @@
  *    as Edmonton, nobody is added.
  *  - Lead-type scoped: Benny's watcher (Tamara) is only copied on his Tile
  *    leads, never his other renovation types.
+ *  - Store scoped: every lead from stores 7184, 7228 and 7153 (Windsor East,
+ *    Windsor, Sarnia) copies Tamara, whoever the lead is assigned to.
  *
  * Keys are lowercased rep emails. Returns an array of lowercased email
  * addresses to add as CCs, always excluding the rep themselves.
@@ -21,6 +23,7 @@ export type LeadAssignmentContext =
       region?: string | null;
       address?: string | null;
       store_name?: string | null;
+      store_number?: string | null;
       renovation_type?: string | null;
       lead_type?: string | null;
     }
@@ -43,6 +46,22 @@ const LEAD_TYPE_SCOPED_WATCHERS: Record<string, { type: 'tile'; watchers: string
     watchers: ['tamara@tricoastrenos.com'],
   },
 };
+
+/**
+ * Store-number scoped watchers: every lead from one of these Home Depot stores
+ * copies the watcher on its assignment email, whoever the lead is assigned to.
+ */
+const STORE_SCOPED_WATCHERS: Record<string, string[]> = {
+  '7184': ['tamara@tricoastrenos.com'], // WINDSOR EAST
+  '7228': ['tamara@tricoastrenos.com'], // WINDSOR
+  '7153': ['tamara@tricoastrenos.com'], // SARNIA
+};
+
+/** The lead's store number, digits only, so "#7184" and "7184" match the same rule. */
+function storeNumber(context: LeadAssignmentContext): string {
+  if (!context || typeof context === 'string') return '';
+  return String(context.store_number || '').replace(/\D/g, '');
+}
 
 function locationText(location: LeadAssignmentContext): string {
   if (!location) return '';
@@ -84,6 +103,9 @@ export function getLeadAssignmentWatchers(
   if (!key) return [];
 
   const watchers: string[] = [];
+
+  const storeWatchers = STORE_SCOPED_WATCHERS[storeNumber(context)];
+  if (storeWatchers) watchers.push(...storeWatchers);
 
   const cityRule = CITY_SCOPED_WATCHERS[key];
   if (cityRule && isLeadInCity(context, cityRule.city)) watchers.push(...cityRule.watchers);

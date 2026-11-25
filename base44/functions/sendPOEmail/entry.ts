@@ -75,6 +75,22 @@ Deno.serve(async (req) => {
     const recipientSet = new Set(recipients);
     const purchasingCc = purchasingEmails.filter((e) => !recipientSet.has(normalizeEmail(e)));
 
+    // A Tile Install purchase order also copies Tamara so tile purchasing stays
+    // visible. The request carries the job's quote id or number; anything that is
+    // not a Tile Install job (or a standalone PO with no quote) adds nobody.
+    const tilePoCc: string[] = [];
+    if (quote_id || quote_number) {
+      const db = deferred ? base44.asServiceRole : base44;
+      try {
+        const quote = quote_id
+          ? await db.entities.Quote.get(quote_id)
+          : (await db.entities.Quote.filter({ quote_number }, '-created_date', 1))[0];
+        if (quote?.renovation_type === 'Tile Install') tilePoCc.push('tamara@tricoastrenos.com');
+      } catch {
+        /* no matching quote — send the PO without the extra copy */
+      }
+    }
+
     const signatureHtml = await getUserSignatureHtml(deferred ? base44.asServiceRole : base44, user.email, body);
     const emailHtml = `<!DOCTYPE html>
 <html>
@@ -93,7 +109,7 @@ Deno.serve(async (req) => {
     const payload: Record<string, unknown> = {
       from: `${from_name || user.full_name || brand.name} <noreply@tricoast-os.com>`,
       to: recipients,
-      cc: buildSenderCc(user.email, recipients, purchasingCc),
+      cc: buildSenderCc(user.email, recipients, [...purchasingCc, ...tilePoCc]),
       reply_to: buildReplyTo('po', quote_id || '', user.email) || reply_to || user.email,
       subject,
       html: emailHtml,
