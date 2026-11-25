@@ -370,8 +370,21 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
     return map;
   }, [mergedResultQuotes, quotes]);
 
+  // A quote cannot be saved without a customer name, and legacy/imported quotes
+  // can carry a blank one. Copying that blank value made Duplicate and Add-on
+  // fail with a raw "customer_name: Field required" error, so check it up front
+  // and tell the rep what to fix instead.
+  const customerNameForCopy = (quote) => {
+    const name = (quote?.customer_name || '').trim();
+    if (!name) {
+      throw new Error('This quote has no customer name yet. Open the quote, add the customer name, then try again.');
+    }
+    return name;
+  };
+
   const duplicateMutation = useMutation({
     mutationFn: async (quote) => {
+      const customer_name = customerNameForCopy(quote);
       const { id, created_date, updated_date, created_by_id,
         rep_signature, rep_signature_date,
         customer_signature, customer_signature_date, customer_printed_name,
@@ -383,6 +396,7 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
         ...rest } = quote;
       const newQuote = await base44.entities.Quote.create({
         ...rest,
+        customer_name,
         quote_number: generateQuoteNumber(),
         status: 'New',
         quote_date: new Date().toISOString().split('T')[0],
@@ -439,6 +453,7 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
 
   const addOnMutation = useMutation({
     mutationFn: async (quote) => {
+      const customer_name = customerNameForCopy(quote);
       const { id, created_date, updated_date, created_by_id,
         rep_signature, rep_signature_date,
         customer_signature, customer_signature_date, customer_printed_name,
@@ -449,6 +464,7 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
         ...rest } = quote;
       const newQuote = await base44.entities.Quote.create({
         ...rest,
+        customer_name,
         quote_number: generateQuoteNumber(),
         parent_quote_id: id,
         status: 'Pending',
@@ -481,6 +497,7 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
         navigate(`/quote/${newQuote.id}`);
       }
     },
+    onError: (err) => toast.error(err?.message || 'The add-on quote could not be created.'),
   });
 
   const deleteMutation = useMutation({
