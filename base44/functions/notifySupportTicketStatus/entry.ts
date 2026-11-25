@@ -21,16 +21,21 @@ const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 // so ticket updates go out through the app's verified branded domain — the same
 // path every other staff-facing notification in Tri Coast OS uses. The platform
 // integration is only the fallback when the branded key is not configured.
-async function sendBranded(to: string, subject: string, html: string): Promise<string | null> {
+async function sendBranded(to: string, subject: string, html: string, text: string): Promise<string | null> {
   if (!RESEND_API_KEY) return null;
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      from: 'Tri Coast OS Support <noreply@tricoast-os.com>',
+      // A monitored sender with a real Reply-To, a plain-text alternative and the
+      // reporter's own address in the body: HTML-only mail from a no-reply address
+      // is what staff mailboxes on the company domain filter most aggressively.
+      from: 'Tri Coast OS Support <support@tricoast-os.com>',
+      reply_to: 'techsupport@tricoastrenos.com',
       to,
       subject,
       html: `<!DOCTYPE html><html><head><meta charset="UTF-8"/></head><body style="margin:0;padding:0;">${html}</body></html>`,
+      text,
     }),
   });
   if (!res.ok) {
@@ -121,13 +126,27 @@ Deno.serve(async (req) => {
   </div>
 </div>`.trim();
 
+    const textBody = [
+      `Hi ${reporterName},`,
+      '',
+      `Your support ticket is now ${label}.`,
+      note,
+      '',
+      `Ticket: ${String(ticket.message || '').slice(0, 600)}`,
+      resolutionNotes ? `Resolution notes: ${String(ticket.admin_notes || '').trim()}` : '',
+      '',
+      `View your ticket: ${ticketUrl}`,
+      '',
+      'You are receiving this because you submitted this ticket. Reply to this email if you need anything else.',
+    ].filter((line) => line !== null && line !== undefined).join('\n');
+
     // Two independent delivery routes. The branded sender and the platform sender
     // leave from different infrastructure, so a suppression or filter on one route
     // can never silence the notification on its own.
     const attempts: Array<{ via: string; ok: boolean; providerId?: string | null }> = [];
 
     try {
-      const providerId = await sendBranded(to, subject, bodyHtml);
+      const providerId = await sendBranded(to, subject, bodyHtml, textBody);
       if (providerId) attempts.push({ via: 'resend', ok: true, providerId });
     } catch (e) {
       console.error('Branded ticket email failed:', (e as Error).message);
@@ -138,6 +157,7 @@ Deno.serve(async (req) => {
         to,
         subject,
         body: bodyHtml,
+        text: textBody,
         from_name: 'Tri Coast OS Support',
         category: 'transactional',
       });
