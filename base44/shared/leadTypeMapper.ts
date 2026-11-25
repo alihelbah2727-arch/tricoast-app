@@ -53,3 +53,33 @@ export function deriveLeadTypes(serviceName: string | null | undefined): {
   }
   return { lead_type: null, renovation_type: null };
 }
+
+// The email parser's LLM sometimes returns a free-text variant ("3 Piece
+// Bathroom") instead of the canonical enum value ("3PC Bathroom"). Lead-type and
+// store allocations are matched on the canonical value, so an un-normalized
+// variant silently drops the lead out of routing. Map the known aliases back to
+// the enum; anything else is returned trimmed and unchanged.
+const RENOVATION_TYPE_ALIASES: Record<string, string> = {
+  '3 piece bathroom': '3PC Bathroom',
+  '3pc bathroom': '3PC Bathroom',
+  '3-pc bathroom': '3PC Bathroom',
+  '3 piece bath': '3PC Bathroom',
+  '4 piece bathroom': '4 Piece Bathroom',
+  '4pc bathroom': '4 Piece Bathroom',
+  '4-pc bathroom': '4 Piece Bathroom',
+  'powder room': 'Powder Room',
+  'basement bath new build': 'Basement Bath New Build',
+  'full kitchen renovation': 'Full Kitchen Renovation',
+  'home renos': 'Home Renos',
+  'miscellaneous fees': 'Miscellaneous Fees',
+  'tub to shower conversion': 'Tub to Shower Conversion',
+  'tub-to-shower conversion': 'Tub to Shower Conversion',
+  'tile install': 'Tile Install',
+};
+
+export function canonicalRenovationType(value: string | null | undefined): string | null {
+  if (value == null) return null;
+  const s = String(value).trim();
+  if (!s) return null;
+  return RENOVATION_TYPE_ALIASES[s.toLowerCase()] || s;
+}

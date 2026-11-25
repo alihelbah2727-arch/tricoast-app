@@ -5,7 +5,7 @@ import { getTriCoastLogoImg } from '../../shared/triCoastLogo.ts';
 import { getLeadAssignmentWatchers } from '../../shared/leadAssignmentWatchers.ts';
 import { findDuplicateClient } from '../../shared/duplicateClientMatch.ts';
 import { customerMatchEmail } from '../../shared/genericEmail.ts';
-import { deriveLeadTypes } from '../../shared/leadTypeMapper.ts';
+import { deriveLeadTypes, canonicalRenovationType } from '../../shared/leadTypeMapper.ts';
 import { isLeadTypeAllowed } from '../../shared/leadTypeIntake.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
@@ -446,6 +446,12 @@ Deno.serve(async (req) => {
         };
         extracted.renovation_type = nullIfEmpty(extracted.renovation_type);
         extracted.service_name = nullIfEmpty(extracted.service_name);
+        // Store the canonical enum value, never the LLM's free-text variant
+        // ("3 Piece Bathroom" → "3PC Bathroom"): store and lead-type routing
+        // allocations are matched on the canonical value.
+        if (extracted.renovation_type) {
+          extracted.renovation_type = canonicalRenovationType(extracted.renovation_type);
+        }
 
         // Derive the canonical lead_type (top-level category) and, when not
         // already set, renovation_type (subcategory) from the Home Depot service

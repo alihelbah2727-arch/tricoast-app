@@ -19,6 +19,8 @@
  * Open-load is computed from recent Lead records whose status is an open state.
  */
 
+import { canonicalRenovationType } from './leadTypeMapper.ts';
+
 const OPEN_STATUSES = ['New', 'In Progress', 'Pending', 'On Hold'];
 
 // Sales category → renovation subtypes mapping (mirrors src/lib/leadTypeMap.js).
@@ -40,7 +42,9 @@ const LEAD_TYPE_RENOVATION_MAP: Record<string, string[]> = {
 };
 
 function categoriesForRenovationType(renovationType: string): string[] {
-  const rt = String(renovationType).toLowerCase();
+  // Normalize variant spellings ("3 Piece Bathroom" → "3PC Bathroom") so a
+  // parsed lead still matches the allocation configured for its enum value.
+  const rt = String(canonicalRenovationType(renovationType) || renovationType).toLowerCase();
   const cats: string[] = [];
   for (const [cat, types] of Object.entries(LEAD_TYPE_RENOVATION_MAP)) {
     if (types.some((t) => t.toLowerCase() === rt)) cats.push(cat);
@@ -52,7 +56,7 @@ function categoriesForRenovationType(renovationType: string): string[] {
 // Matches directly (legacy renovation-type entries + project types) or via category.
 function leadTypeCoversRenovation(leadType: string, renovationType: string): boolean {
   const lt = String(leadType).toLowerCase();
-  const rt = String(renovationType).toLowerCase();
+  const rt = String(canonicalRenovationType(renovationType) || renovationType).toLowerCase();
   if (lt === rt) return true;
   return categoriesForRenovationType(rt).some((c) => c.toLowerCase() === lt);
 }
