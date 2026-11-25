@@ -121,15 +121,19 @@ Deno.serve(async (req) => {
   </div>
 </div>`.trim();
 
-    let via = 'resend';
-    let providerId: string | null = null;
+    // Two independent delivery routes. The branded sender and the platform sender
+    // leave from different infrastructure, so a suppression or filter on one route
+    // can never silence the notification on its own.
+    const attempts: Array<{ via: string; ok: boolean; providerId?: string | null }> = [];
+
     try {
-      providerId = await sendBranded(to, subject, bodyHtml);
+      const providerId = await sendBranded(to, subject, bodyHtml);
+      if (providerId) attempts.push({ via: 'resend', ok: true, providerId });
     } catch (e) {
-      console.error('Branded ticket email failed, falling back to platform sender:', (e as Error).message);
+      console.error('Branded ticket email failed:', (e as Error).message);
     }
-    if (!providerId) {
-      via = 'platform';
+
+    try {
       await base44.asServiceRole.integrations.Core.SendEmail({
         to,
         subject,
@@ -137,29 +141,38 @@ Deno.serve(async (req) => {
         from_name: 'Tri Coast OS Support',
         category: 'transactional',
       });
-    }
-
-    // Every ticket notification is recorded in Email Logs, so the send (and the
-    // reporter it went to) can always be checked after a status change.
-    try {
-      await base44.asServiceRole.entities.EmailLog.create({
-        type: 'general',
-        direction: 'outbound',
-        recipient_email: to,
-        recipients: to,
-        customer_name: ticket.reporter_name || '',
-        subject,
-        sent_by_email: user.email,
-        status: via === 'resend' ? 'sent' : 'success',
-        sent_at: new Date().toISOString(),
-        resend_email_id: via === 'resend' ? (providerId || '') : '',
-        details: `Support ticket marked ${label} — reporter notified via ${via}`,
-      });
+      attempts.push({ via: 'platform', ok: true });
     } catch (e) {
-      console.error('Ticket email logged failed:', (e as Error).message);
+      console.error('Platform ticket email failed:', (e as Error).message);
     }
 
-    return Response.json({ success: true, emailed_to: to, status: new_status, via, provider_id: providerId });
+    if (attempts.length === 0) {
+      return Response.json({ error: 'The reporter could not be emailed by either mail route.' }, { status: 502 });
+    }
+
+    // Every ticket notification is recorded in Email Logs, one row per route that
+    // accepted it, so the send can always be checked after a status change.
+    for (const attempt of attempts) {
+      try {
+        await base44.asServiceRole.entities.EmailLog.create({
+          type: 'general',
+          direction: 'outbound',
+          recipient_email: to,
+          recipients: to,
+          customer_name: ticket.reporter_name || '',
+          subject,
+          sent_by_email: user.email,
+          status: attempt.via === 'resend' ? 'sent' : 'success',
+          sent_at: new Date().toISOString(),
+          resend_email_id: attempt.providerId || '',
+          details: `Support ticket marked ${label} — sent via ${attempt.via}`,
+        });
+      } catch (e) {
+        console.error('Ticket email log failed:', (e as Error).message);
+      }
+    }
+
+    return Response.json({ success: true, emailed_to: to, status: new_status, routes: attempts.map(a => a.via) });
   } catch (error) {
     console.error('notifySupportTicketStatus error:', error);
     return Response.json({ error: (error as Error).message }, { status: 500 });
