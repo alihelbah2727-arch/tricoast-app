@@ -21,12 +21,12 @@ const STATUS_COLORS = {
 
 
 
-function QuoteRow({ quote, materialOrders, navigate }) {
+function QuoteRow({ quote, materialOrders, onOpenQuote }) {
   const quoteOrder = materialOrders.find(o => o.quote_id === quote.id);
   return (
     <div
       className="flex flex-wrap items-center justify-between gap-2 p-3 bg-muted/30 rounded-lg hover:bg-muted/50 cursor-pointer transition-colors border"
-      onClick={() => navigate(`/quote/${quote.id}`)}
+      onClick={() => onOpenQuote(quote)}
     >
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2 mb-1">
@@ -71,10 +71,13 @@ function QuoteRow({ quote, materialOrders, navigate }) {
   );
 }
 
-export default function LeadProjectSummary({ lead, linkedCustomer, customerQuotes = [], childLeads = [], isParentLead = false, onClose }) {
+export default function LeadProjectSummary({ lead, linkedCustomer, customerQuotes = [], childLeads = [], isParentLead = false, onClose, onOpenQuote }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [creatingQuote, setCreatingQuote] = useState(false);
+  // Quotes open in the compact inline panel; fall back to the full editor if
+  // no handler is supplied.
+  const openQuote = onOpenQuote || ((quote) => navigate(`/quote/${quote.id}`));
 
   const handleAddQuote = async () => {
     setCreatingQuote(true);
@@ -223,7 +226,7 @@ export default function LeadProjectSummary({ lead, linkedCustomer, customerQuote
                     <span className="font-normal text-muted-foreground/60">(main lead)</span>
                   </p>
                   <div className="space-y-2">
-                    {ownQuotes.map(quote => <QuoteRow key={quote.id} quote={quote} materialOrders={materialOrders} navigate={navigate} />)}
+                    {ownQuotes.map(quote => <QuoteRow key={quote.id} quote={quote} materialOrders={materialOrders} onOpenQuote={openQuote} />)}
                   </div>
                 </div>
               ) : null;
@@ -241,7 +244,7 @@ export default function LeadProjectSummary({ lead, linkedCustomer, customerQuote
                     {childLead.renovation_type && <span className="font-normal text-muted-foreground/60">· {childLead.renovation_type}</span>}
                   </p>
                   <div className="space-y-2 pl-3 border-l-2 border-primary/20">
-                    {childQuotes.map(quote => <QuoteRow key={quote.id} quote={quote} materialOrders={materialOrders} navigate={navigate} />)}
+                    {childQuotes.map(quote => <QuoteRow key={quote.id} quote={quote} materialOrders={materialOrders} onOpenQuote={openQuote} />)}
                   </div>
                 </div>
               );
@@ -249,7 +252,7 @@ export default function LeadProjectSummary({ lead, linkedCustomer, customerQuote
           </div>
         ) : (
           <div className="space-y-2">
-            {activeQuotes.map(quote => <QuoteRow key={quote.id} quote={quote} materialOrders={materialOrders} navigate={navigate} />)}
+            {activeQuotes.map(quote => <QuoteRow key={quote.id} quote={quote} materialOrders={materialOrders} onOpenQuote={openQuote} />)}
           </div>
         )}
       </div>
@@ -265,7 +268,7 @@ export default function LeadProjectSummary({ lead, linkedCustomer, customerQuote
               <div
                 key={quote.id}
                 className="flex flex-wrap items-center justify-between gap-2 p-3 bg-emerald-50 border border-emerald-100 rounded-lg hover:bg-emerald-100 cursor-pointer transition-colors"
-                onClick={() => navigate(`/quote/${quote.id}`)}
+                onClick={() => openQuote(quote)}
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 mb-1">

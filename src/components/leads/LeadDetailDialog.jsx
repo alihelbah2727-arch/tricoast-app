@@ -23,6 +23,7 @@ import { useNavigate } from 'react-router-dom';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { useAllUsers } from '@/lib/useAllUsers';
 import LeadProjectSummary from '@/components/leads/LeadProjectSummary';
+import LeadQuotePanel from '@/components/leads/LeadQuotePanel';
 import MetaLeadAnswers from '@/components/leads/MetaLeadAnswers';
 import { metaLeadType } from '@/lib/metaLead';
 import LeadOverviewActivityCard from '@/components/leads/LeadOverviewActivityCard';
@@ -76,6 +77,9 @@ function creatorNameFromUser(allUsers, lead) {
 
 export default function LeadDetailDialog({ lead, open, onClose, currentUser, onLeadUpdate, allLeads = [], initialTab = 'overview' }) {
   const [activeTab, setActiveTab] = useState(initialTab);
+  // A quote selected from this lead opens in a compact panel right here
+  // instead of navigating away to the full quote editor.
+  const [inlineQuote, setInlineQuote] = useState(null);
   const [emailForm, setEmailForm] = useState(EMPTY_EMAIL);
   const [emailRecipient, setEmailRecipient] = useState('customer');
   const [sendingEmail, setSendingEmail] = useState(false);
@@ -106,7 +110,10 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (open) setActiveTab(initialTab || 'overview');
+    if (open) {
+      setActiveTab(initialTab || 'overview');
+      setInlineQuote(null);
+    }
   }, [open, initialTab]);
 
   useEffect(() => {
@@ -708,7 +715,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
           ].filter(tab => !tab.hidden).map(tab => (
             <button
               key={tab.key}
-              onClick={() => setActiveTab(tab.key)}
+              onClick={() => { setInlineQuote(null); setActiveTab(tab.key); }}
               className={`flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 border-b-2 px-3 py-2.5 text-xs font-medium whitespace-nowrap transition-colors sm:min-h-0 sm:px-3.5 sm:py-2 ${
                 activeTab === tab.key
                   ? 'border-primary text-primary'
@@ -723,8 +730,19 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
           ))}
         </div>
 
+        {/* Compact quote panel — a quote opened from this lead stays inside the lead */}
+        {inlineQuote && (
+          <div className="min-h-0 flex-1 px-4 pt-3 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-5 sm:pt-4 sm:pb-5 [@media(min-height:900px)]:overflow-y-auto [@media(min-height:900px)]:overscroll-contain">
+            <LeadQuotePanel
+              quote={inlineQuote}
+              onBack={() => setInlineQuote(null)}
+              onOpenFull={() => { onClose?.(); navigate(`/quote/${inlineQuote.id}`); }}
+            />
+          </div>
+        )}
+
         {/* Tab Content */}
-        <div className="min-h-0 flex-1 px-4 pt-3 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-5 sm:pt-4 sm:pb-5 [@media(min-height:900px)]:overflow-y-auto [@media(min-height:900px)]:overscroll-contain">
+        <div className={`min-h-0 flex-1 px-4 pt-3 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-5 sm:pt-4 sm:pb-5 [@media(min-height:900px)]:overflow-y-auto [@media(min-height:900px)]:overscroll-contain ${inlineQuote ? 'hidden' : ''}`}>
 
           {/* Lead Overview */}
           {activeTab === 'overview' && (
@@ -750,7 +768,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
 
               {/* Linked quotes and jobs — the lead's commercial status */}
               <div className="sm:order-2">
-                <LeadProjectSummary lead={lead} linkedCustomer={linkedCustomer} customerQuotes={customerQuotes} childLeads={childLeads} isParentLead={isParentLead} onClose={onClose} />
+                <LeadProjectSummary lead={lead} linkedCustomer={linkedCustomer} customerQuotes={customerQuotes} childLeads={childLeads} isParentLead={isParentLead} onClose={onClose} onOpenQuote={setInlineQuote} />
               </div>
 
               {/* Win / Loss Reason — moved from header */}
@@ -1070,7 +1088,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                     <div key={q.id} className="border border-border rounded-lg p-3 space-y-2.5 bg-card">
                       <div className="flex items-center justify-between gap-2">
                         <button
-                          onClick={() => { onClose(); navigate(`/quote/${q.id}`); }}
+                          onClick={() => setInlineQuote(q)}
                           className="flex items-center gap-2 text-left hover:underline"
                         >
                           <span className="text-sm font-mono font-semibold text-primary">{q.quote_number}</span>
