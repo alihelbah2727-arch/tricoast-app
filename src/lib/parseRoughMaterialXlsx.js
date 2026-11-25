@@ -76,7 +76,9 @@ export function parseRoughMaterialWorkbook(arrayBuffer) {
     for (let i = headerIdx + 1; i < grid.length; i++) {
       const row = grid[i] || [];
       const name = String(cell(row, 'name') ?? '').trim();
-      const sku = String(cell(row, 'sku') ?? '').trim();
+      const rawSku = String(cell(row, 'sku') ?? '').trim();
+      // Section rows repeat the column header ("SKU") in the SKU cell — not a SKU.
+      const sku = /^sku$/i.test(rawSku) ? '' : rawSku;
       const unit = String(cell(row, 'unit') ?? '').trim();
       // A section header carries an item name but no unit and no SKU.
       if (name && !unit && !sku) { section = name; continue; }
@@ -90,7 +92,8 @@ export function parseRoughMaterialWorkbook(arrayBuffer) {
   for (const row of grid) {
     const unit = String(row[2] ?? '').trim();
     const name = String(row[3] ?? '').trim();
-    const sku = String(row[5] ?? '').trim();
+    const rawSku = String(row[5] ?? '').trim();
+    const sku = /^sku$/i.test(rawSku) ? '' : rawSku;
     if (!name || name.toUpperCase() === 'ITEM') continue;
     if (!unit && !sku) { section = name; continue; }
     push(name, sku, unit, '', '', '', '');

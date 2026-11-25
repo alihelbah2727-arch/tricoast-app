@@ -4,9 +4,8 @@
 // matched items, keeping their original order.
 //
 // The live table is the RoughMaterialReference entity — imported once from the
-// approved workbook and then edited in Tri Coast OS. The approved Google Sheet is
-// only read when that table is still empty, so the app keeps working before the
-// first import.
+// approved workbook and then edited in Tri Coast OS. It is the only reference
+// read at runtime: the workbook and the old Google Sheet are import sources only.
 
 const norm = (s: unknown) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
@@ -42,42 +41,9 @@ export async function loadTemplateCatalog(base44: any): Promise<{ name: string; 
   return out;
 }
 
+// The live table is the only source of ordering — no spreadsheet is read at runtime.
 async function loadTemplateRows(base44: any): Promise<TemplateRow[]> {
-  const reference = await loadReferenceRows(base44);
-  if (reference.length) return reference;
-
-  let accessToken = '';
-  try {
-    const connection = await base44.asServiceRole.connectors.getConnection('googlesheets');
-    accessToken = connection?.accessToken || '';
-  } catch {
-    return [];
-  }
-  if (!accessToken) return [];
-
-  const raw = Deno.env.get('ROUGH_MATERIAL_TEMPLATE_SHEET_ID') || '';
-  const urlMatch = raw.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
-  const id = urlMatch ? urlMatch[1] : raw;
-  if (!id) return [];
-  const res = await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${id}/values/${encodeURIComponent('Rough Material List')}!A1:H500`,
-    { headers: { Authorization: `Bearer ${accessToken}` } },
-  );
-  if (!res.ok) return [];
-  const data = await res.json();
-  const rows: string[][] = data.values || [];
-  const out: TemplateRow[] = [];
-  let rank = 0;
-  // Data starts after the "QUANTITY" header row. Section headers have an ITEM name but no unit and no qty.
-  for (const r of rows) {
-    const unit = (r[2] || '').trim();
-    const name = (r[3] || '').trim();
-    const sku = (r[5] || '').trim();
-    if (!name || name.toUpperCase() === 'ITEM') continue;
-    if (!unit && (!sku || sku.toUpperCase() === 'SKU')) { rank++; continue; } // section header still occupies a rank
-    out.push({ sku, name: norm(name), label: name, rank: rank++ });
-  }
-  return out;
+  return loadReferenceRows(base44);
 }
 
 export async function sortByTemplateOrder<T extends { sku?: string; description?: string }>(

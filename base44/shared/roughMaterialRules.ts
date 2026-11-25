@@ -8,7 +8,7 @@
 export const ROUGH_MATERIAL_RULE_REFERENCE = `# SCOPE INTERPRETATION
 - The Scope of Work DESCRIPTION is the source of truth for materials, supported by photo/drawing interpretations. IGNORE the service line item title, service name, catalog name, SKU and category when deciding materials.
 - AFS change-order scope lines belong to the main job: add their materials to the same rows (a [REMOVAL] line reduces or drops materials).
-- Renovation type matters: the approved workbook carries the per-renovation-type material rows, and the job's scope description decides which of them apply.
+- Renovation type matters: the live reference table carries the per-renovation-type material rows, and the job's scope description decides which of them apply.
 
 # BATHROOM SYSTEM RULES
 - Classify the shower base as TILED or PREFABRICATED before building the order.
@@ -32,7 +32,7 @@ export const ROUGH_MATERIAL_RULE_REFERENCE = `# SCOPE INTERPRETATION
 
 # TILE EDGE
 - 96 inches per piece; total linear footage ÷ 8, round up.
-- Colour and size must match the finish list exactly; if not in the workbook, add under "Other" as SKU REQUIRED.
+- Colour and size must match the finish list exactly; if not in the reference table, add under "Other" as SKU REQUIRED.
 
 # FASTENERS
 - 2x framing → construction screws. Plywood/subfloor → flooring screws. Drywall/greenboard → drywall screws.
@@ -51,7 +51,7 @@ export const ROUGH_MATERIAL_RULE_REFERENCE = `# SCOPE INTERPRETATION
 - Brass caps: 1 per supply line for each vanity/toilet removed.
 
 # SKU AND PRICING
-- Workbook items are used as validated, no re-check needed.
+- Reference-table items are used as validated, no re-check needed.
 - Any other item must be verified at homedepot.ca before it goes on the PO; if it cannot be verified, flag it SKU REQUIRED.
 - Never invent or substitute a SKU, and never guess a unit price.`;
 

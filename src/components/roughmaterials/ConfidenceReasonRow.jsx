@@ -11,7 +11,7 @@ const CONF_STYLES = {
 };
 
 const DEFAULT_REASON = {
-  high: 'Workbook-validated SKU + scope-calculated quantity',
+  high: 'Reference-table SKU + scope-calculated quantity',
   medium: 'SKU present but price web-looked-up or quantity approximate',
   low: 'SKU missing / price not found or dimension inferred — flagged for review',
 };
