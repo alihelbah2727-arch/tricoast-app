@@ -1,13 +1,15 @@
-import React from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import React, { useState, Suspense, lazy } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
-  ArrowLeft, ExternalLink, FileText, Package, Calendar, Hammer,
-  UserCheck, Clock, MapPin, CheckCircle,
+  ArrowLeft, ExternalLink, FileText, Calendar, Hammer,
+  UserCheck, Clock, MapPin, CheckCircle, Eye, Loader2,
 } from 'lucide-react';
 import { format } from 'date-fns';
+import LeadQuoteLineSummary from '@/components/leads/LeadQuoteLineSummary';
+
+// The full quote preview is heavy — only load it when the user asks for it.
+const QuotePreview = lazy(() => import('@/pages/QuotePreview'));
 
 const money = (v) => `$${Number(v || 0).toLocaleString('en-CA', { maximumFractionDigits: 2 })}`;
 
@@ -51,18 +53,23 @@ function Detail({ icon: Icon, label, value }) {
 
 export default function LeadQuotePanel({ quote, onBack, onOpenFull }) {
   const isJob = quote.status === 'Sold' || quote.status === 'Sold Paid in Full';
+  const [showPreview, setShowPreview] = useState(false);
 
-  const { data: counts } = useQuery({
-    queryKey: ['leadQuotePanelCounts', quote.id],
-    queryFn: async () => {
-      const [services, materials] = await Promise.all([
-        base44.entities.ServiceLineItem.count({ quote_id: quote.id }),
-        base44.entities.MaterialLineItem.count({ quote_id: quote.id }),
-      ]);
-      return { services, materials };
-    },
-    staleTime: 60000,
-  });
+  // The quote preview opens right here instead of leaving the lead.
+  if (showPreview) {
+    return (
+      <div className="space-y-2">
+        <Button variant="ghost" size="sm" onClick={() => setShowPreview(false)} className="h-8 gap-1.5 px-2 text-xs">
+          <ArrowLeft className="w-3.5 h-3.5" /> Back to quote summary
+        </Button>
+        <div className="overflow-hidden rounded-xl border bg-card">
+          <Suspense fallback={<div className="flex justify-center py-16"><Loader2 className="w-7 h-7 animate-spin text-muted-foreground" /></div>}>
+            <QuotePreview id={quote.id} embedded onExit={() => setShowPreview(false)} />
+          </Suspense>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-3">
@@ -70,9 +77,14 @@ export default function LeadQuotePanel({ quote, onBack, onOpenFull }) {
         <Button variant="ghost" size="sm" onClick={onBack} className="h-8 gap-1.5 px-2 text-xs">
           <ArrowLeft className="w-3.5 h-3.5" /> Back to lead
         </Button>
-        <Button size="sm" onClick={onOpenFull} className="h-8 gap-1.5 text-xs">
-          <ExternalLink className="w-3.5 h-3.5" /> Open full {isJob ? 'job' : 'quote'}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => setShowPreview(true)} className="h-8 gap-1.5 text-xs">
+            <Eye className="w-3.5 h-3.5" /> Preview {isJob ? 'job' : 'quote'}
+          </Button>
+          <Button size="sm" onClick={onOpenFull} className="h-8 gap-1.5 text-xs">
+            <ExternalLink className="w-3.5 h-3.5" /> Open full {isJob ? 'job' : 'quote'}
+          </Button>
+        </div>
       </div>
 
       <div className="rounded-xl border bg-card p-4 space-y-4">
@@ -106,23 +118,9 @@ export default function LeadQuotePanel({ quote, onBack, onOpenFull }) {
           <Detail icon={UserCheck} label="Project manager" value={quote.project_manager_name} />
         </div>
 
-        {counts && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1"><FileText className="w-3 h-3" /> {counts.services} service line{counts.services !== 1 ? 's' : ''}</span>
-            <span className="flex items-center gap-1"><Package className="w-3 h-3" /> {counts.materials} material line{counts.materials !== 1 ? 's' : ''}</span>
-          </div>
-        )}
-
-        {(quote.notes || quote.after_sold_notes) && (
-          <div className="space-y-1 border-t pt-2">
-            {quote.notes && (
-              <p className="text-xs text-muted-foreground line-clamp-2"><span className="font-medium text-foreground">Notes:</span> {quote.notes}</p>
-            )}
-            {quote.after_sold_notes && (
-              <p className="text-xs text-muted-foreground line-clamp-2"><span className="font-medium text-foreground">After sold:</span> {quote.after_sold_notes}</p>
-            )}
-          </div>
-        )}
+        <div className="border-t pt-3">
+          <LeadQuoteLineSummary quote={quote} />
+        </div>
       </div>
     </div>
   );
