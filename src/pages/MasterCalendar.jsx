@@ -7,9 +7,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  Select, SelectTrigger, SelectValue, SelectContent, SelectItem,
-} from '@/components/ui/select';
+import CalendarMultiFilter from '@/components/calendar/CalendarMultiFilter';
 import {
   ChevronLeft, ChevronRight, CalendarDays, Clock, Truck, CreditCard,
   HardHat, FileText, PhoneCall, AlertCircle, RefreshCw, Search, X, Users, Plus,
@@ -129,13 +127,14 @@ export default function MasterCalendar() {
   const [dayHours, setDayHours] = useState(() => loadDayHours());
   const [search, setSearch] = useState('');
   const [matchesOpen, setMatchesOpen] = useState(false);
-  const [repFilter, setRepFilter] = useState('all');
-  const [regionFilter, setRegionFilter] = useState('all');
-  const [renoFilter, setRenoFilter] = useState('all');
-  const [pmFilter, setPmFilter] = useState('all');
-  const [subFilter, setSubFilter] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [customerFilter, setCustomerFilter] = useState('all');
+  // Multi-select filters: an empty array means "all" for that filter.
+  const [repFilter, setRepFilter] = useState([]);
+  const [regionFilter, setRegionFilter] = useState([]);
+  const [renoFilter, setRenoFilter] = useState([]);
+  const [pmFilter, setPmFilter] = useState([]);
+  const [subFilter, setSubFilter] = useState([]);
+  const [statusFilter, setStatusFilter] = useState([]);
+  const [customerFilter, setCustomerFilter] = useState([]);
   const [lateOnly, setLateOnly] = useState(false);
   const [overlapOnly, setOverlapOnly] = useState(false);
   const [topTab, setTopTab] = useState('calendar');
@@ -345,13 +344,13 @@ export default function MasterCalendar() {
     const q = search.trim().toLowerCase();
     return events.filter(e => {
       if (!enabledTypes.includes(e.type)) return false;
-      if (repFilter !== 'all' && (e.filter?.rep || '') !== repFilter) return false;
-      if (regionFilter !== 'all' && (e.filter?.region || '') !== regionFilter) return false;
-      if (renoFilter !== 'all' && (e.filter?.reno || '') !== renoFilter) return false;
-      if (pmFilter !== 'all' && (e.filter?.pm || '') !== pmFilter) return false;
-      if (subFilter !== 'all' && (e.filter?.sub || '') !== subFilter) return false;
-      if (statusFilter !== 'all' && (e.filter?.status || '') !== statusFilter) return false;
-      if (customerFilter !== 'all' && (e.filter?.customer || '') !== customerFilter) return false;
+      if (repFilter.length && !repFilter.includes(e.filter?.rep || '')) return false;
+      if (regionFilter.length && !regionFilter.includes(e.filter?.region || '')) return false;
+      if (renoFilter.length && !renoFilter.includes(e.filter?.reno || '')) return false;
+      if (pmFilter.length && !pmFilter.includes(e.filter?.pm || '')) return false;
+      if (subFilter.length && !subFilter.includes(e.filter?.sub || '')) return false;
+      if (statusFilter.length && !statusFilter.includes(e.filter?.status || '')) return false;
+      if (customerFilter.length && !customerFilter.includes(e.filter?.customer || '')) return false;
       if (lateOnly && !(e.type === 'material_eta' && e.meta?.late)) return false;
       if (q) {
         const hay = `${e.title} ${e.subtitle || ''} ${e.filter?.customer || ''} ${e.filter?.rep || ''} ${e.filter?.reno || ''}`.toLowerCase();
@@ -895,60 +894,18 @@ export default function MasterCalendar() {
         </div>
 
         {role !== 'user' && (
-        <Select value={repFilter} onValueChange={setRepFilter}>
-          <SelectTrigger className="h-9 w-[150px]"><SelectValue placeholder="All reps" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All reps</SelectItem>
-            {reps.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <CalendarMultiFilter label="All reps" options={reps} values={repFilter} onChange={setRepFilter} className="w-[150px]" />
         )}
-        <Select value={regionFilter} onValueChange={setRegionFilter}>
-          <SelectTrigger className="h-9 w-[150px]"><SelectValue placeholder="All regions" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All regions</SelectItem>
-            {regions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={renoFilter} onValueChange={setRenoFilter}>
-          <SelectTrigger className="h-9 w-[170px]"><SelectValue placeholder="All renovation types" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All renovation types</SelectItem>
-            {renos.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <CalendarMultiFilter label="All regions" options={regions} values={regionFilter} onChange={setRegionFilter} className="w-[150px]" />
+        <CalendarMultiFilter label="All renovation types" options={renos} values={renoFilter} onChange={setRenoFilter} className="w-[170px]" />
         {role !== 'user' && (
-        <Select value={pmFilter} onValueChange={setPmFilter}>
-          <SelectTrigger className="h-9 w-[170px]"><SelectValue placeholder="All project managers" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All project managers</SelectItem>
-            {pms.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <CalendarMultiFilter label="All project managers" options={pms} values={pmFilter} onChange={setPmFilter} className="w-[170px]" />
         )}
         {role !== 'user' && (
-        <Select value={subFilter} onValueChange={setSubFilter}>
-          <SelectTrigger className="h-9 w-[170px]"><SelectValue placeholder="All subcontractors" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All subcontractors</SelectItem>
-            {subs.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <CalendarMultiFilter label="All subcontractors" options={subs} values={subFilter} onChange={setSubFilter} className="w-[170px]" />
         )}
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="h-9 w-[150px]"><SelectValue placeholder="All job statuses" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All job statuses</SelectItem>
-            {statuses.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={customerFilter} onValueChange={setCustomerFilter}>
-          <SelectTrigger className="h-9 w-[200px]"><SelectValue placeholder="All customers" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All customers</SelectItem>
-            {customers.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <CalendarMultiFilter label="All job statuses" options={statuses} values={statusFilter} onChange={setStatusFilter} className="w-[150px]" />
+        <CalendarMultiFilter label="All customers" options={customers} values={customerFilter} onChange={setCustomerFilter} className="w-[200px]" />
         {role !== 'user' && (
         <Button
           variant={lateOnly ? 'default' : 'outline'}
@@ -973,19 +930,19 @@ export default function MasterCalendar() {
         )}
 
         {(() => {
-          const filtersActive = repFilter !== 'all' || regionFilter !== 'all' || renoFilter !== 'all'
-            || pmFilter !== 'all' || subFilter !== 'all' || statusFilter !== 'all' || customerFilter !== 'all'
+          const filtersActive = repFilter.length > 0 || regionFilter.length > 0 || renoFilter.length > 0
+            || pmFilter.length > 0 || subFilter.length > 0 || statusFilter.length > 0 || customerFilter.length > 0
             || lateOnly || overlapOnly || !!search
             || allowedTypes.some(t => !enabledTypes.includes(t));
           if (!filtersActive) return null;
           const clearAll = () => {
-            setRepFilter('all');
-            setRegionFilter('all');
-            setRenoFilter('all');
-            setPmFilter('all');
-            setSubFilter('all');
-            setStatusFilter('all');
-            setCustomerFilter('all');
+            setRepFilter([]);
+            setRegionFilter([]);
+            setRenoFilter([]);
+            setPmFilter([]);
+            setSubFilter([]);
+            setStatusFilter([]);
+            setCustomerFilter([]);
             setLateOnly(false);
             setOverlapOnly(false);
             setSearch('');
