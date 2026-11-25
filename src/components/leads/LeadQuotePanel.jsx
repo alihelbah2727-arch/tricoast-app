@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
-  ArrowLeft, ExternalLink, FileText, Calendar, Hammer,
+  ArrowLeft, FileText, Calendar, Hammer,
   UserCheck, Clock, MapPin, CheckCircle, Eye, Loader2, Pencil,
 } from 'lucide-react';
 import { format } from 'date-fns';
@@ -62,7 +62,7 @@ function Detail({ icon: Icon, label, value }) {
   );
 }
 
-export default function LeadQuotePanel({ quote: quoteProp, onBack, onOpenFull }) {
+export default function LeadQuotePanel({ quote: quoteProp, onBack }) {
   const queryClient = useQueryClient();
   const [live, setLive] = useState(quoteProp);
   const [showPreview, setShowPreview] = useState(false);
@@ -147,9 +147,6 @@ export default function LeadQuotePanel({ quote: quoteProp, onBack, onOpenFull })
           </Button>
           <Button variant="outline" size="sm" onClick={() => setShowPreview(true)} className="h-8 gap-1.5 text-xs">
             <Eye className="w-3.5 h-3.5" /> Preview {isJob ? 'job' : 'quote'}
-          </Button>
-          <Button size="sm" onClick={onOpenFull} className="h-8 gap-1.5 text-xs">
-            <ExternalLink className="w-3.5 h-3.5" /> Open full {isJob ? 'job' : 'quote'}
           </Button>
         </div>
       </div>

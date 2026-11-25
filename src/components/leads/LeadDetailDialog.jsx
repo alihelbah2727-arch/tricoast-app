@@ -736,7 +736,6 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
             <LeadQuotePanel
               quote={inlineQuote}
               onBack={() => setInlineQuote(null)}
-              onOpenFull={() => { onClose?.(); navigate(`/quote/${inlineQuote.id}`); }}
             />
           </div>
         )}
