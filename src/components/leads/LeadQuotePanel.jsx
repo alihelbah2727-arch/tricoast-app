@@ -1,15 +1,26 @@
-import React, { useState, Suspense, lazy } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   ArrowLeft, ExternalLink, FileText, Calendar, Hammer,
-  UserCheck, Clock, MapPin, CheckCircle, Eye, Loader2,
+  UserCheck, Clock, MapPin, CheckCircle, Eye, Loader2, Pencil,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import LeadQuoteLineSummary from '@/components/leads/LeadQuoteLineSummary';
 
-// The full quote preview is heavy — only load it when the user asks for it.
+// The full quote editor and preview are heavy — only load them when asked for.
+const QuoteBuilder = lazy(() => import('@/pages/QuoteBuilder'));
 const QuotePreview = lazy(() => import('@/pages/QuotePreview'));
+
+function EditorSpinner() {
+  return (
+    <div className="flex justify-center py-16">
+      <Loader2 className="w-7 h-7 animate-spin text-muted-foreground" />
+    </div>
+  );
+}
 
 const money = (v) => `$${Number(v || 0).toLocaleString('en-CA', { maximumFractionDigits: 2 })}`;
 
@@ -51,20 +62,73 @@ function Detail({ icon: Icon, label, value }) {
   );
 }
 
-export default function LeadQuotePanel({ quote, onBack, onOpenFull }) {
-  const isJob = quote.status === 'Sold' || quote.status === 'Sold Paid in Full';
+export default function LeadQuotePanel({ quote: quoteProp, onBack, onOpenFull }) {
+  const queryClient = useQueryClient();
+  const [live, setLive] = useState(quoteProp);
   const [showPreview, setShowPreview] = useState(false);
+  const [editing, setEditing] = useState(false);
+
+  useEffect(() => { setLive(quoteProp); }, [quoteProp?.id, quoteProp?.updated_date]);
+
+  const quote = live;
+  const isJob = quote.status === 'Sold' || quote.status === 'Sold Paid in Full';
+
+  // Re-read the quote (and its lines) after editing so the panel shows what was saved.
+  const refreshQuote = async () => {
+    try {
+      const fresh = await base44.entities.Quote.get(quoteProp.id);
+      if (fresh) setLive(fresh);
+    } catch (err) {
+      console.warn('Could not refresh quote:', err?.message || err);
+    }
+    queryClient.invalidateQueries({ queryKey: ['customerQuotes'] });
+    queryClient.invalidateQueries({ queryKey: ['leadQuotePanelServices', quoteProp.id] });
+    queryClient.invalidateQueries({ queryKey: ['leadQuotePanelMaterials', quoteProp.id] });
+  };
+
+  // The builder's Preview action asks for the preview route — show it here instead.
+  const handleEditorExit = (path) => {
+    setEditing(false);
+    if (typeof path === 'string' && path.startsWith('/quote-preview/')) setShowPreview(true);
+    refreshQuote();
+  };
+
+  // The preview's Edit action asks for the editor route — show it here instead.
+  const handlePreviewExit = (path) => {
+    setShowPreview(false);
+    if (typeof path === 'string' && path.startsWith('/quote/')) setEditing(true);
+    refreshQuote();
+  };
+
+  // The full quote editor opens right here instead of leaving the lead.
+  if (editing) {
+    return (
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Button variant="ghost" size="sm" onClick={() => handleEditorExit()} className="h-8 gap-1.5 px-2 text-xs">
+            <ArrowLeft className="w-3.5 h-3.5" /> Back to quote summary
+          </Button>
+          <span className="text-xs text-muted-foreground">Editing {quote.quote_number}</span>
+        </div>
+        <div className="overflow-hidden rounded-xl border bg-card">
+          <Suspense fallback={<EditorSpinner />}>
+            <QuoteBuilder id={quote.id} embedded onExit={handleEditorExit} />
+          </Suspense>
+        </div>
+      </div>
+    );
+  }
 
   // The quote preview opens right here instead of leaving the lead.
   if (showPreview) {
     return (
       <div className="space-y-2">
-        <Button variant="ghost" size="sm" onClick={() => setShowPreview(false)} className="h-8 gap-1.5 px-2 text-xs">
+        <Button variant="ghost" size="sm" onClick={() => handlePreviewExit()} className="h-8 gap-1.5 px-2 text-xs">
           <ArrowLeft className="w-3.5 h-3.5" /> Back to quote summary
         </Button>
         <div className="overflow-hidden rounded-xl border bg-card">
-          <Suspense fallback={<div className="flex justify-center py-16"><Loader2 className="w-7 h-7 animate-spin text-muted-foreground" /></div>}>
-            <QuotePreview id={quote.id} embedded onExit={() => setShowPreview(false)} />
+          <Suspense fallback={<EditorSpinner />}>
+            <QuotePreview id={quote.id} embedded onExit={handlePreviewExit} />
           </Suspense>
         </div>
       </div>
@@ -78,6 +142,9 @@ export default function LeadQuotePanel({ quote, onBack, onOpenFull }) {
           <ArrowLeft className="w-3.5 h-3.5" /> Back to lead
         </Button>
         <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => setEditing(true)} className="h-8 gap-1.5 text-xs">
+            <Pencil className="w-3.5 h-3.5" /> Edit {isJob ? 'job' : 'quote'}
+          </Button>
           <Button variant="outline" size="sm" onClick={() => setShowPreview(true)} className="h-8 gap-1.5 text-xs">
             <Eye className="w-3.5 h-3.5" /> Preview {isJob ? 'job' : 'quote'}
           </Button>
