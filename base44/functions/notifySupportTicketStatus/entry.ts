@@ -54,6 +54,11 @@ Deno.serve(async (req) => {
     const reporterName = ticket.reporter_name || 'there';
     const ticketUrl = `${APP_URL}/support-tickets?ticket=${ticket.id}`;
     const excerpt = String(ticket.message || '').slice(0, 600).replace(/\n/g, '<br/>');
+    // On resolution the admin's notes explain what was done, so they are shown
+    // to the reporter. Other status changes never include internal notes.
+    const resolutionNotes = new_status === 'resolved'
+      ? String(ticket.admin_notes || '').trim().replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c] as string)).replace(/\n/g, '<br/>')
+      : '';
 
     const subject = `Support Ticket Update: ${label}`;
 
@@ -74,6 +79,11 @@ Deno.serve(async (req) => {
       </div>
       <div style="color:#141d2e;font-size:14px;">${excerpt}</div>
     </div>
+
+    ${resolutionNotes ? `<div style="border-left:4px solid #16a34a;background:#f0fdf4;padding:12px 16px;border-radius:6px;margin-bottom:20px;">
+      <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#166534;margin-bottom:6px;">Resolution notes</div>
+      <div style="color:#141d2e;font-size:14px;">${resolutionNotes}</div>
+    </div>` : ''}
 
     <p style="margin:0 0 20px;">
       <a href="${ticketUrl}" style="display:inline-block;padding:12px 22px;background-color:#f35f20;color:#000000;text-decoration:none;border-radius:10px;font-weight:700;">View Support Ticket</a>

@@ -109,6 +109,9 @@ export default function SupportTickets() {
     if (newStatus === 'resolved') {
       updates.resolved_by = user?.email;
       updates.resolved_at = new Date().toISOString();
+      // The admin notes are the resolution explanation the reporter receives,
+      // so they are saved with the status change before the email goes out.
+      updates.admin_notes = adminNotes;
     }
     updateMutation.mutate({ id: ticket.id, data: updates, previousStatus: ticket.status });
   };
