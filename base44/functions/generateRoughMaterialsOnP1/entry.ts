@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
 import { kickoffPrompt } from '../../shared/roughMaterialRun.ts';
+import { buildInstructionBlock, loadActiveInstructions } from '../../shared/roughMaterialInstructions.ts';
 import { retryWithBackoff } from '../../shared/retryWithBackoff.ts';
 import { buildAfsScopeBlock } from '../../shared/roughMaterialsAfs.ts';
 
@@ -100,6 +101,9 @@ Deno.serve(async (req) => {
     // opening message is handed back to the caller to send. An automated run has nobody to do
     // that, so its conversation is created here and the advisor started with the service role
     // — which is also what lets the background worker continue it later.
+    // The PM's confirmed standing instructions, carried into the run itself.
+    const instructionBlock = buildInstructionBlock(await loadActiveInstructions(base44));
+
     const providedConversationId = typeof body?.conversation_id === 'string' ? body.conversation_id.trim() : '';
     let kickoff = '';
 
@@ -108,7 +112,7 @@ Deno.serve(async (req) => {
       let conversationId = providedConversationId;
 
       if (conversationId) {
-        kickoff = kickoffPrompt(quoteNumber, renovationType, afsScope.text);
+        kickoff = kickoffPrompt(quoteNumber, renovationType, afsScope.text, instructionBlock);
       } else {
         const conversation = await base44.asServiceRole.agents.createConversation({
           agent_name: 'rough_materials_advisor',
@@ -118,7 +122,7 @@ Deno.serve(async (req) => {
         // Kick off the autonomous workflow
         await retryWithBackoff(() => base44.asServiceRole.agents.addMessage(conversation, {
           role: 'user',
-          content: kickoffPrompt(quoteNumber, renovationType, afsScope.text),
+          content: kickoffPrompt(quoteNumber, renovationType, afsScope.text, instructionBlock),
         }), { maxRetries: 2 });
       }
 

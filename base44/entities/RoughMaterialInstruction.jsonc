@@ -1,0 +1,225 @@
+{
+  "name": "RoughMaterialInstruction",
+  "type": "object",
+  "description": "One standing instruction for the Rough Materials Advisor. A rule drafted from the PM chat starts as 'Proposed' with the existing rules it was scanned against; once the PM confirms it, it becomes 'Active' and applies to every future rough materials run. Replaced or discarded rules stay 'Archived', so the instruction set is a maintained rulebook instead of a pile of notes.",
+  "properties": {
+    "agent_name": {
+      "type": "string",
+      "default": "rough_materials_advisor",
+      "description": "Agent this instruction belongs to"
+    },
+    "instruction": {
+      "type": "string",
+      "description": "The standing rule itself, written as one self-contained imperative instruction (product, quantity, scope condition)"
+    },
+    "topic": {
+      "type": "string",
+      "description": "Short topic the rule belongs to (e.g. Grout, Tile edge, Demo protection), used to find related rules when scanning for conflicts"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Proposed",
+        "Active",
+        "Archived"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "gray"
+      ],
+      "default": "Proposed",
+      "description": "Proposed = drafted in the chat, waiting for the PM to confirm it; Active = in effect for every run; Archived = replaced or discarded, kept for history"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "Chat",
+        "Manual"
+      ],
+      "enumColors": [
+        "blue",
+        "gray"
+      ],
+      "default": "Chat",
+      "description": "Where the instruction came from"
+    },
+    "list_id": {
+      "type": "string",
+      "description": "RoughMaterialList whose chat the rule was drafted from, so the proposal shows in that conversation"
+    },
+    "quote_id": {
+      "type": "string",
+      "description": "Quote the conversation was about"
+    },
+    "quote_number": {
+      "type": "string"
+    },
+    "conflicts": {
+      "type": "array",
+      "default": [],
+      "description": "Active instructions this rule was found to conflict with, captured when it was proposed. Each entry keeps the conflicting rule text so the PM can choose how to resolve it.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "instruction_id": {
+            "type": "string"
+          },
+          "instruction": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "instruction_id"
+        ]
+      }
+    },
+    "conflict_summary": {
+      "type": "string",
+      "description": "One-line summary of what the scan found"
+    },
+    "resolution": {
+      "type": "string",
+      "description": "How the proposal was resolved (added, replaced the conflicting rule, discarded)"
+    },
+    "supersedes_id": {
+      "type": "string",
+      "description": "Instruction this rule replaced, when the PM chose to replace a conflicting rule"
+    },
+    "proposed_by_email": {
+      "type": "string"
+    },
+    "proposed_by_name": {
+      "type": "string"
+    },
+    "proposed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "decided_by_email": {
+      "type": "string"
+    },
+    "decided_by_name": {
+      "type": "string"
+    },
+    "decided_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "instruction",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    }
+  }
+}

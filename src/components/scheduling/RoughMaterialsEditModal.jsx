@@ -73,14 +73,15 @@ export default function RoughMaterialsEditModal({ quote, open, onClose, childQuo
     enabled: !!latestList?.id,
   });
 
-  // Ongoing guidance saved from this list (shown as a badge on the RM Agent button)
-  const { data: guidanceCount = 0 } = useQuery({
-    queryKey: ['roughMaterialAgentGuidance', latestList?.id],
+  // Instruction proposals the RM Agent drafted from this list's chat and the PM
+  // has not confirmed yet (shown as a badge on the RM Agent button).
+  const { data: proposalCount = 0 } = useQuery({
+    queryKey: ['roughMaterialInstructionProposals', latestList?.id],
     queryFn: async () => {
-      const rows = await base44.entities.RoughMaterialAgentChat.filter(
-        { list_id: latestList.id, scope: 'guidance' }, '-created_date', 50
+      const rows = await base44.entities.RoughMaterialInstruction.filter(
+        { list_id: latestList.id, status: 'Proposed' }, '-created_date', 50
       );
-      return rows.filter(r => r.role === 'pm').length;
+      return rows.length;
     },
     enabled: open && !!latestList?.id,
   });
@@ -255,12 +256,12 @@ export default function RoughMaterialsEditModal({ quote, open, onClose, childQuo
                   onClick={() => setChatOpen(v => !v)}
                 >
                   <Bot className="w-3.5 h-3.5" /> {chatOpen ? 'Hide RM Agent' : 'RM Agent'}
-                  {guidanceCount > 0 && (
+                  {proposalCount > 0 && (
                     <span
-                      title={`${guidanceCount} ongoing guidance note${guidanceCount === 1 ? '' : 's'} saved from this list`}
+                      title={`${proposalCount} proposed instruction${proposalCount === 1 ? '' : 's'} waiting for your confirmation`}
                       className="inline-flex items-center gap-0.5 rounded-full bg-amber-500 px-1.5 text-[10px] font-semibold text-white"
                     >
-                      <Sparkles className="w-2.5 h-2.5" /> {guidanceCount}
+                      <Sparkles className="w-2.5 h-2.5" /> {proposalCount}
                     </span>
                   )}
                 </Button>

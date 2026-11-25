@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Hammer, ArrowUpRight, AlertTriangle } from 'lucide-react';
+import { Hammer, ArrowUpRight, AlertTriangle, Table2 } from 'lucide-react';
 import { format } from 'date-fns';
 import ManualRoughApprovalButton from './ManualRoughApprovalButton';
 import RoughMaterialsEditModal from '@/components/scheduling/RoughMaterialsEditModal';
+import RoughMaterialReferenceTable from '@/components/roughmaterials/RoughMaterialReferenceTable';
 import {
   ROUGH_DUE_WINDOWS, DEFAULT_ROUGH_WINDOW, roughMaterialsDueRows,
 } from './pmRoughMaterials';
@@ -31,6 +32,7 @@ export default function PMRoughMaterialsPanel({ quotes = [], roughLists = [], my
   const [scope, setScope] = useState(isAdmin ? 'all' : 'mine');
   const [statusFilter, setStatusFilter] = useState('all');
   const [activeQuote, setActiveQuote] = useState(null);
+  const [referenceOpen, setReferenceOpen] = useState(false);
 
   const scopedQuotes = useMemo(
     () => (scope === 'mine' ? quotes.filter(q => myJobIds.has(q.id)) : quotes),
@@ -92,6 +94,13 @@ export default function PMRoughMaterialsPanel({ quotes = [], roughLists = [], my
             title="Toggle between your jobs and every PM's jobs"
           >
             {scope === 'mine' ? 'My Jobs' : 'All Jobs'}
+          </button>
+          <button
+            onClick={() => setReferenceOpen(true)}
+            className="ml-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border border-border bg-card text-muted-foreground hover:border-amber-400"
+            title="Import and edit the reference table the RM Agent builds lists from"
+          >
+            <Table2 className="w-3 h-3" /> Reference Table
           </button>
         </div>
       </div>
@@ -187,6 +196,8 @@ export default function PMRoughMaterialsPanel({ quotes = [], roughLists = [], my
           onClose={closePanel}
         />
       )}
+
+      <RoughMaterialReferenceTable open={referenceOpen} onClose={() => setReferenceOpen(false)} />
     </div>
   );
 }

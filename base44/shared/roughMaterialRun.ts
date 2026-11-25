@@ -235,9 +235,17 @@ export function evaluateRun({
  * followed by the job's AFS change orders when it has any, so the list covers the
  * job as it now stands rather than the original scope alone.
  */
-export function kickoffPrompt(quoteNumber = "", renovationType = "", afsScope = ""): string {
+export function kickoffPrompt(
+  quoteNumber = "",
+  renovationType = "",
+  afsScope = "",
+  instructionBlock = "",
+): string {
   const base = `Generate rough materials for quote ${quoteNumber}, renovation type: ${renovationType || "N/A"}`;
-  return afsScope ? `${base}\n\n${afsScope}` : base;
+  const withAfs = afsScope ? `${base}\n\n${afsScope}` : base;
+  // The PM's confirmed standing instructions travel with the kickoff, so a run
+  // starts from the rule set even before the advisor queries the entity.
+  return instructionBlock ? `${withAfs}\n\n${instructionBlock}` : withAfs;
 }
 
 /** The message that resumes a run whose turn ended early, without repeating rows. */

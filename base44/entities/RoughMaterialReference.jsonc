@@ -1,0 +1,197 @@
+{
+  "name": "RoughMaterialReference",
+  "type": "object",
+  "description": "One row of the live rough material reference table the Rough Materials Advisor builds lists from. The approved XLS workbook is imported once and then edited directly in Tri Coast OS, so the advisor, the item picker and the list ordering all read the same live table instead of a static spreadsheet.",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Item description exactly as it should appear on a rough materials list"
+    },
+    "sku": {
+      "type": "string",
+      "description": "Home Depot SKU for this item"
+    },
+    "section": {
+      "type": "string",
+      "description": "Workbook section the row belongs to (DEMO, BUILD, PREP, PAINT, TILE, ...). Rows keep their section and sheet order in generated lists."
+    },
+    "unit": {
+      "type": "string",
+      "description": "Unit of measure (each, tube, sheet, ...)"
+    },
+    "unit_price": {
+      "type": "number",
+      "default": 0,
+      "description": "Validated unit price for this item"
+    },
+    "colour": {
+      "type": "string",
+      "description": "Colour / finish this row is specified in, when the row is colour-specific"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Calculation or usage note carried from the workbook"
+    },
+    "renovation_type": {
+      "type": "string",
+      "description": "Renovation type this row is scoped to. Blank means the row applies to every renovation type."
+    },
+    "sort_order": {
+      "type": "number",
+      "default": 0,
+      "description": "Position of the row in the reference table, which is also the order generated lists follow"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Inactive rows stay in the table for reference but are never offered to the advisor"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "Import",
+        "Manual"
+      ],
+      "enumColors": [
+        "blue",
+        "gray"
+      ],
+      "default": "Manual",
+      "description": "Whether the row came from an imported workbook or was added by hand"
+    },
+    "imported_from": {
+      "type": "string",
+      "description": "Name of the workbook the row was imported from"
+    },
+    "updated_by_email": {
+      "type": "string",
+      "description": "Email of the user who last saved the row"
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,15 +1,36 @@
-// Orders generated rough materials to follow the Excel template ("Rough Material List" tab):
-// sections (DEMO, BUILD, PREP, PAINT, TILE, ...) in sheet order, rows in sheet order within a section.
-// Items not found in the template are placed after all matched items, keeping their original order.
+// Orders generated rough materials to follow the approved reference table:
+// sections (DEMO, BUILD, PREP, PAINT, TILE, ...) in table order, rows in table
+// order within a section. Items not found in the table are placed after all
+// matched items, keeping their original order.
+//
+// The live table is the RoughMaterialReference entity — imported once from the
+// approved workbook and then edited in Tri Coast OS. The approved Google Sheet is
+// only read when that table is still empty, so the app keeps working before the
+// first import.
 
 const norm = (s: unknown) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 type TemplateRow = { sku: string; name: string; rank: number; label: string };
 
-// Full catalog (display name + SKU) in sheet order, for the Add Item dropdown.
+// Rows of the live reference table, in table order.
+export async function loadReferenceRows(base44: any): Promise<TemplateRow[]> {
+  const rows = await base44.asServiceRole.entities.RoughMaterialReference
+    .filter({ is_active: true }, 'sort_order', 500)
+    .catch(() => []);
+  const list: any[] = Array.isArray(rows) ? rows : [];
+  return list
+    .filter((r) => String(r.name || '').trim())
+    .map((r, i) => ({
+      sku: String(r.sku || '').trim(),
+      name: norm(r.name),
+      label: String(r.name || '').trim(),
+      rank: Number.isFinite(Number(r.sort_order)) ? Number(r.sort_order) : i,
+    }));
+}
+
+// Full catalog (display name + SKU) in table order, for the Add Item dropdown.
 export async function loadTemplateCatalog(base44: any): Promise<{ name: string; sku: string }[]> {
-  const { accessToken } = await base44.asServiceRole.connectors.getConnection('googlesheets');
-  const rows = await loadTemplateRows(accessToken);
+  const rows = await loadTemplateRows(base44);
   const seen = new Set<string>();
   const out: { name: string; sku: string }[] = [];
   for (const r of rows) {
@@ -21,7 +42,19 @@ export async function loadTemplateCatalog(base44: any): Promise<{ name: string; 
   return out;
 }
 
-async function loadTemplateRows(accessToken: string): Promise<TemplateRow[]> {
+async function loadTemplateRows(base44: any): Promise<TemplateRow[]> {
+  const reference = await loadReferenceRows(base44);
+  if (reference.length) return reference;
+
+  let accessToken = '';
+  try {
+    const connection = await base44.asServiceRole.connectors.getConnection('googlesheets');
+    accessToken = connection?.accessToken || '';
+  } catch {
+    return [];
+  }
+  if (!accessToken) return [];
+
   const raw = Deno.env.get('ROUGH_MATERIAL_TEMPLATE_SHEET_ID') || '';
   const urlMatch = raw.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
   const id = urlMatch ? urlMatch[1] : raw;
@@ -52,8 +85,7 @@ export async function sortByTemplateOrder<T extends { sku?: string; description?
   materials: T[],
 ): Promise<T[]> {
   try {
-    const { accessToken } = await base44.asServiceRole.connectors.getConnection('googlesheets');
-    const tpl = await loadTemplateRows(accessToken);
+    const tpl = await loadTemplateRows(base44);
     if (!tpl.length) return materials;
 
     const bySku = new Map<string, number>();
