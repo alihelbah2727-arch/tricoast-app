@@ -21,8 +21,8 @@ const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 // so ticket updates go out through the app's verified branded domain — the same
 // path every other staff-facing notification in Tri Coast OS uses. The platform
 // integration is only the fallback when the branded key is not configured.
-async function sendBranded(to: string, subject: string, html: string): Promise<boolean> {
-  if (!RESEND_API_KEY) return false;
+async function sendBranded(to: string, subject: string, html: string): Promise<string | null> {
+  if (!RESEND_API_KEY) return null;
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
@@ -37,7 +37,8 @@ async function sendBranded(to: string, subject: string, html: string): Promise<b
     const err = await res.text();
     throw new Error(`Resend error: ${err}`);
   }
-  return true;
+  const payload = await res.json().catch(() => ({}));
+  return payload?.id || 'sent';
 }
 
 // Emails the ticket reporter whenever an admin changes the ticket's status.
@@ -121,13 +122,13 @@ Deno.serve(async (req) => {
 </div>`.trim();
 
     let via = 'resend';
-    let branded = false;
+    let providerId: string | null = null;
     try {
-      branded = await sendBranded(to, subject, bodyHtml);
+      providerId = await sendBranded(to, subject, bodyHtml);
     } catch (e) {
       console.error('Branded ticket email failed, falling back to platform sender:', (e as Error).message);
     }
-    if (!branded) {
+    if (!providerId) {
       via = 'platform';
       await base44.asServiceRole.integrations.Core.SendEmail({
         to,
@@ -138,7 +139,27 @@ Deno.serve(async (req) => {
       });
     }
 
-    return Response.json({ success: true, emailed_to: to, status: new_status, via });
+    // Every ticket notification is recorded in Email Logs, so the send (and the
+    // reporter it went to) can always be checked after a status change.
+    try {
+      await base44.asServiceRole.entities.EmailLog.create({
+        type: 'general',
+        direction: 'outbound',
+        recipient_email: to,
+        recipients: to,
+        customer_name: ticket.reporter_name || '',
+        subject,
+        sent_by_email: user.email,
+        status: via === 'resend' ? 'sent' : 'success',
+        sent_at: new Date().toISOString(),
+        resend_email_id: via === 'resend' ? (providerId || '') : '',
+        details: `Support ticket marked ${label} — reporter notified via ${via}`,
+      });
+    } catch (e) {
+      console.error('Ticket email logged failed:', (e as Error).message);
+    }
+
+    return Response.json({ success: true, emailed_to: to, status: new_status, via, provider_id: providerId });
   } catch (error) {
     console.error('notifySupportTicketStatus error:', error);
     return Response.json({ error: (error as Error).message }, { status: 500 });
