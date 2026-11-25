@@ -520,7 +520,7 @@ export default function Layout() {
         </main>
 
         <div className="print-hide"><CommentSidebar /></div>
-        <AIAssistantWidget />
+        {isAdmin && <AIAssistantWidget />}
         <GlobalUndoSendBar />
         <MobileTabBar />
       </div>
