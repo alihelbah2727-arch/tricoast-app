@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,6 +24,8 @@ const REGIONS = ['GTA', 'Ontario', 'Alberta', 'Calgary', 'Edmonton', 'British Co
 
 export default function UsersPage() {
   const navigate = useNavigate();
+  const { user: currentUser } = useAuth();
+  const isAdmin = currentUser?.role === 'admin';
   const [search, setSearch] = useState('');
   const [filterRegion, setFilterRegion] = useState('All');
   const [filterRole, setFilterRole] = useState('All');
@@ -76,6 +79,17 @@ export default function UsersPage() {
     mutationFn: ({ id, data }) => base44.functions.invoke('adminUpdateUser', { userId: id, data }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
   });
+
+  // Roles, commission, pricing adjustments and approval flags decide what a
+  // person can do and earn, so the server accepts them from an admin only.
+  // Stopping it here too means the control explains itself instead of failing.
+  const adminOnlyUpdate = (id, data) => {
+    if (!isAdmin) {
+      toast.error('Only an admin can change roles, commission, pricing adjustments or approval flags.');
+      return;
+    }
+    updateMutation.mutate({ id, data });
+  };
 
   const deleteMutation = useMutation({
     mutationFn: (id) => base44.entities.User.delete(id),
@@ -176,7 +190,7 @@ export default function UsersPage() {
   };
 
   const handleUpdateRole = (userId, newRole) => {
-    updateMutation.mutate({ id: userId, data: { role: newRole } });
+    adminOnlyUpdate(userId, { role: newRole });
   };
 
   // Additional roles the user can switch to themselves (User.available_roles).
@@ -191,18 +205,18 @@ export default function UsersPage() {
 
   const handleAddRole = (userId, role, currentRoles, currentMainRole) => {
     if (!role || role === currentMainRole || currentRoles.includes(role)) return;
-    updateMutation.mutate({ id: userId, data: { available_roles: [...currentRoles, role] } });
+    adminOnlyUpdate(userId, { available_roles: [...currentRoles, role] });
   };
 
   const handleRemoveRole = (userId, role, currentRoles) => {
-    updateMutation.mutate({ id: userId, data: { available_roles: currentRoles.filter(r => r !== role) } });
+    adminOnlyUpdate(userId, { available_roles: currentRoles.filter(r => r !== role) });
   };
 
   const handleUpdateCommissionRate = (userId, newRate) => {
     if (newRate === '' || newRate === null) return;
     const rate = parseFloat(newRate);
     if (rate > 0) {
-      updateMutation.mutate({ id: userId, data: { commission_rate: rate } });
+      adminOnlyUpdate(userId, { commission_rate: rate });
     }
   };
 
@@ -217,7 +231,7 @@ export default function UsersPage() {
 
   const handleUpdatePriceAdjustment = (userId, value) => {
     if (value === '' || value === null) return;
-    updateMutation.mutate({ id: userId, data: { service_price_adjustment_pct: parseFloat(value) || 0 } });
+    adminOnlyUpdate(userId, { service_price_adjustment_pct: parseFloat(value) || 0 });
   };
 
   const handleAddStore = (userId, storeNum, currentStores) => {
@@ -454,14 +468,16 @@ export default function UsersPage() {
                     <td className="px-4 py-3">
                      <Switch
                        checked={!!user.requires_quote_approval}
-                       onCheckedChange={v => updateMutation.mutate({ id: user.id, data: { requires_quote_approval: v } })}
+                       onCheckedChange={v => adminOnlyUpdate(user.id, { requires_quote_approval: v })}
+                       disabled={!isAdmin}
                        title="Require admin approval before this user can send quotes"
                      />
                     </td>
                     <td className="px-4 py-3">
                      <Switch
                        checked={!!user.can_bypass_custom_approval}
-                       onCheckedChange={v => updateMutation.mutate({ id: user.id, data: { can_bypass_custom_approval: v } })}
+                       onCheckedChange={v => adminOnlyUpdate(user.id, { can_bypass_custom_approval: v })}
+                       disabled={!isAdmin}
                        title="Allow this rep to bypass custom line item approval"
                      />
                     </td>
@@ -519,7 +535,7 @@ export default function UsersPage() {
                                 {r}
                                 <button onClick={() => {
                                   const updated = (user.managed_regions || []).filter(reg => reg !== r);
-                                  updateMutation.mutate({ id: user.id, data: { managed_regions: updated } });
+                                  adminOnlyUpdate(user.id, { managed_regions: updated });
                                 }} className="hover:text-destructive">
                                   <X className="w-2.5 h-2.5" />
                                 </button>
