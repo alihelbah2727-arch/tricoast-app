@@ -17,6 +17,9 @@ import { resolveQuoteCity } from '@/lib/quoteCity';
 // The quote itself is rendered in the pane beside the scope documents, so
 // scheduling can read it without leaving the job.
 const QuotePreviewPane = lazy(() => import('@/pages/QuotePreview'));
+// "Edit Quote" inside that preview swaps the same pane over to the Quote
+// Builder, so scheduling edits the quote without leaving the hub.
+const QuoteBuilderPane = lazy(() => import('@/pages/QuoteBuilder'));
 
 function CostBreakdown({ quote, services = [], scopeLineItems = [], quoteReports = [], onAfterDisposalSave }) {
   // AFS change orders on this job roll into its contract total here, so
@@ -279,7 +282,36 @@ export default function ScopeSlidePanel({ quote, materialLineItems, onSendGenera
   const [wideEnough, setWideEnough] = useState(
     () => typeof window !== 'undefined' && window.innerWidth >= 1024
   );
+  // Which view the left pane shows: the quote preview, or the Quote Builder it
+  // opens in place when "Edit Quote" is clicked.
+  const [editTarget, setEditTarget] = useState(null);
+  const queryClient = useQueryClient();
   const isScheduling = true;
+
+  // A route asked for by the preview stays inside this pane: the Quote Builder
+  // opens here; anything else closes the pane.
+  const handlePreviewExit = (path) => {
+    const match = typeof path === 'string' ? path.match(/^\/quote\/([^/?#]+)(?:\?(.*))?$/) : null;
+    if (!match) { setQuoteOpen(false); return; }
+    const params = new URLSearchParams(match[2] || '');
+    setEditTarget({
+      id: match[1],
+      afs: params.get('afs') === '1',
+      addonId: params.get('addonId') || undefined,
+    });
+  };
+
+  const handleBuilderExit = (path) => {
+    setEditTarget(null);
+    if (typeof path !== 'string' || !path.startsWith('/quote-preview/')) setQuoteOpen(false);
+    // Saved edits must show up in the preview and in the scope documents.
+    queryClient.invalidateQueries({ queryKey: ['scope-panel-data', quote?.id] });
+  };
+
+  const closeQuotePane = () => {
+    setEditTarget(null);
+    setQuoteOpen(false);
+  };
 
   useEffect(() => {
     const onResize = () => setWideEnough(window.innerWidth >= 1024);
@@ -311,9 +343,9 @@ export default function ScopeSlidePanel({ quote, materialLineItems, onSendGenera
           <div className="flex items-center justify-between px-5 py-3 border-b bg-muted/30 shrink-0">
             <div className="flex items-center gap-2 min-w-0">
               <FileText className="w-4 h-4 text-primary shrink-0" />
-              <p className="font-bold text-sm leading-tight truncate">Quote Preview</p>
+              <p className="font-bold text-sm leading-tight truncate">{editTarget ? 'Quote Builder' : 'Quote Preview'}</p>
             </div>
-            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setQuoteOpen(false)}>
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={closeQuotePane}>
               <X className="w-4 h-4" />
             </Button>
           </div>
@@ -325,7 +357,17 @@ export default function ScopeSlidePanel({ quote, materialLineItems, onSendGenera
                 </div>
               )}
             >
-              <QuotePreviewPane id={quote.id} embedded onExit={() => setQuoteOpen(false)} />
+              {editTarget ? (
+                <QuoteBuilderPane
+                  id={editTarget.id}
+                  afs={editTarget.afs}
+                  addonId={editTarget.addonId}
+                  embedded
+                  onExit={handleBuilderExit}
+                />
+              ) : (
+                <QuotePreviewPane id={quote.id} embedded onExit={handlePreviewExit} />
+              )}
             </Suspense>
           </div>
         </div>
@@ -360,7 +402,7 @@ export default function ScopeSlidePanel({ quote, materialLineItems, onSendGenera
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <Button variant="outline" size="sm" className="gap-1.5 h-8 text-xs" onClick={() => setQuoteOpen(o => !o)}>
+            <Button variant="outline" size="sm" className="gap-1.5 h-8 text-xs" onClick={() => { if (quoteOpen) closeQuotePane(); else setQuoteOpen(true); }}>
               <ExternalLink className="w-3.5 h-3.5" /> {quoteOpen ? 'Hide Quote' : 'Open Quote'}
             </Button>
             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onClose}>
