@@ -236,10 +236,31 @@ export default async function(req) {
     // every line ("duplicated services"), and no line vanishes from the quote for
     // the duration of the save ("items missing"). Retry wraps every write so a
     // transient 429 doesn't drop the user's edit.
+    // A service row can be mid-edit when a save runs: a quantity being retyped
+    // arrives as '' (or as text, straight from the AFS add-on rows), an amount as
+    // a formatted string. ServiceLineItem stores real numbers and rejects the
+    // whole write on a string value, which failed every service line in the save.
+    // Coerce the numeric fields here so a half-typed field can never block a save;
+    // a blank quantity is 1, blank amounts are 0.
+    const svcNumber = (v, fallback) => {
+      if (v === '' || v === null || v === undefined) return fallback;
+      const n = Number(v);
+      return Number.isFinite(n) ? n : fallback;
+    };
+    const coerceServiceNumbers = (s) => {
+      const out = { ...s };
+      ['quantity', 'unit_price', 'total_price', 'approved_unit_price', 'sort_order']
+        .forEach((f) => {
+          if (out[f] === undefined) return;
+          out[f] = svcNumber(out[f], f === 'quantity' ? 1 : 0);
+        });
+      return out;
+    };
+
     await Promise.all(svcToDelete.map((s) => retryWithBackoff(() => base44.asServiceRole.entities.ServiceLineItem.delete(s.id)).catch(() => {})));
     const savedServices = await Promise.all((Array.isArray(services) ? services : []).map((s) => {
       const { _key, id, created_date, updated_date, created_by, ...sData } = s;
-      const payload = { ...sData, quote_id: quoteId, is_optional: s.is_optional ?? false };
+      const payload = { ...coerceServiceNumbers(sData), quote_id: quoteId, is_optional: s.is_optional ?? false };
       if (!payload.client_row_id && s?._key != null) payload.client_row_id = String(s._key);
       const match = svcClaims.get(rowIdentity(s)) || claimRow(payload, oldSvcById, oldSvcByCid);
       if (match) {
