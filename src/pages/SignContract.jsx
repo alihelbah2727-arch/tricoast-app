@@ -19,6 +19,30 @@ const HD_LOGO = (
   </div>
 );
 
+// The signature is stored inside the quote's text field, which only holds a small
+// amount of text. A raw phone photo of a signature is several megabytes, so the
+// save was rejected and the customer's signing failed. Every signature is
+// re-rendered onto a small white canvas and sent as a compact JPEG instead.
+const shrinkSignature = (source) => new Promise((resolve) => {
+  const img = new Image();
+  img.onload = () => {
+    const maxWidth = 640;
+    const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+    const width = Math.max(1, Math.round(img.width * scale));
+    const height = Math.max(1, Math.round(img.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, width, height);
+    ctx.drawImage(img, 0, 0, width, height);
+    resolve(canvas.toDataURL('image/jpeg', 0.8));
+  };
+  img.onerror = () => resolve(null);
+  img.src = source;
+});
+
 export default function SignContract() {
   const { id } = useParams();
   const canvasRef = useRef(null);
@@ -181,11 +205,11 @@ export default function SignContract() {
     setSubmitting(true);
 
     try {
-      let signatureData = null;
+      let rawSignature = null;
       if (sigMode === 'upload' && uploadedDataUrl) {
-        signatureData = uploadedDataUrl;
+        rawSignature = uploadedDataUrl;
       } else if (hasSig) {
-        signatureData = canvasRef.current.toDataURL('image/png');
+        rawSignature = canvasRef.current.toDataURL('image/png');
       } else if (printedName.trim()) {
         const offscreen = document.createElement('canvas');
         offscreen.width = 700; offscreen.height = 160;
@@ -195,8 +219,11 @@ export default function SignContract() {
         ctx.fillStyle = '#1a1a1a';
         ctx.textBaseline = 'middle';
         ctx.fillText(printedName.trim(), 24, 80);
-        signatureData = offscreen.toDataURL('image/png');
+        rawSignature = offscreen.toDataURL('image/png');
       }
+
+      // Shrink before sending so the signature always fits the quote's text field.
+      const signatureData = rawSignature ? (await shrinkSignature(rawSignature)) || rawSignature : null;
 
       const result = await base44.functions.invoke('submitCustomerSignature', {
         quote_id: id,
