@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Sparkles, RefreshCw, Loader2, AlertTriangle, ListChecks } from 'lucide-react';
 import { getJobStartDate } from '@/lib/schedulingCascade';
@@ -78,6 +78,15 @@ Write a briefing for the coordinator. Be specific and reference real quote numbe
     }
   };
 
+  // Generate once when the hub opens — the briefing is waiting, not blank.
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (autoRan.current) return;
+    autoRan.current = true;
+    generate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <div className="rounded-lg border border-primary/25 bg-white/70 px-2.5 py-2">
       <div className="flex items-center justify-between gap-2">
@@ -99,6 +108,10 @@ Write a briefing for the coordinator. Be specific and reference real quote numbe
         <p className="text-[11px] text-muted-foreground mt-1">
           Turns the numbers above into a short priority list for today.
         </p>
+      )}
+
+      {loading && !result && (
+        <p className="text-[11px] text-muted-foreground mt-1">Reading today's jobs and priorities…</p>
       )}
 
       {error && <p className="text-[11px] text-red-600 mt-1">{error}</p>}
