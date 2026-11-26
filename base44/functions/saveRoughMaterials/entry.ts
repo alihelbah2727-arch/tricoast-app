@@ -194,7 +194,8 @@ Deno.serve(async (req) => {
           material: m.description || '',
           description: m.notes || '',
           sku: m.sku || '',
-          colour: m.colour || '',
+          // colour lives on the rough list item (RoughMaterialItem) — the purchasing line
+          // has no colour field, so it is not sent here.
           quantity: (typeof m.store_qty === 'number' ? m.store_qty : 0) + (typeof m.shop_qty === 'number' ? m.shop_qty : 0) || 1,
           unit_price: typeof m.unit_price === 'number' ? m.unit_price : 0,
           material_allowance: typeof m.unit_price === 'number' ? m.unit_price : 0,
