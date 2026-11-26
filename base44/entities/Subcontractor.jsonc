@@ -94,6 +94,11 @@
       "type": "boolean",
       "default": true
     },
+    "archived": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this subcontractor has been archived from the Subcontractors page. Archived companies are hidden from the active list and can be restored."
+    },
     "onboarding_status": {
       "type": "string",
       "enum": [
@@ -172,6 +177,14 @@
           "name": {
             "type": "string"
           },
+          "first_name": {
+            "type": "string",
+            "description": "Installer first name as entered in the subcontractor detail panel"
+          },
+          "last_name": {
+            "type": "string",
+            "description": "Installer last name as entered in the subcontractor detail panel"
+          },
           "trade": {
             "type": "string"
           },
@@ -183,6 +196,74 @@
           },
           "notes": {
             "type": "string"
+          },
+          "capacity": {
+            "type": "integer",
+            "default": 5,
+            "description": "Maximum number of jobs this installer can handle simultaneously"
+          },
+          "current_job_count": {
+            "type": "integer",
+            "default": 0,
+            "description": "Current number of active jobs assigned to this installer"
+          },
+          "liability_insurance_expiry": {
+            "type": "string",
+            "format": "date",
+            "description": "Liability insurance expiry date for this installer"
+          },
+          "wsib_expiry": {
+            "type": "string",
+            "format": "date",
+            "description": "WSIB expiry date for this installer"
+          },
+          "license_expiry": {
+            "type": "string",
+            "format": "date",
+            "description": "Trade license expiry date for this installer"
+          },
+          "home_depot_badge_expiry": {
+            "type": "string",
+            "format": "date",
+            "description": "Home Depot badge expiry date (mirrors the first badge entry)"
+          },
+          "home_depot_badge_document_url": {
+            "type": "string",
+            "description": "URL of the uploaded Home Depot badge document for this installer"
+          },
+          "home_depot_badge_document_name": {
+            "type": "string",
+            "description": "Filename of the uploaded Home Depot badge document for this installer"
+          },
+          "home_depot_badges": {
+            "type": "array",
+            "default": [],
+            "description": "Home Depot badge entries for this installer, including Entuitive ID, expiry and document",
+            "items": {
+              "type": "object",
+              "properties": {
+                "installer_name": {
+                  "type": "string"
+                },
+                "badge_number": {
+                  "type": "string",
+                  "description": "Entuitive ID"
+                },
+                "expiry_date": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "print_status": {
+                  "type": "string"
+                },
+                "document_url": {
+                  "type": "string"
+                },
+                "document_name": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }
@@ -285,6 +366,31 @@
             "type": "string"
           },
           "document_name": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "report_photos": {
+      "type": "array",
+      "default": [],
+      "description": "Work progress photos shown on the Contractor Report for this subcontractor",
+      "items": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "customer": {
+            "type": "string"
+          },
+          "quote_number": {
+            "type": "string"
+          },
+          "stage": {
             "type": "string"
           }
         }
