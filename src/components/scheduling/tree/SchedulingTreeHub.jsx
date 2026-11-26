@@ -28,6 +28,7 @@ import SchedulingTree from './SchedulingTree';
 import SchedulingJobWorkspace from './SchedulingJobWorkspace';
 import SavedViewsBar from './SavedViewsBar';
 import DailyBriefingOverview from '@/components/scheduling/DailyBriefingOverview';
+import ComplianceDocumentsCard from '@/components/scheduling/ComplianceDocumentsCard';
 import SchedulingHubHeader from '@/components/scheduling/SchedulingHubHeader';
 import RescheduleAlertsBanner from '@/components/scheduling/RescheduleAlertsBanner';
 import ScopeSlidePanel from '@/components/scheduling/ScopeSlidePanel';
@@ -1037,6 +1038,13 @@ export default function SchedulingTreeHub() {
             onScopeChanged={handleFilterScopeChanged}
             scopeFilterActive={activeQuickView === 'scope_changed'}
           />
+        </div>
+      )}
+
+      {/* Company compliance certificates — quick view + download for scheduling */}
+      {viewMode === 'active' && (
+        <div className="mt-2">
+          <ComplianceDocumentsCard />
         </div>
       )}
 
