@@ -45,6 +45,12 @@ export default function QASettingsDialog({ open, onOpenChange, settings, record,
   // Shared auth state — saving QA settings costs no extra /me request.
   const { user } = useAuth();
 
+  // The IT Manager addresses carry a field-level read rule: only an admin or
+  // the record's creator ever receives them, so nobody else is shown the field.
+  const canSeeItManagers = !!user && (
+    user.role === 'admin' || (!!record?.created_by_id && record.created_by_id === user.id)
+  );
+
   const set = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
 
   const handleSave = async () => {
@@ -58,12 +64,16 @@ export default function QASettingsDialog({ open, onOpenChange, settings, record,
         default_environment: form.default_environment,
         staging_url: form.staging_url.trim(),
         production_url: form.production_url.trim(),
-        it_manager_emails: toList(form.it_manager_emails).map((email) => email.toLowerCase()),
         notify_critical: !!form.notify_critical,
         notify_retest: !!form.notify_retest,
         updated_by_email: (user?.email || '').toLowerCase(),
         updated_at: new Date().toISOString(),
       };
+      // A caller who cannot see the IT Manager list must never blank it, so the
+      // field is only part of the save when it was actually shown.
+      if (canSeeItManagers) {
+        payload.it_manager_emails = toList(form.it_manager_emails).map((email) => email.toLowerCase());
+      }
       if (record?.id) await base44.entities.QASettings.update(record.id, payload);
       else await base44.entities.QASettings.create(payload);
       toast.success('QA settings saved.');
@@ -126,13 +136,15 @@ export default function QASettingsDialog({ open, onOpenChange, settings, record,
             <Textarea id="qa-set-modules" rows={3} value={form.modules || ''} onChange={(e) => set('modules', e.target.value)} placeholder={DEFAULT_MODULES.join(', ')} />
           </div>
 
-          <div>
-            <Label htmlFor="qa-set-it">IT Manager emails</Label>
-            <Input id="qa-set-it" value={form.it_manager_emails || ''} onChange={(e) => set('it_manager_emails', e.target.value)} placeholder="itmanager@tricoastrenos.com" />
-            <p className="mt-1 text-xs text-muted-foreground">
-              Critical bugs alert these addresses. Leave empty to alert every admin user instead.
-            </p>
-          </div>
+          {canSeeItManagers && (
+            <div>
+              <Label htmlFor="qa-set-it">IT Manager emails</Label>
+              <Input id="qa-set-it" value={form.it_manager_emails || ''} onChange={(e) => set('it_manager_emails', e.target.value)} placeholder="itmanager@tricoastrenos.com" />
+              <p className="mt-1 text-xs text-muted-foreground">
+                Critical bugs alert these addresses. Leave empty to alert every admin user instead.
+              </p>
+            </div>
+          )}
 
           <div className="space-y-3 rounded-lg border border-border p-3">
             <label className="flex items-center justify-between gap-3">

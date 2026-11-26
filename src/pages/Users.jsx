@@ -545,7 +545,7 @@ export default function UsersPage() {
                           <Select onValueChange={v => {
                             const current = user.managed_regions || [];
                             if (!current.includes(v)) {
-                              updateMutation.mutate({ id: user.id, data: { managed_regions: [...current, v] } });
+                              adminOnlyUpdate(user.id, { managed_regions: [...current, v] });
                             }
                           }}>
                             <SelectTrigger className="w-40 h-7 text-xs">

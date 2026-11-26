@@ -1,7 +1,7 @@
 {
   "name": "QASettings",
   "type": "object",
-  "description": "Single settings record for the TriCoast OS QA module. Holds the release currently under test, the app version stamped onto bug reports, the module list used in pickers, the Staging and Production app URLs shown on the environment banner, and who to alert (IT Manager recipients, critical-bug and retest toggles). Only admins can change it; every QA user reads it.",
+  "description": "Single settings record for the TriCoast OS QA module. Holds the release currently under test, the app version stamped onto bug reports, the module list used in pickers, the Staging and Production app URLs shown on the environment banner, and who to alert (IT Manager recipients, critical-bug and retest toggles). Only admins can change it; every QA user reads it. The IT Manager addresses are private: a field-level rule hides them from everyone except the record's creator and admins, so the rest of the record stays readable by the team while that one list does not.",
   "properties": {
     "release": {
       "type": "string",
@@ -50,7 +50,21 @@
         "type": "string"
       },
       "default": [],
-      "description": "IT Managers alerted when a Critical bug is raised. When empty, every admin user is alerted instead."
+      "description": "IT Managers alerted when a Critical bug is raised. When empty, every admin user is alerted instead. Private: readable only by the record's creator and admins.",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "notify_critical": {
       "type": "boolean",

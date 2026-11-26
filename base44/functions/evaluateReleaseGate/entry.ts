@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { fetchAll, isQaStaff, normalizeEmail, pageItems } from '../../shared/qaAccess.ts';
+import { fetchAll, isAdmin, isItManager, isQaStaff, normalizeEmail, pageItems } from '../../shared/qaAccess.ts';
 import { applyEvaluation } from '../../shared/releaseGate.ts';
 
 /**
@@ -56,7 +56,17 @@ export default async function (req) {
       }
     }
 
-    return Response.json({ releases: evaluated, errors, evaluated_at: new Date().toISOString() });
+    // The IT Manager list is private to an admin and the record's creator, so the
+    // screen is told what this user may do instead of being handed the addresses.
+    const canApprove = await isItManager(base44, user);
+    const canManage = canApprove || isAdmin(user) || user.role === 'data_admin';
+
+    return Response.json({
+      releases: evaluated,
+      errors,
+      permissions: { can_approve: canApprove, can_manage: canManage },
+      evaluated_at: new Date().toISOString(),
+    });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }

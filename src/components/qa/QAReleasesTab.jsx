@@ -6,9 +6,7 @@ import { Loader2, Plus, RefreshCw, ShieldCheck } from 'lucide-react';
 import { EmptyState } from '@/components/qa/QAMetric';
 import QAReleaseCard from '@/components/qa/QAReleaseCard';
 import QAReleaseDialog from '@/components/qa/QAReleaseDialog';
-import { useQASettings } from '@/lib/useQASettings';
-import { useAuth } from '@/lib/AuthContext';
-import { canApproveRelease, canManageRelease } from '@/lib/releaseGate';
+
 
 /**
  * The Release Gate tab. Opening it evaluates every release against the real QA
@@ -17,8 +15,6 @@ import { canApproveRelease, canManageRelease } from '@/lib/releaseGate';
  */
 export default function QAReleasesTab() {
   const queryClient = useQueryClient();
-  const { user } = useAuth();
-  const qa = useQASettings();
   const [creating, setCreating] = useState(false);
 
   const { data, isLoading, isFetching, refetch } = useQuery({
@@ -32,8 +28,10 @@ export default function QAReleasesTab() {
 
   const releases = data?.releases || [];
   const errors = data?.errors || [];
-  const canApprove = canApproveRelease(user, qa.itManagerEmails);
-  const canManage = canManageRelease(user, qa.itManagerEmails);
+  // The server decides who may approve or manage a release; the IT Manager list
+  // itself is private, so the screen never receives it to compare against.
+  const canApprove = !!data?.permissions?.can_approve;
+  const canManage = !!data?.permissions?.can_manage;
 
   const applyUpdated = (updated) => {
     if (updated) {
