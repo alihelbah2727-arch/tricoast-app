@@ -4,6 +4,12 @@
  * fetched on demand, because the rendered HTML (with inline base64 logos) is
  * too large for an entity field. Legacy records may still hold signature_html.
  *
+ * A user's signature comes from one of three places, in this order: the branded
+ * signature built in the signature builder (EmailSignature), the signature they
+ * typed on their Profile page (User.email_signature), and their uploaded branded
+ * image (User.signature_image_url). The typed Profile signature is what most
+ * senders have, so it is what scope, PO and quote emails carry for them.
+ *
  * Returns '' when the user has no saved signature, OR when the supplied body
  * already contains the signature's email marker (i.e. the user inserted their
  * signature into the message field manually via the "My Email Signature" button)
@@ -55,6 +61,20 @@ function buildQrBlock(qrImageUrl: string): string {
 </div>`;
 }
 
+function escapeSignatureHtml(value: string): string {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// Renders the plain-text signature a user typed on their Profile page as a
+// signature block, keeping their line breaks.
+function buildTypedSignatureBlock(text: string): string {
+  return `<div style="margin-top:20px;padding-top:14px;border-top:1px solid #e5e7eb;font-family:Arial, Helvetica, sans-serif;font-size:12px;line-height:1.55;color:#444444;white-space:pre-wrap;">${escapeSignatureHtml(text)}</div>`;
+}
+
 export async function getUserSignatureHtml(
   base44: { asServiceRole: { entities: any; integrations: { Core: { UploadPublicFile: (args: { file: Blob }) => Promise<{ file_url: string }> } } } },
   email?: string | null,
@@ -63,6 +83,7 @@ export async function getUserSignatureHtml(
 ): Promise<string> {
   const bodyLower = String(bodyForCheck || '').toLowerCase();
   let signatureHtml = '';
+  let textSignatureHtml = '';
   let signatureImageUrl = '';
   let signatureAlreadyInBody = false;
 
@@ -89,13 +110,25 @@ export async function getUserSignatureHtml(
       }
     } catch { /* ignore */ }
 
-    // Look up the user's uploaded branded signature image (set from the Profile page signature area).
+    // Look up the signature saved on the user record from the Profile page: the
+    // typed signature (email_signature) and the uploaded branded image
+    // (signature_image_url). The typed signature is what most senders have, so it
+    // is used whenever no branded signature was built in the signature builder.
     if (!signatureAlreadyInBody) {
       try {
         const users: any[] = await base44.asServiceRole.entities.User.filter({ email });
         const u = users && users[0];
         if (u && u.signature_image_url && !bodyLower.includes(String(u.signature_image_url).toLowerCase())) {
           signatureImageUrl = u.signature_image_url;
+        }
+        const typed = String(u?.email_signature || '').trim();
+        if (typed) {
+          // Never append it twice: skip when the message already carries it.
+          const typedFlat = typed.toLowerCase().replace(/\s+/g, ' ');
+          // Compare against the message's text, so an HTML message that already
+          // carries the signature is recognised too.
+          const bodyFlat = bodyLower.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+          if (!bodyFlat.includes(typedFlat)) textSignatureHtml = buildTypedSignatureBlock(typed);
         }
       } catch { /* ignore */ }
     }
@@ -112,13 +145,16 @@ export async function getUserSignatureHtml(
     } catch { /* ignore QR failure */ }
   }
 
-  if (!signatureHtml && !signatureImageUrl && !qrBlock) return '';
+  if (!signatureHtml && !textSignatureHtml && !signatureImageUrl && !qrBlock) return '';
   const imageBlock = signatureImageUrl
     ? `<div style="margin-top:16px;"><table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr><td style="padding-right:12px;"><img src="${signatureImageUrl}" alt="FinanceIt financing program QR" style="max-width:100%;height:auto;max-height:220px;display:block;" /></td><td style="vertical-align:top; font-family:Arial, Helvetica, sans-serif; font-size:11px; color:#444444; line-height:1.4;"><strong style="color:#1a1a1a;">FinanceIt</strong><br/>Financing program</td></tr></table></div>`
     : '';
+  // A branded signature built in the signature builder wins; otherwise the
+  // signature the user typed on their Profile page is used.
+  const baseSignature = signatureHtml || textSignatureHtml;
   let result = '';
-  if (signatureHtml && imageBlock) result = `${signatureHtml}${imageBlock}`;
-  else result = signatureHtml || imageBlock || '';
+  if (baseSignature && imageBlock) result = `${baseSignature}${imageBlock}`;
+  else result = baseSignature || imageBlock || '';
   if (qrBlock) result = result ? `${result}${qrBlock}` : qrBlock;
   return result;
 }

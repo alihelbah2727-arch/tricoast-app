@@ -317,14 +317,14 @@ export default function Profile() {
         </div>
 
         <div>
-          <Label className="text-xs text-muted-foreground mb-1.5 block">Email Signature (for quotes & contracts)</Label>
+          <Label className="text-xs text-muted-foreground mb-1.5 block">Email Signature (quotes, contracts, scopes & POs)</Label>
           <Textarea
             value={form.email_signature}
             onChange={e => setForm(p => ({ ...p, email_signature: e.target.value }))}
             placeholder={`e.g.\n${user.full_name || 'Your Name'}\nTriCoast Renovations\n(555) 555-5555`}
             rows={5}
           />
-          <p className="text-xs text-muted-foreground mt-1">This will appear at the bottom of emails you send from quotes.</p>
+          <p className="text-xs text-muted-foreground mt-1">Added automatically to the bottom of the quote, contract, scope and purchase order emails you send.</p>
         </div>
 
         {form.email_signature && (
