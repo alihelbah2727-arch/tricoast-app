@@ -1019,20 +1019,6 @@ export default function SchedulingTreeHub() {
         )}
       </div>
 
-      {/* Search + filters sit above everything else so the job tree is reached
-          without scrolling — the briefing and tree follow underneath. */}
-      {viewMode === 'active' && (
-        <div className="mt-2">
-          <SchedulingTreeFilters
-            filters={filters} setFilters={setFilters} search={search} setSearch={setSearch}
-            territories={allTerritories}
-            pmOptions={pmOptions} consultantOptions={consultantOptions} subcontractorOptions={subcontractorOptions}
-            activeQuickView={activeQuickView} setActiveQuickView={(v) => { setActiveQuickView(v); setActiveMetric(null); }}
-            matchCount={filteredJobs.length}
-          />
-        </div>
-      )}
-
       {/* Daily briefing */}
       {!isLoading && quotes.length > 0 && viewMode !== 'compliance' && (
         <div className="mt-2">
@@ -1044,6 +1030,19 @@ export default function SchedulingTreeHub() {
             onOpenScope={handleBriefingOpenScope}
             onScopeChanged={handleFilterScopeChanged}
             scopeFilterActive={activeQuickView === 'scope_changed'}
+          />
+        </div>
+      )}
+
+      {/* Search + filters sit directly under the daily briefing, above the job tree */}
+      {viewMode === 'active' && (
+        <div className="mt-2">
+          <SchedulingTreeFilters
+            filters={filters} setFilters={setFilters} search={search} setSearch={setSearch}
+            territories={allTerritories}
+            pmOptions={pmOptions} consultantOptions={consultantOptions} subcontractorOptions={subcontractorOptions}
+            activeQuickView={activeQuickView} setActiveQuickView={(v) => { setActiveQuickView(v); setActiveMetric(null); }}
+            matchCount={filteredJobs.length}
           />
         </div>
       )}
