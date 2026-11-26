@@ -115,6 +115,32 @@ Deno.serve(async (req) => {
 
     await markLinkSigned(base44, link);
 
+    // Tell the sales rep their countersignature is needed. This runs here, on the
+    // server, because the customer signing the contract has no app session — the
+    // generic email endpoint now only accepts signed-in users.
+    try {
+      const repEmail = String(quote?.sales_rep_email || '').trim();
+      if (repEmail.includes('@')) {
+        const appBase = (Deno.env.get('APP_BASE_URL') || 'https://tricoast-os.com').replace(/\/$/, '');
+        const quotePreviewUrl = `${appBase}/quote-preview/${targetQuoteId}`;
+        await base44.asServiceRole.integrations.Core.SendEmail({
+          to: repEmail,
+          subject: `ACTION REQUIRED: Please Sign the Contract – ${quote.customer_name} – ${quote.quote_number}`,
+          body: `
+            <p>Great news! <strong>${quote.customer_name}</strong> has just completed their digital signature on the contract for <strong>${quote.renovation_type}</strong> (Quote #${quote.quote_number}).</p>
+            <p><strong>Your signature is now required to finalize the contract.</strong> Please sign it as soon as possible.</p>
+            <br/>
+            <a href="${quotePreviewUrl}" style="display:inline-block;padding:12px 24px;background:#F26522;color:white;text-decoration:none;border-radius:6px;font-weight:700;font-size:15px;">Sign the Contract Now</a>
+            <br/><br/>
+            <p style="font-size:12px;color:#888;">If the button doesn't work, copy this link: ${quotePreviewUrl}</p>
+          `,
+        });
+      }
+    } catch (notifyErr) {
+      // The signature is already saved — a failed nudge must never undo it.
+      console.error('Rep signature notification failed:', notifyErr);
+    }
+
     return Response.json({ success: true, quote });
   } catch (error) {
     console.error('submitCustomerSignature error:', error);
