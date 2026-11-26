@@ -1,7 +1,7 @@
 {
   "name": "QASettings",
   "type": "object",
-  "description": "Single settings record for the TriCoast OS QA module. Holds the release currently under test, the app version stamped onto bug reports, the module list used in pickers, the Staging and Production app URLs shown on the environment banner, and who to alert (IT Manager recipients, critical-bug and retest toggles). Only admins can change it; every QA user reads it. The IT Manager addresses are private: a field-level rule hides them from everyone except the record's creator and admins, so the rest of the record stays readable by the team while that one list does not.",
+  "description": "Single settings record for the TriCoast OS QA module. Holds the release currently under test, the app version stamped onto bug reports, the module list used in pickers, the Staging and Production app URLs shown on the environment banner, and who to alert (IT Manager recipients, critical-bug and retest toggles). Only admins can change it; every QA user reads it. Two fields are private: the IT Manager addresses and the address of whoever last saved the record are hidden from everyone except the record's creator and admins, so the rest of the record stays readable by the team while those two values do not.",
   "properties": {
     "release": {
       "type": "string",
@@ -77,7 +77,22 @@
       "description": "Tell the reporter and assigned tester when a fix is ready for retesting"
     },
     "updated_by_email": {
-      "type": "string"
+      "type": "string",
+      "description": "Email of the user who last saved these settings. Private: readable only by the record's creator and admins.",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "updated_at": {
       "type": "string",
