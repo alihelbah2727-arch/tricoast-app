@@ -304,6 +304,7 @@ ${scopeGroupsHtml}${materialsHtml}
     if (!resendRes.ok) {
       const errorText = await resendRes.text();
       console.error('Resend error:', errorText);
+
       await base44.asServiceRole.entities.EmailLog.create({
         type: 'scope',
         quote_id: quoteId,
