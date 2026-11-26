@@ -28,6 +28,27 @@ export function resolveSenderIdentity(user: any): SenderIdentity | null {
   return { email, name: name || email };
 }
 
+/**
+ * A recipient has to look like an address before it is handed to the mail
+ * provider. Anything without an "@" and a domain is dropped rather than sent,
+ * so a malformed request cannot push junk into the delivery log.
+ */
+export function isDeliverableAddress(email: string): boolean {
+  const value = String(email || '').trim();
+  return /^[^\s@]+@[^\s@]+$/.test(value);
+}
+
+/**
+ * A subject is a single header line. Line breaks are stripped so request input
+ * can never add extra headers, and the length is capped.
+ */
+export function sanitizeSubject(subject: string): string {
+  return String(subject || '')
+    .replace(/[\r\n]+/g, ' ')
+    .trim()
+    .slice(0, 200);
+}
+
 export function attachmentExtension(filename: string): string {
   const clean = String(filename || '').trim();
   const dot = clean.lastIndexOf('.');

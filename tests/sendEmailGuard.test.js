@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 import {
   resolveSenderIdentity,
   validateInlineAttachment,
+  isDeliverableAddress,
+  sanitizeSubject,
   MAX_INLINE_ATTACHMENT_BYTES,
 } from '../base44/shared/sendEmailGuard.ts';
 
@@ -72,5 +74,30 @@ describe('validateInlineAttachment', () => {
   it('rejects an oversized payload', () => {
     const huge = 'A'.repeat(Math.ceil((MAX_INLINE_ATTACHMENT_BYTES * 4) / 3) + 8);
     expect(validateInlineAttachment('statement.pdf', huge).ok).toBe(false);
+  });
+});
+
+describe('isDeliverableAddress', () => {
+  it('accepts a normal address', () => {
+    expect(isDeliverableAddress('rep@tricoastrenos.com')).toBe(true);
+  });
+
+  it('rejects values that are not addresses', () => {
+    expect(isDeliverableAddress('not-an-address')).toBe(false);
+    expect(isDeliverableAddress('a@')).toBe(false);
+    expect(isDeliverableAddress('')).toBe(false);
+  });
+});
+
+describe('sanitizeSubject', () => {
+  it('collapses line breaks so no extra header can be injected', () => {
+    expect(sanitizeSubject('Quote ready\r\nBcc: attacker@example.com')).toBe(
+      'Quote ready Bcc: attacker@example.com',
+    );
+  });
+
+  it('trims and caps the length', () => {
+    expect(sanitizeSubject('  Hello  ')).toBe('Hello');
+    expect(sanitizeSubject('x'.repeat(400)).length).toBe(200);
   });
 });

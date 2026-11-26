@@ -4,7 +4,12 @@ import { buildSenderCc } from '../../shared/ccHelpers.ts';
 import { getUserSignatureHtml } from '../../shared/userSignature.ts';
 import { isKillSwitchArmed } from '../../shared/killSwitch.ts';
 import { normalizeEmailList } from '../../shared/normalizeEmail.ts';
-import { resolveSenderIdentity, validateInlineAttachment } from '../../shared/sendEmailGuard.ts';
+import {
+  resolveSenderIdentity,
+  validateInlineAttachment,
+  isDeliverableAddress,
+  sanitizeSubject,
+} from '../../shared/sendEmailGuard.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -19,7 +24,7 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Authentication required' }, { status: 401 });
     }
 
-    const { to, subject, body, attachment_name, attachment_base64, cc } = await req.json();
+    const { to, subject: rawSubject, body, attachment_name, attachment_base64, cc } = await req.json();
 
     // Global Emergency Kill Switch — halt all outbound email when armed.
     if (await isKillSwitchArmed(base44)) {
@@ -27,7 +32,14 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Emergency kill switch is armed — outbound email halted', kill_switch: true }, { status: 423 });
     }
 
-    if (!to || !subject || !body) {
+    if (!to || !rawSubject || !body || typeof body !== 'string') {
+      return Response.json({ error: 'Missing required fields: to, subject, body' }, { status: 400 });
+    }
+
+    // A subject is one header line: line breaks are stripped so request input
+    // can never slip extra headers in, and the length is capped.
+    const subject = sanitizeSubject(rawSubject);
+    if (!subject) {
       return Response.json({ error: 'Missing required fields: to, subject, body' }, { status: 400 });
     }
 
@@ -38,11 +50,12 @@ Deno.serve(async (req) => {
 
     // Normalize all recipients (and the sender's reply address) to lowercase
     // so outbound email always goes to a clean, canonical address.
-    const recipients = normalizeEmailList(to);
+    // Malformed entries are dropped rather than handed to the mail provider.
+    const recipients = normalizeEmailList(to).filter(isDeliverableAddress);
     if (!recipients.length) {
-      return Response.json({ error: 'No recipients' }, { status: 400 });
+      return Response.json({ error: 'No valid recipients' }, { status: 400 });
     }
-    const normalizedCc = normalizeEmailList(cc);
+    const normalizedCc = normalizeEmailList(cc).filter(isDeliverableAddress);
 
     // The sender's identity comes from the session, never from the request body.
     const signatureHtml = await getUserSignatureHtml(base44, sender.email, body);
