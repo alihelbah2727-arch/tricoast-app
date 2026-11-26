@@ -92,7 +92,7 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
   const [sending, setSending] = useState(false);
   const sendPORef = useRef(null);
 
-  const openPo = (path, title) => setPoIframe({ url: `${path}${path.includes('?') ? '&' : '?'}embedded=1`, title });
+  const openPo = (orderId, title) => setPoIframe({ orderId, title });
 
   // Open the full PO page fast: seed the already-loaded quote + materials into
   // the query cache so the MaterialOrder page renders instantly, then navigate
@@ -345,13 +345,13 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
           childQuoteByOrder={childQuoteByOrder}
           onEdit={(id) => {
             const allOrders = [...orders, ...childOrders];
-            openPo(`/material-order-edit/${id}`, `Edit PO · ${allOrders.find(o => o.id === id)?.order_number || ''}`);
+            openPo(id, `Edit PO · ${allOrders.find(o => o.id === id)?.order_number || ''}`);
           }}
         />
         <JobAttachmentsPanel orders={orders} quoteId={q.id} quoteNumber={q.quote_number} canEdit={canEdit} />
         <JobDiscussionPanel quoteId={q.id} />
       </div>
-      <PoIframeModal url={poIframe?.url} title={poIframe?.title} onClose={() => setPoIframe(null)} />
+      <PoIframeModal orderId={poIframe?.orderId} title={poIframe?.title} onClose={() => setPoIframe(null)} />
 
       <CreateStandalonePODialog
         open={showCreatePO}

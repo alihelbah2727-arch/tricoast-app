@@ -29,8 +29,9 @@ import { useAuth } from '@/lib/AuthContext';
 import { PO_BRANDS } from '@/lib/poBrands';
 import { buildPOHtml, resolvePOVendor } from '@/lib/buildPOHtml';
 
-export default function MaterialOrderEdit() {
-  const { id } = useParams();
+export default function MaterialOrderEdit({ id: propId, onExit }) {
+  const params = useParams();
+  const id = propId || params.id;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -64,7 +65,7 @@ export default function MaterialOrderEdit() {
   const [po, setPO] = useState(null);
   const [materials, setMaterials] = useState([]);
 
-  const { data: existingPO = [] } = useQuery({
+  const { data: existingPO = [], isFetched: poFetched } = useQuery({
     queryKey: ['materialOrder', id],
     queryFn: () => base44.entities.MaterialOrder.filter({ id }),
   });
@@ -402,6 +403,20 @@ export default function MaterialOrderEdit() {
   };
 
   if (!po) {
+    if (poFetched) {
+      return (
+        <div className="flex flex-col items-center justify-center gap-2 py-20 text-center">
+          <AlertTriangle className="w-8 h-8 text-amber-500" />
+          <p className="text-sm font-semibold">Purchase order not available</p>
+          <p className="text-xs text-muted-foreground max-w-sm">
+            This PO may have been deleted, or you no longer have access to it.
+          </p>
+          {onExit && (
+            <Button variant="outline" size="sm" className="mt-2" onClick={onExit}>Close</Button>
+          )}
+        </div>
+      );
+    }
     return (
       <div className="flex justify-center py-20">
         <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
@@ -1057,7 +1072,7 @@ export default function MaterialOrderEdit() {
       <POAuditLogPanel poId={id} />
 
       <div className="flex justify-end gap-3 pb-8">
-        <Button variant="outline" onClick={() => navigate('/material-orders')}>Cancel</Button>
+        <Button variant="outline" onClick={() => (onExit ? onExit() : navigate('/material-orders'))}>Cancel</Button>
         <Button
           variant="outline"
           onClick={() => setShowNotReceivedDialog(true)}

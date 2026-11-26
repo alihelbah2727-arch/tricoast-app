@@ -1,14 +1,17 @@
-import React from 'react';
+import React, { Suspense } from 'react';
+import { lazyRetry as lazy } from '@/lib/lazyRetry';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+
+// The PO editor is rendered inline rather than in an iframe: the app serves
+// X-Frame-Options: DENY, so an embedded app page is refused by the browser.
+const MaterialOrderEdit = lazy(() => import('@/pages/MaterialOrderEdit'));
 
 export default function POReviewDialog({ po, onClose }) {
   const navigate = useNavigate();
   if (!po) return null;
-
-  const src = `${window.location.origin}/material-order-edit/${po.id}?embedded=1`;
 
   return (
     <Dialog open={!!po} onOpenChange={(o) => !o && onClose()}>
@@ -29,11 +32,17 @@ export default function POReviewDialog({ po, onClose }) {
             <ExternalLink className="w-3.5 h-3.5" /> Open full page
           </Button>
         </DialogHeader>
-        <iframe
-          src={src}
-          title={`PO ${po.order_number}`}
-          className="flex-1 w-full border-0"
-        />
+        <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4">
+          <Suspense
+            fallback={(
+              <div className="flex items-center justify-center py-24">
+                <Loader2 className="w-7 h-7 animate-spin text-muted-foreground" />
+              </div>
+            )}
+          >
+            <MaterialOrderEdit id={po.id} onExit={onClose} />
+          </Suspense>
+        </div>
       </DialogContent>
     </Dialog>
   );
