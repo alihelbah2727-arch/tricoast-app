@@ -182,12 +182,34 @@ Deno.serve(async (req) => {
     // is fetched directly by Resend. The previous fetch + base64 approach
     // inflated each file ~33%, pushing attachments past Resend's per-file limit
     // and causing the entire send to fail whenever any photo was selected.
+    //
+    // Resend refuses a send whose content plus attachments exceeds 40 MB. A rep
+    // who ticks every site photo (phone photos run several MB each) blew through
+    // it, so the whole scope failed and the contractor received nothing. Photos
+    // are attached while they fit a safe budget; any that would push the send
+    // over it are linked in the email body instead, so nothing is lost.
+    const MAX_ATTACHMENT_BYTES = 32 * 1024 * 1024;
+    let attachedBytes = attachments.reduce(
+      (sum, a) => sum + (a.content ? Math.floor(String(a.content).length * 3 / 4) : 0), 0);
+    const linkedPhotos: Array<{ name?: string; url: string }> = [];
     for (const photo of photoAttachments) {
       if (!photo.url) continue;
+      let bytes = 0;
+      try {
+        const head = await fetch(photo.url, { method: 'HEAD' });
+        bytes = Number(head.headers.get('content-length') || 0) || 0;
+      } catch (_) {
+        bytes = 0;
+      }
+      if (bytes && attachedBytes + bytes > MAX_ATTACHMENT_BYTES) {
+        linkedPhotos.push(photo);
+        continue;
+      }
       attachments.push({
         filename: photo.name || 'attachment',
         path: photo.url,
       });
+      attachedBytes += bytes;
     }
 
     // Optional quote PDF attachment
@@ -279,6 +301,10 @@ ${scopeGroupsHtml}${materialsHtml}
             ? `<div style="margin-top:16px;padding:12px 16px;background:#f9f9f9;border-left:3px solid #F26522;border-radius:4px;font-size:13px;color:#333;line-height:1.5;">${message}</div>`
             : `<div style="margin-top:16px;padding:12px 16px;background:#f9f9f9;border-left:3px solid #F26522;border-radius:4px;font-size:13px;color:#333;white-space:pre-wrap;">${escapeHtml(message)}</div>`
         ) : ''}
+        ${linkedPhotos.length ? `<div style="margin-top:16px;padding:12px 16px;background:#fff8ed;border-left:3px solid #F26522;border-radius:4px;font-size:13px;color:#333;">
+          <p style="margin:0 0 6px;font-weight:700;">${linkedPhotos.length} file${linkedPhotos.length === 1 ? '' : 's'} too large to attach</p>
+          <ul style="margin:0;padding-left:18px;">${linkedPhotos.map(p => `<li><a href="${p.url}">${escapeHtml(p.name || 'Photo')}</a></li>`).join('')}</ul>
+        </div>` : ''}
         ${signatureHtml || `<hr style="margin:24px 0;border:none;border-top:1px solid #eee;"/>
         <p style="font-size:12px;color:#999;">Tri Coast Renovations &bull; 1-888-510-RENO (7366)</p>`}
       </div>`;
@@ -304,6 +330,10 @@ ${scopeGroupsHtml}${materialsHtml}
     if (!resendRes.ok) {
       const errorText = await resendRes.text();
       console.error('Resend error:', errorText);
+      // Hand the provider's own reason back to the sender — a bare
+      // "Failed to send email" gave them nothing to act on.
+      let providerMessage = '';
+      try { providerMessage = JSON.parse(errorText)?.message || ''; } catch (_) { providerMessage = ''; }
 
       await base44.asServiceRole.entities.EmailLog.create({
         type: 'scope',
@@ -317,7 +347,10 @@ ${scopeGroupsHtml}${materialsHtml}
         status: 'failed',
         error_details: errorText,
       });
-      return Response.json({ error: 'Failed to send email', details: errorText }, { status: 500 });
+      return Response.json({
+        error: providerMessage ? `Failed to send email: ${providerMessage}` : 'Failed to send email',
+        details: errorText,
+      }, { status: 500 });
     }
 
     // The queue already opened this send's row in the Email Delivery Log and keeps it
@@ -336,7 +369,13 @@ ${scopeGroupsHtml}${materialsHtml}
     // disabled for now. The rough materials list can still be sent on its own via
     // the dedicated sendRoughMaterialsEmail function.
 
-    return Response.json({ success: true, resend_email_id: sent?.id || '', marked_scopes: marked.scopes, message: `Scope sent to ${toList.join(', ')}` });
+    return Response.json({
+      success: true,
+      resend_email_id: sent?.id || '',
+      marked_scopes: marked.scopes,
+      linked_attachments: linkedPhotos.length,
+      message: `Scope sent to ${toList.join(', ')}${linkedPhotos.length ? ` — ${linkedPhotos.length} large file${linkedPhotos.length === 1 ? '' : 's'} linked in the email instead of attached` : ''}`,
+    });
   } catch (error) {
     console.error('Error sending scope PDF:', error);
     return Response.json({ error: error.message }, { status: 500 });
