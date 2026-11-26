@@ -5,6 +5,7 @@ import { getUserSignatureHtml } from '../../shared/userSignature.ts';
 import { normalizeEmailList, normalizeEmail } from '../../shared/normalizeEmail.ts';
 import { resolveDeferredSender, applyPostSendMarks } from '../../shared/postSendMarks.ts';
 import { queueDeferredSend } from '../../shared/queuedSender.ts';
+import { htmlToPdfBase64 } from '../../shared/pdfEmail.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 const DOCRAPTOR_API_KEY = Deno.env.get('DOCRAPTOR_API_KEY');
@@ -115,30 +116,20 @@ Deno.serve(async (req) => {
       html: emailHtml,
     };
 
-    // Generate PDF via DocRaptor and attach it
+    // Generate PDF via DocRaptor and attach it. The shared helper encodes the
+    // PDF in small chunks — encoding the whole file in one call overflowed on
+    // larger POs and took the entire send down with it. A single temporary
+    // failure from DocRaptor is retried once rather than losing the send.
     if (po_html && DOCRAPTOR_API_KEY) {
-      const docRes = await fetch('https://docraptor.com/docs', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          user_credentials: DOCRAPTOR_API_KEY,
-          doc: {
-            document_content: po_html,
-            type: 'pdf',
-            test: false,
-            prince_options: { media: 'print' },
-          },
-        }),
-      });
-
-      if (!docRes.ok) {
-        const err = await docRes.text();
-        console.error('DocRaptor error:', err);
-        throw new Error(`DocRaptor error: ${err}`);
+      const renderPdf = () => htmlToPdfBase64(po_html);
+      let pdfBase64 = '';
+      try {
+        pdfBase64 = await renderPdf();
+      } catch (firstError) {
+        console.error('DocRaptor first attempt failed:', (firstError as Error).message);
+        await new Promise((r) => setTimeout(r, 1500));
+        pdfBase64 = await renderPdf();
       }
-
-      const pdfBuffer = await docRes.arrayBuffer();
-      const pdfBase64 = btoa(String.fromCharCode(...new Uint8Array(pdfBuffer)));
 
       payload.attachments = [
         {
@@ -149,11 +140,20 @@ Deno.serve(async (req) => {
       ];
     }
 
-    const res = await fetch('https://api.resend.com/emails', {
+    const postEmail = () => fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { 'Authorization': `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
+
+    let res = await postEmail();
+    // A 5xx from Resend means it did not take the message, so one retry is safe.
+    // A dropped connection is never retried — that could send the same PO twice.
+    if (res.status >= 500) {
+      console.error('Resend unavailable, retrying once:', res.status);
+      await new Promise((r) => setTimeout(r, 1500));
+      res = await postEmail();
+    }
 
     if (!res.ok) {
       const err = await res.text();
