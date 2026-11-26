@@ -9,10 +9,15 @@ import { retryWithBackoff } from '../../shared/retryWithBackoff.ts';
 const SUB_TTL_MS = 5 * 60_000;
 let subCache: { value: any[]; at: number } | null = null;
 
+// A read that is turned away is retried at most twice. Retrying further
+// multiplied the traffic exactly while the app-wide read budget was already
+// exhausted, which is what kept the ceiling hit for longer.
+const read = <T,>(fn: () => Promise<T>) => retryWithBackoff(fn, { maxRetries: 2 });
+
 async function activeSubcontractors(svc: any): Promise<any[]> {
   const now = Date.now();
   if (subCache && now - subCache.at < SUB_TTL_MS) return subCache.value;
-  const rows = await retryWithBackoff(() => svc.entities.Subcontractor.filter({ is_active: true }, null, 200));
+  const rows = await read(() => svc.entities.Subcontractor.filter({ is_active: true }, null, 200));
   subCache = { value: rows || [], at: now };
   return subCache.value;
 }
@@ -82,13 +87,15 @@ export default async function(req: Request): Promise<Response> {
     // panel cannot work without (services, scope lines) still surface a real
     // error rather than pretending the job is empty.
     const [services, scopeLineItems, attachments, scopeReviews, quoteReports, subcontractors, emailLogs] = await Promise.all([
-      retryWithBackoff(() => svc.entities.ServiceLineItem.filter({ quote_id: quoteId })),
-      retryWithBackoff(() => svc.entities.ScopeLineItem.filter({ quote_id: quoteId })),
-      retryWithBackoff(() => svc.entities.QuoteAttachment.filter({ quote_id: quoteId })).catch(() => []),
-      retryWithBackoff(() => svc.entities.ScopeReview.filter({ quote_id: quoteId })).catch(() => []),
-      retryWithBackoff(() => svc.entities.QuoteReport.filter({ quote_id: quoteId })).catch(() => []),
+      read(() => svc.entities.ServiceLineItem.filter({ quote_id: quoteId })),
+      read(() => svc.entities.ScopeLineItem.filter({ quote_id: quoteId })),
+      read(() => svc.entities.QuoteAttachment.filter({ quote_id: quoteId })).catch(() => []),
+      read(() => svc.entities.ScopeReview.filter({ quote_id: quoteId })).catch(() => []),
+      read(() => svc.entities.QuoteReport.filter({ quote_id: quoteId })).catch(() => []),
       activeSubcontractors(svc).catch(() => []),
-      retryWithBackoff(() => svc.entities.EmailLog.filter({ quote_id: quoteId }, '-created_date', 200)).catch(() => []),
+      // The Communications thread only needs the most recent exchanges; reading
+      // 200 rows per panel open was one of the heaviest single reads here.
+      read(() => svc.entities.EmailLog.filter({ quote_id: quoteId }, '-created_date', 50)).catch(() => []),
     ]);
 
     // AFS change orders on this job. Their adjustment lines belong in this
@@ -96,14 +103,18 @@ export default async function(req: Request): Promise<Response> {
     // so the panel receives them alongside the job's own services.
     let afsServices: any[] = [];
     if (!quote.parent_quote_id) {
-      const children = await retryWithBackoff(() => svc.entities.Quote.filter({ parent_quote_id: quoteId })).catch(() => []);
+      const children = await read(() => svc.entities.Quote.filter({ parent_quote_id: quoteId })).catch(() => []);
       const afsChildren = (children || []).filter((c: any) => c?.renovation_type === 'AFS Add-on');
       if (afsChildren.length) {
-        const grouped = await Promise.all(afsChildren.map(async (child: any) => {
-          const lines = await retryWithBackoff(() => svc.entities.ServiceLineItem.filter({ quote_id: child.id })).catch(() => []);
-          return (lines || []).map((line: any) => ({ ...line, afs_quote_number: child.quote_number || '' }));
+        // One read for every add-on's lines instead of one read per add-on.
+        const lines = await read(() => svc.entities.ServiceLineItem.filter({
+          quote_id: { $in: afsChildren.map((c: any) => c.id) },
+        })).catch(() => []);
+        const byId = new Map(afsChildren.map((c: any) => [c.id, c]));
+        afsServices = (lines || []).map((line: any) => ({
+          ...line,
+          afs_quote_number: byId.get(line.quote_id)?.quote_number || '',
         }));
-        afsServices = grouped.flat();
       }
     }
 

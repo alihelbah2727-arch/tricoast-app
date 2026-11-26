@@ -21,6 +21,9 @@ export default function GeneralLabourScopeView({ quote }) {
       return res?.data;
     },
     enabled: !!quote?.id,
+    // Shares the scope panel's cache entry, so this view reuses the job data the
+    // panel just read instead of loading the whole job a second time.
+    staleTime: 30_000,
   });
 
   const grouped = useMemo(() => {

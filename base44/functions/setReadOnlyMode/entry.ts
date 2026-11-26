@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
-import { getReadOnlyState } from '../../shared/readOnlyMode.ts';
+import { getReadOnlyState, clearReadOnlyCache } from '../../shared/readOnlyMode.ts';
 
 const KEY = 'read_only_mode';
 
@@ -18,7 +18,9 @@ const KEY = 'read_only_mode';
 export default async function(req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
-    const currentState = await getReadOnlyState(base44);
+    // Routine polling: serve a one-minute cached answer so a room full of open
+    // tabs costs a handful of settings reads a minute instead of one per tab.
+    const currentState = await getReadOnlyState(base44, { cacheMs: 60_000 });
 
     let body: any = {};
     try {
@@ -83,6 +85,8 @@ export default async function(req: Request): Promise<Response> {
         : 'READ-ONLY MODE DISABLED',
     });
 
+    // A real switch must never be masked by the polling cache.
+    clearReadOnlyCache();
     return Response.json({ success: true, state: await getReadOnlyState(base44) });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });

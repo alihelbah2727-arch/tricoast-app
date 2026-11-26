@@ -21,12 +21,13 @@ export function useReadOnlyMode() {
       }
     },
     // Read-only mode only changes when an admin switches it, but every open tab
-    // used to re-check it every 30 seconds on every page — one settings read per
-    // tab per poll, which helped push the app-wide entity-read budget over its
-    // limit and got reads on other pages turned away. An admin toggle still
-    // updates every open tab immediately through the shared query cache.
-    refetchInterval: 120_000,
-    staleTime: 120_000,
+    // used to re-check it on a short timer — one settings read per tab per poll,
+    // which helped push the app-wide entity-read budget over its limit and got
+    // reads on other pages turned away. The server also remembers the answer for
+    // a minute, so a room full of idle tabs costs almost nothing. An admin toggle
+    // still updates every open tab immediately through the shared query cache.
+    refetchInterval: 300_000,
+    staleTime: 300_000,
     refetchOnWindowFocus: false,
   });
 
