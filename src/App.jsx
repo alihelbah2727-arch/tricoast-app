@@ -235,6 +235,7 @@ function App() {
         <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/sign-contract/:id" element={<SignContract />} />
+            <Route path="/sign-contract/:id/:token" element={<SignContract />} />
             <Route path="/public-quote/:id" element={<PublicQuoteView />} />
             <Route path="/public-quote/:id/:token" element={<PublicQuoteView />} />
             {/* Tolerates a duplicated trailing segment from an already-sent link */}

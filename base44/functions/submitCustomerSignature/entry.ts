@@ -1,14 +1,23 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
 import { buildLockRecord, lockFlags } from '../../shared/contractLock.ts';
 import { retryWithBackoff } from '../../shared/retryWithBackoff.ts';
+import { resolveContractLink, markLinkSigned } from '../../shared/quoteAccessLinks.ts';
 
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const { quote_id, customer_signature, customer_signature_date, customer_printed_name } = await req.json();
+    const { quote_id, token, customer_signature, customer_signature_date, customer_printed_name } = await req.json();
 
     if (!quote_id || !customer_signature) {
       return Response.json({ error: 'quote_id and customer_signature are required' }, { status: 400 });
+    }
+
+    // A signature is only accepted from the customer's own issued link: the
+    // token in that link is validated against this quote before anything is
+    // written, so a quote id on its own can never sign a contract.
+    const link = await resolveContractLink(base44, quote_id, token);
+    if (!link) {
+      return Response.json({ error: 'This signing link is no longer valid. Please ask your consultant for a new one.' }, { status: 403 });
     }
 
     // Every read below is retried: the platform limits entity traffic per minute,
@@ -103,6 +112,8 @@ Deno.serve(async (req) => {
       // Never fail the main request because of the backup
       console.error('Signature backup failed:', backupErr);
     }
+
+    await markLinkSigned(base44, link);
 
     return Response.json({ success: true, quote });
   } catch (error) {

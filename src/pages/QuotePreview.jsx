@@ -41,6 +41,7 @@ import PaymentVerificationBanner from '@/components/quote/PaymentVerificationBan
 import MaterialAfsSidePanel from '@/components/quote/MaterialAfsSidePanel';
 import useUndoableSend from '@/lib/useUndoableSend';
 import { createSentVersionLink, getLatestSentVersionUrl } from '@/lib/quoteVersionLink';
+import { getSignLink, getCustomerLink } from '@/lib/signLink';
 import UndoSendBar from '@/components/email/UndoSendBar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
@@ -463,7 +464,17 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
     }
     setShowContractLinkDialog(false);
     setSendingContractLink(true);
-    const signingUrl = `${window.location.origin}/sign-contract/${id}`;
+    // The signing link carries the server-issued token the contract page and the
+    // signature itself require, so it is fetched rather than assembled here.
+    let signingUrl = '';
+    try {
+      signingUrl = await getSignLink(id);
+    } catch (e) {
+      setSendingContractLink(false);
+      setShowContractLinkDialog(true);
+      toast({ title: 'Could not create the signing link', description: e?.message || 'Please try again.', variant: 'destructive' });
+      return;
+    }
 
     const signingButtonHtml = `
       <div style="text-align:center; margin: 24px 0;">
@@ -1325,7 +1336,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
     setOpeningContractInOutlook(true);
     setShowContractLinkDialog(false);
     try {
-      const signingUrl = `${window.location.origin}/sign-contract/${id}`;
+      const signingUrl = await getSignLink(id);
       // Bulletproof table-based button — Outlook compose strips inline <a> styles,
       // so wrap the orange button in a <td> with bgcolor so it survives Outlook's renderer.
       const signingButtonHtml = `
@@ -1363,11 +1374,26 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
     }
   };
 
+  // Both customer links are issued by the server and carry their own token — a
+  // quote id on its own no longer opens anything.
+  const resolveCustomerLink = async (kind) => {
+    const url = await getCustomerLink(kind, id).catch(() => '');
+    if (!url) {
+      toast({
+        title: kind === 'contract' ? 'Signing link unavailable' : 'No customer link yet',
+        description: kind === 'contract'
+          ? 'Could not create the signing link. Please try again.'
+          : 'Send the quote first — its customer link is created when it is sent.',
+        variant: 'destructive',
+      });
+      return '';
+    }
+    return url;
+  };
+
   const copyLink = async (kind) => {
-    // The quote link always shows the version last sent to the customer.
-    const url = kind === 'contract'
-      ? `${window.location.origin}/sign-contract/${id}`
-      : await getLatestSentVersionUrl(id);
+    const url = await resolveCustomerLink(kind);
+    if (!url) return;
     try {
       await navigator.clipboard.writeText(url);
       toast({ title: `${kind === 'contract' ? 'Contract' : 'Quote'} link copied`, description: url });
@@ -1377,9 +1403,8 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
   };
 
   const emailLink = async (kind) => {
-    const url = kind === 'contract'
-      ? `${window.location.origin}/sign-contract/${id}`
-      : await getLatestSentVersionUrl(id);
+    const url = await resolveCustomerLink(kind);
+    if (!url) return;
     const subject = kind === 'contract'
       ? `Your Contract — Quote ${quote.quote_number}`
       : `Your Quote ${quote.quote_number}`;

@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ExternalLink, FileSignature, Copy } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
+import { getSignLink } from '@/lib/signLink';
 import { toast } from 'sonner';
 
 /**
@@ -14,7 +15,15 @@ export default function ContractRow({ quote, report, archived }) {
   const signed = !!(quote.customer_signature || quote.signed_contract_url);
 
   const copySigningLink = async () => {
-    const url = `${window.location.origin}/sign-contract/${quote.id}`;
+    // The signing link carries the server-issued token the contract page and the
+    // signature both require.
+    let url = '';
+    try {
+      url = await getSignLink(quote.id);
+    } catch {
+      toast.error('Could not create the signing link', { description: 'Please try again.' });
+      return;
+    }
     try {
       await navigator.clipboard.writeText(url);
       toast.success('Customer signing link copied', { description: url });

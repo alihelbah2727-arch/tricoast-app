@@ -7,7 +7,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useToast } from '@/components/ui/use-toast';
 import StatusPill from '@/components/StatusPill';
 import JobActivityDrawer from '@/components/quote/JobActivityDrawer';
-import { getLatestSentVersionUrl } from '@/lib/quoteVersionLink';
+import { getCustomerLink } from '@/lib/signLink';
 
 export default function QuoteHeader({
   quote,
@@ -43,11 +43,26 @@ export default function QuoteHeader({
   const inputRef = useRef(null);
   const { toast } = useToast();
 
+  // Both customer links are issued by the server and carry their own token — a
+  // quote id on its own no longer opens anything.
+  const resolveCustomerLink = async (kind) => {
+    const url = await getCustomerLink(kind, quote.id).catch(() => '');
+    if (!url) {
+      toast({
+        title: kind === 'contract' ? 'Signing link unavailable' : 'No customer link yet',
+        description: kind === 'contract'
+          ? 'Could not create the signing link. Please try again.'
+          : 'Send the quote first — its customer link is created when it is sent.',
+        variant: 'destructive',
+      });
+      return '';
+    }
+    return url;
+  };
+
   const copyLink = async (kind) => {
-    // The quote link always shows the version last sent to the customer.
-    const url = kind === 'contract'
-      ? `${window.location.origin}/sign-contract/${quote.id}`
-      : await getLatestSentVersionUrl(quote.id);
+    const url = await resolveCustomerLink(kind);
+    if (!url) return;
     try {
       await navigator.clipboard.writeText(url);
       toast({ title: `${kind === 'contract' ? 'Contract' : 'Quote'} link copied`, description: url });
@@ -57,9 +72,8 @@ export default function QuoteHeader({
   };
 
   const emailLink = async (kind) => {
-    const url = kind === 'contract'
-      ? `${window.location.origin}/sign-contract/${quote.id}`
-      : await getLatestSentVersionUrl(quote.id);
+    const url = await resolveCustomerLink(kind);
+    if (!url) return;
     const subject = kind === 'contract'
       ? `Your Contract — Quote ${quote.quote_number}`
       : `Your Quote ${quote.quote_number}`;

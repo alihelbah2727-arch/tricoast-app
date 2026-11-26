@@ -2,12 +2,19 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { isQuebec, buildQuebecContractHTML } from '../../shared/quebecContract.ts';
 import { localizeQuoteServicesFr } from '../../shared/catalogFrench.ts';
+import { resolveContractLink } from '../../shared/quoteAccessLinks.ts';
+import { resolveQuoteSnapshot } from '../../shared/quoteSnapshot.ts';
 
 const DOCRAPTOR_API_KEY = Deno.env.get('DOCRAPTOR_API_KEY');
 
+const STAFF_ROLES = [
+  'admin', 'sales_manager', 'scheduling', 'finance', 'contract_admin',
+  'po_orderer', 'project_manager', 'data_admin', 'hr',
+];
+
 Deno.serve(async (req) => {
   try {
-    const { quote_id } = await req.json();
+    const { quote_id, token } = await req.json().catch(() => ({} as any)) || {};
 
     if (!quote_id) {
       return Response.json({ error: 'Missing quote_id' }, { status: 400 });
@@ -15,7 +22,31 @@ Deno.serve(async (req) => {
 
     const base44 = createClientFromRequest(req);
 
-    // Fetch quote and line items as service role (public page — no user auth required)
+    // This endpoint serves a customer's contract, and it is reachable without a
+    // login. Access is therefore proven, never assumed: the caller either holds
+    // the quote's own link token, or is a signed-in user entitled to this quote.
+    // A quote id on its own grants nothing.
+    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
+    let authorized = false;
+    if (token && typeof token === 'string') {
+      authorized = !!(await resolveContractLink(base44, quote_id, token))
+        || !!(await resolveQuoteSnapshot(base44, token, quote_id));
+    } else if (user) {
+      const visible = await base44.asServiceRole.entities.Quote
+        .get(quote_id)
+        .catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+      authorized = !!visible && (
+        STAFF_ROLES.includes(user.role) ||
+        visible.customer_email === user.email ||
+        visible.sales_rep_email === user.email ||
+        visible.created_by_id === user.id
+      );
+    }
+    if (!authorized) {
+      return Response.json({ error: 'Not authorized to view this contract' }, { status: 403 });
+    }
+
+    // Fetch quote and line items as service role (the token above is the check)
     const quotes = await base44.asServiceRole.entities.Quote.filter({ id: quote_id });
     const quote = quotes[0];
     if (!quote) {

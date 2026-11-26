@@ -44,7 +44,9 @@ const shrinkSignature = (source) => new Promise((resolve) => {
 });
 
 export default function SignContract() {
-  const { id } = useParams();
+  // The token in the link is the customer's credential: the server validates it
+  // before showing the contract and again before accepting the signature.
+  const { id, token } = useParams();
   const canvasRef = useRef(null);
   const fileInputRef = useRef(null);
   const [drawing, setDrawing] = useState(false);
@@ -88,18 +90,28 @@ export default function SignContract() {
 
   useEffect(() => {
     const load = async () => {
-      const res = await base44.functions.invoke('getPublicQuoteData', { quote_id: id });
-      const loadedQuote = res.data.quote || null;
-      setQuote(loadedQuote);
-      setServices(res.data.services || []);
-      setMaterials(res.data.materials || []);
-      // A quote that already carries the customer's signature is signed: show the
-      // confirmation instead of asking the customer to sign the same contract again.
-      if (loadedQuote?.customer_signature) setSubmitted(true);
-      setLoading(false);
+      if (!token) {
+        setQuote(null);
+        setLoading(false);
+        return;
+      }
+      try {
+        const res = await base44.functions.invoke('getPublicQuoteData', { quote_id: id, token });
+        const loadedQuote = res?.data?.quote || null;
+        setQuote(loadedQuote);
+        setServices(res?.data?.services || []);
+        setMaterials(res?.data?.materials || []);
+        // A quote that already carries the customer's signature is signed: show the
+        // confirmation instead of asking the customer to sign the same contract again.
+        if (loadedQuote?.customer_signature) setSubmitted(true);
+      } catch {
+        setQuote(null);
+      } finally {
+        setLoading(false);
+      }
     };
     load();
-  }, [id]);
+  }, [id, token]);
 
   // Record contract-signing page views as quote engagement (view_type = 'contract')
   useEffect(() => {
@@ -227,6 +239,7 @@ export default function SignContract() {
 
       const result = await base44.functions.invoke('submitCustomerSignature', {
         quote_id: id,
+        token,
         customer_signature: signatureData,
         customer_signature_date: sigDate,
         customer_printed_name: printedName.trim(),

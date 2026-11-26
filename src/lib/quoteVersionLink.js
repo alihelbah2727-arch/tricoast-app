@@ -6,8 +6,10 @@ import { base44 } from '@/api/base44Client';
  * token the legacy (live) link is produced as a safe fallback.
  */
 export function buildVersionedQuoteUrl(quoteId, token) {
-  const base = `${window.location.origin}/public-quote/${quoteId}`;
-  return token ? `${base}/${token}` : base;
+  // A customer link is only usable with its version token — the server refuses
+  // a quote id on its own — so a missing token yields no link at all.
+  if (!token) return '';
+  return `${window.location.origin}/public-quote/${quoteId}/${token}`;
 }
 
 /**

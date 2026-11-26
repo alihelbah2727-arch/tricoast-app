@@ -1,0 +1,142 @@
+{
+  "name": "QuoteAccessLink",
+  "type": "object",
+  "description": "A server-issued, unguessable access token for one quote's customer-facing contract page. The contract signing link carries this token, and both the public contract view and the signature endpoint validate it server-side, so a quote id on its own can never open a contract or sign one. A quote reuses its existing link across sends instead of minting a new one, and setting revoked = true makes the link stop resolving immediately.",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the Quote this link opens"
+    },
+    "token": {
+      "type": "string",
+      "description": "Random, unguessable token carried in the contract link (/sign-contract/<quoteId>/<token>). Never shown anywhere except that link."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "contract"
+      ],
+      "enumColors": [
+        "blue"
+      ],
+      "default": "contract",
+      "description": "Which customer-facing page this link opens"
+    },
+    "revoked": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true the link no longer resolves and cannot be used to view or sign the contract"
+    },
+    "signed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the customer signed the contract through this link"
+    },
+    "created_by_email": {
+      "type": "string",
+      "description": "Email of the user whose action created the link"
+    }
+  },
+  "required": [
+    "quote_id",
+    "token"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    }
+  }
+}
