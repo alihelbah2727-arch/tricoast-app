@@ -3,15 +3,6 @@ import { Search, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Combobox } from '@/components/ui/combobox';
 
-const QUICK_VIEWS = [
-  { id: 'needs_action', label: 'Needs Action' },
-  { id: 'ready_to_schedule', label: 'Ready to Schedule' },
-  { id: 'conflicts', label: 'Conflicts' },
-  { id: 'unassigned_trades', label: 'Unassigned Trades' },
-  { id: 'overdue', label: 'Overdue' },
-  { id: 'scope_changed', label: 'Scope Changed' },
-];
-
 const STAGE_OPTIONS = [
   'New', 'Tentative', 'Confirmed',
 ];
@@ -118,15 +109,6 @@ export default function SchedulingTreeFilters({
       </div>
 
       <div className="flex items-center gap-1.5 flex-wrap">
-        {QUICK_VIEWS.map(qv => (
-          <button
-            key={qv.id}
-            onClick={() => setActiveQuickView(activeQuickView === qv.id ? null : qv.id)}
-            className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition-all ${activeQuickView === qv.id ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
-          >
-            {qv.label}
-          </button>
-        ))}
         <span className="text-[11px] text-muted-foreground ml-auto">{matchCount} job{matchCount !== 1 ? 's' : ''}</span>
         {hasActive && (
           <button onClick={clearAll} className="inline-flex items-center gap-1 px-1.5 py-1 rounded-md text-[11px] text-muted-foreground hover:text-foreground hover:bg-muted">
