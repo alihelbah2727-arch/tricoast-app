@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { Suspense, useState, useEffect } from 'react';
+import { lazyRetry as lazy } from '@/lib/lazyRetry';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
-import { X, HardHat, ExternalLink, DollarSign, ChevronDown, ChevronRight, FileText } from 'lucide-react';
+import { X, HardHat, ExternalLink, DollarSign, ChevronDown, ChevronRight, FileText, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import ScopePanel from '@/components/quote/ScopePanel';
 import ScopeAuditTrail from '@/components/scheduling/ScopeAuditTrail';
@@ -12,6 +13,10 @@ import { formatCurrency, computeTradeCosts, computeCondoCharge } from '@/lib/quo
 import { applyOriginalTradePricing } from '@/lib/afsTradePricing';
 import useJobAfsRollup from '@/lib/useJobAfsRollup';
 import { resolveQuoteCity } from '@/lib/quoteCity';
+
+// The quote itself is rendered in the pane beside the scope documents, so
+// scheduling can read it without leaving the job.
+const QuotePreviewPane = lazy(() => import('@/pages/QuotePreview'));
 
 function CostBreakdown({ quote, services = [], scopeLineItems = [], quoteReports = [], onAfterDisposalSave }) {
   // AFS change orders on this job roll into its contract total here, so
@@ -265,7 +270,6 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, auto
 export default function ScopeSlidePanel({ quote, materialLineItems, onSendGeneralLabour, onClose, autoOpenSchedule = false, autoOpenPreviewTrade = null }) {
   const { user } = useAuth();
   const [quoteOpen, setQuoteOpen] = useState(false);
-  const quoteIframeRef = useRef(null);
   // Width of the scope-documents pane while the quote is open beside it; the
   // divider between the panes drags to change it.
   const [scopeWidth, setScopeWidth] = useState(760);
@@ -284,16 +288,6 @@ export default function ScopeSlidePanel({ quote, materialLineItems, onSendGenera
   const resizeScopePane = (fromRight, totalWidth) => {
     setScopeWidth(Math.min(Math.max(fromRight, 360), Math.max(360, totalWidth - 360)));
   };
-
-  // Assign the iframe src AFTER it mounts. Setting src in the same render
-  // cycle as the iframe's first mount can leave it blank until the pane is
-  // toggled off and back on — assigning it post-mount reliably navigates on
-  // the first click.
-  useEffect(() => {
-    if (quoteOpen && quoteIframeRef.current && quote?.id) {
-      quoteIframeRef.current.src = `/quote-preview/${quote.id}?embedded=1`;
-    }
-  }, [quoteOpen, quote?.id]);
 
   if (!quote) return null;
 
@@ -320,12 +314,17 @@ export default function ScopeSlidePanel({ quote, materialLineItems, onSendGenera
               <X className="w-4 h-4" />
             </Button>
           </div>
-          <iframe
-            ref={quoteIframeRef}
-            key={quote?.id}
-            title="Quote Preview"
-            className="flex-1 w-full bg-white"
-          />
+          <div className="flex-1 min-h-0 overflow-y-auto bg-white px-5 py-4">
+            <Suspense
+              fallback={(
+                <div className="flex items-center justify-center py-20">
+                  <Loader2 className="w-7 h-7 animate-spin text-muted-foreground" />
+                </div>
+              )}
+            >
+              <QuotePreviewPane id={quote.id} embedded onExit={() => setQuoteOpen(false)} />
+            </Suspense>
+          </div>
         </div>
       )}
 
