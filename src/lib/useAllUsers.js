@@ -17,6 +17,9 @@ export function useAllUsers(_unused, options) {
     queryKey: ['all-users-server'],
     enabled: options?.enabled ?? true,
     queryFn: async () => {
+      // Nothing to fetch when nobody is signed in: asking anyway made the helper
+      // answer "authentication required" and logged a failure on the dashboards.
+      if (!(await base44.auth.isAuthenticated())) return [];
       // Prefer the server-side helper: it uses the service role, so it
       // returns the full directory for EVERY authenticated role (admin,
       // data_admin, sales_manager, …) without being clipped by User RLS.
