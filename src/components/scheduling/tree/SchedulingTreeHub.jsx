@@ -532,7 +532,7 @@ export default function SchedulingTreeHub() {
   const [selectedJobId, setSelectedJobId] = useState(() => sessionStorage.getItem(SEL_KEY) || null);
   const [activeSavedViewName, setActiveSavedViewName] = useState(null);
   const [workspaceView, setWorkspaceView] = useState('detail');
-  const [viewMode, setViewMode] = useState('active'); // 'active' | 'archived' | 'tracker'
+  const [viewMode, setViewMode] = useState('active'); // 'active' | 'archived' | 'tracker' | 'compliance'
   const [expanded, setExpanded] = useState(() => new Set());
   // Remembers the selected job id at the time of a manual "Collapse all" so the
   // auto-reveal effect doesn't re-expand it while data loads churn `selectedJob`.
@@ -992,6 +992,13 @@ export default function SchedulingTreeHub() {
           >
             Materials ETAs &amp; POs
           </button>
+          <button
+            onClick={() => setViewMode(viewMode === 'compliance' ? 'active' : 'compliance')}
+            className={`px-3 py-1 rounded-lg text-[13px] font-medium border transition-all ${viewMode === 'compliance' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
+            title="Company-wide WSIB / WorkSafeBC / WCB / CNESST certificates"
+          >
+            Company Compliance
+          </button>
           {viewMode === 'active' && (
             <SavedViewsBar
               scope="scheduling"
@@ -1027,7 +1034,7 @@ export default function SchedulingTreeHub() {
       )}
 
       {/* Daily briefing */}
-      {!isLoading && quotes.length > 0 && (
+      {!isLoading && quotes.length > 0 && viewMode !== 'compliance' && (
         <div className="mt-2">
           <DailyBriefingOverview
             quotes={briefingQuotes}
@@ -1041,17 +1048,14 @@ export default function SchedulingTreeHub() {
         </div>
       )}
 
-      {/* Company compliance certificates — quick view + download for scheduling */}
-      {viewMode === 'active' && (
-        <div className="mt-2">
-          <ComplianceDocumentsCard />
-        </div>
-      )}
-
       {viewMode === 'tracker' ? (
         <MaterialsPOTracker
           onOpenJob={(q) => { setDetailAutoSchedule(false); setDetailQuote(q); }}
         />
+      ) : viewMode === 'compliance' ? (
+        <div className="mt-2">
+          <ComplianceDocumentsCard />
+        </div>
       ) : viewMode === 'archived' ? (
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-2 mt-2">
         <div className="border border-border rounded-lg bg-card overflow-hidden self-start">
