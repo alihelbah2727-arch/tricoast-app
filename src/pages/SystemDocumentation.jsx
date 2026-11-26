@@ -1489,7 +1489,7 @@ Quote status → "Ready for Scheduling"
             </SubSection>
             <SubSection title="🔒 Security Notes">
               <ul className="text-sm text-slate-600 list-disc list-inside space-y-2">
-                <li><strong>Public Sign Contract page (/sign-contract/:id):</strong> Accessible without authentication — intentional for customer signing. Quote IDs are UUIDs so not easily guessable. ✅</li>
+                <li><strong>Public Sign Contract page (/sign-contract/:id/:token):</strong> Accessible without authentication — intentional for customer signing. The page and the signature endpoint both validate the link's random token server-side, so a quote id on its own can never open or sign a contract. ✅</li>
                 <li><strong>Sales reps see all customers/quotes in Global Search</strong> — Global Search fetches all customers and quotes, not just the rep's own. Consider filtering by role.</li>
                 <li><strong>Contractor role is correctly restricted</strong> — Only /contractor-dashboard and /profile accessible. ✅</li>
                 <li><strong>Backend functions use base44.auth.me()</strong> — Most user-facing functions are properly authenticated. ✅</li>

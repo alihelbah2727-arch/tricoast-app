@@ -469,17 +469,8 @@ function EmailLogTab() {
                                <ExternalLink className="w-3 h-3" /> Open Quote
                              </a>
                            )}
-                           {log.quote_id && (log.type === 'quote' || log.type === 'contract') && (
-                             <a
-                               href={`/public-quote/${log.quote_id}`}
-                               target="_blank"
-                               rel="noopener noreferrer"
-                               className="inline-flex items-center gap-1 text-xs text-orange-600 hover:underline font-medium"
-                               onClick={e => e.stopPropagation()}
-                             >
-                               <ExternalLink className="w-3 h-3" /> Customer View
-                             </a>
-                           )}
+                           {/* The customer view is a tokenised link, so it is copied from
+                               the quote itself rather than opened from a quote id here. */}
                          </div>
                         )}
                         {/* Details / notes */}

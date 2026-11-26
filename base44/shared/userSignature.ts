@@ -25,8 +25,10 @@ import { toDataURL as qrToDataURL } from 'npm:qrcode@1.5.3';
 export const PUBLIC_APP_BASE = 'https://tricoast-os.base44.app';
 
 export function buildPublicQuoteUrl(quoteId: string, versionToken?: string | null): string {
-  const base = `${PUBLIC_APP_BASE}/public-quote/${quoteId}`;
-  return versionToken ? `${base}/${versionToken}` : base;
+  // The customer link only works with its sent-version token — the server
+  // refuses a quote id on its own — so without a token there is no link to show.
+  if (!versionToken) return '';
+  return `${PUBLIC_APP_BASE}/public-quote/${quoteId}/${versionToken}`;
 }
 
 async function generateQrImageUrl(
