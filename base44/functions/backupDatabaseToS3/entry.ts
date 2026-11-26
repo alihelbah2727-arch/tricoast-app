@@ -478,7 +478,13 @@ async function finalizeRun(base44, config, runId) {
     duration_ms: durationMs,
     verified: allVerified,
     manifest_key: manifestKeyFor(run.prefix),
-    entity_progress: entityProgress,
+    // count_drift is recorded in the manifest only — the run record has no field for it,
+    // so it is stripped here instead of being sent and silently dropped.
+    entity_progress: entityProgress.map((entry) => {
+      const stored = { ...entry };
+      delete stored.count_drift;
+      return stored;
+    }),
     entities_completed: totals.entities_completed,
     entities_failed: failedEntities.length,
     failed_entities: failedEntities.map((entry) => entry.name),
