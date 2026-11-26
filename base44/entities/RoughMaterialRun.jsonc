@@ -58,6 +58,11 @@
       "default": 0,
       "description": "Automatic continuations sent because the advisor's turn ended before the list was saved"
     },
+    "last_nudge_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the last automatic continuation was claimed for this run. Read back on the next tick so two ticks can never continue the same run twice and a second nudge is never sent inside the cooldown window."
+    },
     "elapsed_seconds": {
       "type": "number",
       "default": 0

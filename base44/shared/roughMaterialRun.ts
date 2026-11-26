@@ -146,7 +146,6 @@ export function deriveProgress({ messages = [], previousPct = 0 }: { messages?: 
     progress_pct: Math.max(previousPct || 0, Math.min(95, Math.round(pct))),
     tools_completed: stats.toolsCompleted,
     price_lookups: stats.priceLookups,
-    in_flight: stats.inFlight,
   };
 }
 
