@@ -198,12 +198,17 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
     if (isPurchaser || isEstimator) filterQuery.status = 'Sold';
     if (statusFilter !== 'All' && !isPurchaser && !isEstimator) filterQuery.status = statusFilter;
     if (isAdmin && regionFilter !== 'All') filterQuery.region = regionFilter;
-    if (isSalesManager && user?.managed_regions?.length > 0) {
-      if (regionFilter !== 'All') {
-        filterQuery.region = regionFilter;
-      } else {
-        filterQuery.region = { $in: user.managed_regions };
-      }
+    // A sales manager only sees their own regions. The list is rebuilt as plain
+    // region names before it is sent: a stored value that is not a plain string
+    // would be placed where the database expects a list of values, and that
+    // rejects the whole query ("Invalid query") so the list loads nothing.
+    if (isSalesManager && regionFilter !== 'All') {
+      filterQuery.region = regionFilter;
+    } else if (isSalesManager) {
+      const managedRegions = (Array.isArray(user?.managed_regions) ? user.managed_regions : [])
+        .map((r) => (typeof r === 'string' ? r.trim() : ''))
+        .filter(Boolean);
+      if (managedRegions.length) filterQuery.region = { $in: managedRegions };
     }
     if ((isAdmin || isSalesManager) && repFilter) {
       if (repFilter.email) {
@@ -213,7 +218,9 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
       }
     }
     if (siteVisitFilter === 'Booked') filterQuery.site_visit_date = { $exists: true, $ne: null };
-    else if (siteVisitFilter === 'Not Booked') filterQuery.site_visit_date = { $in: [null, undefined] };
+    // Only real values go into the list — an undefined entry is dropped on the way
+    // out and leaves the database with a list it cannot read.
+    else if (siteVisitFilter === 'Not Booked') filterQuery.site_visit_date = { $in: [null] };
     // Cancelled jobs are inactive — surface them only when explicitly filtering for Cancelled
     filterQuery.is_active = (statusFilter === 'Cancelled' || showInactive) ? false : true;
     // Soft-deleted (archived) quotes live in the Deleted Archive tab — never in active lists.
@@ -226,9 +233,11 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
     // Search server-side with $regex so only matching records are ever fetched.
     // The search box reads the customer's name only (first or last), never other
     // quote fields — a name search stays a name search.
-    if (searchDebounced) {
-      const escaped = searchDebounced.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      filterQuery.customer_name = { $regex: escaped, $options: 'i' };
+    const escapedSearch = String(searchDebounced || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    // The case-insensitive option is only ever sent together with a real pattern:
+    // an option on its own is an invalid query the database refuses outright.
+    if (escapedSearch) {
+      filterQuery.customer_name = { $regex: escapedSearch, $options: 'i' };
     }
     const conditions = [];
     if (contractTypeFilter === 'Regular') conditions.push({ $or: [{ parent_quote_id: { $in: [null, ''] } }, { parent_quote_id: { $exists: false } }] });
