@@ -17,7 +17,16 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 export default async function(req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    // No usable session (an app preview, or a tab whose session expired) is a
+    // "not signed in" answer, not a server failure. The identity lookup throws in
+    // that case, and the catch-all below turned it into a 500 that the Scheduling
+    // scope panel reported as a broken function on every retry.
+    let user = null;
+    try {
+      user = await base44.auth.me();
+    } catch (_) {
+      user = null;
+    }
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await req.json().catch(() => ({}));
