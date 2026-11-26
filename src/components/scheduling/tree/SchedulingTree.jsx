@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { ChevronRight, ChevronDown, MapPin } from 'lucide-react';
+import { ChevronRight, ChevronDown, MapPin, AlertCircle } from 'lucide-react';
 import { JobRow, Badges } from '@/components/purchasing/tree/PurchasingTree';
 import { Checkbox } from '@/components/ui/checkbox';
 
@@ -53,26 +53,45 @@ function NodeRow({ depth, icon, label, counts, expanded, onToggle, focused, rowK
   );
 }
 
-function SelectableJobRow({ job, depth, selected, focused, rowKey, checked, onToggleSelect, onSelect, draggable, onDragStart }) {
+function SelectableJobRow({ job, depth, selected, focused, rowKey, checked, onToggleSelect, onSelect, draggable, onDragStart, onOpenNeedsAction }) {
+  const blockers = job.readinessBlockers || [];
+  const needsActionSummary = blockers.length > 0
+    ? blockers.map(b => b.label).join(' · ')
+    : 'No blocking issues — confirm the trade start dates';
   return (
     <div
-      className="relative group"
       draggable={draggable}
       onDragStart={draggable ? onDragStart : undefined}
     >
-      <JobRow job={job} depth={depth} selected={selected} onSelect={onSelect} focused={focused} rowKey={rowKey} />
-      <button
-        onClick={(e) => { e.stopPropagation(); onToggleSelect(job.quote.id); }}
-        className="absolute left-1 top-1/2 -translate-y-1/2 z-10 p-0.5 rounded hover:bg-muted"
-        title={checked ? 'Remove from selection' : 'Add to selection'}
-      >
-        <Checkbox checked={checked} className="h-3.5 w-3.5" />
-      </button>
+      <div className="relative group">
+        <JobRow job={job} depth={depth} selected={selected} onSelect={onSelect} focused={focused} rowKey={rowKey} />
+        <button
+          onClick={(e) => { e.stopPropagation(); onToggleSelect(job.quote.id); }}
+          className="absolute left-1 top-1/2 -translate-y-1/2 z-10 p-0.5 rounded hover:bg-muted"
+          title={checked ? 'Remove from selection' : 'Add to selection'}
+        >
+          <Checkbox checked={checked} className="h-3.5 w-3.5" />
+        </button>
+      </div>
+      {/* A job that isn't ready to start states, right under its row, exactly
+          what needs actioning — clicking opens the full breakdown. */}
+      {!job.readyForStart && onOpenNeedsAction && (
+        <button
+          onClick={(e) => { e.stopPropagation(); onOpenNeedsAction(job); }}
+          className="w-full flex items-center gap-1.5 pr-2 py-0.5 text-[11px] text-amber-800 bg-amber-50/50 hover:bg-amber-100/70 border-l-2 border-amber-300 transition-colors"
+          style={{ paddingLeft: `${depth * 16 + 34}px` }}
+          title="Show everything this job needs actioned"
+        >
+          <AlertCircle className="w-3 h-3 shrink-0" />
+          <span className="truncate flex-1 text-left">{needsActionSummary}</span>
+          <span className="font-semibold shrink-0">Details</span>
+        </button>
+      )}
     </div>
   );
 }
 
-function SchedulingTree({ territories, expanded, toggleNode, selectedJobId, onSelectJob, onBadgeDrilldown, drilldownKey, selectedIds, onToggleSelect, onReassignWeek }) {
+function SchedulingTree({ territories, expanded, toggleNode, selectedJobId, onSelectJob, onBadgeDrilldown, drilldownKey, selectedIds, onToggleSelect, onReassignWeek, onOpenNeedsAction }) {
   const [focusedKey, setFocusedKey] = useState(null);
   const [dragJobId, setDragJobId] = useState(null);
   const containerRef = useRef(null);
@@ -186,6 +205,7 @@ function SchedulingTree({ territories, expanded, toggleNode, selectedJobId, onSe
                     onToggleSelect={onToggleSelect}
                     draggable={isDraggable}
                     onDragStart={(e) => { setDragJobId(job.quote.id); e.dataTransfer.setData('text/plain', job.quote.id); e.dataTransfer.effectAllowed = 'move'; }}
+                    onOpenNeedsAction={onOpenNeedsAction}
                   />
                   {(job.childJobs || []).map(cj => (
                     <div key={cj.quote.id}>
@@ -198,6 +218,7 @@ function SchedulingTree({ territories, expanded, toggleNode, selectedJobId, onSe
                         rowKey={cj.quote.id}
                         checked={selSet.has(cj.quote.id)}
                         onToggleSelect={onToggleSelect}
+                        onOpenNeedsAction={onOpenNeedsAction}
                       />
                     </div>
                   ))}

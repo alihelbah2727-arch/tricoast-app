@@ -38,6 +38,7 @@ import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import BulkActionBar from './BulkActionBar';
 import SchedulingHubManual from './SchedulingHubManual';
 import ConflictResolutionPanel from './ConflictResolutionPanel';
+import NeedsActionPanel from '@/components/scheduling/NeedsActionPanel';
 import { weekBucketToMonday } from './schedulingTree';
 import ArchiveJobDialog from '@/components/scheduling/tree/ArchiveJobDialog';
 import { ArchiveRestore } from 'lucide-react';
@@ -557,6 +558,8 @@ export default function SchedulingTreeHub() {
   const [generalLabourSendQuote, setGeneralLabourSendQuote] = useState(null);
   const [manualOpen, setManualOpen] = useState(false);
   const [conflictPanelOpen, setConflictPanelOpen] = useState(false);
+  // Job whose "what needs action" breakdown is open in the side panel.
+  const [needsActionJobId, setNeedsActionJobId] = useState(null);
   const [unarchiveQuote, setUnarchiveQuote] = useState(null);
   const refreshScheduling = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
@@ -615,6 +618,7 @@ export default function SchedulingTreeHub() {
   const handleScopeOpenDefault = useCallback((q) => { setScopePanelAutoSchedule(false); setScopePanelAutoPreviewTrade(null); setScopePanelQuote(q); }, []);
   const handleScheduleOpenDefault = useCallback((q) => { setScopePanelAutoSchedule(true); setScopePanelAutoPreviewTrade(null); setScopePanelQuote(q); }, []);
   const handleFilterNeedsAction = useCallback(() => setActiveQuickView('needs_action'), []);
+  const openNeedsAction = useCallback((job) => setNeedsActionJobId(job.quote.id), []);
   // Scope Changed KPI in the briefing filters the job tree instead of opening a panel.
   const handleFilterScopeChanged = useCallback(() => {
     setActiveMetric(null);
@@ -779,6 +783,11 @@ export default function SchedulingTreeHub() {
     // workspace of their own in the scheduling tree.
     return jobsWithChildren.find(j => (j.afsJobs || []).some(a => a.quote.id === selectedJobId)) || null;
   }, [jobsWithChildren, selectedJobId]);
+
+  const needsActionJob = useMemo(
+    () => jobsWithChildren.find(j => j.quote.id === needsActionJobId) || null,
+    [jobsWithChildren, needsActionJobId]
+  );
 
   // Visible job ids in the current tree (for select-all) + selected job objects.
   const visibleJobIds = useMemo(() => {
@@ -1199,6 +1208,7 @@ export default function SchedulingTreeHub() {
                   selectedIds={selectedIds}
                   onToggleSelect={toggleSelect}
                   onReassignWeek={handleReassignWeek}
+                  onOpenNeedsAction={openNeedsAction}
                 />
                 {scopeSendQueue.length > 0 && (
                   <div className="px-2 py-1 text-[11px] text-primary font-medium border-t bg-primary/5">
@@ -1287,6 +1297,11 @@ export default function SchedulingTreeHub() {
           onDone={refreshScheduling}
         />
       )}
+      <NeedsActionPanel
+        open={!!needsActionJobId}
+        job={needsActionJob}
+        onOpenChange={(o) => { if (!o) setNeedsActionJobId(null); }}
+      />
       <SchedulingHubManual open={manualOpen} onOpenChange={setManualOpen} />
       <ConflictResolutionPanel
         open={conflictPanelOpen}
