@@ -3,6 +3,7 @@ import { Card } from '@/components/ui/card';
 import { CalendarClock, CheckCircle2, AlertTriangle, Clock, Users, CalendarDays, RefreshCw } from 'lucide-react';
 import { format } from 'date-fns';
 import BriefingItemsSheet from '@/components/dashboard/BriefingItemsSheet';
+import AiBriefingSummary from '@/components/scheduling/AiBriefingSummary';
 import { isAfsQuote } from '@/lib/jobAfsRollup';
 import {
   matchesStartWeek, hasSchedulingConflict, hasUnassignedTrades, getJobStartDate,
@@ -232,6 +233,10 @@ function DailyBriefingOverview({ quotes, quoteReports, materialLineItems, materi
             <p className={`text-lg font-bold ${stats.scopeChanges > 0 ? 'text-amber-700' : 'text-emerald-600'}`}>{stats.scopeChanges}</p>
             <p className="text-[10px] text-amber-700/80 mt-0.5">{scopeFilterActive ? 'Filtering the job tree — click to clear' : 'After Sold Notes, new photo or AFS change'}</p>
           </div>
+        </div>
+
+        <div className="mt-2">
+          <AiBriefingSummary stats={stats} itemLists={itemLists} />
         </div>
       </Card>
 
