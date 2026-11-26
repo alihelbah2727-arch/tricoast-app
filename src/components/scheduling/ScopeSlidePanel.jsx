@@ -190,7 +190,10 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, auto
       const res = await base44.functions.invoke('getScopePanelData', { quoteId: quote.id });
       return res?.data;
     },
-    refetchOnMount: 'always',
+    // Reopening the same job's panel within the freshness window reuses the data
+    // it already read instead of reading every collection again. Edits made in
+    // the panel invalidate this key explicitly, so they still show up at once.
+    staleTime: 30_000,
   });
 
   const services = panelData?.services || [];

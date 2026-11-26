@@ -1,4 +1,21 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
+import { retryWithBackoff } from '../../shared/retryWithBackoff.ts';
+
+// The active subcontractor list is identical for every job and is the heaviest
+// single read in this panel (up to 200 rows). It used to be read again on every
+// panel open, so opening a handful of jobs multiplied the app's read traffic and
+// helped exhaust the app-wide read budget. It now serves from a short-lived
+// cache; a subcontractor added in the app appears within a few minutes.
+const SUB_TTL_MS = 5 * 60_000;
+let subCache: { value: any[]; at: number } | null = null;
+
+async function activeSubcontractors(svc: any): Promise<any[]> {
+  const now = Date.now();
+  if (subCache && now - subCache.at < SUB_TTL_MS) return subCache.value;
+  const rows = await retryWithBackoff(() => svc.entities.Subcontractor.filter({ is_active: true }, null, 200));
+  subCache = { value: rows || [], at: now };
+  return subCache.value;
+}
 
 /**
  * Batched read for the Scheduling Scope slide-over panel.
@@ -59,14 +76,19 @@ export default async function(req: Request): Promise<Response> {
     // own browser-side EmailLog.filter trips the Scheduling role's per-minute
     // rate limit on a fresh page load, silently returning [] and making the
     // Communications thread disappear after a refresh.
+    // Each read is retried briefly: when the app's shared read budget is briefly
+    // exhausted these calls come back turned away, and returning an empty list
+    // made the panel look like the job had no scope at all. The two reads the
+    // panel cannot work without (services, scope lines) still surface a real
+    // error rather than pretending the job is empty.
     const [services, scopeLineItems, attachments, scopeReviews, quoteReports, subcontractors, emailLogs] = await Promise.all([
-      svc.entities.ServiceLineItem.filter({ quote_id: quoteId }),
-      svc.entities.ScopeLineItem.filter({ quote_id: quoteId }),
-      svc.entities.QuoteAttachment.filter({ quote_id: quoteId }).catch(() => []),
-      svc.entities.ScopeReview.filter({ quote_id: quoteId }).catch(() => []),
-      svc.entities.QuoteReport.filter({ quote_id: quoteId }).catch(() => []),
-      svc.entities.Subcontractor.filter({ is_active: true }, null, 200).catch(() => []),
-      svc.entities.EmailLog.filter({ quote_id: quoteId }, '-created_date', 200).catch(() => []),
+      retryWithBackoff(() => svc.entities.ServiceLineItem.filter({ quote_id: quoteId })),
+      retryWithBackoff(() => svc.entities.ScopeLineItem.filter({ quote_id: quoteId })),
+      retryWithBackoff(() => svc.entities.QuoteAttachment.filter({ quote_id: quoteId })).catch(() => []),
+      retryWithBackoff(() => svc.entities.ScopeReview.filter({ quote_id: quoteId })).catch(() => []),
+      retryWithBackoff(() => svc.entities.QuoteReport.filter({ quote_id: quoteId })).catch(() => []),
+      activeSubcontractors(svc).catch(() => []),
+      retryWithBackoff(() => svc.entities.EmailLog.filter({ quote_id: quoteId }, '-created_date', 200)).catch(() => []),
     ]);
 
     // AFS change orders on this job. Their adjustment lines belong in this
@@ -74,11 +96,11 @@ export default async function(req: Request): Promise<Response> {
     // so the panel receives them alongside the job's own services.
     let afsServices: any[] = [];
     if (!quote.parent_quote_id) {
-      const children = await svc.entities.Quote.filter({ parent_quote_id: quoteId }).catch(() => []);
+      const children = await retryWithBackoff(() => svc.entities.Quote.filter({ parent_quote_id: quoteId })).catch(() => []);
       const afsChildren = (children || []).filter((c: any) => c?.renovation_type === 'AFS Add-on');
       if (afsChildren.length) {
         const grouped = await Promise.all(afsChildren.map(async (child: any) => {
-          const lines = await svc.entities.ServiceLineItem.filter({ quote_id: child.id }).catch(() => []);
+          const lines = await retryWithBackoff(() => svc.entities.ServiceLineItem.filter({ quote_id: child.id })).catch(() => []);
           return (lines || []).map((line: any) => ({ ...line, afs_quote_number: child.quote_number || '' }));
         }));
         afsServices = grouped.flat();
