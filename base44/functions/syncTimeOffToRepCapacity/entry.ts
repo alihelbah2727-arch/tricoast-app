@@ -95,7 +95,11 @@ export default async function syncTimeOffToRepCapacity(req) {
       on_leave: shouldBeOnLeave,
       leave_start_date: leaveStartDate,
       leave_end_date: leaveEndDate,
-      active_or_upcoming_count: activeOrUpcoming.length,
+      // Only leave that is active today drives routing, so that is what is reported.
+      // (This used to read a variable from an older "active or upcoming" version that
+      // no longer exists, which crashed the reply after the capacity record had
+      // already been saved and turned every successful sync into a 500.)
+      active_leave_count: active.length,
       rep_capacity_id: repCapacityId,
       action,
     });
