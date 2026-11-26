@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { sendEmailToEach } from '../../shared/sendEmailToEach.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -117,8 +118,9 @@ Deno.serve(async (req) => {
       const subcontractorAlerts = alerts.filter(a => a.type === 'subcontractor');
       const installerAlerts = alerts.filter(a => a.type === 'installer');
       
-      await base44.integrations.Core.SendEmail({
-        to: adminEmails.join(','),
+      // One address per send — the email service refuses a combined recipient list.
+      await sendEmailToEach(base44, {
+        to: adminEmails,
         subject: `📊 Daily Badge Expiry Summary - ${alerts.length} Alert${alerts.length === 1 ? '' : 's'}`,
         body: `
           <div style="font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto;">

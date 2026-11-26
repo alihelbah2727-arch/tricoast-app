@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
+import { sendEmailToEach } from '../../shared/sendEmailToEach.ts';
 
 function formatVisitDate(dateStr) {
   const d = new Date(dateStr + 'T12:00:00');
@@ -102,9 +103,10 @@ export default async function(req) {
       if (ccList.length) {
         const subject = `Site visit ${isUpdate ? 'updated' : 'scheduled'} (unassigned lead) — ${lead.customer_name || lead_id} — ${newDateDisplay}`;
         try {
-          await base44.asServiceRole.integrations.Core.SendEmail({
+          // One address per send — the email service refuses a combined recipient list.
+          await sendEmailToEach(base44.asServiceRole, {
             from_name: 'Tri Coast Renovations',
-            to: ccList.join(','),
+            to: ccList,
             subject,
             body: `<p>${escapeHtml(updater)} ${isUpdate ? 'updated' : 'added'} a site visit date (<strong>${escapeHtml(newDateDisplay)}</strong>) for the lead <strong>${escapeHtml(lead.customer_name || '—')}</strong>, but no sales rep is assigned yet. Please assign a rep so they are notified.</p>`,
           });

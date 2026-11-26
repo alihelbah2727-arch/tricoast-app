@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { normalizeEmail, pageItems, escapeHtml } from '../../shared/qaEmail.ts';
+import { sendEmailToEach } from '../../shared/sendEmailToEach.ts';
 
 const DEFAULT_ORIGIN = 'https://tricoast-os.base44.app';
 
@@ -132,8 +133,9 @@ export default async function (req) {
         '<a href="' + bugLink + '" style="display:inline-block;margin-top:12px;background:#f35f20;color:#000;text-decoration:none;padding:11px 22px;border-radius:10px;font-size:13px;font-weight:700">Open the QA Dashboard</a>' +
         '<p style="margin:18px 0 0;color:#6a7181;font-size:11px">Alerted from the ' + escapeHtml(source) + ' recipient list.</p></div>';
 
-      await base44.asServiceRole.integrations.Core.SendEmail({
-        to: recipients.join(','),
+      // One address per send — the email service refuses a combined recipient list.
+      await sendEmailToEach(base44.asServiceRole, {
+        to: recipients,
         subject: 'Critical QA bug ' + label + (bug.title || ''),
         body: html,
       });
@@ -189,8 +191,9 @@ export default async function (req) {
       '<a href="' + bugLink + '" style="display:inline-block;margin-top:16px;background:#f35f20;color:#000;text-decoration:none;padding:11px 22px;border-radius:10px;font-size:13px;font-weight:700">Re-run the test</a></div>' +
       '<p style="margin:18px 0 0;color:#6a7181;font-size:11px">Sent from Tri Coast OS — QA module.</p></div>';
 
-    await base44.asServiceRole.integrations.Core.SendEmail({
-      to: recipients.join(','),
+    // One address per send — the email service refuses a combined recipient list.
+    await sendEmailToEach(base44.asServiceRole, {
+      to: recipients,
       subject: 'Ready for retest — ' + label + (bug.title || ''),
       body: html,
     });

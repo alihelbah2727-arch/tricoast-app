@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { resolveAssigneeEmails, formatDateShort, dateStr } from '../../shared/taskAssigneeEmail.ts';
+import { sendEmailToEach } from '../../shared/sendEmailToEach.ts';
 
 const APP_URL = 'https://tricoast-os.base44.app';
 
@@ -107,7 +108,8 @@ export default async function (req) {
       </div>`;
 
       try {
-        await svc.integrations.Core.SendEmail({ to: emails.join(','), subject, body: html });
+        // One address per send — the email service refuses a combined recipient list.
+        await sendEmailToEach(svc, { to: emails, subject, body: html });
         sentCount++;
         taskList.forEach((t) =>
           toUpdate.push({ id: t.id, due_reminder_end_date: String(t.end_date).slice(0, 10) })
