@@ -1,0 +1,185 @@
+{
+  "name": "HistoricalLead",
+  "type": "object",
+  "description": "One row of lead history imported from an Excel workbook. Historical leads are a separate dataset: they are never written into the live Lead entity, never assigned, and never touched by lead intake or follow-up workflows. Each row keeps the import it came from, the workbook row it came from, and the live Lead it matched by lead number (when there was one), so the Historical vs Current report can compare past performance with today's data and show exactly how much overlap exists.",
+  "properties": {
+    "import_id": {
+      "type": "string",
+      "description": "HistoricalLeadImport this row was imported with"
+    },
+    "import_label": {
+      "type": "string",
+      "description": "Snapshot of the import's name so a row can still be identified after the import record changes"
+    },
+    "source_file": {
+      "type": "string",
+      "description": "Name of the workbook this row came from"
+    },
+    "source_row": {
+      "type": "number",
+      "description": "Row number in the workbook, for tracing a stored row back to the file"
+    },
+    "lead_number": {
+      "type": "string",
+      "description": "Lead number as written in the workbook"
+    },
+    "lead_number_key": {
+      "type": "string",
+      "description": "Lead number normalised for matching (uppercase, punctuation removed), so 'Q-1001' and 'q1001' are recognised as the same lead"
+    },
+    "customer_name": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string"
+    },
+    "phone": {
+      "type": "string"
+    },
+    "address": {
+      "type": "string"
+    },
+    "city": {
+      "type": "string"
+    },
+    "postal_code": {
+      "type": "string"
+    },
+    "region": {
+      "type": "string",
+      "description": "Province / territory, used by the region breakdown"
+    },
+    "district": {
+      "type": "string"
+    },
+    "store_number": {
+      "type": "string"
+    },
+    "store_name": {
+      "type": "string"
+    },
+    "lead_type": {
+      "type": "string"
+    },
+    "renovation_type": {
+      "type": "string"
+    },
+    "project_type": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "description": "Lead source as reported in the workbook"
+    },
+    "assigned_to_name": {
+      "type": "string",
+      "description": "Rep the lead was assigned to at the time, used by the rep breakdown"
+    },
+    "assigned_to_email": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "description": "Status normalised to the app's vocabulary (New, In Progress, On Hold, Pending, Lost, Sold, No Opportunity) so conversion can be compared with live leads"
+    },
+    "status_raw": {
+      "type": "string",
+      "description": "Status exactly as written in the workbook, kept so nothing is lost in normalisation"
+    },
+    "closing_reason_category": {
+      "type": "string"
+    },
+    "closing_reason_notes": {
+      "type": "string"
+    },
+    "lead_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the lead was captured, taken from the workbook's date column. This is the date the report compares on."
+    },
+    "site_visit_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "matched": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the row's lead number matched a lead already in the system"
+    },
+    "matched_lead_id": {
+      "type": "string",
+      "description": "The live Lead this row matched by lead number (empty when the row is history only)"
+    }
+  },
+  "required": [
+    "import_id"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    }
+  }
+}

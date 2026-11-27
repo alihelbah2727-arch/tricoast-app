@@ -25,6 +25,7 @@ import FinancePanel from '@/components/reporting/FinancePanel';
 import CommissionsPanel from '@/components/reporting/CommissionsPanel';
 import CostBreakdownCard from '@/components/reporting/CostBreakdownCard';
 import LeadsReportingPanel from '@/components/reporting/LeadsReportingPanel';
+import HistoricalVsCurrentPanel from '@/components/reporting/historical/HistoricalVsCurrentPanel';
 import ProfitMarginTrendChart from '@/components/reporting/ProfitMarginTrendChart';
 import MaterialCostBalanceWidget from '@/components/materialorders/MaterialCostBalanceWidget';
 import DisposalFeeReport from '@/components/reporting/DisposalFeeReport';
@@ -69,7 +70,7 @@ export default function Reporting() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const tab = params.get('tab');
-    if (tab && ['overview', 'sales', 'finance', 'commissions', 'leads', 'disposal', 'scheduling', 'purchasing', 'erp-pos'].includes(tab)) {
+    if (tab && ['overview', 'sales', 'finance', 'commissions', 'leads', 'history', 'disposal', 'scheduling', 'purchasing', 'erp-pos'].includes(tab)) {
       setActiveTab(tab);
     }
   }, []);
@@ -816,6 +817,7 @@ export default function Reporting() {
     ),
     commissions: <CommissionsPanel soldQuotes={soldQuotes} reportMap={reportMap} deductions={commissionDeductions} />,
     leads: <LeadsReportingPanel filterRegion={filterRegion} filterDateFrom={filterDateFrom} filterDateTo={filterDateTo} filterLeadType={filterLeadType} filterStore={filterStore} allowedRegions={access.restricted ? access.managedRegions : null} />,
+    history: <HistoricalVsCurrentPanel filterDateFrom={filterDateFrom} filterDateTo={filterDateTo} filterRegion={filterRegion} allowedRegions={access.restricted ? access.managedRegions : null} canImport={user?.role === 'admin' || user?.role === 'data_admin'} />,
     disposal: <DisposalFeeReport soldQuotes={soldQuotes} reportMap={reportMap} />,
     scheduling: <SchedulingPerformancePanel soldQuotes={soldQuotes} allUsers={allUsers} filterDateFrom={filterDateFrom} filterDateTo={filterDateTo} />,
     purchasing: <PurchasingPerformancePanel materialOrders={visibleMaterialOrders} allUsers={allUsers} filterDateFrom={filterDateFrom} filterDateTo={filterDateTo} />,
@@ -855,6 +857,7 @@ export default function Reporting() {
               <button onClick={() => setActiveTab('finance')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'finance' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Finance</button>
               <button onClick={() => setActiveTab('commissions')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'commissions' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Commissions</button>
               <button onClick={() => setActiveTab('leads')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'leads' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Leads</button>
+              <button onClick={() => setActiveTab('history')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'history' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Historical vs Current</button>
               <button onClick={() => setActiveTab('disposal')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'disposal' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Waste Mgmt</button>
               <button onClick={() => setActiveTab('scheduling')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'scheduling' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Scheduling</button>
               <button onClick={() => setActiveTab('purchasing')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'purchasing' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Purchasing</button>

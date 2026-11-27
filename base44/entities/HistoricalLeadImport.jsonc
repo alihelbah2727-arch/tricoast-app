@@ -1,0 +1,188 @@
+{
+  "name": "HistoricalLeadImport",
+  "type": "object",
+  "description": "One import of a lead-history workbook. It records what was uploaded, how the workbook's columns were mapped, the date span it covers, and the reconciliation totals \u2014 how many rows were stored, how many matched a lead already in the system by lead number, how many are history only, and how many were skipped as duplicates or invalid. Deleting an import removes its HistoricalLead rows with it, so a replacement import can start from a clean baseline without ever touching live leads.",
+  "properties": {
+    "label": {
+      "type": "string",
+      "description": "Name given to this import, shown on the report and in the import history"
+    },
+    "file_name": {
+      "type": "string",
+      "description": "Original workbook file name"
+    },
+    "sheet_name": {
+      "type": "string",
+      "description": "Sheet the rows were read from"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "importing",
+        "completed",
+        "failed"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "red"
+      ],
+      "default": "importing",
+      "description": "importing = rows are still being saved; completed = the import finished and its rows are stored; failed = nothing usable was stored"
+    },
+    "total_rows": {
+      "type": "number",
+      "default": 0,
+      "description": "Rows the file offered for import (after blank rows were ignored)"
+    },
+    "imported_rows": {
+      "type": "number",
+      "default": 0,
+      "description": "Rows actually stored as historical leads"
+    },
+    "matched_rows": {
+      "type": "number",
+      "default": 0,
+      "description": "Stored rows whose lead number matched a lead already in the system"
+    },
+    "unmatched_rows": {
+      "type": "number",
+      "default": 0,
+      "description": "Stored rows with no matching live lead \u2014 history only"
+    },
+    "invalid_rows": {
+      "type": "number",
+      "default": 0,
+      "description": "Rows skipped because they carried neither a customer name nor a lead number"
+    },
+    "duplicate_rows": {
+      "type": "number",
+      "default": 0,
+      "description": "Rows skipped because their lead number was already in this import"
+    },
+    "date_from": {
+      "type": "string",
+      "format": "date",
+      "description": "Earliest lead date found in the workbook"
+    },
+    "date_to": {
+      "type": "string",
+      "format": "date",
+      "description": "Latest lead date found in the workbook"
+    },
+    "columns_detected": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Header row as read from the workbook"
+    },
+    "column_map": {
+      "type": "object",
+      "default": {},
+      "description": "Which workbook column each lead field was read from, keyed by field name",
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
+    "unmapped_columns": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Workbook columns that were not mapped to a field and therefore ignored"
+    },
+    "imported_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "imported_by_email": {
+      "type": "string"
+    },
+    "imported_by_name": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Warnings recorded while the import ran"
+    }
+  },
+  "required": [
+    "label",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    }
+  }
+}
