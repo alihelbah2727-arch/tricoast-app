@@ -23,6 +23,7 @@ const FIELD_LABELS = {
   status: 'Status',
   closing_reason_category: 'Closing reason',
   closing_reason_notes: 'Closing notes',
+  revenue: 'Revenue',
   date_lead_captured: 'Lead date',
   site_visit_date: 'Site visit date',
 };
@@ -37,8 +38,12 @@ function Tile({ value, label, className = '' }) {
 }
 
 export default function HistoricalImportPreview({ preview }) {
-  const { headers = [], mapping = {}, unmapped = [], rows = [], invalid = [], duplicates = [], dateFrom, dateTo } = preview;
+  const {
+    headers = [], mapping = {}, unmapped = [], rows = [], invalid = [], duplicates = [],
+    dateFrom, dateTo, revenueTotal = 0,
+  } = preview;
   const mapped = Object.entries(mapping);
+  const hasRevenue = mapping.revenue !== undefined;
 
   return (
     <div className="space-y-4">
@@ -51,6 +56,13 @@ export default function HistoricalImportPreview({ preview }) {
           label="Date range in file"
           className="text-sm"
         />
+        {hasRevenue ? (
+          <Tile
+            value={`$${Math.round(revenueTotal).toLocaleString()}`}
+            label="Revenue in file"
+            className="text-sm"
+          />
+        ) : null}
       </div>
 
       <div>

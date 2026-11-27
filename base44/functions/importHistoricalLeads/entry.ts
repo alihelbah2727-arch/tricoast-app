@@ -73,6 +73,16 @@ function toDateISO(value: unknown) {
   return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString().slice(0, 10);
 }
 
+// "$12,345.00" and "(1,200)" (a credit) both become plain numbers.
+function parseMoney(value: unknown) {
+  const s = clean(value, 40);
+  if (!s) return 0;
+  const negative = /^\(.*\)$/.test(s);
+  const n = Number(s.replace(/[^0-9.\-]/g, ''));
+  if (!Number.isFinite(n)) return 0;
+  return Math.round((negative ? -Math.abs(n) : n) * 100) / 100;
+}
+
 // Everything stored is rebuilt from an allow-list, so a crafted payload cannot
 // smuggle extra fields onto the record.
 function toRecord(row: any) {
@@ -101,6 +111,7 @@ function toRecord(row: any) {
     status_raw: statusRaw,
     closing_reason_category: clean(row?.closing_reason_category, 160),
     closing_reason_notes: clean(row?.closing_reason_notes, 600),
+    revenue: parseMoney(row?.revenue),
     lead_date: toDateISO(row?.lead_date ?? row?.date_lead_captured),
     site_visit_date: toDateISO(row?.site_visit_date),
   };

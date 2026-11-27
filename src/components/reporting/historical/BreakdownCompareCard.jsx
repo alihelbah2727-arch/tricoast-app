@@ -7,9 +7,13 @@ import { changePct } from '@/lib/historicalLeadMetrics';
 
 // One breakdown, historical beside current. Rows come from mergeSeries, so a
 // label present in only one period still shows with a zero on the other side.
-export default function BreakdownCompareCard({ title, description, rows = [], showChart = false }) {
+export default function BreakdownCompareCard({ title, description, rows = [], showChart = false, format = 'number' }) {
   const [expanded, setExpanded] = useState(false);
   const visible = expanded ? rows : rows.slice(0, 10);
+  const fmt = (value) =>
+    format === 'currency' ? `$${Math.round(value).toLocaleString()}` : value.toLocaleString();
+  const axisFmt = (value) =>
+    format === 'currency' ? `$${Math.round(value / 1000)}k` : value;
 
   return (
     <Card>
@@ -23,7 +27,7 @@ export default function BreakdownCompareCard({ title, description, rows = [], sh
             <BarChart data={rows.slice(0, 8)} margin={{ top: 4, right: 8, left: -18, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} />
               <XAxis dataKey="label" tick={{ fontSize: 11 }} interval={0} angle={-15} textAnchor="end" height={52} />
-              <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
+              <YAxis tick={{ fontSize: 11 }} allowDecimals={false} tickFormatter={axisFmt} />
               <Tooltip />
               <Legend wrapperStyle={{ fontSize: 11 }} />
               <Bar dataKey="historical" name="Historical" fill="#94a3b8" radius={[3, 3, 0, 0]} />
@@ -52,10 +56,10 @@ export default function BreakdownCompareCard({ title, description, rows = [], sh
                     <tr key={row.label} className="border-b last:border-0">
                       <td className="py-2 pr-3">{row.label}</td>
                       <td className="py-2 px-3 text-right tabular-nums text-muted-foreground">
-                        {row.historical.toLocaleString()}
+                        {fmt(row.historical)}
                       </td>
                       <td className="py-2 px-3 text-right font-medium tabular-nums">
-                        {row.current.toLocaleString()}
+                        {fmt(row.current)}
                       </td>
                       <td
                         className={`py-2 pl-3 text-right tabular-nums ${

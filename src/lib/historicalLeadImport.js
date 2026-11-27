@@ -30,6 +30,7 @@ export const FIELD_ALIASES = {
   closing_reason_notes: ['closing notes', 'reason notes', 'notes', 'comments', 'remarks'],
   date_lead_captured: ['date lead captured', 'date captured', 'lead date', 'lead date captured', 'date', 'created date', 'date created', 'captured', 'received'],
   site_visit_date: ['site visit date', 'site visit', 'appointment date', 'appointment'],
+  revenue: ['revenue', 'total revenue', 'sales revenue', 'sale amount', 'sales amount', 'sold amount', 'sale value', 'sold value', 'contract value', 'contract amount', 'contract total', 'job value', 'job amount', 'quote total', 'quote amount', 'quote value', 'invoice total', 'sale price', 'sold price', 'amount', 'value', 'total'],
 };
 
 const STATUS_MAP = {
@@ -94,6 +95,16 @@ export function toDateISO(value) {
   const parsed = new Date(s);
   if (!Number.isNaN(parsed.getTime())) return parsed.toISOString().slice(0, 10);
   return '';
+}
+
+// Currency cells arrive as "$12,345.00", "12345" or "(1,200)" for a credit.
+export function parseMoney(value) {
+  const s = clean(value, 40);
+  if (!s) return 0;
+  const negative = /^\(.*\)$/.test(s);
+  const n = Number(s.replace(/[^0-9.\-]/g, ''));
+  if (!Number.isFinite(n)) return 0;
+  return Math.round((negative ? -Math.abs(n) : n) * 100) / 100;
 }
 
 export function detectColumns(headerRow) {
@@ -172,6 +183,7 @@ export function normalizeRow(raw, rowNumber) {
     status_raw: statusRaw,
     closing_reason_category: clean(raw.closing_reason_category, 160),
     closing_reason_notes: clean(raw.closing_reason_notes, 600),
+    revenue: parseMoney(raw.revenue),
     lead_date: toDateISO(raw.date_lead_captured),
     site_visit_date: toDateISO(raw.site_visit_date),
   };
@@ -211,6 +223,7 @@ export function buildPreview({ headers, rows, mapping }) {
   });
 
   const dates = valid.map((r) => r.lead_date).filter(Boolean).sort();
+  const revenueTotal = Math.round(valid.reduce((sum, r) => sum + (r.revenue || 0), 0) * 100) / 100;
 
   return {
     headers,
@@ -220,5 +233,6 @@ export function buildPreview({ headers, rows, mapping }) {
     duplicates,
     dateFrom: dates[0] || '',
     dateTo: dates[dates.length - 1] || '',
+    revenueTotal,
   };
 }

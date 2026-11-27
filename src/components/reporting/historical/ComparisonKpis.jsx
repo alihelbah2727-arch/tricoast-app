@@ -2,6 +2,8 @@ import React from 'react';
 import { Card } from '@/components/ui/card';
 import { conversionRate, changePct } from '@/lib/historicalLeadMetrics';
 
+const money = (value) => `$${Math.round(Number(value) || 0).toLocaleString()}`;
+
 function Delta({ value, suffix = '%' }) {
   const positive = value > 0;
   const negative = value < 0;
@@ -36,7 +38,7 @@ export default function ComparisonKpis({ historical, current }) {
   const currRate = conversionRate(current.sold, current.total);
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
       <Tile
         label="Leads captured"
         currentValue={current.total.toLocaleString()}
@@ -55,6 +57,12 @@ export default function ComparisonKpis({ historical, current }) {
         historicalValue={`${histRate}%`}
         delta={Math.round((currRate - histRate) * 10) / 10}
         suffix=" pts"
+      />
+      <Tile
+        label="Revenue"
+        currentValue={money(current.revenue)}
+        historicalValue={money(historical.revenue)}
+        delta={changePct(historical.revenue, current.revenue)}
       />
     </div>
   );

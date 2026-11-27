@@ -1,7 +1,7 @@
 {
   "name": "HistoricalLead",
   "type": "object",
-  "description": "One row of lead history imported from an Excel workbook. Historical leads are a separate dataset: they are never written into the live Lead entity, never assigned, and never touched by lead intake or follow-up workflows. Each row keeps the import it came from, the workbook row it came from, and the live Lead it matched by lead number (when there was one), so the Historical vs Current report can compare past performance with today's data and show exactly how much overlap exists.",
+  "description": "One row of lead history imported from an Excel workbook. Historical leads are a separate dataset: they are never written into the live Lead entity, never assigned, and never touched by lead intake or follow-up workflows. Each row keeps the import it came from, the workbook row it came from, the live Lead it matched by lead number (when there was one), and the revenue the workbook records for that lead, so the Historical vs Current report can compare past performance with today's data and show exactly how much overlap exists.",
   "properties": {
     "import_id": {
       "type": "string",
@@ -91,6 +91,11 @@
     },
     "closing_reason_notes": {
       "type": "string"
+    },
+    "revenue": {
+      "type": "number",
+      "default": 0,
+      "description": "Revenue the workbook records for this lead, taken from its revenue / sale amount column. Currency symbols, thousands separators and parentheses negatives are normalised on import. Zero when the workbook has no revenue column."
     },
     "lead_date": {
       "type": "string",
