@@ -1,4 +1,5 @@
 import { getLeadAssignmentWatchers } from './leadAssignmentWatchers.ts';
+import { resolveLeadRegion } from './provinceRegion.ts';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => (
   { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
@@ -64,10 +65,14 @@ export async function importMetaLead(req, { key, client, assign }) {
     const bookingId = 'META:' + metaId;
     const existing = await entities.Lead.filter({ booking_id: bookingId }, '-created_date', 1);
     if (existing.length) return reply({ success: true, duplicate: true, lead_id: existing[0].id });
-    const region = str('region', 100);
     const address = str('address');
     const city = str('city', 100);
     const postal = str('postal_code', 30);
+    // Meta forms send the province as a code ("ON") or not at all. Normalise it
+    // to the app's region names, and fall back to the postal code's province, so
+    // the lead — and every quote made from it — carries a region the pickers
+    // actually recognise instead of showing blank.
+    const region = resolveLeadRegion(str('region', 100), postal);
     // Meta leads carry no store number — the assigned rep is the one covering the
     // Home Depot store nearest the lead's geocoded city/postal code.
     const assignment = await assign(base44, {

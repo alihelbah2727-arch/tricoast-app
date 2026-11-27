@@ -1094,7 +1094,10 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
             renovation_type: lead.renovation_type || '',
             sales_rep_name: lead.assigned_to_name || '',
             sales_rep_email: lead.assigned_to_email || '',
-            lead_id: lead.booking_id || lead.lead_number || lead.id,
+            // The quote's lead_id is the Lead record's id — that is what the
+            // linked-lead lookup and every "View Lead" link resolve against. The
+            // booking id (e.g. META:123…) only ever names the lead in text.
+            lead_id: lead.id,
           }));
           setReport(prev => ({
             ...prev,

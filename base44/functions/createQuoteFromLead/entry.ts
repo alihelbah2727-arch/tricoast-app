@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { retryWithBackoff } from '../../shared/retryWithBackoff.ts';
+import { resolveLeadRegion } from '../../shared/provinceRegion.ts';
 
 function generateQuoteNumber(bookingId?: string) {
   if (bookingId) return `TC-${bookingId}`;
@@ -76,6 +77,12 @@ Deno.serve(async (req) => {
 
     const siteVisitDate = requestedSiteVisitDate || lead.site_visit_date || '';
 
+    // A lead can hold a raw province code ("ON", "ON ") or no province at all —
+    // Meta lead forms send it that way. The quote carries the normalised region
+    // (or the one its postal code belongs to) so it never opens with a blank
+    // region that the Quote Builder then refuses to save.
+    const quoteRegion = resolveLeadRegion(lead.region, lead.postal_code);
+
     // A lead may always carry additional quotes, even after one of them is sold:
     // reps routinely price another option (or a change order) for the same
     // customer. The new quote takes the next free TC-{bookingId}-N number below,
@@ -136,7 +143,7 @@ Deno.serve(async (req) => {
           email: lead.email || '',
           phone: lead.phone || '',
           address: lead.address || '',
-          region: lead.region || '',
+          region: quoteRegion,
           lead_id: lead_id,
           assigned_to_email: lead.assigned_to_email || '',
           assigned_to_name: lead.assigned_to_name || '',
@@ -179,7 +186,7 @@ Deno.serve(async (req) => {
         store_number: lead.store_number || '',
         store_name: lead.store_name || '',
         district: lead.district || storeDistrict || '',
-        region: lead.region || '',
+        region: quoteRegion,
         renovation_type: lead.renovation_type || '',
         sales_rep_name: lead.assigned_to_name || '',
         sales_rep_email: lead.assigned_to_email || '',
@@ -213,7 +220,7 @@ Deno.serve(async (req) => {
         store_number: lead.store_number || '',
         store_name: lead.store_name || '',
         district: lead.district || storeDistrict || '',
-        region: lead.region || '',
+        region: quoteRegion,
         renovation_type: lead.renovation_type || '',
         sales_rep_name: lead.assigned_to_name || '',
         sales_rep_email: lead.assigned_to_email || '',
