@@ -2,9 +2,9 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
 import { HardDriveDownload, Loader2, AlertTriangle } from 'lucide-react';
 import { backupStatusMeta, formatBytes, formatDuration } from '@/lib/backupFormat';
+import BackupRunProgress from '@/components/backup/BackupRunProgress';
 
 function Metric({ label, value, hint }) {
   return (
@@ -20,7 +20,6 @@ export default function BackupStatusPanel({ run, running, phase, onStart }) {
   const progress = Array.isArray(run?.entity_progress) ? run.entity_progress : [];
   const total = progress.length || run?.entity_total || 0;
   const done = progress.filter((entity) => entity.status === 'completed' || entity.status === 'failed').length;
-  const percent = total ? Math.round((done / total) * 100) : 0;
   const meta = backupStatusMeta(run?.status);
   const failedEntities = progress.filter((entity) => entity.status === 'failed');
 
@@ -68,10 +67,8 @@ export default function BackupStatusPanel({ run, running, phase, onStart }) {
 
             {running ? (
               <div className="space-y-1">
-                <Progress value={percent} />
-                <p className="text-xs text-muted-foreground">
-                  {phase} · {done} of {total} entities ({percent}%)
-                </p>
+                <p className="text-xs text-muted-foreground">{phase}</p>
+                <BackupRunProgress run={run} />
               </div>
             ) : null}
 
@@ -89,6 +86,14 @@ export default function BackupStatusPanel({ run, running, phase, onStart }) {
                 <p className="text-sm font-medium">
                   Attachments: {(run.archived_file_count || 0).toLocaleString()} of{' '}
                   {(run.file_archive?.refs_found || 0).toLocaleString()} copied
+                  {run.file_archive?.refs_found
+                    ? ' (' +
+                      Math.min(
+                        100,
+                        Math.round(((run.archived_file_count || 0) / run.file_archive.refs_found) * 100)
+                      ) +
+                      '%)'
+                    : ''}
                   {run.archived_file_bytes ? ' · ' + formatBytes(run.archived_file_bytes) : ''}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">

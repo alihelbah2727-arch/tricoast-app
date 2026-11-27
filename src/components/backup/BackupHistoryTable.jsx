@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { backupStatusMeta, formatBytes, formatDuration } from '@/lib/backupFormat';
+import BackupRunProgress from '@/components/backup/BackupRunProgress';
 
 export default function BackupHistoryTable({ runs, selectedRunId, onSelect }) {
   return (
@@ -22,9 +23,11 @@ export default function BackupHistoryTable({ runs, selectedRunId, onSelect }) {
                 <TableRow>
                   <TableHead>Started</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead>Progress</TableHead>
                   <TableHead className="text-right">Entities</TableHead>
                   <TableHead className="text-right">Records</TableHead>
                   <TableHead className="text-right">Files</TableHead>
+                  <TableHead className="text-right">Attachments</TableHead>
                   <TableHead className="text-right">Size</TableHead>
                   <TableHead className="text-right">Duration</TableHead>
                   <TableHead>Verified</TableHead>
@@ -44,6 +47,9 @@ export default function BackupHistoryTable({ runs, selectedRunId, onSelect }) {
                       <TableCell>
                         <Badge className={meta.className}>{meta.label}</Badge>
                       </TableCell>
+                      <TableCell>
+                        <BackupRunProgress run={run} />
+                      </TableCell>
                       <TableCell className="text-right">
                         {(run.entities_completed || 0).toLocaleString()} / {(run.entity_total || 0).toLocaleString()}
                         {run.entities_failed ? (
@@ -52,6 +58,13 @@ export default function BackupHistoryTable({ runs, selectedRunId, onSelect }) {
                       </TableCell>
                       <TableCell className="text-right">{(run.exported_records || 0).toLocaleString()}</TableCell>
                       <TableCell className="text-right">{(run.file_count || 0).toLocaleString()}</TableCell>
+                      <TableCell className="text-right">
+                        {run.file_archive?.refs_found
+                          ? (run.archived_file_count || 0).toLocaleString() +
+                            ' / ' +
+                            run.file_archive.refs_found.toLocaleString()
+                          : '—'}
+                      </TableCell>
                       <TableCell className="text-right">{formatBytes(run.exported_bytes)}</TableCell>
                       <TableCell className="text-right">{run.duration_ms ? formatDuration(run.duration_ms) : '—'}</TableCell>
                       <TableCell>{run.verified ? 'Yes' : 'No'}</TableCell>
