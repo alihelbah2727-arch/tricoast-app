@@ -116,18 +116,22 @@ export async function headBucket(client: any, config: { bucket: string; region: 
 }
 
 /**
- * Uploads a text object, retrying transient failures (network error, 429, 5xx).
+ * Uploads an object, retrying transient failures (network error, 429, 5xx).
+ * The body may be a string or raw bytes (ArrayBuffer / Uint8Array / Blob), which is how
+ * archived attachments are copied into the bucket without a base64 round trip.
  * Returns the byte size of what was actually sent, which is what verification
  * compares against the size S3 reports back.
  */
-export async function putObject(
+export async function putBinaryObject(
   client: any,
   config: { bucket: string; region: string },
   key: string,
-  body: string,
-  contentType = 'application/json'
+  body: any,
+  contentType = 'application/octet-stream'
 ) {
   const url = s3Endpoint(config) + '/' + key;
+  const sentBytes =
+    typeof body === 'string' ? byteLength(body) : Number(body?.byteLength ?? body?.size ?? 0);
   const delays = [0, 600, 1800];
   let lastError = 'Upload failed';
   let lastStatus = 0;
@@ -141,7 +145,7 @@ export async function putObject(
         body,
         signal: AbortSignal.timeout(60000),
       });
-      if (res.ok) return { ok: true, bytes: byteLength(body), etag: res.headers.get('etag') || null };
+      if (res.ok) return { ok: true, bytes: sentBytes, etag: res.headers.get('etag') || null };
       lastStatus = res.status;
       const detail = await describeFailure(res);
       lastError = (detail.code ? detail.code + ': ' : '') + detail.message;
@@ -153,6 +157,17 @@ export async function putObject(
   }
 
   return { ok: false, status: lastStatus, error: lastError };
+}
+
+/** Uploads a text object: the entity parts and this pipeline's own JSON documents. */
+export async function putObject(
+  client: any,
+  config: { bucket: string; region: string },
+  key: string,
+  body: string,
+  contentType = 'application/json'
+) {
+  return putBinaryObject(client, config, key, body, contentType);
 }
 
 export interface S3ListedObject {

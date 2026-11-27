@@ -1,7 +1,7 @@
 {
   "name": "BackupRun",
   "type": "object",
-  "description": "One run of the TriCoast OS database backup to AWS S3. The record carries the live export progress (per-entity cursor, records, uploaded parts and their byte sizes), the verification result compared against the S3 listing, and the totals shown on the Database Backup dashboard. A run is only marked completed when every entity was completely exported and every uploaded object was verified; any entity that could not be read leaves the run partial and is listed in failed_entities and in the manifest. BackupRun is the backup pipeline's own operational record and is never itself part of an export.",
+  "description": "One run of the TriCoast OS database backup to AWS S3. The record carries the live export progress (per-entity cursor, records, uploaded parts and their byte sizes), the attachment archiving progress, the verification result compared against the S3 listing, and the totals shown on the Database Backup dashboard. A run is only marked completed when every entity was completely exported, every attachment was copied, and every uploaded object was verified; any entity that could not be read leaves the run partial and is listed in failed_entities and in the manifest. BackupRun is the backup pipeline's own operational record and is never itself part of an export.",
   "properties": {
     "status": {
       "type": "string",
@@ -14,7 +14,7 @@
         "failed"
       ],
       "default": "exporting",
-      "description": "exporting = entities are still being read and uploaded; exported = every entity finished, waiting for verification; verifying = the manifest is being written and uploads are being checked; completed = every entity was exported and every object verified; partial = some entities were exported but at least one could not be read or did not match its record count; failed = nothing was exported or the manifest could not be written"
+      "description": "exporting = entities are still being read and uploaded, or attachments are still being copied; exported = every entity and attachment finished, waiting for verification; verifying = the manifest is being written and uploads are being checked; completed = every entity was exported, every attachment copied and every object verified; partial = some entities were exported but at least one could not be read, did not match its record count, or an attachment could not be copied; failed = nothing was exported or the manifest could not be written"
     },
     "trigger": {
       "type": "string",
@@ -77,7 +77,7 @@
     "file_count": {
       "type": "number",
       "default": 0,
-      "description": "Number of entity part files uploaded (excludes the manifest)"
+      "description": "Number of entity part files uploaded (excludes the manifest and archived attachments)"
     },
     "count_mismatches": {
       "type": "number",
@@ -87,7 +87,7 @@
     "verified": {
       "type": "boolean",
       "default": false,
-      "description": "True only when every entity was exported completely, every object was found in the S3 listing with a matching size, and the manifest was written"
+      "description": "True only when every entity was exported completely, every attachment was copied, every object was found in the S3 listing with a matching size, and the manifest was written"
     },
     "manifest_key": {
       "type": "string",
@@ -113,6 +113,65 @@
       "type": "number",
       "default": 0,
       "description": "Objects under the run prefix that the manifest does not account for (for example leftovers from an interrupted slice)"
+    },
+    "file_archive": {
+      "type": "object",
+      "default": null,
+      "description": "Progress of the attachment archiving phase: which stage it is in, how many distinct file references were found in the exported records, how many were copied into the bucket and their total size, how many could not be copied, and the S3 keys of its queue and index documents.",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "archiving",
+            "complete",
+            "failed"
+          ],
+          "description": "pending = the reference queue has not been built yet; archiving = files are being copied; complete = every referenced file was archived or explicitly recorded as failed; failed = the phase could not proceed"
+        },
+        "refs_found": {
+          "type": "number",
+          "default": 0,
+          "description": "Distinct file references found in the exported records"
+        },
+        "archived": {
+          "type": "number",
+          "default": 0
+        },
+        "bytes": {
+          "type": "number",
+          "default": 0
+        },
+        "failed": {
+          "type": "number",
+          "default": 0
+        },
+        "queue_key": {
+          "type": "string",
+          "description": "S3 key of the deduplicated reference queue (files/queue.json)"
+        },
+        "index_key": {
+          "type": "string",
+          "description": "S3 key of the archive index listing every copied file and its size (files/index.json)"
+        },
+        "last_error": {
+          "type": "string"
+        }
+      }
+    },
+    "archived_file_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Attachments copied into this run's S3 folder"
+    },
+    "archived_file_bytes": {
+      "type": "number",
+      "default": 0
+    },
+    "archived_file_failed": {
+      "type": "number",
+      "default": 0,
+      "description": "Referenced files that could not be copied (missing, unreadable, or over the size limit)"
     },
     "entity_progress": {
       "type": "array",
@@ -154,6 +213,16 @@
               "type": "number"
             },
             "description": "Byte size of each uploaded part file, in part order"
+          },
+          "refs_files": {
+            "type": "number",
+            "default": 0,
+            "description": "How many of this entity's parts had a file-reference list uploaded beside them"
+          },
+          "refs_expected": {
+            "type": "number",
+            "default": 0,
+            "description": "How many of this entity's parts contained at least one attachment reference"
           },
           "cursor": {
             "type": "string",
