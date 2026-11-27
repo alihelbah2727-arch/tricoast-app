@@ -3,10 +3,18 @@ import { base44 } from '@/api/base44Client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Trash2, Loader2 } from 'lucide-react';
+import { Trash2, Loader2, Table2 } from 'lucide-react';
+import HistoricalRecordsDialog from './HistoricalRecordsDialog';
 
-export default function HistoricalImportHistory({ imports = [], canManage = false, onChanged }) {
+export default function HistoricalImportHistory({
+  imports = [],
+  canManage = false,
+  onChanged,
+  region = 'all',
+  regions = null,
+}) {
   const [deletingId, setDeletingId] = useState('');
+  const [viewing, setViewing] = useState(null);
 
   const remove = async (imp) => {
     if (!window.confirm(`Delete "${imp.label}" and all ${(imp.imported_rows || 0).toLocaleString()} rows it imported?`)) return;
@@ -43,7 +51,7 @@ export default function HistoricalImportHistory({ imports = [], canManage = fals
                   <th className="py-2 px-3 text-right font-medium">Skipped</th>
                   <th className="py-2 px-3 text-left font-medium">Period</th>
                   <th className="py-2 px-3 text-left font-medium">Imported</th>
-                  {canManage ? <th className="py-2 pl-3" /> : null}
+                  <th className="py-2 pl-3 text-right font-medium">Records</th>
                 </tr>
               </thead>
               <tbody>
@@ -73,12 +81,20 @@ export default function HistoricalImportHistory({ imports = [], canManage = fals
                       {imp.imported_at ? new Date(imp.imported_at).toLocaleDateString() : '—'}
                       <span className="block">{imp.imported_by_name || imp.imported_by_email || ''}</span>
                     </td>
-                    {canManage ? (
-                      <td className="py-2 pl-3 text-right">
+                    <td className="py-2 pl-3 text-right whitespace-nowrap">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 gap-1.5 text-xs"
+                        onClick={() => setViewing(imp)}
+                      >
+                        <Table2 className="w-3.5 h-3.5" /> View
+                      </Button>
+                      {canManage ? (
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
+                          className="h-8 w-8 p-0 ml-1 text-muted-foreground hover:text-destructive"
                           onClick={() => remove(imp)}
                           disabled={deletingId === imp.id}
                         >
@@ -88,8 +104,8 @@ export default function HistoricalImportHistory({ imports = [], canManage = fals
                             <Trash2 className="w-4 h-4" />
                           )}
                         </Button>
-                      </td>
-                    ) : null}
+                      ) : null}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -97,6 +113,14 @@ export default function HistoricalImportHistory({ imports = [], canManage = fals
           </div>
         )}
       </CardContent>
+
+      <HistoricalRecordsDialog
+        importRecord={viewing}
+        open={!!viewing}
+        onOpenChange={(v) => { if (!v) setViewing(null); }}
+        region={region}
+        regions={regions}
+      />
     </Card>
   );
 }

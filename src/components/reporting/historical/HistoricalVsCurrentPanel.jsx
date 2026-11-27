@@ -175,7 +175,13 @@ export default function HistoricalVsCurrentPanel({
             />
           </div>
 
-          <HistoricalImportHistory imports={imports} canManage={canImport} onChanged={refresh} />
+          <HistoricalImportHistory
+            imports={imports}
+            canManage={canImport}
+            onChanged={refresh}
+            region={filterRegion}
+            regions={allowedRegions}
+          />
         </>
       )}
     </div>
