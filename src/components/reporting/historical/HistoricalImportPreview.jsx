@@ -39,11 +39,13 @@ function Tile({ value, label, className = '' }) {
 
 export default function HistoricalImportPreview({ preview }) {
   const {
-    headers = [], mapping = {}, unmapped = [], rows = [], invalid = [], duplicates = [],
+    headers = [], mapping = {}, unmapped = [], extraColumns = [], rows = [], invalid = [], duplicates = [],
     dateFrom, dateTo, revenueTotal = 0,
   } = preview;
   const mapped = Object.entries(mapping);
   const hasRevenue = mapping.revenue !== undefined;
+  const retained = extraColumns.length ? extraColumns : unmapped;
+  const totalColumns = headers.filter(Boolean).length;
 
   return (
     <div className="space-y-4">
@@ -67,7 +69,7 @@ export default function HistoricalImportPreview({ preview }) {
 
       <div>
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground mb-1.5">
-          Columns recognised
+          Columns recognised — {mapped.length} of {totalColumns}
         </p>
         <div className="flex flex-wrap gap-1.5">
           {mapped.map(([field, index]) => (
@@ -77,9 +79,12 @@ export default function HistoricalImportPreview({ preview }) {
             </Badge>
           ))}
         </div>
-        {unmapped.length ? (
+        {retained.length ? (
           <p className="mt-1.5 text-xs text-muted-foreground">
-            Ignored columns: {unmapped.join(', ')}
+            <span className="font-medium text-foreground">
+              {retained.length} other column{retained.length === 1 ? '' : 's'} kept with every row:
+            </span>{' '}
+            {retained.join(', ')}
           </p>
         ) : null}
         {!mapping.date_lead_captured ? (

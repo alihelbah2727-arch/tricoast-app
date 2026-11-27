@@ -10,7 +10,9 @@ import { Upload, Loader2, CheckCircle2, X } from 'lucide-react';
 import { readWorkbookGrid, detectColumns, buildPreview } from '@/lib/historicalLeadImport';
 import HistoricalImportPreview from './HistoricalImportPreview';
 
-const BATCH_SIZE = 400;
+// Rows now carry every workbook column, so batches stay smaller to keep each
+// request payload modest.
+const BATCH_SIZE = 200;
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
 export default function HistoricalImportPanel({ onDone, onClose }) {

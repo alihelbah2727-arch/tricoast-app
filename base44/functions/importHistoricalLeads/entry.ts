@@ -83,6 +83,32 @@ function parseMoney(value: unknown) {
   return Math.round((negative ? -Math.abs(n) : n) * 100) / 100;
 }
 
+// A range cell such as "$0.00 - $7,330.20" keeps its upper bound.
+function parseMoneyValue(value: unknown) {
+  const s = clean(value, 80);
+  if (!s) return 0;
+  const parts = s.split(/\s*[-\u2013\u2014]\s*/).filter((p) => /[0-9]/.test(p));
+  if (parts.length > 1) return Math.max(...parts.map((p) => parseMoney(p)));
+  return parseMoney(s);
+}
+
+// Every workbook column the import did not map to a core field travels in
+// `extra`, under its own header name, so no workbook data is dropped.
+function toExtra(value: any) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  const out: Record<string, string> = {};
+  let count = 0;
+  for (const [key, raw] of Object.entries(value)) {
+    if (count >= 80) break;
+    const name = clean(key, 80);
+    const text = String(raw ?? '').replace(/\r\n/g, '\n').trim().slice(0, 2000);
+    if (!name || !text) continue;
+    out[name] = text;
+    count += 1;
+  }
+  return out;
+}
+
 // Everything stored is rebuilt from an allow-list, so a crafted payload cannot
 // smuggle extra fields onto the record.
 function toRecord(row: any) {
@@ -110,10 +136,11 @@ function toRecord(row: any) {
     status: normalizeStatus(statusRaw),
     status_raw: statusRaw,
     closing_reason_category: clean(row?.closing_reason_category, 160),
-    closing_reason_notes: clean(row?.closing_reason_notes, 600),
-    revenue: parseMoney(row?.revenue),
+    closing_reason_notes: clean(row?.closing_reason_notes, 2000),
+    revenue: parseMoneyValue(row?.revenue),
     lead_date: toDateISO(row?.lead_date ?? row?.date_lead_captured),
     site_visit_date: toDateISO(row?.site_visit_date),
+    extra: toExtra(row?.extra),
   };
 }
 

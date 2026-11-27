@@ -13,7 +13,7 @@ export const FIELD_ALIASES = {
   email: ['email', 'email address', 'e mail', 'customer email'],
   phone: ['phone', 'phone number', 'telephone', 'mobile', 'cell', 'customer phone'],
   address: ['address', 'street', 'address line 1', 'full address', 'service address'],
-  city: ['city', 'town'],
+  city: ['city', 'town', 'city contact', 'city opp'],
   postal_code: ['postal code', 'postal', 'post code', 'postalcode', 'zip', 'zip code'],
   region: ['region', 'province', 'state', 'territory'],
   district: ['district'],
@@ -30,7 +30,7 @@ export const FIELD_ALIASES = {
   closing_reason_notes: ['closing notes', 'reason notes', 'notes', 'comments', 'remarks'],
   date_lead_captured: ['date lead captured', 'date captured', 'lead date', 'lead date captured', 'date', 'created date', 'date created', 'captured', 'received'],
   site_visit_date: ['site visit date', 'site visit', 'appointment date', 'appointment'],
-  revenue: ['revenue', 'total revenue', 'sales revenue', 'sale amount', 'sales amount', 'sold amount', 'sale value', 'sold value', 'contract value', 'contract amount', 'contract total', 'job value', 'job amount', 'quote total', 'quote amount', 'quote value', 'invoice total', 'sale price', 'sold price', 'amount', 'value', 'total'],
+  revenue: ['revenue', 'estimated revenue', 'total revenue', 'sales revenue', 'sale amount', 'sales amount', 'sold amount', 'sale value', 'sold value', 'contract value', 'contract amount', 'contract total', 'job value', 'job amount', 'quote total', 'quote amount', 'quote value', 'invoice total', 'sale price', 'sold price', 'amount', 'value', 'total'],
 };
 
 const STATUS_MAP = {
@@ -105,6 +105,38 @@ export function parseMoney(value) {
   const n = Number(s.replace(/[^0-9.\-]/g, ''));
   if (!Number.isFinite(n)) return 0;
   return Math.round((negative ? -Math.abs(n) : n) * 100) / 100;
+}
+
+// Some exports write a range such as "$0.00 - $7,330.20". The upper bound is
+// the figure the workbook records for the lead, so that is what revenue keeps.
+export function parseMoneyValue(value) {
+  const s = clean(value, 80);
+  if (!s) return 0;
+  const parts = s.split(/\s*[-\u2013\u2014]\s*/).filter((p) => /[0-9]/.test(p));
+  if (parts.length > 1) return Math.max(...parts.map((p) => parseMoney(p)));
+  return parseMoney(s);
+}
+
+const cleanCell = (value, max = 2000) => String(value ?? '').replace(/\r\n/g, '\n').trim().slice(0, max);
+
+// Every workbook column that is not mapped to a core field. These are kept with
+// the row as-is (under their own header names) so nothing from the workbook is
+// lost when the history is stored.
+export function buildExtraColumns(headers, mapping) {
+  const used = new Set(Object.values(mapping));
+  return (headers || [])
+    .map((header, index) => ({ header: clean(header, 80), index }))
+    .filter((col) => col.header && !used.has(col.index))
+    .slice(0, 80);
+}
+
+function pickExtra(cells, extraColumns) {
+  const extra = {};
+  extraColumns.forEach(({ header, index }) => {
+    const value = cleanCell(cells[index]);
+    if (value) extra[header] = value;
+  });
+  return extra;
 }
 
 export function detectColumns(headerRow) {
@@ -182,8 +214,8 @@ export function normalizeRow(raw, rowNumber) {
     status: normalizeStatus(statusRaw),
     status_raw: statusRaw,
     closing_reason_category: clean(raw.closing_reason_category, 160),
-    closing_reason_notes: clean(raw.closing_reason_notes, 600),
-    revenue: parseMoney(raw.revenue),
+    closing_reason_notes: clean(raw.closing_reason_notes, 2000),
+    revenue: parseMoneyValue(raw.revenue),
     lead_date: toDateISO(raw.date_lead_captured),
     site_visit_date: toDateISO(raw.site_visit_date),
   };
@@ -194,6 +226,7 @@ export function buildPreview({ headers, rows, mapping }) {
   const invalid = [];
   const duplicates = [];
   const seen = new Map();
+  const extraColumns = buildExtraColumns(headers, mapping);
 
   rows.forEach(({ rowNumber, cells }) => {
     const raw = {};
@@ -201,6 +234,7 @@ export function buildPreview({ headers, rows, mapping }) {
       raw[field] = cells[idx];
     });
     const row = normalizeRow(raw, rowNumber);
+    row.extra = pickExtra(cells, extraColumns);
 
     if (row.lead_number_key) {
       if (seen.has(row.lead_number_key)) {
@@ -228,6 +262,7 @@ export function buildPreview({ headers, rows, mapping }) {
   return {
     headers,
     mapping,
+    extraColumns: extraColumns.map((c) => c.header),
     rows: valid,
     invalid,
     duplicates,
