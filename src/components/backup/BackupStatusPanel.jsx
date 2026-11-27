@@ -84,6 +84,26 @@ export default function BackupStatusPanel({ run, running, phase, onStart }) {
               <Metric label="Duration" value={run.duration_ms ? formatDuration(run.duration_ms) : '—'} />
             </div>
 
+            {run.file_archive?.refs_found || run.file_archive?.status === 'archiving' ? (
+              <div className="rounded-lg border p-3">
+                <p className="text-sm font-medium">
+                  Attachments: {(run.archived_file_count || 0).toLocaleString()} of{' '}
+                  {(run.file_archive?.refs_found || 0).toLocaleString()} copied
+                  {run.archived_file_bytes ? ' · ' + formatBytes(run.archived_file_bytes) : ''}
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Files referenced by the exported records are copied into the same backup folder
+                  (files/objects), so a restore returns the attachments with the records that use them.
+                </p>
+                {run.archived_file_failed ? (
+                  <p className="text-xs text-amber-800 mt-1">
+                    {run.archived_file_failed} file(s) could not be copied — they are listed in the
+                    manifest's files.failures.
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+
             {run.failed_entities?.length ? (
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
                 <p className="flex items-center gap-2 text-sm font-medium text-amber-900">

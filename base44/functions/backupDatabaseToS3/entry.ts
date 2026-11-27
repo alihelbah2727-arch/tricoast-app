@@ -31,8 +31,20 @@ import {
   createS3Client,
   headBucket,
   putObject,
+  putBinaryObject,
+  getObjectAsString,
   listObjects,
 } from '../../shared/s3BackupClient.ts';
+import {
+  MAX_ARCHIVED_FILE_BYTES,
+  FILE_BATCH_SIZE,
+  collectFileRefs,
+  filesQueueKey,
+  filesIndexKey,
+  archivedFileKey,
+  normalizeArchiveState,
+} from '../../shared/backupFiles.ts';
+import type { FileRef } from '../../shared/backupFiles.ts';
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const nowIso = () => new Date().toISOString();
@@ -52,6 +64,179 @@ function isThrottleError(message: string) {
   return /traffic volume limit|rate ?limit|too many requests|429|temporarily unavailable|timed? ?out/i.test(
     message
   );
+}
+
+// ---------------------------------------------------------------- attachment archiving
+//
+// The entity export stores references, never file bytes. Once every entity is settled the
+// archive phase collects the reference lists written beside the parts, dedupes them, and
+// copies each file into this run's own folder, so a restore returns the attachments with
+// the records that point at them. Progress lives in the run record and in files/index.json,
+// so the phase is resumed by the next slice exactly like the entity export.
+
+// Attachment references found while a slice reads records are merged into the run's queue
+// document. Slices run one at a time, so the merge is safe, and the queue survives a slice
+// ending early - the archive phase copies whatever it holds once the export is settled.
+async function appendSliceRefs(s3: any, config: any, run: any, refs: Map<string, FileRef>) {
+  if (!refs.size) return true;
+  const key = filesQueueKey(run.prefix);
+  const existing = await getObjectAsString(s3, config, key);
+  let stored: FileRef[] = [];
+  if (existing.ok) {
+    try {
+      stored = JSON.parse(existing.text).refs || [];
+    } catch (parseError) {
+      stored = [];
+    }
+  }
+  const merged = new Map<string, FileRef>();
+  for (const item of stored) if (item && item.ref) merged.set(item.ref, item);
+  for (const item of refs.values()) if (!merged.has(item.ref)) merged.set(item.ref, item);
+  const list = Array.from(merged.values());
+  const written = await putObject(
+    s3,
+    config,
+    key,
+    JSON.stringify({ updated_at: nowIso(), count: list.length, refs: list })
+  );
+  return written.ok;
+}
+
+async function archiveOneFile(base44, config, s3, run, position: number, item: FileRef) {
+  let sourceUrl = item.ref;
+  if (item.kind === 'private') {
+    const signed = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({
+      file_uri: item.ref,
+      expires_in: 900,
+    });
+    sourceUrl = signed?.signed_url || '';
+    if (!sourceUrl) throw new Error('the platform would not sign this file');
+  }
+
+  const response = await fetch(sourceUrl, { signal: AbortSignal.timeout(45000) });
+  if (!response.ok) throw new Error('download failed (HTTP ' + response.status + ')');
+  const declared = Number(response.headers.get('content-length') || 0);
+  if (declared > MAX_ARCHIVED_FILE_BYTES) {
+    return { skipped: true, reason: 'larger than the archive limit (' + declared + ' bytes)' };
+  }
+  const buffer = await response.arrayBuffer();
+  if (buffer.byteLength > MAX_ARCHIVED_FILE_BYTES) {
+    return { skipped: true, reason: 'larger than the archive limit (' + buffer.byteLength + ' bytes)' };
+  }
+
+  const key = archivedFileKey(run.prefix, position, item.name);
+  const upload = await putBinaryObject(
+    s3,
+    config,
+    key,
+    buffer,
+    response.headers.get('content-type') || 'application/octet-stream'
+  );
+  if (!upload.ok) throw new Error('upload failed: ' + upload.error);
+  return {
+    entry: { ref: item.ref, kind: item.kind, name: item.name, key, bytes: upload.bytes, archived_at: nowIso() },
+  };
+}
+
+async function runFileArchive(base44, config, s3, run, state, budgetMs: number) {
+  const archive = normalizeArchiveState(state);
+
+  if (archive.status === 'pending') {
+    const queueRead = await getObjectAsString(s3, config, filesQueueKey(run.prefix));
+    let queue: FileRef[] = [];
+    if (queueRead.ok) {
+      try {
+        queue = JSON.parse(queueRead.text).refs || [];
+      } catch (queueError) {
+        return { ...archive, status: 'failed', last_error: 'The file reference queue is unreadable' };
+      }
+    }
+    archive.refs_found = queue.length;
+    archive.queue_key = filesQueueKey(run.prefix);
+    archive.index_key = filesIndexKey(run.prefix);
+    if (!queue.length) return { ...archive, status: 'complete' };
+    const seeded = await putObject(
+      s3,
+      config,
+      archive.index_key,
+      JSON.stringify({ next_index: 0, entries: [], failures: [] })
+    );
+    if (!seeded.ok) {
+      return { ...archive, status: 'failed', last_error: 'Could not start the archive index: ' + seeded.error };
+    }
+    return { ...archive, status: 'archiving' };
+  }
+
+  if (archive.status !== 'archiving') return archive;
+
+  const queueRead = await getObjectAsString(s3, config, archive.queue_key);
+  const indexRead = await getObjectAsString(s3, config, archive.index_key);
+  if (!queueRead.ok || !indexRead.ok) {
+    return { ...archive, status: 'failed', last_error: 'Could not read the archive queue or index' };
+  }
+
+  let queue: FileRef[] = [];
+  let index: any = { next_index: 0, entries: [], failures: [] };
+  try {
+    queue = JSON.parse(queueRead.text).refs || [];
+  } catch (queueError) {
+    return { ...archive, status: 'failed', last_error: 'The archive queue is unreadable' };
+  }
+  try {
+    const parsed = JSON.parse(indexRead.text);
+    index = {
+      next_index: Number(parsed.next_index || 0),
+      entries: Array.isArray(parsed.entries) ? parsed.entries : [],
+      failures: Array.isArray(parsed.failures) ? parsed.failures : [],
+    };
+  } catch (indexError) {
+    // An unreadable index restarts the phase; the files are copied again, nothing is lost.
+  }
+
+  const started = Date.now();
+  while (index.next_index < queue.length && Date.now() - started < budgetMs) {
+    const batch = queue.slice(index.next_index, index.next_index + FILE_BATCH_SIZE);
+    const results = await Promise.allSettled(
+      batch.map((item, offset) => archiveOneFile(base44, config, s3, run, index.next_index + offset, item))
+    );
+    results.forEach((result, offset) => {
+      const item = batch[offset];
+      if (result.status === 'fulfilled' && result.value.entry) {
+        index.entries.push(result.value.entry);
+        return;
+      }
+      const reason =
+        result.status === 'fulfilled'
+          ? result.value.reason
+          : String((result.reason && result.reason.message) || result.reason || 'not archived');
+      index.failures.push({ ref: item.ref, name: item.name, reason });
+    });
+    index.next_index += batch.length;
+
+    const written = await putObject(
+      s3,
+      config,
+      archive.index_key,
+      JSON.stringify({
+        updated_at: nowIso(),
+        next_index: index.next_index,
+        entries: index.entries,
+        failures: index.failures,
+      })
+    );
+    if (!written.ok) {
+      return { ...archive, status: 'failed', last_error: 'Could not write the archive index: ' + written.error };
+    }
+  }
+
+  return {
+    ...archive,
+    archived: index.entries.length,
+    bytes: index.entries.reduce((sum: number, entry: any) => sum + (Number(entry.bytes) || 0), 0),
+    failed: index.failures.length,
+    last_error: '',
+    status: index.next_index >= queue.length ? 'complete' : 'archiving',
+  };
 }
 
 async function getRunRecord(base44, runId) {
@@ -105,8 +290,9 @@ function totalsOf(entityProgress) {
   };
 }
 
-async function saveProgress(base44, run, entityProgress) {
+async function saveProgress(base44, run, entityProgress, archiveInput?) {
   const totals = totalsOf(entityProgress);
+  const archive = normalizeArchiveState(archiveInput || run.file_archive);
   // A failed entity is still retried by later slices until its attempts run out, so the export is
   // only settled once every entity is either complete or out of retries.
   const settled = entityProgress.every(
@@ -127,7 +313,11 @@ async function saveProgress(base44, run, entityProgress) {
     exported_records: totals.exported_records,
     exported_bytes: totals.exported_bytes,
     file_count: totals.file_count,
-    status: settled ? 'exported' : 'exporting',
+    file_archive: archive,
+    archived_file_count: archive.archived,
+    archived_file_bytes: archive.bytes,
+    archived_file_failed: archive.failed,
+    status: settled && archive.status === 'complete' ? 'exported' : 'exporting',
   });
 }
 
@@ -185,6 +375,19 @@ async function startRun(base44, config, user, trigger = 'manual') {
     count_mismatches: 0,
     verified: false,
     entity_progress: entityProgress,
+    file_archive: {
+      status: 'pending',
+      refs_found: 0,
+      archived: 0,
+      bytes: 0,
+      failed: 0,
+      queue_key: '',
+      index_key: '',
+      last_error: '',
+    },
+    archived_file_count: 0,
+    archived_file_bytes: 0,
+    archived_file_failed: 0,
     failed_entities: [],
     notes: [],
   });
@@ -196,7 +399,15 @@ async function processSlice(base44, config, runId) {
   const run = await getRunRecord(base44, runId);
   if (!run) return Response.json({ error: 'Backup run not found' }, { status: 404 });
   if (run.status !== 'exporting') return Response.json({ run, done: true });
-  if (run.trigger === 'scheduled' && !inBackupReadWindow()) {
+  // The read window protects the platform's entity read budget. Copying attachments reads no
+  // entity data, so a settled run keeps archiving outside the window instead of stalling until
+  // the next night and being replaced as stale.
+  const exportSettled = (run.entity_progress || []).every(
+    (entry: any) =>
+      entry.status === 'completed' ||
+      (entry.status === 'failed' && Number(entry.attempts || 0) >= MAX_ENTITY_ATTEMPTS)
+  );
+  if (run.trigger === 'scheduled' && !inBackupReadWindow() && !exportSettled) {
     return Response.json({ run, done: false, paused: true, reason: 'Scheduled database reads pause outside 02:00–07:00 America/Toronto.' });
   }
 
@@ -207,6 +418,7 @@ async function processSlice(base44, config, runId) {
   }));
   const sliceStart = Date.now();
   let budgetSpent = false;
+  const sliceRefs = new Map<string, FileRef>();
 
   for (const entry of entityProgress) {
     if (run.trigger === 'scheduled' && !inBackupReadWindow()) break;
@@ -274,6 +486,11 @@ async function processSlice(base44, config, runId) {
         if (!upload.ok) throw new Error('Upload failed for ' + key + ' - ' + upload.error);
 
         entry.part_sizes.push(upload.bytes);
+
+        // Attachments live in platform storage, not in the record: note every file this page
+        // points at, so the archive phase can copy the bytes into the same run folder.
+        collectFileRefs(items, sliceRefs);
+
         entry.records += items.length;
         entry.cursor = page.next_cursor || '';
         entry.completeness = page.has_more && page.next_cursor ? 'paging' : 'paging_exhausted';
@@ -296,10 +513,37 @@ async function processSlice(base44, config, runId) {
     }
 
     const saved = await saveProgress(base44, run, entityProgress);
-    if (budgetSpent) return Response.json({ run: saved, done: false, budget_spent: true });
+    if (budgetSpent) {
+      // Record what this slice found before leaving, so the archive sees it later.
+      await appendSliceRefs(s3, config, run, sliceRefs);
+      return Response.json({ run: saved, done: false, budget_spent: true });
+    }
   }
 
-  const saved = await saveProgress(base44, run, entityProgress);
+  const refsRecorded = await appendSliceRefs(s3, config, run, sliceRefs);
+
+  // Once every entity is settled the same slice starts copying attachments, inside whatever
+  // budget is left; a slice that runs out simply returns and the next one resumes from the
+  // archive index. The run only reaches 'exported' when the archive is complete.
+  const entitiesSettled = entityProgress.every(
+    (entry) =>
+      entry.status === 'completed' ||
+      (entry.status === 'failed' && Number(entry.attempts || 0) >= MAX_ENTITY_ATTEMPTS)
+  );
+  let archive = normalizeArchiveState(run.file_archive);
+  if (!refsRecorded) {
+    archive = {
+      ...archive,
+      status: 'failed',
+      last_error: 'Some attachment references could not be recorded, so the archive may be incomplete.',
+    };
+  }
+  const budgetLeft = SLICE_BUDGET_MS - (Date.now() - sliceStart);
+  if (refsRecorded && entitiesSettled && archive.status !== 'complete' && budgetLeft > 15000) {
+    archive = await runFileArchive(base44, config, s3, run, archive, Math.min(budgetLeft - 5000, 70000));
+  }
+
+  const saved = await saveProgress(base44, run, entityProgress, archive);
   return Response.json({ run: saved, done: saved.status !== 'exporting' });
 }
 
@@ -387,6 +631,53 @@ async function finalizeRun(base44, config, runId) {
     entry.verified = entry.status === 'completed' && intact;
   }
 
+  // Archived attachments: the pipeline's own reference lists, queue and index all live under
+  // files/ in this run folder, and every attachment the index records must be present at the
+  // size that was written - that is what makes "backed up" mean the bytes really exist.
+  const archive = normalizeArchiveState(run.file_archive);
+  const filesObjectCount = listing.objects.filter((object) => object.key.startsWith(run.prefix + 'files/'))
+    .length;
+  for (const object of listing.objects) {
+    if (object.key.startsWith(run.prefix + 'files/')) expectedKeys.add(object.key);
+  }
+  let archivedEntries: any[] = [];
+  let archiveFailures: any[] = [];
+  if (archive.index_key) {
+    const indexRead = await getObjectAsString(s3, config, archive.index_key);
+    if (indexRead.ok) {
+      try {
+        const parsed = JSON.parse(indexRead.text);
+        archivedEntries = Array.isArray(parsed.entries) ? parsed.entries : [];
+        archiveFailures = Array.isArray(parsed.failures) ? parsed.failures : [];
+      } catch (indexError) {
+        archivedEntries = [];
+      }
+    }
+  }
+  let archivedVerified = 0;
+  let archivedMissing = 0;
+  let archivedMismatch = 0;
+  for (const item of archivedEntries) {
+    const object = uploaded.get(item.key);
+    if (!object) {
+      archivedMissing += 1;
+      missingCount += 1;
+      if (missingObjects.length < 25) missingObjects.push(item.key);
+      continue;
+    }
+    if (Number(object.size) !== Number(item.bytes)) {
+      archivedMismatch += 1;
+      sizeMismatchCount += 1;
+      if (sizeMismatches.length < 25) sizeMismatches.push(item.key);
+      continue;
+    }
+    archivedVerified += 1;
+    verifiedObjects += 1;
+  }
+  const archivedBytes = archivedEntries.reduce((sum, item) => sum + (Number(item.bytes) || 0), 0);
+  const filesVerified =
+    archive.status === 'complete' && archivedMissing === 0 && archivedMismatch === 0;
+
   const totals = totalsOf(entityProgress);
   const failedEntities = totals.failed;
   const extraObjects = listing.objects.filter(
@@ -411,6 +702,8 @@ async function finalizeRun(base44, config, runId) {
     },
     format: {
       layout: run.prefix + 'entities/<EntityName>/part-NNNN.json',
+      attachments_layout: run.prefix + 'files/objects/<position>_<name>',
+      attachments_index: run.prefix + 'files/index.json (every copied file, its S3 key and byte size)',
       part_shape: '{ entity, part, exported_at, record_count, records[] }',
       record_shape:
         'records exactly as returned by the Base44 API - original ids, relationships, created/updated timestamps, creator and every stored field are preserved',
@@ -422,6 +715,7 @@ async function finalizeRun(base44, config, runId) {
       'The User entity supports neither cursor paging nor counts, so it is exported in a single capped read and its expected record count is reported as unknown.',
       'Exports read through the service-role client inside the backup function only, so normal app queries are unaffected.',
       'BackupRun, this pipeline\u2019s own operational record, is intentionally not part of the export.',
+      'Attachments are not stored inside records: a record holds a file reference (a private file_uri or a public file URL). The archive phase copies the referenced files into files/objects in the same run folder and records each one, with its size, in files/index.json.',
       'The database is live: an entity can gain records while it is being exported. Each entity\u2019s count is read just before its export, so extra records appear as count_drift and a shortfall (records read at least the count) is what marks an entity unverified.',
     ],
     totals: {
@@ -429,9 +723,27 @@ async function finalizeRun(base44, config, runId) {
       entities_verified: entityProgress.filter((entry) => entry.verified).length,
       entities_failed: failedEntities.length,
       records: totals.exported_records,
-      objects: totals.file_count + 1,
+      objects: totals.file_count + 1 + filesObjectCount,
       bytes: totals.exported_bytes,
+      attachments: archivedEntries.length,
+      attachment_bytes: archivedBytes,
       duration_ms: durationMs,
+    },
+    files: {
+      status: archive.status,
+      references_found: archive.refs_found,
+      archived: archivedEntries.length,
+      failed: archiveFailures.length,
+      bytes: archivedBytes,
+      verified_objects: archivedVerified,
+      missing: archivedMissing,
+      size_mismatches: archivedMismatch,
+      layout: run.prefix + 'files/objects/<position>_<name>',
+      queue_key: archive.queue_key || null,
+      index_key: archive.index_key || null,
+      failures: archiveFailures.slice(0, 50),
+      note:
+        'A record points at a file in platform storage; the archive copies those bytes into this run folder so a restore returns the attachments with the records that use them. A file over the per-file size limit is listed in failures instead of being copied.',
     },
     verification: {
       method: 'S3 ListObjectsV2 - every uploaded object matched by key against its recorded byte size and ETag',
@@ -469,7 +781,10 @@ async function finalizeRun(base44, config, runId) {
 
   const manifestUpload = await putObject(s3, config, manifestKeyFor(run.prefix), JSON.stringify(manifest, null, 2));
   const allVerified =
-    entityProgress.length > 0 && entityProgress.every((entry) => entry.verified) && manifestUpload.ok;
+    entityProgress.length > 0 &&
+    entityProgress.every((entry) => entry.verified) &&
+    filesVerified &&
+    manifestUpload.ok;
   const status = allVerified ? 'completed' : totals.exported_records > 0 ? 'partial' : 'failed';
 
   const updated = await base44.asServiceRole.entities.BackupRun.update(run.id, {
@@ -492,12 +807,26 @@ async function finalizeRun(base44, config, runId) {
     exported_bytes: totals.exported_bytes,
     file_count: totals.file_count,
     count_mismatches: entityProgress.filter((entry) => entry.count_ok === false).length,
-    objects_expected: totals.file_count + 1,
+    file_archive: { ...archive, status: filesVerified ? 'complete' : archive.status },
+    archived_file_count: archivedEntries.length,
+    archived_file_bytes: archivedBytes,
+    archived_file_failed: archiveFailures.length,
+    objects_expected: totals.file_count + 1 + filesObjectCount,
     objects_found: listing.objects.length,
     missing_object_count: missingCount,
     size_mismatch_count: sizeMismatchCount,
     extra_object_count: extraObjects,
-    notes: manifestUpload.ok ? [] : ['Manifest upload failed: ' + manifestUpload.error],
+    notes: [
+      ...(manifestUpload.ok ? [] : ['Manifest upload failed: ' + manifestUpload.error]),
+      ...(filesVerified
+        ? []
+        : [
+            'Attachments were not fully archived: ' +
+              (archive.status === 'failed'
+                ? archive.last_error || 'the archive phase failed'
+                : archiveFailures.length + archivedMissing + archivedMismatch + ' file(s) could not be copied or verified'),
+          ]),
+    ],
   });
 
   return Response.json({

@@ -58,15 +58,22 @@ export function useDatabaseBackup(enabled = true) {
       let stalledSlices = 0;
 
       for (let slice = 0; slice < 60 && run.status === 'exporting'; slice++) {
-        setPhase('Exporting entity data');
+        const entitiesDone = (run.entity_progress || []).every(
+          (entity) => entity.status === 'completed' || entity.status === 'failed'
+        );
+        setPhase(entitiesDone ? 'Copying attachments into the backup' : 'Exporting entity data');
         const processed = await base44.functions.invoke('backupDatabaseToS3', { action: 'process', run_id: run.id });
         if (processed.data?.run) {
           run = processed.data.run;
           setLiveRun(run);
         }
         if (run.status !== 'exporting') break;
-        stalledSlices = run.exported_records === previousRecords ? stalledSlices + 1 : 0;
-        previousRecords = run.exported_records;
+        // Records stop growing once the export is settled and attachments are being copied, so
+        // progress is measured on both, otherwise archiving would look like a stall.
+        const progressMark =
+          (run.exported_records || 0) + ':' + (run.archived_file_count || 0) + ':' + (run.file_archive?.status || '');
+        stalledSlices = progressMark === previousRecords ? stalledSlices + 1 : 0;
+        previousRecords = progressMark;
         if (stalledSlices >= 2) throw new Error('The backup stopped making progress — review the failed entities below');
       }
 

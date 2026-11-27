@@ -127,7 +127,7 @@
             "complete",
             "failed"
           ],
-          "description": "pending = the reference queue has not been built yet; archiving = files are being copied; complete = every referenced file was archived or explicitly recorded as failed; failed = the phase could not proceed"
+          "description": "pending = the reference queue has not been read yet; archiving = files are being copied; complete = every referenced file was archived or explicitly recorded as failed; failed = the phase could not proceed"
         },
         "refs_found": {
           "type": "number",
@@ -213,16 +213,6 @@
               "type": "number"
             },
             "description": "Byte size of each uploaded part file, in part order"
-          },
-          "refs_files": {
-            "type": "number",
-            "default": 0,
-            "description": "How many of this entity's parts had a file-reference list uploaded beside them"
-          },
-          "refs_expected": {
-            "type": "number",
-            "default": 0,
-            "description": "How many of this entity's parts contained at least one attachment reference"
           },
           "cursor": {
             "type": "string",
