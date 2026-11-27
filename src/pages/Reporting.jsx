@@ -936,6 +936,7 @@ export default function Reporting() {
       {activeTab === 'finance' && reportDetails.finance}
       {activeTab === 'commissions' && reportDetails.commissions}
       {activeTab === 'leads' && reportDetails.leads}
+      {activeTab === 'history' && reportDetails.history}
       {activeTab === 'disposal' && reportDetails.disposal}
       {activeTab === 'scheduling' && reportDetails.scheduling}
       {activeTab === 'purchasing' && reportDetails.purchasing}
