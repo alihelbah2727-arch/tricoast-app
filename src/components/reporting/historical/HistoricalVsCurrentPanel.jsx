@@ -10,6 +10,7 @@ import ComparisonKpis from './ComparisonKpis';
 import BreakdownCompareCard from './BreakdownCompareCard';
 import HistoricalImportPanel from './HistoricalImportPanel';
 import HistoricalImportHistory from './HistoricalImportHistory';
+import DateCoverageBar from './DateCoverageBar';
 import { toSeries, mergeSeries, soldFromStatus } from '@/lib/historicalLeadMetrics';
 
 export default function HistoricalVsCurrentPanel({
@@ -93,6 +94,8 @@ export default function HistoricalVsCurrentPanel({
 
   return (
     <div className="space-y-4">
+      <DateCoverageBar imports={imports} from={filterDateFrom} to={filterDateTo} />
+
       <Card className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <p className="text-sm font-semibold">Historical vs Current leads</p>
