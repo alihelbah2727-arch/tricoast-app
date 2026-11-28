@@ -5,8 +5,29 @@ import { pricedScopeChanged } from '../../shared/contractLock.ts';
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await retryWithBackoff(() => base44.auth.me());
-    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    // A lapsed sign-in (a builder left open past the session, a tab signed out
+    // elsewhere) makes this call fail outright. That is not a fault in the save,
+    // so it is answered as an expired session the rep can act on, instead of
+    // bubbling up as a 500 carrying the platform's internal "view users" message.
+    const sessionExpired = {
+      error: 'Your session has expired. Sign in again and your edits will save — nothing on this quote was changed.',
+      session_expired: true,
+    };
+    let user = null;
+    try {
+      user = await retryWithBackoff(() => base44.auth.me());
+    } catch (authErr) {
+      const authMsg = (authErr?.message || String(authErr || '')).toLowerCase();
+      const isAuthFailure =
+        authMsg.includes('authentication required') ||
+        authMsg.includes('unauthorized') ||
+        authMsg.includes('not authenticated') ||
+        authMsg.includes('invalid token') ||
+        authMsg.includes('401');
+      if (isAuthFailure) return Response.json(sessionExpired, { status: 401 });
+      throw authErr;
+    }
+    if (!user) return Response.json(sessionExpired, { status: 401 });
 
     const body = await req.json();
     const { quoteId, services: rawServices, materials: rawMaterials, manageLineIds } = body || {};
