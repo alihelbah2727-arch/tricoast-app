@@ -178,19 +178,40 @@ Deno.serve(async (req) => {
       content: scopePdfBase64,
     });
 
-    // Resend refuses a send whose content plus attachments exceeds 40 MB, so every
-    // attachment — both PDFs included — is counted against one safe budget. A rep
-    // who ticks every site photo (phone photos run several MB each) used to blow
-    // through it and lose the whole scope, so anything that would push the send
-    // over the budget is linked in the email body instead.
-    const MAX_ATTACHMENT_BYTES = 32 * 1024 * 1024;
-    // A photo whose size cannot be read (a storage or redirecting link that sends
-    // no size) still has to count, or the budget stops applying at all and the
-    // send fails at the provider instead.
-    const ASSUMED_PHOTO_BYTES = 3 * 1024 * 1024;
-    const base64Bytes = (b64: string) => Math.floor(String(b64 || '').length * 3 / 4);
+    // Resend refuses a send whose message, attachments included, exceeds 40 MB, and
+    // it measures every attached file AFTER base64-encoding it — about a third larger
+    // than the file on disk. So each attachment, both PDFs included, is counted at its
+    // encoded size against one budget that keeps a margin under that ceiling; anything
+    // that does not fit is linked in the email body instead of being dropped.
+    const MAX_ENCODED_BYTES = 30 * 1024 * 1024;
+    const encodedBytes = (rawBytes: number) => Math.ceil(Math.max(0, rawBytes) / 3) * 4;
+    // Reads a file's real size. A CDN link often reports no size on a HEAD request and
+    // some redirect, so a one-byte range request (whose Content-Range carries the
+    // total) is tried next, then the file itself. A file whose size still cannot be
+    // read is linked rather than attached — guessing a small size is what let a send
+    // reach the provider over its limit and lose the whole scope.
+    const readFileBytes = async (url: string): Promise<number> => {
+      try {
+        const head = await fetch(url, { method: 'HEAD' });
+        const size = Number(head.headers.get('content-length') || 0);
+        if (size > 0) return size;
+      } catch (_) { /* fall through to the range probe */ }
+      try {
+        const ranged = await fetch(url, { headers: { Range: 'bytes=0-0' } });
+        const total = /\/(\d+)\s*$/.exec(ranged.headers.get('content-range') || '');
+        const size = total ? Number(total[1]) : Number(ranged.headers.get('content-length') || 0);
+        if (size > 0) return size;
+      } catch (_) { /* fall through to downloading the file */ }
+      try {
+        const full = await fetch(url);
+        if (!full.ok) return 0;
+        return (await full.arrayBuffer()).byteLength;
+      } catch (_) {
+        return 0;
+      }
+    };
     const linkedPhotos: Array<{ name?: string; url: string }> = [];
-    let attachedBytes = base64Bytes(scopePdfBase64);
+    let attachedBytes = String(scopePdfBase64).length;
 
     // Optional quote PDF attachment
     if (attachQuotePdf) {
@@ -265,7 +286,7 @@ ${scopeGroupsHtml}${materialsHtml}
         filename: `quote-${quote.quote_number || quoteId}.pdf`,
         content: quotePdfBase64,
       });
-      attachedBytes += base64Bytes(quotePdfBase64);
+      attachedBytes += String(quotePdfBase64).length;
     }
 
     // Optional photo/drawing attachments — use Resend's URL `path` so the file is
@@ -274,15 +295,8 @@ ${scopeGroupsHtml}${materialsHtml}
     // linked in the email body rather than dropped.
     for (const photo of photoAttachments) {
       if (!photo.url) continue;
-      let bytes = 0;
-      try {
-        const head = await fetch(photo.url, { method: 'HEAD' });
-        bytes = Number(head.headers.get('content-length') || 0) || 0;
-      } catch (_) {
-        bytes = 0;
-      }
-      const size = bytes || ASSUMED_PHOTO_BYTES;
-      if (attachedBytes + size > MAX_ATTACHMENT_BYTES) {
+      const size = encodedBytes(await readFileBytes(photo.url));
+      if (!size || attachedBytes + size > MAX_ENCODED_BYTES) {
         linkedPhotos.push(photo);
         continue;
       }
