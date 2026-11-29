@@ -17,7 +17,7 @@ export interface FileRef {
 export const MAX_ARCHIVED_FILE_BYTES = 80 * 1024 * 1024;
 
 /** Files copied per batch inside one slice. */
-export const FILE_BATCH_SIZE = 6;
+export const FILE_BATCH_SIZE = 12;
 
 const PRIVATE_PREFIX = 'mp/private/';
 const PUBLIC_MARKER = '/files/mp/public/';

@@ -194,6 +194,7 @@ async function runFileArchive(base44, config, s3, run, state, budgetMs: number) 
   }
 
   const started = Date.now();
+  let moved = false;
   while (index.next_index < queue.length && Date.now() - started < budgetMs) {
     const batch = queue.slice(index.next_index, index.next_index + FILE_BATCH_SIZE);
     const results = await Promise.allSettled(
@@ -212,7 +213,13 @@ async function runFileArchive(base44, config, s3, run, state, budgetMs: number) 
       index.failures.push({ ref: item.ref, name: item.name, reason });
     });
     index.next_index += batch.length;
+    moved = true;
+  }
 
+  // The index grows with every file, so it is written once per slice instead of after
+  // every batch — rewriting it constantly was most of what the copy phase spent its time
+  // on. A slice that dies before this write simply re-copies its last batch.
+  if (moved) {
     const written = await putObject(
       s3,
       config,

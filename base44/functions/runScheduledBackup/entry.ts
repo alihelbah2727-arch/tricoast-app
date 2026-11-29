@@ -86,6 +86,20 @@ function isStale(run) {
   return Number.isFinite(last) ? Date.now() - last > STALE_RUN_MS : false;
 }
 
+/** Matches the pipeline's own per-entity retry limit. */
+const MAX_ENTITY_ATTEMPTS = 4;
+
+/** True once every entity is settled, so only attachments and verification are left. */
+function exportSettled(run) {
+  const progress = run.entity_progress || [];
+  if (!progress.length) return false;
+  return progress.every(
+    (entry) =>
+      entry.status === 'completed' ||
+      (entry.status === 'failed' && Number(entry.attempts || 0) >= MAX_ENTITY_ATTEMPTS)
+  );
+}
+
 // ---------------------------------------------------------------- driving a run
 
 async function driveRun(base44, config, policy, run, user) {
@@ -750,19 +764,33 @@ async function startScheduledRun(base44, config, policy, user) {
 }
 
 async function tick(base44, config, policy, user, mode) {
-  if (!inBackupReadWindow()) return {
-    mode: 'paused', reason: 'Scheduled bulk work resumes at 02:00 America/Toronto.',
-  };
   const runs = await listRuns(base44);
   let active = findActiveRun(runs);
 
+  // Copying attachments and verifying uploads read no database records, so a run whose
+  // export is finished keeps moving around the clock. Gating those passes on the read
+  // window is what left a run's archive frozen from 07:00 until 02:00, after which it
+  // looked stale enough for the nightly job to throw away.
+  const carryOn = !!active && (active.status !== 'exporting' || exportSettled(active));
+  if (!carryOn && !inBackupReadWindow()) return {
+    mode: 'paused', reason: 'Scheduled bulk work resumes at 02:00 America/Toronto.',
+  };
+
   // An in-flight run that has not moved for hours cannot be resumed by waiting, and it
-  // must not block tonight's backup: it is reported as incomplete and replaced.
-  if (active && active.status === 'exporting' && isStale(active) && mode === 'start') {
+  // must not block tonight's backup: it is reported as incomplete and replaced. A run
+  // whose export finished is never replaced while it is still copying files.
+  const archiveWedged = !!active && active.file_archive?.status === 'failed';
+  const exportStalled = !!active && !exportSettled(active) && isStale(active);
+  if (active && active.status === 'exporting' && mode === 'start' && (archiveWedged || exportStalled)) {
     const abandoned = await retryWithBackoff(() => base44.asServiceRole.entities.BackupRun.update(active.id, {
       status: 'partial',
       completed_at: nowIso(),
-      notes: [...(active.notes || []), 'The nightly job replaced this run: it made no progress for over 2 hours.'],
+      notes: [
+        ...(active.notes || []),
+        archiveWedged
+          ? 'The nightly job replaced this run: its attachment archive could not continue.'
+          : 'The nightly job replaced this run: it made no progress for over 2 hours.',
+      ],
     }));
     await writeBackupAudit(base44, 'stale_run_abandoned', {
       severity: 'warning',
