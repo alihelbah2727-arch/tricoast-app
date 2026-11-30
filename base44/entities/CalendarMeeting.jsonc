@@ -49,6 +49,10 @@
       "default": "Jitsi Meet",
       "description": "Video provider that hosts the generated meeting link"
     },
+    "lead_id": {
+      "type": "string",
+      "description": "Lead this entry was booked for from a lead activity (e.g. a materials shopping trip logged in the Lead Activity Log). Empty for a standalone calendar entry."
+    },
     "organizer_email": {
       "type": "string",
       "description": "Email of the user who created the meeting"

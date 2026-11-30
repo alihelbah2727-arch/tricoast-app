@@ -32,6 +32,23 @@
       "format": "date",
       "description": "Scheduled follow-up date (if type is follow_up)"
     },
+    "appointment_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the materials shopping trip with the customer is booked for (material_shopping activities booked on the calendar)"
+    },
+    "start_time": {
+      "type": "string",
+      "description": "Start time of the booked materials shopping trip (HH:MM, 24h)"
+    },
+    "end_time": {
+      "type": "string",
+      "description": "End time of the booked materials shopping trip (HH:MM, 24h)"
+    },
+    "calendar_meeting_id": {
+      "type": "string",
+      "description": "CalendarMeeting created for this activity, so the logged activity and its calendar booking stay linked"
+    },
     "actor_email": {
       "type": "string",
       "description": "Email of the sales rep who logged this activity"

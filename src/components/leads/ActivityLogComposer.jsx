@@ -9,7 +9,7 @@ import MentionTextarea from '@/components/quote/MentionTextarea';
 import { useAllUsers } from '@/lib/useAllUsers';
 import { markCallPreQualified } from '@/lib/leadPreQualification';
 
-const EMPTY_ACTION = { type: 'phone_call', title: '', notes: '', follow_up_date: '' };
+const EMPTY_ACTION = { type: 'phone_call', title: '', notes: '', follow_up_date: '', appointment_date: '', start_time: '', end_time: '' };
 
 const ACTIVITY_LABELS = {
   phone_call: 'Phone Call',
@@ -40,14 +40,44 @@ export default function ActivityLogComposer({ lead, currentUser, onLogged, defau
 
   const handleLog = async () => {
     if (!actionForm.type) return;
+    const booking = actionForm.type === 'material_shopping' && !!actionForm.appointment_date;
+    if (booking && actionForm.start_time && actionForm.end_time && actionForm.end_time <= actionForm.start_time) {
+      toast.error('End time must be after the start time');
+      return;
+    }
     setLogging(true);
     try {
+      // A shopping trip with a date is booked on the calendar as an event for this lead.
+      let calendarMeetingId = '';
+      if (booking) {
+        try {
+          const meeting = await base44.entities.CalendarMeeting.create({
+            title: `Materials shopping — ${lead.customer_name || 'Customer'}`,
+            description: actionForm.notes || '',
+            event_type: 'Event',
+            meeting_date: actionForm.appointment_date,
+            start_time: actionForm.start_time || '',
+            end_time: actionForm.end_time || '',
+            organizer_email: currentUser?.email || '',
+            organizer_name: currentUser?.full_name || currentUser?.email || '',
+            invitee_emails: [],
+            invite_status: 'Sent',
+            lead_id: lead.id,
+          });
+          calendarMeetingId = meeting?.id || '';
+        } catch (bookingErr) {
+          console.warn('Calendar booking failed:', bookingErr?.message || bookingErr);
+          toast.warning('Activity saved, but the calendar booking failed');
+        }
+      }
+
       await base44.entities.LeadActivity.create({
         ...actionForm,
         lead_id: lead.id,
         title: actionForm.title || ACTIVITY_LABELS[actionForm.type],
         actor_email: currentUser?.email || '',
         actor_name: currentUser?.full_name || '',
+        calendar_meeting_id: calendarMeetingId,
       });
 
       if (actionForm.type === 'phone_call') {
@@ -73,7 +103,7 @@ export default function ActivityLogComposer({ lead, currentUser, onLogged, defau
       setActionForm(EMPTY_ACTION);
       setMentions([]);
       setOpen(false);
-      toast.success('Activity logged');
+      toast.success(booking ? 'Activity logged and booked on the calendar' : 'Activity logged');
       onLogged?.();
     } catch (err) {
       toast.error('Could not log activity: ' + (err?.message || err));
@@ -152,6 +182,43 @@ export default function ActivityLogComposer({ lead, currentUser, onLogged, defau
             onChange={e => setActionForm(p => ({ ...p, follow_up_date: e.target.value }))}
             className="text-base sm:text-xs"
           />
+        </div>
+      )}
+
+      {actionForm.type === 'material_shopping' && (
+        <div className="space-y-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Shopping Date</Label>
+              <Input
+                type="date"
+                value={actionForm.appointment_date}
+                onChange={e => setActionForm(p => ({ ...p, appointment_date: e.target.value }))}
+                className="text-base sm:text-xs"
+              />
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Start Time</Label>
+              <Input
+                type="time"
+                value={actionForm.start_time}
+                onChange={e => setActionForm(p => ({ ...p, start_time: e.target.value }))}
+                className="text-base sm:text-xs"
+              />
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">End Time</Label>
+              <Input
+                type="time"
+                value={actionForm.end_time}
+                onChange={e => setActionForm(p => ({ ...p, end_time: e.target.value }))}
+                className="text-base sm:text-xs"
+              />
+            </div>
+          </div>
+          <p className="text-[11px] text-muted-foreground">
+            Add a date to book this shopping trip on the calendar. Times are optional.
+          </p>
         </div>
       )}
 
