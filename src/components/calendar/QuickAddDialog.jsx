@@ -16,17 +16,18 @@ const MODES = [
   { k: 'event', l: 'Event' },
 ];
 
-export default function QuickAddDialog({ open, onClose, date, leads = [], onSaved, initialMode = 'follow_up' }) {
+export default function QuickAddDialog({ open, onClose, date, leads = [], lead = null, onSaved, initialMode = 'follow_up' }) {
   const [mode, setMode] = useState(initialMode);
-  const [leadId, setLeadId] = useState('');
+  const [leadId, setLeadId] = useState(lead?.id || '');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [dateStr, setDateStr] = useState(date);
 
   useEffect(() => { setDateStr(date); }, [date]);
   useEffect(() => { if (open) setMode(initialMode || 'follow_up'); }, [open, initialMode]);
+  useEffect(() => { if (open) setLeadId(lead?.id || ''); }, [open, lead?.id]);
 
-  const reset = () => { setLeadId(''); setNotes(''); };
+  const reset = () => { setLeadId(lead?.id || ''); setNotes(''); };
   const close = () => { reset(); onClose && onClose(); };
 
   const save = async () => {
@@ -81,13 +82,20 @@ export default function QuickAddDialog({ open, onClose, date, leads = [], onSave
             <>
               <div>
                 <Label className="text-xs">Lead</Label>
-                <Select value={leadId} onValueChange={setLeadId}>
-                  <SelectTrigger className="mt-1"><SelectValue placeholder="Select lead" /></SelectTrigger>
-                  <SelectContent>
-                    {leads.length === 0 ? <SelectItem value="_none" disabled>No leads available</SelectItem> :
-                      leads.map(l => <SelectItem key={l.id} value={l.id}>{l.customer_name || 'Lead'}{l.renovation_type ? ` · ${l.renovation_type}` : ''}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                {lead ? (
+                  <div className="mt-1 rounded-md border bg-muted/30 px-3 py-2">
+                    <p className="text-sm font-medium leading-tight">{lead.customer_name || 'Lead'}</p>
+                    {lead.renovation_type && <p className="text-xs text-muted-foreground">{lead.renovation_type}</p>}
+                  </div>
+                ) : (
+                  <Select value={leadId} onValueChange={setLeadId}>
+                    <SelectTrigger className="mt-1"><SelectValue placeholder="Select lead" /></SelectTrigger>
+                    <SelectContent>
+                      {leads.length === 0 ? <SelectItem value="_none" disabled>No leads available</SelectItem> :
+                        leads.map(l => <SelectItem key={l.id} value={l.id}>{l.customer_name || 'Lead'}{l.renovation_type ? ` · ${l.renovation_type}` : ''}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
               <div>
                 <Label className="text-xs">Notes</Label>
