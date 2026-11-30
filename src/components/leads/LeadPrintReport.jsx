@@ -82,7 +82,7 @@ export function buildReportHtml({ lead, linkedCustomer, customerQuotes = [], act
   <div class="header">
     <div>
       <h1>${esc(lead.customer_name)}</h1>
-      <div class="meta">${esc(lead.renovation_type || '')}${lead.source ? ' · ' + esc(lead.source) : ''}${lead.booking_id ? ' · Booking #' + esc(lead.booking_id) : ''}${lead.lead_number ? ' · Lead #' + esc(lead.lead_number) : ''}</div>
+      <div class="meta">${esc(lead.renovation_type || '')}${lead.source ? ' · ' + esc(lead.source) : ''}${lead.booking_id ? ' · Booking ID No. ' + esc(lead.booking_id) : ''}${lead.lead_number ? ' · Lead #' + esc(lead.lead_number) : ''}</div>
     </div>
     <div style="text-align:right">
       <span class="badge">${esc(lead.status)}</span>
@@ -92,6 +92,7 @@ export function buildReportHtml({ lead, linkedCustomer, customerQuotes = [], act
 
   <h2>Contact & Lead Details</h2>
   <table class="kv" style="width:100%;border-collapse:collapse">
+    ${row('Booking ID No.', lead.booking_id)}
     ${row('Email', lead.email)}
     ${row('Phone', lead.phone)}
     ${row('Address', addressParts)}

@@ -733,6 +733,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
           <div className="min-h-0 flex-1 px-4 pt-3 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-5 sm:pt-4 sm:pb-5 [@media(min-height:900px)]:overflow-y-auto [@media(min-height:900px)]:overscroll-contain">
             <LeadQuotePanel
               quote={inlineQuote}
+              lead={lead}
               onBack={() => setInlineQuote(null)}
             />
           </div>
@@ -965,7 +966,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                   <Input value={editForm.project_type} onChange={e => setEditForm(p => ({ ...p, project_type: e.target.value }))} placeholder="e.g. Supply & Install" />
                 </div>
                 <div>
-                  <Label className="text-xs text-muted-foreground mb-1.5 block">Booking ID</Label>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Booking ID No.</Label>
                   <Input value={editForm.booking_id} onChange={e => setEditForm(p => ({ ...p, booking_id: e.target.value }))} />
                 </div>
                 <div>

@@ -45,7 +45,7 @@ export default function ReportingPanel({ report, setReport, readOnly = false, bo
       {/* Booking ID — mirrors the Booking ID shown in Customer Information (lead.booking_id) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <Label className="text-xs text-muted-foreground mb-1.5 block">Booking ID</Label>
+          <Label className="text-xs text-muted-foreground mb-1.5 block">Booking ID No.</Label>
           <Input value={bookingId || ''} readOnly placeholder="—" className="bg-muted/50 font-mono" />
         </div>
       </div>

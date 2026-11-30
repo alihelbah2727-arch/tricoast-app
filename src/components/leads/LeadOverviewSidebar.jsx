@@ -65,7 +65,7 @@ export default function LeadOverviewSidebar({
             {createdLabel ? `${createdLabel}${creatorName ? ` · by ${creatorName}` : ''}` : null}
           </Row>
           <Row icon={Lock} label="Reference">
-            {[lead.lead_number && `Lead #${lead.lead_number}`, lead.booking_id && `Booking #${lead.booking_id}`]
+            {[lead.booking_id && `Booking ID No. ${lead.booking_id}`, lead.lead_number && `Lead #${lead.lead_number}`]
               .filter(Boolean)
               .join(' · ') || null}
           </Row>

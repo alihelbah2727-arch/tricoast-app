@@ -62,7 +62,7 @@ function Detail({ icon: Icon, label, value }) {
   );
 }
 
-export default function LeadQuotePanel({ quote: quoteProp, onBack }) {
+export default function LeadQuotePanel({ quote: quoteProp, lead, onBack }) {
   const queryClient = useQueryClient();
   const [live, setLive] = useState(quoteProp);
   const [showPreview, setShowPreview] = useState(false);
@@ -185,6 +185,13 @@ export default function LeadQuotePanel({ quote: quoteProp, onBack }) {
         <div className="border-t pt-3">
           <LeadQuoteLineSummary quote={quote} />
         </div>
+
+        {lead?.booking_id && (
+          <div className="flex items-center justify-between border-t pt-3 text-xs">
+            <span className="text-muted-foreground">Booking ID No.</span>
+            <span className="font-mono font-semibold text-primary">{lead.booking_id}</span>
+          </div>
+        )}
       </div>
     </div>
   );
