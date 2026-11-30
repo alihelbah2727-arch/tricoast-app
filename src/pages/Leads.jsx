@@ -608,14 +608,20 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
     return { primaryLeads, allChildren: visibleChildren };
   })();
 
-  const matchesSearch = (l) => !search ||
-    l.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
-    l.email?.toLowerCase().includes(search.toLowerCase()) ||
-    l.phone?.includes(search) ||
-    l.address?.toLowerCase().includes(search.toLowerCase()) ||
-    l.assigned_to_name?.toLowerCase().includes(search.toLowerCase()) ||
-    l.lead_number?.includes(search) ||
-    l.booking_id?.includes(search);
+  // The Leads search looks for a customer's first or last name — nothing else.
+  // Every word typed has to appear in the customer's name, so "smith" finds
+  // "Jane Smith" and "smith jane" finds her too, while an email, phone, address,
+  // rep, lead number or booking ID no longer pulls in unrelated leads.
+  const searchNameTokens = useMemo(
+    () => search.trim().toLowerCase().split(/\s+/).filter(Boolean),
+    [search]
+  );
+  const matchesSearch = (l) => {
+    if (!searchNameTokens.length) return true;
+    const name = (l.customer_name || '').toLowerCase();
+    if (!name) return false;
+    return searchNameTokens.every(token => name.includes(token));
+  };
 
   // Leads with no activity in 48h+ (same logic as NonactionedLeadsBanner)
   const staleLeadIds = useMemo(() => {
