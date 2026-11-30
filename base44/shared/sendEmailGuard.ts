@@ -29,13 +29,34 @@ export function resolveSenderIdentity(user: any): SenderIdentity | null {
 }
 
 /**
+ * Domains reserved for testing, documentation and local networks. No mailbox can
+ * ever exist there, so the mail provider rejects them outright.
+ */
+const RESERVED_EMAIL_TLDS = ['invalid', 'test', 'example', 'local', 'localhost'];
+const RESERVED_EMAIL_HOSTNAMES = ['example.com', 'example.net', 'example.org'];
+
+/** True when the address sits on a reserved / special-use domain. */
+export function isReservedEmailDomain(email: string): boolean {
+  const value = String(email || '').trim().toLowerCase();
+  const at = value.lastIndexOf('@');
+  if (at === -1) return false;
+  const domain = value.slice(at + 1).replace(/\.$/, '');
+  if (!domain) return false;
+  if (RESERVED_EMAIL_HOSTNAMES.includes(domain)) return true;
+  const tld = domain.split('.').pop() || '';
+  return RESERVED_EMAIL_TLDS.includes(tld);
+}
+
+/**
  * A recipient has to look like an address before it is handed to the mail
- * provider. Anything without an "@" and a domain is dropped rather than sent,
- * so a malformed request cannot push junk into the delivery log.
+ * provider. Anything without an "@" and a domain, and anything on a reserved
+ * test/example domain, is dropped rather than sent, so a malformed request
+ * cannot push junk into the delivery log or fail at the provider.
  */
 export function isDeliverableAddress(email: string): boolean {
   const value = String(email || '').trim();
-  return /^[^\s@]+@[^\s@]+$/.test(value);
+  if (!/^[^\s@]+@[^\s@]+$/.test(value)) return false;
+  return !isReservedEmailDomain(value);
 }
 
 /**

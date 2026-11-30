@@ -87,6 +87,20 @@ describe('isDeliverableAddress', () => {
     expect(isDeliverableAddress('a@')).toBe(false);
     expect(isDeliverableAddress('')).toBe(false);
   });
+
+  it('rejects reserved test and example domains', () => {
+    expect(isDeliverableAddress('qa@example.invalid')).toBe(false);
+    expect(isDeliverableAddress('qa@somewhere.test')).toBe(false);
+    expect(isDeliverableAddress('qa@host.example')).toBe(false);
+    expect(isDeliverableAddress('qa@printer.local')).toBe(false);
+    expect(isDeliverableAddress('qa@localhost')).toBe(false);
+    expect(isDeliverableAddress('qa@example.com')).toBe(false);
+  });
+
+  it('still accepts a real address that merely contains a test-like word', () => {
+    expect(isDeliverableAddress('testing@tricoastrenos.com')).toBe(true);
+    expect(isDeliverableAddress('info@exampleplumbing.ca')).toBe(true);
+  });
 });
 
 describe('sanitizeSubject', () => {

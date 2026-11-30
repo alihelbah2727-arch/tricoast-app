@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
-import { isDeliverableAddress } from '../../shared/sendEmailGuard.ts';
+import { isDeliverableAddress, isReservedEmailDomain } from '../../shared/sendEmailGuard.ts';
 
 const normalizeEmail = (value: unknown): string => String(value || '').trim().toLowerCase();
 
@@ -86,7 +86,12 @@ Deno.serve(async (req) => {
       // An address that cannot receive mail is reported, never retried, so it
       // can't stop the reply from reaching everyone else.
       if (!isSendableEmail(recipient.email)) {
-        failed.push({ email: recipient.email, reason: 'This address cannot receive email.' });
+        failed.push({
+          email: recipient.email,
+          reason: isReservedEmailDomain(recipient.email)
+            ? 'This is a test/example address, so no email can be delivered to it.'
+            : 'This address cannot receive email.',
+        });
         continue;
       }
       try {
