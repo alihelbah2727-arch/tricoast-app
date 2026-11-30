@@ -7,6 +7,7 @@ import { findDuplicateClient } from '../../shared/duplicateClientMatch.ts';
 import { customerMatchEmail } from '../../shared/genericEmail.ts';
 import { deriveLeadTypes, canonicalRenovationType } from '../../shared/leadTypeMapper.ts';
 import { isLeadTypeAllowed } from '../../shared/leadTypeIntake.ts';
+import { checkLeadEmailExclusion } from '../../shared/leadEmailExclusion.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
@@ -404,6 +405,16 @@ Deno.serve(async (req) => {
 
         console.log(`Processing email from ${fromEmail}: "${subject}"`);
 
+        // Home Depot customer-care / escalation / follow-up traffic reaches this
+        // mailbox too. It carries a measure number but no customer lead, so it is
+        // ignored here (before any LLM extraction) instead of becoming a lead.
+        const exclusion = checkLeadEmailExclusion({ fromEmail, subject });
+        if (exclusion.excluded) {
+          console.log(`Ignoring non-lead email from ${fromEmail} ("${subject}"): ${exclusion.reason}`);
+          results.push({ messageId, skipped: true, reason: 'customer_care_email', detail: exclusion.reason });
+          continue;
+        }
+
         // Pull clickable links out of the email body and classify them:
         // image URLs -> project photo links, document URLs -> lead documents,
         // everything else (maps, websites) -> appended to the lead notes.
@@ -446,6 +457,12 @@ Deno.serve(async (req) => {
         };
         extracted.renovation_type = nullIfEmpty(extracted.renovation_type);
         extracted.service_name = nullIfEmpty(extracted.service_name);
+        // Identity fields get the same treatment so a literal "Null" never
+        // becomes a customer name on a measure lead.
+        extracted.customer_name = nullIfEmpty(extracted.customer_name);
+        extracted.email = nullIfEmpty(extracted.email);
+        extracted.phone = nullIfEmpty(extracted.phone);
+        extracted.address = nullIfEmpty(extracted.address);
         // Store the canonical enum value, never the LLM's free-text variant
         // ("3 Piece Bathroom" → "3PC Bathroom"): store and lead-type routing
         // allocations are matched on the canonical value.
@@ -497,6 +514,14 @@ Deno.serve(async (req) => {
         if (!extracted?.is_lead) {
           console.log(`Email "${subject}" does not appear to be a lead, skipping`);
           results.push({ messageId, skipped: true, reason: 'not_a_lead' });
+          continue;
+        }
+
+        // No customer name means there is no lead to work: a measure/follow-up
+        // thread with no customer detail is held out rather than saved as "Null".
+        if (!extracted.customer_name) {
+          console.log(`Email "${subject}" from ${fromEmail} carries no customer name — holding out of intake`);
+          results.push({ messageId, skipped: true, reason: 'missing_customer_name' });
           continue;
         }
 
