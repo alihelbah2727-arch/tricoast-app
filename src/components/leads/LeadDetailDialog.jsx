@@ -12,7 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import {
   Phone, Mail, Calendar, MessageSquare, MapPin, UserCheck,
   Loader2, Send, PhoneCall, ArrowRight, Pencil,
-  User, FileText, ExternalLink, Image, Paperclip, Hammer, Inbox, Copy, Check, KeyRound, Eye, FilePlus2, CalendarPlus, Plus
+  User, FileText, ExternalLink, Image, Paperclip, Hammer, Inbox, Copy, Check, KeyRound, Eye, FilePlus2, CalendarPlus
 } from 'lucide-react';
 import QuoteEngagementWidget from '@/components/quote/QuoteEngagementWidget';
 import { format, formatDistanceToNow } from 'date-fns';
@@ -30,7 +30,6 @@ import LeadOverviewActivityCard from '@/components/leads/LeadOverviewActivityCar
 import LeadFilesTab from '@/components/leads/LeadFilesTab';
 import NoOpportunityReasonDialog from '@/components/leads/NoOpportunityReasonDialog';
 import SiteVisitTimeWindowDialog, { formatSiteVisitWindow } from '@/components/quote/SiteVisitTimeWindowDialog';
-import BookAppointmentDialog from '@/components/leads/BookAppointmentDialog';
 import QuickAddDialog from '@/components/calendar/QuickAddDialog';
 import AICallActions from '@/components/leads/AICallActions';
 import AICallHistory from '@/components/leads/AICallHistory';
@@ -88,7 +87,6 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
   const [newMessage, setNewMessage] = useState('');
   const [sendingMessage, setSendingMessage] = useState(false);
   const [showSiteVisitTimePrompt, setShowSiteVisitTimePrompt] = useState(false);
-  const [bookApptOpen, setBookApptOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [showNoOpportunityPrompt, setShowNoOpportunityPrompt] = useState(false);
   const [pendingStatusChange, setPendingStatusChange] = useState(null);
@@ -562,7 +560,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
 
   // The workflow strip's call to action routes straight to the matching action.
   const handleWorkflowAction = (kind) => {
-    if (kind === 'book') setBookApptOpen(true);
+    if (kind === 'book') setQuickAddOpen(true);
     else if (kind === 'quote') handleCreateQuote();
     else if (kind === 'engagement') setActiveTab('engagement');
     else if (kind === 'emails') setActiveTab('emails');
@@ -662,22 +660,12 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                   size="sm"
                   variant="outline"
                   onClick={() => setQuickAddOpen(true)}
-                  title="Quick add a follow-up, virtual meeting or event for this lead"
-                  className="h-11 w-11 shrink-0 gap-1.5 text-xs font-semibold sm:h-8 sm:w-auto sm:flex-none"
-                >
-                  <Plus className="w-3.5 h-3.5 shrink-0" />
-                  <span className="hidden sm:inline">Quick add</span>
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setBookApptOpen(true)}
-                  title="Book an appointment with this lead — it appears on the Master Calendar"
+                  title="Schedule a follow-up, appointment, virtual meeting or event for this lead"
                   className="h-11 flex-1 gap-1.5 text-xs font-semibold sm:h-8 sm:flex-none"
                 >
                   <CalendarPlus className="w-3.5 h-3.5 shrink-0" />
-                  <span className="sm:hidden">Book</span>
-                  <span className="hidden sm:inline">Book appointment</span>
+                  <span className="sm:hidden">Schedule</span>
+                  <span className="hidden sm:inline">Quick add</span>
                 </Button>
                 <Button
                   size="sm"
@@ -1255,20 +1243,10 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
       <QuickAddDialog
         open={quickAddOpen}
         lead={lead}
-        date={format(new Date(), 'yyyy-MM-dd')}
+        currentUser={currentUser}
+        date={lead?.site_visit_date ? String(lead.site_visit_date).slice(0, 10) : format(new Date(), 'yyyy-MM-dd')}
         onClose={() => setQuickAddOpen(false)}
         onSaved={() => {
-          queryClient.invalidateQueries({ queryKey: ['leadActivities'] });
-          queryClient.invalidateQueries({ queryKey: ['masterCalendarEvents'] });
-          onLeadUpdate && onLeadUpdate();
-        }}
-      />
-      <BookAppointmentDialog
-        open={bookApptOpen}
-        lead={lead}
-        currentUser={currentUser}
-        onClose={() => setBookApptOpen(false)}
-        onBooked={() => {
           queryClient.invalidateQueries({ queryKey: ['leadActivities'] });
           queryClient.invalidateQueries({ queryKey: ['masterCalendarEvents'] });
           onLeadUpdate && onLeadUpdate();

@@ -16,18 +16,28 @@ const MODES = [
   { k: 'event', l: 'Event' },
 ];
 
-export default function QuickAddDialog({ open, onClose, date, leads = [], lead = null, onSaved, initialMode = 'follow_up' }) {
+function timeLabel(time) {
+  if (!time) return '';
+  const [h, m] = time.split(':').map(Number);
+  const d = new Date();
+  d.setHours(h || 0, m || 0, 0, 0);
+  return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+export default function QuickAddDialog({ open, onClose, date, leads = [], lead = null, currentUser = null, onSaved, initialMode = 'follow_up' }) {
   const [mode, setMode] = useState(initialMode);
   const [leadId, setLeadId] = useState(lead?.id || '');
   const [notes, setNotes] = useState('');
+  const [time, setTime] = useState('');
   const [saving, setSaving] = useState(false);
   const [dateStr, setDateStr] = useState(date);
 
   useEffect(() => { setDateStr(date); }, [date]);
+  useEffect(() => { if (open) setDateStr(date); }, [open, date]);
   useEffect(() => { if (open) setMode(initialMode || 'follow_up'); }, [open, initialMode]);
   useEffect(() => { if (open) setLeadId(lead?.id || ''); }, [open, lead?.id]);
 
-  const reset = () => { setLeadId(lead?.id || ''); setNotes(''); };
+  const reset = () => { setLeadId(lead?.id || ''); setNotes(''); setTime(''); };
   const close = () => { reset(); onClose && onClose(); };
 
   const save = async () => {
@@ -35,8 +45,15 @@ export default function QuickAddDialog({ open, onClose, date, leads = [], lead =
     setSaving(true);
     try {
       if (!leadId) throw new Error('Select a lead');
-      await base44.entities.LeadActivity.create({ type: 'follow_up', lead_id: leadId, follow_up_date: dateStr, notes });
-      onSaved && onSaved({ mode, dateStr });
+      const payload = { type: 'follow_up', lead_id: leadId, follow_up_date: dateStr, notes };
+      // A time turns the follow-up into a timed appointment on the calendar.
+      if (time) payload.title = `Appointment · ${timeLabel(time)}`;
+      if (currentUser?.email) {
+        payload.actor_email = currentUser.email;
+        payload.actor_name = currentUser.full_name || currentUser.email;
+      }
+      await base44.entities.LeadActivity.create(payload);
+      onSaved && onSaved({ mode, dateStr, time });
       close();
     } catch (e) {
       console.error(e);
@@ -66,9 +83,17 @@ export default function QuickAddDialog({ open, onClose, date, leads = [], lead =
         </div>
 
         <div className="space-y-3">
-          <div>
-            <Label className="text-xs">{mode === 'meeting' ? 'Meeting date' : mode === 'event' ? 'Event date' : 'Date'}</Label>
-            <input type="date" value={dateStr} onChange={(e) => setDateStr(e.target.value)} className="mt-1 flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring" />
+          <div className={isScheduled ? '' : 'grid grid-cols-1 gap-3 sm:grid-cols-2'}>
+            <div>
+              <Label className="text-xs">{mode === 'meeting' ? 'Meeting date' : mode === 'event' ? 'Event date' : 'Date'}</Label>
+              <input type="date" value={dateStr} onChange={(e) => setDateStr(e.target.value)} className="mt-1 flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring" />
+            </div>
+            {!isScheduled && (
+              <div>
+                <Label className="text-xs">Time (optional)</Label>
+                <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="mt-1 flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring" />
+              </div>
+            )}
           </div>
 
           {isScheduled ? (
