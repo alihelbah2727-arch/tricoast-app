@@ -1334,7 +1334,6 @@ export default function MasterCalendar() {
         date={quickAdd.date || selectedDateStr}
         initialMode={quickAdd.mode || 'follow_up'}
         leads={data?.leads || []}
-        quotes={data?.quotes || []}
         onClose={() => setQuickAdd({ open: false, date: null, mode: null })}
         onSaved={async (info) => {
           if (info?.mode !== 'meeting' && info?.mode !== 'event') toast.success('Added');
