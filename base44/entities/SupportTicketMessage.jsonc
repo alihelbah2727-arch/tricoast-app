@@ -1,0 +1,119 @@
+{
+  "name": "SupportTicketMessage",
+  "type": "object",
+  "description": "One message in a support ticket's chat thread. An admin reply sent by email is recorded here as well, so the admin and the requestor can keep the conversation going in a live chat attached to the ticket. reporter_email is stored on every message so the requestor can read the whole thread.",
+  "properties": {
+    "ticket_id": {
+      "type": "string",
+      "description": "Reference to the SupportTicket this message belongs to"
+    },
+    "reporter_email": {
+      "type": "string",
+      "description": "Email of the person who raised the ticket. Stored on every message so the requestor can read the thread."
+    },
+    "reporter_name": {
+      "type": "string",
+      "description": "Name of the person who raised the ticket"
+    },
+    "author_email": {
+      "type": "string",
+      "description": "Email of the person who wrote this message"
+    },
+    "author_name": {
+      "type": "string",
+      "description": "Display name of the person who wrote this message"
+    },
+    "author_role": {
+      "type": "string",
+      "enum": [
+        "admin",
+        "reporter"
+      ],
+      "enumColors": [
+        "blue",
+        "gray"
+      ],
+      "default": "reporter",
+      "description": "Whether the message came from an admin or from the ticket's requestor"
+    },
+    "body": {
+      "type": "string",
+      "description": "Message text"
+    },
+    "attachments": {
+      "type": "array",
+      "default": [],
+      "description": "Files attached to the message",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "email_reply",
+        "chat"
+      ],
+      "enumColors": [
+        "purple",
+        "gray"
+      ],
+      "default": "chat",
+      "description": "email_reply = written as the email reply to the ticket, chat = written in the ticket chat"
+    }
+  },
+  "required": [
+    "ticket_id",
+    "body"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "data.author_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "data.reporter_email": "{{user.email}}"
+        },
+        {
+          "data.author_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

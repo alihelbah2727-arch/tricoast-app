@@ -15,6 +15,20 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
+    // Record the reply in the ticket's chat thread first, so the conversation is
+    // never lost if the email notification fails to send.
+    await base44.asServiceRole.entities.SupportTicketMessage.create({
+      ticket_id,
+      reporter_email,
+      reporter_name: reporter_name || '',
+      author_email: user.email,
+      author_name: user.full_name || user.email,
+      author_role: 'admin',
+      body: reply_message,
+      attachments,
+      source: 'email_reply',
+    });
+
     const subject = `Re: Your Support Request — Trico Astrenos Tech Support`;
 
     // Build attachments HTML: inline images, links for other files

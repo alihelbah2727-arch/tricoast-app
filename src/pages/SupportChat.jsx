@@ -390,7 +390,7 @@ export default function SupportChat() {
         </TabsContent>
 
         <TabsContent value="tickets" className="mt-4">
-          <TicketList userEmail={user?.email} />
+          <TicketList userEmail={user?.email} userName={user?.full_name} />
         </TabsContent>
       </Tabs>
 

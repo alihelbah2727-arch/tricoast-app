@@ -10,10 +10,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
-import { Headphones, Bug, AlertCircle, CheckCircle2, Clock, Loader2, User, Send, MessageSquare, ChevronDown, ChevronUp, Paperclip, X, Image } from 'lucide-react';
+import { Headphones, Bug, AlertCircle, CheckCircle2, Clock, Loader2, User, Send, MessageSquare, MessagesSquare, ChevronDown, ChevronUp, Paperclip, X, Image } from 'lucide-react';
 import { formatDistanceToNow, format } from 'date-fns';
 import ReactMarkdown from 'react-markdown';
 import { useAllUsers } from '@/lib/useAllUsers';
+import TicketChatDialog from '@/components/support/TicketChatDialog';
 
 const STATUS_CONFIG = {
   open: { label: 'Open', color: 'bg-red-100 text-red-700', icon: AlertCircle },
@@ -67,6 +68,7 @@ export default function SupportTickets() {
   const [isUploadingAttachment, setIsUploadingAttachment] = useState(false);
   const [isSendingReply, setIsSendingReply] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [chatTicket, setChatTicket] = useState(null);
   const [convoMessages, setConvoMessages] = useState([]);
   const [convoLoading, setConvoLoading] = useState(false);
   const [showConvo, setShowConvo] = useState(false);
@@ -251,6 +253,8 @@ export default function SupportTickets() {
       setReplyCc('');
       setReplyAttachments([]);
       queryClient.invalidateQueries({ queryKey: ['support-tickets'] });
+      // The reply is now in the ticket's chat thread — open it so the conversation continues.
+      setChatTicket(selectedTicket);
     } finally {
       setIsSendingReply(false);
     }
@@ -583,6 +587,14 @@ const CATEGORY_CONFIG = {
                   {isSendingReply ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                   Send Email Reply
                 </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => setChatTicket(selectedTicket)}
+                  className="mt-2 gap-2 w-full"
+                >
+                  <MessagesSquare className="w-4 h-4" />
+                  Open Chat with {selectedReporter.name}
+                </Button>
               </div>
             </div>
 
@@ -604,6 +616,14 @@ const CATEGORY_CONFIG = {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        <TicketChatDialog
+          ticket={chatTicket}
+          reporterName={chatTicket ? resolveReporter(chatTicket, allUsers).name : ''}
+          reporterEmail={chatTicket ? resolveReporter(chatTicket, allUsers).email : ''}
+          open={!!chatTicket}
+          onOpenChange={(v) => { if (!v) setChatTicket(null); }}
+        />
 
         {/* Delete Confirmation Dialog */}
         <Dialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
