@@ -14,9 +14,10 @@
         "follow_up",
         "email",
         "status_change",
-        "note"
+        "note",
+        "material_shopping"
       ],
-      "description": "Type of activity"
+      "description": "Type of activity. material_shopping = shopping for materials with the customer."
     },
     "title": {
       "type": "string",

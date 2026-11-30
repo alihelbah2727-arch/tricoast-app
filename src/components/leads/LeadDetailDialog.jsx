@@ -63,6 +63,7 @@ const ACTIVITY_LABELS = {
   email: 'Email Sent',
   status_change: 'Status Changed',
   note: 'Note',
+  material_shopping: 'Shopping for Materials with Customer',
 };
 
 const EMPTY_ACTION = { type: 'phone_call', title: '', notes: '', follow_up_date: '' };

@@ -3,7 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   Loader2, PhoneCall, Mail, MessageSquareText, CalendarClock, MessageSquare, ArrowRight,
-  Calendar, CornerUpLeft, ChevronDown, ChevronRight, Search, X,
+  Calendar, CornerUpLeft, ChevronDown, ChevronRight, Search, X, ShoppingCart,
 } from 'lucide-react';
 import { format, formatDistanceToNow, isToday, isYesterday } from 'date-fns';
 import { parseServerTimestamp } from '@/lib/dateUtils';
@@ -18,6 +18,7 @@ const ACTIVITY_ICONS = {
   email: <Mail className="w-4 h-4 text-purple-500" />,
   status_change: <ArrowRight className="w-4 h-4 text-emerald-500" />,
   note: <MessageSquare className="w-4 h-4 text-muted-foreground" />,
+  material_shopping: <ShoppingCart className="w-4 h-4 text-indigo-500" />,
 };
 
 const ACTIVITY_LABELS = {
@@ -27,6 +28,7 @@ const ACTIVITY_LABELS = {
   email: 'Email Sent',
   status_change: 'Status Changed',
   note: 'Note',
+  material_shopping: 'Shopping for Materials with Customer',
 };
 
 const TYPE_OPTIONS = [
@@ -36,6 +38,7 @@ const TYPE_OPTIONS = [
   { value: 'email', label: 'Email' },
   { value: 'status_change', label: 'Status' },
   { value: 'note', label: 'Note' },
+  { value: 'material_shopping', label: 'Materials' },
 ];
 
 function dayKey(d) { return format(d, 'yyyy-MM-dd'); }

@@ -1,7 +1,7 @@
 // Quick activity logging directly on the Lead Overview tab, so a consultant can
 // record an interaction without switching to the Activity Log tab.
 import React from 'react';
-import { PhoneCall, CalendarClock, MessageSquare, MessageSquareText, Mail, ArrowRight, History } from 'lucide-react';
+import { PhoneCall, CalendarClock, MessageSquare, MessageSquareText, Mail, ArrowRight, History, ShoppingCart } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { parseServerTimestamp } from '@/lib/dateUtils';
 import ActivityLogComposer from '@/components/leads/ActivityLogComposer';
@@ -13,6 +13,7 @@ const TYPE_ICONS = {
   note: MessageSquare,
   email: Mail,
   status_change: ArrowRight,
+  material_shopping: ShoppingCart,
 };
 
 export default function LeadOverviewActivityCard({ lead, currentUser, activities = [], onLogged, onViewAll }) {
