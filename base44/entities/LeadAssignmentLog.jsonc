@@ -1,0 +1,117 @@
+{
+  "name": "LeadAssignmentLog",
+  "type": "object",
+  "description": "One accountability record for a lead's assigned representative changing hands. Every initial assignment made by lead intake, and every internal reassignment (manual edit, reassignment tool), writes one entry naming the lead, the previous and new rep, who made the change and when, so a lead's ownership history can be reviewed chronologically. Entries are written by backend functions only; nothing before this log existed is back-filled, so the history starts at the first recorded change.",
+  "properties": {
+    "lead_id": {
+      "type": "string",
+      "description": "Reference to the Lead whose assignment changed"
+    },
+    "lead_number": {
+      "type": "string",
+      "description": "Snapshot of the lead's internal lead number"
+    },
+    "booking_id": {
+      "type": "string",
+      "description": "Snapshot of the Home Depot Booking ID No."
+    },
+    "customer_name": {
+      "type": "string",
+      "description": "Snapshot of the lead's customer name"
+    },
+    "store_number": {
+      "type": "string",
+      "description": "Snapshot of the store the lead came from"
+    },
+    "old_rep_email": {
+      "type": "string",
+      "description": "Rep the lead was assigned to before the change (empty for an initial assignment)"
+    },
+    "old_rep_name": {
+      "type": "string",
+      "description": "Display name of the previous rep"
+    },
+    "new_rep_email": {
+      "type": "string",
+      "description": "Rep the lead was assigned to after the change (empty when unassigned)"
+    },
+    "new_rep_name": {
+      "type": "string",
+      "description": "Display name of the new rep"
+    },
+    "actor_email": {
+      "type": "string",
+      "description": "Email of the person (or system) that made the change"
+    },
+    "actor_name": {
+      "type": "string",
+      "description": "Display name of the person who made the change"
+    },
+    "actor_role": {
+      "type": "string",
+      "description": "Role the actor held at the time of the change"
+    },
+    "change_type": {
+      "type": "string",
+      "enum": [
+        "Initial assignment",
+        "Reassignment"
+      ],
+      "enumColors": [
+        "blue",
+        "amber"
+      ],
+      "default": "Reassignment",
+      "description": "Initial assignment = the lead's first owner was set by intake or a claim; Reassignment = ownership moved from one rep to another internally"
+    },
+    "source": {
+      "type": "string",
+      "description": "Where the change came from (Manual edit, Auto intake, Home Depot API, Lead claim, Reassignment tool)"
+    },
+    "changed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the assignment changed"
+    }
+  },
+  "required": [
+    "lead_id",
+    "change_type"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

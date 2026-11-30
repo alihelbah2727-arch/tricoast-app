@@ -52,6 +52,10 @@
     "quote_number": {
       "type": "string"
     },
+    "lead_id": {
+      "type": "string",
+      "description": "Reference to the Lead. Set on 'lead_reassigned' alerts so the notification opens that lead."
+    },
     "service_line_item_id": {
       "type": "string",
       "description": "Reference to the ServiceLineItem"
@@ -74,9 +78,10 @@
         "ai_call",
         "qa_bug",
         "qa_retest",
-        "afs_change"
+        "afs_change",
+        "lead_reassigned"
       ],
-      "description": "Type of notification ('mention' = someone @mentioned this user in a comment; 'comment' = a new internal discussion comment on a job this user has participated in; 'customer_reply' = a customer replied to an outbound scope/quote email; 'custom_item_updated' = an admin edited a custom line item the rep submitted, without changing its approval status; 'ai_call' = an AI lead-qualification call requires the consultant's attention; 'qa_bug' = a Critical QA bug was raised and needs the IT Manager; 'qa_retest' = a QA fix is ready and the tester should re-run the case; 'afs_change' = an AFS change order on a job was added, updated or cancelled and the project management, scheduling and subcontractor teams must review it)"
+      "description": "Type of notification ('mention' = someone @mentioned this user in a comment; 'comment' = a new internal discussion comment on a job this user has participated in; 'customer_reply' = a customer replied to an outbound scope/quote email; 'custom_item_updated' = an admin edited a custom line item the rep submitted, without changing its approval status; 'ai_call' = an AI lead-qualification call requires the consultant's attention; 'qa_bug' = a Critical QA bug was raised and needs the IT Manager; 'qa_retest' = a QA fix is ready and the tester should re-run the case; 'afs_change' = an AFS change order on a job was added, updated or cancelled and the project management, scheduling and subcontractor teams must review it; 'lead_reassigned' = a lead was moved to a different rep and admins, data admins and sales managers must see who moved it)"
     },
     "afs_action": {
       "type": "string",

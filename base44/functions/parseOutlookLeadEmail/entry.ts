@@ -8,6 +8,7 @@ import { customerMatchEmail } from '../../shared/genericEmail.ts';
 import { deriveLeadTypes, canonicalRenovationType } from '../../shared/leadTypeMapper.ts';
 import { isLeadTypeAllowed } from '../../shared/leadTypeIntake.ts';
 import { checkLeadEmailExclusion } from '../../shared/leadEmailExclusion.ts';
+import { recordLeadAssignment } from '../../shared/leadAssignmentAudit.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
@@ -839,6 +840,24 @@ Deno.serve(async (req) => {
 
         const newLead = await base44.asServiceRole.entities.Lead.create(leadData);
         console.log(`Created lead ${newLead.id} for ${leadData.customer_name}`);
+
+        // Record the first owner for accountability (no alert — this is intake, not a reassignment).
+        if (assignedEmail) {
+          try {
+            await recordLeadAssignment(base44, {
+              lead: newLead,
+              newEmail: assignedEmail,
+              newName: assignedName,
+              actorEmail: 'system',
+              actorName: 'Lead intake',
+              actorRole: 'system',
+              source: 'Auto intake',
+              notify: false,
+            });
+          } catch (auditErr) {
+            console.log('Assignment audit failed:', (auditErr as Error).message);
+          }
+        }
 
         // Send assignment / duplicate notification email to the assigned rep
         if (assignedEmail) {

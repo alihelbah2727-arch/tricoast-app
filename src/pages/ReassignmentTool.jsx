@@ -220,6 +220,17 @@ export default function ReassignmentTool() {
           assigned_to_name: tName,
           assigned_at: new Date().toISOString(),
         });
+        // Record the ownership change for accountability + manager alerts.
+        try {
+          await base44.functions.invoke('logLeadAssignmentChange', {
+            lead_id: rec.id,
+            old_rep_email: rec.assigned_to_email || '',
+            new_rep_email: tEmail,
+            source: 'Reassignment tool',
+          });
+        } catch (logErr) {
+          console.warn('logLeadAssignmentChange failed:', logErr?.message || logErr);
+        }
       }
       toast.success(`Reassigned ${entity} to ${tName}`);
       setRowTargets(prev => { const n = { ...prev }; delete n[key]; return n; });

@@ -279,9 +279,13 @@ export async function autoAssignRep(
   }
 
   // 1. Store match
+  // Store numbers are compared trimmed: the Store catalog carries entries saved
+  // with stray whitespace ("7046  "), and an exact string compare would miss the
+  // store's own allocation and silently fall through to region-wide routing.
+  const storeKey = (v: any): string => String(v ?? '').trim();
   if (ctx.store_number) {
     const store = stores.find(
-      (s: any) => String(s.store_number) === String(ctx.store_number) && s.status !== 'Inactive'
+      (s: any) => storeKey(s.store_number) === storeKey(ctx.store_number) && s.status !== 'Inactive'
     );
     if (store) {
       const types: string[] = Array.isArray(store.lead_types) ? store.lead_types : [];
@@ -335,7 +339,7 @@ export async function autoAssignRep(
           }
           for (const l of recentLeads) {
             if (!l.assigned_to_email) continue;
-            if (String(l.store_number) !== String(ctx.store_number)) continue;
+            if (storeKey(l.store_number) !== storeKey(ctx.store_number)) continue;
             const k = norm(l.assigned_to_email);
             if (k in storeCount) {
               storeCount[k]++;

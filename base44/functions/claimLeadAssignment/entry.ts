@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { recordLeadAssignment } from '../../shared/leadAssignmentAudit.ts';
 
 /**
  * Assigns a freshly created lead to its creator.
@@ -33,6 +34,23 @@ export default async function (req) {
       assigned_to_name: user.full_name || user.email,
       assigned_at: new Date().toISOString(),
     });
+
+    // Record the claim for accountability (no alert — the consultant took their own lead).
+    try {
+      await recordLeadAssignment(base44, {
+        lead: updated || lead,
+        oldEmail: lead.assigned_to_email || '',
+        newEmail: user.email,
+        newName: user.full_name || user.email,
+        actorEmail: user.email,
+        actorName: user.full_name || user.email,
+        actorRole: user.role,
+        source: 'Lead claim',
+        notify: false,
+      });
+    } catch (auditErr) {
+      console.log('Assignment audit failed:', (auditErr as Error).message);
+    }
 
     return Response.json({
       assigned_to_email: updated?.assigned_to_email || user.email,

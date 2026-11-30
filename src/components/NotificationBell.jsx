@@ -23,6 +23,7 @@ const typeStyles = {
   qa_bug: 'bg-red-50 text-red-700',
   qa_retest: 'bg-violet-50 text-violet-700',
   afs_change: 'bg-purple-50 text-purple-700',
+  lead_reassigned: 'bg-sky-50 text-sky-700',
 };
 
 const typeLabel = {
@@ -38,6 +39,7 @@ const typeLabel = {
   qa_bug: 'QA Bug',
   qa_retest: 'Retest',
   afs_change: 'AFS',
+  lead_reassigned: 'Lead',
 };
 
 // Subtle two-note chime via Web Audio API (no asset files needed)
@@ -223,6 +225,8 @@ export default function NotificationBell({ userEmail }) {
     setOpen(false);
     if (n.type === 'qa_bug' || n.type === 'qa_retest') {
       navigate('/qa');
+    } else if (n.type === 'lead_reassigned' && n.lead_id) {
+      navigate(`/leads?leadId=${n.lead_id}`);
     } else if (n.quote_id) {
       navigate(n.type === 'po_message' ? `/material-order/${n.quote_id}` : `/quote/${n.quote_id}`);
     } else if (n.type === 'customer_reply') {

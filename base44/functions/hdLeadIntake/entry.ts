@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { isLeadTypeAllowed, deriveCanonicalLeadType } from '../../shared/leadTypeIntake.ts';
 import { customerMatchEmail } from '../../shared/genericEmail.ts';
+import { recordLeadAssignment } from '../../shared/leadAssignmentAudit.ts';
 
 // Province name normalizer — maps abbreviations and common variations
 const PROVINCE_MAP: Record<string, string> = {
@@ -360,6 +361,24 @@ Deno.serve(async (req) => {
 
     const newLead = await base44.asServiceRole.entities.Lead.create(leadData);
     console.log('[hdLeadIntake] Lead created:', newLead.id);
+
+    // Record the first owner for accountability (no alert — intake, not a reassignment).
+    if (assignedEmail) {
+      try {
+        await recordLeadAssignment(base44, {
+          lead: newLead,
+          newEmail: assignedEmail,
+          newName: assignedName,
+          actorEmail: 'system',
+          actorName: 'Lead intake',
+          actorRole: 'system',
+          source: 'Home Depot API',
+          notify: false,
+        });
+      } catch (auditErr) {
+        console.error('[hdLeadIntake] Assignment audit failed:', (auditErr as Error).message);
+      }
+    }
 
     // ─── UPDATE LOG (Assigned/Validated) ──────────────────────────────────
     await base44.asServiceRole.entities.HDLeadIntakeLog.update(logId, {

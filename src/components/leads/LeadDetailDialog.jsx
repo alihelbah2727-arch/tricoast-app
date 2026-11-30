@@ -39,6 +39,7 @@ import LeadMoreMenu from '@/components/leads/LeadMoreMenu';
 import LeadEmailThread from '@/components/leads/LeadEmailThread';
 import LeadWorkflowStrip from '@/components/leads/LeadWorkflowStrip';
 import LeadOverviewSidebar from '@/components/leads/LeadOverviewSidebar';
+import LeadAssignmentHistory from '@/components/leads/LeadAssignmentHistory';
 import LeadAddressLink from '@/components/leads/LeadAddressLink';
 import { deriveLeadWorkflow } from '@/lib/leadWorkflow';
 import { LEAD_TYPES, renovationTypesForLeadType } from '@/lib/leadTypeMap';
@@ -101,6 +102,8 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
   // manager/admin decision (and the Lead entity's assignment fields are locked
   // to those roles at the field level).
   const canAssignRep = canAssignLeads(currentUser);
+  // Assignment history is the accountability trail for the roles that can move a lead.
+  const canViewAssignmentHistory = ['admin', 'sales_manager', 'data_admin'].includes(currentUser?.role || '');
   const assignedRepLabel = !editForm?.assigned_to_email
     ? 'Unassigned'
     : (formatPersonName(allUsers.find(u => u.email === editForm.assigned_to_email)?.full_name) || editForm.assigned_to_email);
@@ -217,6 +220,22 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
           });
         } catch (notifyErr) {
           console.warn('notifyLeadReassigned failed:', notifyErr?.message || notifyErr);
+        }
+      }
+
+      // Record the ownership change for accountability — writes the assignment
+      // history entry and alerts admins, data admins and sales managers.
+      if (canAssignRep && newAssignee !== prevAssignee) {
+        try {
+          await base44.functions.invoke('logLeadAssignmentChange', {
+            lead_id: lead.id,
+            old_rep_email: lead.assigned_to_email || '',
+            new_rep_email: editForm.assigned_to_email || '',
+            source: 'Manual edit',
+          });
+          queryClient.invalidateQueries({ queryKey: ['leadAssignmentLog', lead.id] });
+        } catch (logErr) {
+          console.warn('logLeadAssignmentChange failed:', logErr?.message || logErr);
         }
       }
     } catch (err) {
@@ -840,6 +859,9 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                   showAiActions={!!currentUser}
                   showAiQueue={currentUser?.role !== 'user'}
                 />
+                {canViewAssignmentHistory && (
+                  <LeadAssignmentHistory lead={lead} className="mt-3" />
+                )}
               </div>
             </div>
           )}
