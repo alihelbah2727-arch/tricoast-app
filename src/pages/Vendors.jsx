@@ -179,11 +179,23 @@ export default function Vendors() {
     if (statusFilter === 'archived' && !s.archived) return false;
     // Trade filter
     if (tradeFilter !== 'all' && s.trade !== tradeFilter) return false;
-    // Search filter
-    return !search ||
-      s.name?.toLowerCase().includes(search.toLowerCase()) ||
-      (s.trade || '').toLowerCase().includes(search.toLowerCase()) ||
-      (s.region || '').toLowerCase().includes(search.toLowerCase());
+    // Search filter — matches the subcontractor itself or any of its installers
+    if (!search) return true;
+    const q = search.toLowerCase();
+    const installerMatch = (s.installers || []).some(i =>
+      `${i.first_name || ''} ${i.last_name || ''}`.toLowerCase().includes(q) ||
+      (i.name || '').toLowerCase().includes(q) ||
+      (i.email || '').toLowerCase().includes(q) ||
+      (i.phone || '').toLowerCase().includes(q)
+    );
+    return (
+      (s.name || '').toLowerCase().includes(q) ||
+      (s.trade || '').toLowerCase().includes(q) ||
+      (s.region || '').toLowerCase().includes(q) ||
+      (s.installer_name || '').toLowerCase().includes(q) ||
+      (s.installer_email || '').toLowerCase().includes(q) ||
+      installerMatch
+    );
   });
 
   // Build display order: parents first, then their children indented beneath them
@@ -330,7 +342,7 @@ export default function Vendors() {
 
           <div className="relative mb-2">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-            <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search subcontractors..." className="pl-8 h-8 text-sm" />
+            <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search subcontractors or installers..." className="pl-8 h-8 text-sm" />
           </div>
           <div className="mb-2">
             <Select value={tradeFilter} onValueChange={setTradeFilter}>
