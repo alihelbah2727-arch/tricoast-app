@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { formatPersonName } from '@/lib/displayName';
 import { base44 } from '@/api/base44Client';
 import {
   History, ChevronDown, ChevronUp, Plus, Pencil, Trash2,
@@ -70,7 +71,7 @@ function LogEntry({ entry }) {
           <div>
             <span className="text-sm font-medium text-foreground">{entry.description}</span>
             <div className="text-xs text-muted-foreground mt-0.5">
-              {entry.actor_name || entry.actor_email || 'System'}
+              {formatPersonName(entry.actor_name) || entry.actor_email || 'System'}
               {' · '}
               {entry.created_date ? formatEst(entry.created_date) : ''}
             </div>

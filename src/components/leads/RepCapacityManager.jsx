@@ -12,6 +12,7 @@ import { Save, UserX, UserCheck, UserCog } from 'lucide-react';
 import { useAllUsers } from '@/lib/useAllUsers';
 import LeaveCoverageDialog from '@/components/leads/LeaveCoverageDialog';
 import RepCapacityMobileList from '@/components/leads/RepCapacityMobileList';
+import { formatPersonName } from '@/lib/displayName';
 
 const OPEN_STATUSES = ['New', 'In Progress', 'On Hold', 'Pending', 'Sent'];
 
@@ -106,7 +107,7 @@ export default function RepCapacityManager() {
       const leaveEnd = draftFor(vars.rep.email).leave_end_date;
       setDrafts(prev => { const n = { ...prev }; delete n[vars.rep.email]; return n; });
       queryClient.invalidateQueries({ queryKey: ['rep-capacity-configs'] });
-      toast({ title: 'Saved', description: `Capacity settings updated for ${vars.rep.full_name || vars.rep.email}` });
+      toast({ title: 'Saved', description: `Capacity settings updated for ${formatPersonName(vars.rep.full_name) || vars.rep.email}` });
       if (wasOnLeave && leaveEnd) setCoverageFor(vars.rep);
     },
     onError: e => toast({ variant: 'destructive', title: 'Save failed', description: e?.message || 'Could not save' }),
@@ -162,7 +163,7 @@ export default function RepCapacityManager() {
               return (
                 <tr key={rep.email} className="border-b last:border-0 hover:bg-muted/30">
                   <td className="px-3 py-2 whitespace-nowrap">
-                    <p className="text-xs font-medium text-foreground">{rep.full_name || '—'}</p>
+                    <p className="text-xs font-medium text-foreground">{formatPersonName(rep.full_name) || '—'}</p>
                     <p className="text-[11px] text-muted-foreground">{rep.email}</p>
                   </td>
                   <td className="px-3 py-2 text-xs">

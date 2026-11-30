@@ -3,6 +3,7 @@ import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Eye, GitMerge } from 'lucide-react';
+import { formatPersonName } from '@/lib/displayName';
 
 const STATUS_COLORS = {
   New: 'bg-blue-50 text-blue-700 border-blue-200',
@@ -93,7 +94,7 @@ export default function MergedDuplicatesSummary({ parent, duplicates, onOpen }) 
                     <span className="text-xs text-muted-foreground">Store {dup.store_number}</span>
                   )}
                   {dup.assigned_to_name && (
-                    <span className="text-xs text-muted-foreground">Rep: {dup.assigned_to_name}</span>
+                    <span className="text-xs text-muted-foreground">Rep: {formatPersonName(dup.assigned_to_name)}</span>
                   )}
                   <span className="text-xs text-muted-foreground">
                     {dup.created_date ? format(new Date(dup.created_date), 'MMM d yy') : '—'}

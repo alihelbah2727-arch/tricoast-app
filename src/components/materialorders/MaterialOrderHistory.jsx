@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { History, ChevronDown, ChevronUp, Plus, Pencil, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
+import { formatPersonName } from '@/lib/displayName';
 
 const ACTION_CONFIG = {
   created: { icon: Plus, color: 'text-emerald-600', bg: 'bg-emerald-50', label: 'Added' },
@@ -45,7 +46,7 @@ function LogEntry({ entry }) {
           <div>
             <span className="text-sm font-medium text-foreground">{entry.description}</span>
             <div className="text-xs text-muted-foreground mt-0.5">
-              {entry.actor_name || entry.actor_email}
+              {formatPersonName(entry.actor_name) || entry.actor_email}
               {' · '}
               {entry.created_date ? format(new Date(entry.created_date), 'MMM d, yyyy h:mm a') : ''}
             </div>

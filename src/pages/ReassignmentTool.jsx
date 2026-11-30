@@ -10,6 +10,7 @@ import {
   Users, FileText, UserX, CheckCircle2, ArrowLeftRight,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { formatPersonName } from '@/lib/displayName';
 
 const STATUS_TONE = {
   // quotes
@@ -352,7 +353,7 @@ export default function ReassignmentTool() {
                     <option value="">Reassign to…</option>
                     {liveReps.filter(u => (u.email || '').toLowerCase().trim() !== orph.email).map(u => (
                       <option key={u.id} value={u.id}>
-                        {u.full_name || u.email}{u.role ? ` · ${u.role}` : ''}
+                        {formatPersonName(u.full_name) || u.email}{u.role ? ` · ${u.role}` : ''}
                       </option>
                     ))}
                   </select>
@@ -409,7 +410,7 @@ export default function ReassignmentTool() {
                               >
                                 <option value="">Assign to…</option>
                                 {liveReps.filter(u => (u.email || '').toLowerCase().trim() !== orph.email).map(u => (
-                                  <option key={u.id} value={u.id}>{u.full_name || u.email}</option>
+                                  <option key={u.id} value={u.id}>{formatPersonName(u.full_name) || u.email}</option>
                                 ))}
                               </select>
                               <Button
@@ -453,7 +454,7 @@ export default function ReassignmentTool() {
                               >
                                 <option value="">Assign to…</option>
                                 {liveReps.filter(u => (u.email || '').toLowerCase().trim() !== orph.email).map(u => (
-                                  <option key={u.id} value={u.id}>{u.full_name || u.email}</option>
+                                  <option key={u.id} value={u.id}>{formatPersonName(u.full_name) || u.email}</option>
                                 ))}
                               </select>
                               <Button

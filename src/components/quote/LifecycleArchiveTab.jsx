@@ -12,6 +12,7 @@ import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import ReactivationRequestDialog from '@/components/quote/ReactivationRequestDialog';
+import { formatPersonName } from '@/lib/displayName';
 
 // Archived / Trash view for the Quotes dashboard. Lists quotes the automatic
 // lifecycle moved to `archived` (60 days unsold) or `trashed` (6 months unsold),
@@ -241,7 +242,7 @@ export default function LifecycleArchiveTab({ state }) {
                       </td>
                       <td className="px-3 py-3">
                         <div className="text-xs font-medium truncate">{q.customer_name || '—'}</div>
-                        {q.sales_rep_name && <div className="text-[10px] text-muted-foreground truncate">{q.sales_rep_name}</div>}
+                        {q.sales_rep_name && <div className="text-[10px] text-muted-foreground truncate">{formatPersonName(q.sales_rep_name)}</div>}
                       </td>
                       <td className="px-3 py-3 text-xs text-muted-foreground truncate">{q.renovation_type || '—'}</td>
                       <td className="px-3 py-3">

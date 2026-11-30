@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { formatCurrency } from '@/lib/quoteUtils';
 import RoughMaterialsEditModal from '@/components/scheduling/RoughMaterialsEditModal';
+import { formatPersonName } from '@/lib/displayName';
 
 const FILTERS = ['All', 'Needs Generation', 'Generated', 'Approved'];
 
@@ -151,7 +152,7 @@ export default function PurchasingRoughMaterials() {
                     <tr key={q.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
                       <td className="px-4 py-3 font-mono font-medium text-primary">{q.quote_number}</td>
                       <td className="px-4 py-3 font-medium">{q.customer_name}</td>
-                      <td className="px-4 py-3 text-muted-foreground">{q.sales_rep_name || '—'}</td>
+                      <td className="px-4 py-3 text-muted-foreground">{formatPersonName(q.sales_rep_name) || '—'}</td>
                       <td className="px-4 py-3 text-muted-foreground">{q.renovation_type || '—'}</td>
                       <td className="px-4 py-3">
                         {status === 'none' && (

@@ -24,6 +24,7 @@ import CreateStandalonePODialog from './CreateStandalonePODialog';
 import SendPODialog from '@/components/materialorders/SendPODialog';
 import POModalPreview from '@/components/materialorders/POModalPreview';
 import PurchasingActionMenu from '@/components/purchasing/PurchasingActionMenu';
+import { formatPersonName } from '@/lib/displayName';
 
 function ReadinessBar({ pct, readyForStart, completedCount, totalCount, effective }) {
   const c = readinessColor(pct);
@@ -255,7 +256,7 @@ export default function PurchasingJobWorkspace({ job, canEdit, onSaveOverride, o
         </div>
         {/* Meta grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5 text-xs">
-          <div><span className="text-muted-foreground">Consultant:</span> <span className="font-medium">{q.sales_rep_name || '—'}</span></div>
+          <div><span className="text-muted-foreground">Consultant:</span> <span className="font-medium">{formatPersonName(q.sales_rep_name) || '—'}</span></div>
           <div><span className="text-muted-foreground">PM:</span> <span className="font-medium">{q.project_manager_name || '—'}</span></div>
           <div><span className="text-muted-foreground">Contractor:</span> <span className="font-medium truncate">{contractors[0] || '—'}{contractors.length > 1 ? ` +${contractors.length - 1}` : ''}</span></div>
           <div><span className="text-muted-foreground">Start:</span> <span className={`font-medium ${days !== null && days < 0 ? 'text-red-600' : ''}`}>{start || '—'}{days !== null ? ` (${days < 0 ? `${Math.abs(days)}d late` : `${days}d`})` : ''}</span></div>

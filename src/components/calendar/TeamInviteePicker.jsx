@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ROLE_LABELS } from '@/lib/roleLabels';
+import { formatPersonName } from '@/lib/displayName';
 
 // Every role a user holds — their primary role plus any extra roles assigned.
 const userRoles = (u) => {
@@ -78,7 +79,7 @@ export default function TeamInviteePicker({
             {memberOptions.length === 0 ? (
               <SelectItem value="_none" disabled>No more people</SelectItem>
             ) : memberOptions.map(u => (
-              <SelectItem key={u.id || u.email} value={u.email}>{u.full_name || u.email}</SelectItem>
+              <SelectItem key={u.id || u.email} value={u.email}>{formatPersonName(u.full_name) || u.email}</SelectItem>
             ))}
           </SelectContent>
         </Select>

@@ -31,6 +31,7 @@ import { format, subDays } from 'date-fns';
 import DateRangeFilter, { getDateBounds } from '@/components/shared/DateRangeFilter';
 import { useKpiSoldQuotes } from '@/lib/useKpiQuotes';
 import { scopeQuotes } from '@/lib/kpiDefinitions';
+import { formatPersonName } from '@/lib/displayName';
 
 function StatCard({ label, value, sub, icon: Icon, to, onClick }) {
   const strVal = String(value);
@@ -1157,7 +1158,7 @@ export default function Dashboard() {
                 <div className="min-w-0">
                   <p className="text-sm font-semibold truncate">{q.customer_name}</p>
                   <p className="text-xs text-muted-foreground">{q.quote_number} · {q.renovation_type}</p>
-                  {q.sales_rep_name && <p className="text-xs text-muted-foreground">{t('dash.drilldown.rep')} {q.sales_rep_name}</p>}
+                  {q.sales_rep_name && <p className="text-xs text-muted-foreground">{t('dash.drilldown.rep')} {formatPersonName(q.sales_rep_name)}</p>}
                 </div>
                 <div className="flex items-center gap-3 shrink-0 ml-3">
                   <div className="text-right">

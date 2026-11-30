@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { TrendingDown, TrendingUp, AlertOctagon, MapPin, Store } from 'lucide-react';
 import { getDisplayRegion } from '@/lib/regionUtils';
+import { formatPersonName } from '@/lib/displayName';
 
 const SOLD_SET = new Set(['Sold', 'Sold Paid in Full']);
 const LOST_SET = new Set(['Lost', 'No Opportunity', 'Cancelled']);
@@ -193,7 +194,7 @@ export default function RegionDashboard({ leads = [], quotes = [], salesReps = [
             <SelectTrigger className="w-56 h-8 text-xs"><SelectValue placeholder="All reps" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All reps</SelectItem>
-              {salesReps.map(r => <SelectItem key={r.email} value={r.email}>{r.full_name}</SelectItem>)}
+              {salesReps.map(r => <SelectItem key={r.email} value={r.email}>{formatPersonName(r.full_name)}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>

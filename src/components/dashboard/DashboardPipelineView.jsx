@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Activity, FileText, DollarSign, ShieldCheck } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
+import { formatPersonName } from '@/lib/displayName';
 
 const STATUS_COLORS = {
   New: 'bg-[#f7f4ed] text-[#5b6577]',
@@ -70,7 +71,7 @@ export default function DashboardPipelineView({ quotes = [], projectedRevenue = 
                   <p className="truncate text-[13px] font-semibold text-[#17243a]">{q.customer_name}</p>
                   <p className="text-[12px] text-[#5b6577]">
                     {q.quote_number} · {q.renovation_type}
-                    {q.sales_rep_name ? ` · ${q.sales_rep_name}` : ''}
+                    {q.sales_rep_name ? ` · ${formatPersonName(q.sales_rep_name)}` : ''}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-3">

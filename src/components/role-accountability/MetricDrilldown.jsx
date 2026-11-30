@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { formatCurrency } from '@/lib/quoteUtils';
+import { formatPersonName } from '@/lib/displayName';
 
 function fmtDate(d) {
   if (!d) return '—';
@@ -18,7 +19,7 @@ const COLS = {
     { header: 'Quote #', cell: r => r.quote_number || '—', link: r => `/quote/${r.id}` },
     { header: 'Status', cell: r => r.status || '—' },
     { header: 'Reno', cell: r => r.renovation_type || '—' },
-    { header: 'Rep', cell: (r, ctx) => r.sales_rep_name || (r.sales_rep_email ? (ctx?.nameByEmail?.[r.sales_rep_email.toLowerCase()] || r.sales_rep_email) : '—') },
+    { header: 'Rep', cell: (r, ctx) => formatPersonName(r.sales_rep_name || ctx?.nameByEmail?.[String(r.sales_rep_email || '').toLowerCase()]) || r.sales_rep_email || '—' },
     { header: 'Sold', cell: r => fmtDate(r.sold_date) },
     { header: 'Start', cell: r => fmtDate(r.job_start_date) },
   ],

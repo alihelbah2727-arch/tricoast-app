@@ -31,6 +31,7 @@ import SendScopeDialog from '@/components/quote/SendScopeDialog';
 import SchedulingProgressStepper from '@/components/scheduling/tree/SchedulingProgressStepper';
 import SchedulingNotesDialog from '@/components/scheduling/SchedulingNotesDialog';
 import { getCriticalGates } from '@/lib/schedulingGates';
+import { formatPersonName } from '@/lib/displayName';
 
 function getStartDate(quote) {
   const dates = quote.trade_start_dates || {};
@@ -465,7 +466,7 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
         override: overrideActive,
       });
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
-      toast.success(`Project Manager assigned: ${pm.full_name || pm.email}`);
+      toast.success(`Project Manager assigned: ${formatPersonName(pm.full_name) || pm.email}`);
       setPmDialogOpen(false);
       setSelectedPmId('');
     } catch {
@@ -823,7 +824,7 @@ Email: admin@tricoastrenos.com<br/>
 
 <br/>
 <p style="color:#444;">Thank you,<br/><br/>
-<strong>${user?.full_name || 'Olivia Gareri'}</strong><br/>
+<strong>${formatPersonName(user?.full_name) || 'Olivia Gareri'}</strong><br/>
 TriCoast Renovations Inc.<br/>
 4 Abacus Rd. Unit #10<br/>
 Brampton, Ont. L6T 5J6<br/>
@@ -907,7 +908,7 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
 
 <br/>
 <p style="color:#444;">Thank you,<br/><br/>
-<strong>${user?.full_name || 'Olivia Gareri'}</strong><br/>
+<strong>${formatPersonName(user?.full_name) || 'Olivia Gareri'}</strong><br/>
 TriCoast Renovations Inc.<br/>
 4 Abacus Rd. Unit #10<br/>
 Brampton, Ont. L6T 5J6<br/>
@@ -1022,7 +1023,7 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
             >
               <option value="">— Select Project Manager —</option>
               {pmUsers.map(u => (
-                <option key={u.id} value={u.id}>{u.full_name || u.email} ({u.role})</option>
+                <option key={u.id} value={u.id}>{formatPersonName(u.full_name) || u.email} ({u.role})</option>
               ))}
             </select>
           </div>

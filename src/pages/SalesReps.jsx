@@ -11,6 +11,7 @@ import { Search, UserCircle2, Plus, ExternalLink } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
+import { formatPersonName } from '@/lib/displayName';
 
 const REGIONS = ['GTA', 'Ontario', 'Alberta', 'British Columbia', 'Manitoba', 'Saskatchewan', 'Quebec', 'Atlantic'];
 
@@ -149,7 +150,7 @@ export default function SalesReps() {
               <tbody>
                 {filtered.map(rep => (
                   <tr key={rep.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
-                    <td className="px-4 py-3 text-sm font-medium">{rep.full_name || '—'}</td>
+                    <td className="px-4 py-3 text-sm font-medium">{formatPersonName(rep.full_name) || '—'}</td>
                     <td className="px-4 py-3 text-sm">{rep.email}</td>
                     <td className="px-4 py-3 text-sm">{rep.phone || '—'}</td>
                     <td className="px-4 py-3">

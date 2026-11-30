@@ -10,6 +10,7 @@ import RouteLinesLayer from '@/components/scheduling/RouteLinesLayer';
 import RouteAlertsBanner from '@/components/scheduling/RouteAlertsBanner';
 import FindBestAppointmentDialog from '@/components/scheduling/FindBestAppointmentDialog';
 import AdHocRoutePanel from '@/components/scheduling/AdHocRoutePanel';
+import { formatPersonName } from '@/lib/displayName';
 
 const STATUS_COLORS = {
   New: '#64748b',
@@ -338,8 +339,8 @@ export default function JobMap({ events, data, isLoading }) {
   const recordFor = (e) => {
     const m = e.meta || {};
     if (m.kind === 'quote') { const q = quoteMap[m.id]; return { status: q?.status, repName: q?.sales_rep_name }; }
-    if (m.kind === 'lead') { const l = leadMap[m.id]; return { status: l?.status, repName: l?.assigned_to_name }; }
-    if (m.kind === 'activity') { const a = activityMap[m.id]; const l = a && leadMap[a.lead_id]; return { status: l?.status, repName: l?.assigned_to_name }; }
+    if (m.kind === 'lead') { const l = leadMap[m.id]; return { status: l?.status, repName: formatPersonName(l?.assigned_to_name) }; }
+    if (m.kind === 'activity') { const a = activityMap[m.id]; const l = a && leadMap[a.lead_id]; return { status: l?.status, repName: formatPersonName(l?.assigned_to_name) }; }
     if (m.kind === 'material') { const q = quoteMap[materialMap[m.id]?.quote_id]; return { status: q?.status, repName: q?.sales_rep_name }; }
     if (m.kind === 'report') { const q = quoteMap[reportMap[m.id]?.quote_id]; return { status: q?.status, repName: q?.sales_rep_name }; }
     return {};

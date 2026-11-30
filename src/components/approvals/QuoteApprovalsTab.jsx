@@ -13,6 +13,7 @@ import ApprovalPill from '@/components/ApprovalPill';
 import CommentPopover from '@/components/approvals/CommentPopover';
 import { useAuth } from '@/lib/AuthContext';
 import { useResolveUserName } from '@/lib/useResolveUserName';
+import { formatPersonName } from '@/lib/displayName';
 
 export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
   const navigate = useNavigate();
@@ -139,7 +140,7 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
                         </td>
                         <td className="px-4 py-3 text-sm">{q.customer_name || '—'}</td>
                         <td className="px-4 py-3">
-                          <div className="text-sm font-medium">{q.sales_rep_name || '—'}</div>
+                          <div className="text-sm font-medium">{formatPersonName(q.sales_rep_name) || '—'}</div>
                           <div className="text-xs text-muted-foreground">{q.sales_rep_email}</div>
                         </td>
                         <td className="px-4 py-3 text-sm text-muted-foreground">{q.renovation_type || '—'}</td>
@@ -223,7 +224,7 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
                   </div>
                   <div className="text-xs">
                     <span className="text-muted-foreground">Requested by: </span>
-                    <span className="font-medium">{q.sales_rep_name}</span>
+                    <span className="font-medium">{formatPersonName(q.sales_rep_name)}</span>
                     {q.sales_rep_email && <span className="text-muted-foreground"> ({q.sales_rep_email})</span>}
                   </div>
                   {q.approval_requested_at && (

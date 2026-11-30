@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { MessageSquare, ChevronDown, ChevronRight } from 'lucide-react';
 import QuoteComments from '@/components/quote/QuoteComments';
+import { firstNameOf } from '@/lib/displayName';
 
 export default function JobDiscussionPanel({ quoteId, defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -31,7 +32,7 @@ export default function JobDiscussionPanel({ quoteId, defaultOpen = false }) {
       </button>
       {!open && last && (
         <div className="px-3 pb-2 -mt-1 text-xs text-muted-foreground truncate">
-          <span className="font-medium text-foreground">{last.author_name?.split(' ')[0] || last.author_email?.split('@')[0]}:</span>{' '}
+          <span className="font-medium text-foreground">{firstNameOf(last.author_name) || last.author_email?.split('@')[0]}:</span>{' '}
           {last.message}
         </div>
       )}

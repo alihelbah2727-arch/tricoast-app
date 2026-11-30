@@ -43,6 +43,7 @@ import LeadAddressLink from '@/components/leads/LeadAddressLink';
 import { deriveLeadWorkflow } from '@/lib/leadWorkflow';
 import { LEAD_TYPES, renovationTypesForLeadType } from '@/lib/leadTypeMap';
 import { canAssignLeads, withoutLeadAssignment } from '@/lib/leadAssignment';
+import { formatPersonName } from '@/lib/displayName';
 
 const STATUS_COLORS = {
   New: 'bg-blue-50 text-blue-700',
@@ -102,7 +103,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
   const canAssignRep = canAssignLeads(currentUser);
   const assignedRepLabel = !editForm?.assigned_to_email
     ? 'Unassigned'
-    : (allUsers.find(u => u.email === editForm.assigned_to_email)?.full_name || editForm.assigned_to_email);
+    : (formatPersonName(allUsers.find(u => u.email === editForm.assigned_to_email)?.full_name) || editForm.assigned_to_email);
   const { data: storeCatalog = [] } = useQuery({
     queryKey: ['storeCatalog'],
     queryFn: () => base44.entities.StoreCatalog.list('store_number', 1000),
@@ -641,7 +642,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                     />
                     {lead.assigned_to_name || lead.assigned_to_email ? (
                       <span className="flex max-w-full items-center gap-1.5 text-xs font-medium text-secondary bg-secondary/10 px-2 py-0.5 rounded-full">
-                        <UserCheck className="w-3 h-3 shrink-0" /> <span className="min-w-0 break-words">{lead.assigned_to_name || lead.assigned_to_email}</span>
+                        <UserCheck className="w-3 h-3 shrink-0" /> <span className="min-w-0 break-words">{formatPersonName(lead.assigned_to_name) || lead.assigned_to_email}</span>
                       </span>
                     ) : (
                       <span className="flex items-center gap-1.5 text-xs font-medium text-amber-700">
@@ -866,7 +867,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                           .filter(u => u.role !== 'subcontractor')
                           .map(u => (
                             <SelectItem key={u.email} value={u.email}>
-                              {u.full_name || u.email}{u.role && u.role !== 'user' ? ` (${u.role})` : ''}
+                              {formatPersonName(u.full_name) || u.email}{u.role && u.role !== 'user' ? ` (${u.role})` : ''}
                             </SelectItem>
                           ))}
                       </SelectContent>
@@ -1031,7 +1032,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                       className="bg-muted/50"
                     />
                     {emailRecipient === 'rep' && lead.assigned_to_name && (
-                      <p className="text-[10px] text-muted-foreground mt-1">{lead.assigned_to_name}</p>
+                      <p className="text-[10px] text-muted-foreground mt-1">{formatPersonName(lead.assigned_to_name)}</p>
                     )}
                   </div>
                   <div>

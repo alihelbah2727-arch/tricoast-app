@@ -21,6 +21,7 @@ import ScopeChangePanel from '@/components/shared/ScopeChangePanel';
 import ManualRoughApprovalButton from './ManualRoughApprovalButton';
 import { isAfsQuote } from '@/lib/jobAfsRollup';
 import { format, differenceInDays } from 'date-fns';
+import { formatPersonName } from '@/lib/displayName';
 
 const extractDate = (v) => (v && typeof v === 'object' ? v.date : v);
 const safeDate = (raw) => {
@@ -238,7 +239,7 @@ export default function PMJobWorkspace({ job, roughLists, childQuotes = [], addO
           </span>
         )}
         {quote.store_name && <span className="flex items-center gap-1 text-muted-foreground"><HardHat className="w-3.5 h-3.5" /> {quote.store_name}</span>}
-        {quote.sales_rep_name && <span className="flex items-center gap-1 text-muted-foreground"><User className="w-3.5 h-3.5" /> Rep: {quote.sales_rep_name}</span>}
+        {quote.sales_rep_name && <span className="flex items-center gap-1 text-muted-foreground"><User className="w-3.5 h-3.5" /> Rep: {formatPersonName(quote.sales_rep_name)}</span>}
       </div>
 
       {/* ETA conflicts */}

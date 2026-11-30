@@ -8,6 +8,7 @@ import { Users, Eye, Link2, CheckCircle2, Phone, Mail, MapPin, Hash, Search } fr
 import { useToast } from '@/components/ui/use-toast';
 import { filterIntakeLeads } from '@/lib/leadIntakeScope';
 import { customerMatchEmail } from '@/lib/genericEmail';
+import { formatPersonName } from '@/lib/displayName';
 
 // --- Duplicate-CLIENT helpers (mirror shared/duplicateClientMatch.ts) ---
 const norm = (s) => (s || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -287,7 +288,7 @@ export default function DuplicatesReview() {
                       {l.address && <div className="flex items-start gap-1.5"><MapPin className="w-3 h-3 mt-0.5" /> {[l.address, l.city, l.postal_code].filter(Boolean).join(', ')}</div>}
                       {l.booking_id && <div className="flex items-center gap-1.5"><Hash className="w-3 h-3" /> {l.booking_id}</div>}
                       {l.store_number && <div className="text-foreground/70">Store #{l.store_number}</div>}
-                      {l.assigned_to_name && <div className="text-foreground/70">Rep: {l.assigned_to_name}</div>}
+                      {l.assigned_to_name && <div className="text-foreground/70">Rep: {formatPersonName(l.assigned_to_name)}</div>}
                       {l.parent_lead_id && <div className="inline-flex items-center gap-1 text-emerald-700"><Eye className="w-3 h-3" /> Linked to another lead</div>}
                     </div>
                     {idx > 0 && (

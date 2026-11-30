@@ -1,5 +1,6 @@
 import React from 'react';
 import { formatCurrency } from '@/lib/reportingCurrency';
+import { formatPersonName } from '@/lib/displayName';
 
 const STATUS_STYLE = {
   Collected: 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -40,7 +41,7 @@ export default function ErpPosTransactionsTable({ transactions }) {
               <td className="py-2 px-2 min-w-40">
                 <span className="block truncate">{t.customer_name || '—'}</span>
                 <span className="block text-[11px] text-muted-foreground truncate">
-                  {t.renovation_type || ''}{t.sales_rep_name ? ` · ${t.sales_rep_name}` : ''}
+                  {t.renovation_type || ''}{t.sales_rep_name ? ` · ${formatPersonName(t.sales_rep_name)}` : ''}
                 </span>
               </td>
               <td className="py-2 px-2 whitespace-nowrap text-muted-foreground">{t.store_number || '—'}</td>

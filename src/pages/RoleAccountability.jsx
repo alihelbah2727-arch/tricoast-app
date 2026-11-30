@@ -15,6 +15,7 @@ import { getActiveSoldQuotes, buildDistrictByStore, groupJobsBySchedulerDistrict
 import KpiScopeBar from '@/components/kpi/KpiScopeBar';
 import { useKpiSoldQuotes } from '@/lib/useKpiQuotes';
 import { scopeQuotes } from '@/lib/kpiDefinitions';
+import { formatPersonName } from '@/lib/displayName';
 
 const AUTHORIZED_ROLES = ['admin', 'sales_manager', 'data_admin', 'finance', 'contract_admin'];
 
@@ -120,7 +121,7 @@ export default function RoleAccountability() {
   // --- name resolution + role counts ---
   const nameByEmail = useMemo(() => {
     const map = {};
-    allUsers.forEach(u => { if (u.email) map[u.email.toLowerCase()] = u.full_name || u.email; });
+    allUsers.forEach(u => { if (u.email) map[u.email.toLowerCase()] = formatPersonName(u.full_name) || u.email; });
     return map;
   }, [allUsers]);
 

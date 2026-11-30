@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { format } from 'date-fns';
 import { Activity } from 'lucide-react';
+import { formatPersonName } from '@/lib/displayName';
 
 const ACTION_CONFIG = {
   quote_created:       { label: 'Quote Created',          color: 'bg-blue-100 text-blue-700' },
@@ -55,7 +56,7 @@ export default function ActivityFeed() {
                   )}
                 </div>
                 <div className="shrink-0 text-right">
-                  <p className="text-xs text-muted-foreground">{log.actor_name || log.actor_email}</p>
+                  <p className="text-xs text-muted-foreground">{formatPersonName(log.actor_name) || log.actor_email}</p>
                   <p className="text-xs text-muted-foreground">
                     {log.created_date ? format(new Date(log.created_date), 'MMM d, h:mm a') : ''}
                   </p>

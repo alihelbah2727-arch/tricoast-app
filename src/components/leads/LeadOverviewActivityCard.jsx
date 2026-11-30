@@ -5,6 +5,7 @@ import { PhoneCall, CalendarClock, MessageSquare, MessageSquareText, Mail, Arrow
 import { formatDistanceToNow } from 'date-fns';
 import { parseServerTimestamp } from '@/lib/dateUtils';
 import ActivityLogComposer from '@/components/leads/ActivityLogComposer';
+import { formatPersonName } from '@/lib/displayName';
 
 const TYPE_ICONS = {
   phone_call: PhoneCall,
@@ -60,7 +61,7 @@ export default function LeadOverviewActivityCard({ lead, currentUser, activities
                   <p className="text-xs font-medium text-foreground truncate">{a.title || 'Activity'}</p>
                   {a.notes && <p className="text-xs text-muted-foreground line-clamp-2">{a.notes}</p>}
                   <p className="text-[11px] text-muted-foreground/80 mt-0.5">
-                    {a.actor_name || a.actor_email || 'Unknown'}
+                    {formatPersonName(a.actor_name) || a.actor_email || 'Unknown'}
                     {a.created_date ? ` · ${formatDistanceToNow(parseServerTimestamp(a.created_date), { addSuffix: true })}` : ''}
                   </p>
                 </div>

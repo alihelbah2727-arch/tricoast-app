@@ -27,6 +27,7 @@ import {
   EyeOff
 } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
+import { formatPersonName } from '@/lib/displayName';
 
 const EVENT_TYPE_CONFIG = {
   pin_verification_success: { 
@@ -216,7 +217,7 @@ export default function SecurityActivityLog() {
               <div key={u.id} className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-100">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                 <div className="leading-tight">
-                  <div className="text-sm font-medium">{u.full_name || u.email}</div>
+                  <div className="text-sm font-medium">{formatPersonName(u.full_name) || u.email}</div>
                   <div className="text-[11px] text-muted-foreground">
                     {u.email}{u.role ? ` · ${u.role}` : ''} · {formatDistanceToNow(new Date(u.last_active_at), { addSuffix: true })}
                   </div>

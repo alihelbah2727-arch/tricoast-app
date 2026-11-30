@@ -8,6 +8,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pi
 import { TrendingUp, Users, Target, AlertCircle, Clock, Filter, FileDown } from 'lucide-react';
 import { format, subMonths, startOfMonth, endOfMonth, isWithinInterval, parseISO, differenceInCalendarDays } from 'date-fns';
 import { getDisplayRegion } from '@/lib/regionUtils';
+import { formatPersonName } from '@/lib/displayName';
 
 const COLORS = ['#ea6c2e', '#1e3a5f', '#10b981', '#8b5cf6', '#f59e0b', '#ef4444', '#06b6d4', '#84cc16'];
 
@@ -119,7 +120,7 @@ export default function LeadsAnalytics({ leads, salesReps, isAdmin, showRepPerfo
     leads.forEach(l => {
       const email = (l.assigned_to_email || '').toLowerCase();
       if (!email) return;
-      if (!repMap[email]) repMap[email] = { name: l.assigned_to_name || email, email, total: 0, sold: 0, lost: 0, noOpportunity: 0 };
+      if (!repMap[email]) repMap[email] = { name: formatPersonName(l.assigned_to_name) || email, email, total: 0, sold: 0, lost: 0, noOpportunity: 0 };
       repMap[email].total++;
       if (l.status === 'Lost') repMap[email].lost++;
       if (l.status === 'No Opportunity') repMap[email].noOpportunity++;
@@ -416,7 +417,7 @@ export default function LeadsAnalytics({ leads, salesReps, isAdmin, showRepPerfo
                     <div className="min-w-0">
                       <div className="font-medium truncate">{l.customer_name || 'Unknown'}</div>
                       <div className="text-xs text-muted-foreground truncate">
-                        {l.assigned_to_name || 'Unassigned'} · {l.renovation_type || '—'}
+                        {formatPersonName(l.assigned_to_name) || 'Unassigned'} · {l.renovation_type || '—'}
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">

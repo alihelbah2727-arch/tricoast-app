@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ArrowRight, X } from 'lucide-react';
 import { formatCurrency } from '@/lib/reportingCurrency';
+import { formatPersonName } from '@/lib/displayName';
 
 const PREVIEW_ROWS = 12;
 
@@ -77,7 +78,7 @@ export default function KpiRecordDrilldown({ title, total, rows = [], kind = 'qu
                     <td className="py-2 px-3 whitespace-nowrap">{row.status || '—'}</td>
                     <td className="py-2 px-3 whitespace-nowrap text-muted-foreground">{row.date || '—'}</td>
                     <td className="py-2 px-3">
-                      <span className="block truncate max-w-[200px]">{kind === 'lead' ? row.region || '—' : row.sales_rep_name || '—'}</span>
+                      <span className="block truncate max-w-[200px]">{kind === 'lead' ? row.region || '—' : formatPersonName(row.sales_rep_name) || '—'}</span>
                       <span className="block text-xs text-muted-foreground truncate max-w-[200px]">
                         {kind === 'lead' ? row.lead_type || '' : row.region || ''}
                       </span>

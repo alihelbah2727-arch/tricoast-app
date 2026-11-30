@@ -3,6 +3,7 @@ import { Card } from '@/components/ui/card';
 import { Clock, DollarSign, TrendingUp, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format, differenceInDays } from 'date-fns';
+import { formatPersonName } from '@/lib/displayName';
 
 export default function ApprovalsMetrics({ lines, quotes }) {
   const metrics = useMemo(() => {
@@ -156,7 +157,7 @@ export default function ApprovalsMetrics({ lines, quotes }) {
             .slice(0, 5)
             .map(([rep, count]) => (
               <div key={rep} className="flex items-center justify-between py-1.5 border-b last:border-0">
-                <span className="text-sm font-medium">{rep}</span>
+                <span className="text-sm font-medium">{formatPersonName(rep)}</span>
                 <span className="text-xs text-muted-foreground">{count} pending</span>
               </div>
             ))}

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Mail, Phone, MapPin, UserCheck, Pencil, Trash2, PhoneCall, CalendarClock, GitBranch, CalendarCheck, Send, CalendarPlus, HardHat, History, ChevronDown, ChevronUp } from 'lucide-react';
 import { formatDateDisplay, formatDateWithTime } from '@/lib/dateUtils';
+import { formatPersonName } from '@/lib/displayName';
 import { format } from 'date-fns';
 
 const STATUS_COLORS = {
@@ -175,7 +176,7 @@ export default function LeadCard({ lead, isAdmin, onOpen, onEdit, onDelete, onOp
           {lead.assigned_to_name && (
             <div className="flex items-center gap-1 text-[10px] font-medium text-slate-600 bg-white/60 px-1.5 py-0.5 rounded-full">
               <UserCheck className="w-2.5 h-2.5 text-slate-400" />
-              <span className="truncate max-w-[120px]">{lead.assigned_to_name}</span>
+              <span className="truncate max-w-[120px]">{formatPersonName(lead.assigned_to_name)}</span>
             </div>
           )}
         </div>

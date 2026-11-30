@@ -12,6 +12,7 @@ import { ENVIRONMENTS, TEST_PRIORITIES, TEST_STATUSES, TEST_TYPES } from '@/lib/
 import { useQASettings } from '@/lib/useQASettings';
 import { useAllUsers } from '@/lib/useAllUsers';
 import { useAuth } from '@/lib/AuthContext';
+import { formatPersonName } from '@/lib/displayName';
 
 function blankForm(defaults) {
   return {
@@ -205,7 +206,7 @@ export default function QATestCaseDialog({ open, onOpenChange, testCase, onSaved
               placeholder="tester@tricoastrenos.com"
             />
             <datalist id="qa-tc-testers">
-              {staff.map((u) => <option key={u.id} value={u.email}>{u.full_name}</option>)}
+              {staff.map((u) => <option key={u.id} value={u.email}>{formatPersonName(u.full_name)}</option>)}
             </datalist>
           </div>
 

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AlertTriangle, ChevronDown, ChevronUp, Clock } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { formatPersonName } from '@/lib/displayName';
 
 const OPEN_STATUSES = ['New', 'In Progress', 'On Hold', 'Pending'];
 const STALE_MS = 48 * 60 * 60 * 1000; // 48 hours
@@ -104,7 +105,7 @@ export default function NonactionedLeadsBanner({ leads = [], leadActivities = []
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-foreground truncate">{lead.customer_name}</p>
                   <p className="text-xs text-muted-foreground truncate">
-                    {lead.renovation_type || '—'}{lead.assigned_to_name ? ` · ${lead.assigned_to_name}` : ''}
+                    {lead.renovation_type || '—'}{lead.assigned_to_name ? ` · ${formatPersonName(lead.assigned_to_name)}` : ''}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">

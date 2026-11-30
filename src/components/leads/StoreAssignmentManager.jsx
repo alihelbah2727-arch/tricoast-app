@@ -12,6 +12,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { Store, Plus, Trash2, Pencil, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAllUsers } from '@/lib/useAllUsers';
+import { formatPersonName } from '@/lib/displayName';
 
 export default function StoreAssignmentManager() {
   const queryClient = useQueryClient();
@@ -27,7 +28,7 @@ export default function StoreAssignmentManager() {
     [users]
   );
 
-  const repName = email => reps.find(r => r.email === email)?.full_name || email;
+  const repName = email => formatPersonName(reps.find(r => r.email === email)?.full_name) || email;
   const storeName = num => stores.find(s => s.store_number === num)?.store_name || '';
 
   const [search, setSearch] = useState('');
@@ -157,7 +158,7 @@ export default function StoreAssignmentManager() {
           <Select value={addRep} onValueChange={setAddRep}>
             <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="Select rep" /></SelectTrigger>
             <SelectContent>
-              {reps.map(r => <SelectItem key={r.id} value={r.email}>{r.full_name || r.email}</SelectItem>)}
+              {reps.map(r => <SelectItem key={r.id} value={r.email}>{formatPersonName(r.full_name) || r.email}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>
@@ -206,7 +207,7 @@ export default function StoreAssignmentManager() {
                         <Select value={editRep || a.rep_email} onValueChange={setEditRep}>
                           <SelectTrigger className="h-7 text-xs w-44"><SelectValue /></SelectTrigger>
                           <SelectContent>
-                            {reps.map(r => <SelectItem key={r.id} value={r.email}>{r.full_name || r.email}</SelectItem>)}
+                            {reps.map(r => <SelectItem key={r.id} value={r.email}>{formatPersonName(r.full_name) || r.email}</SelectItem>)}
                           </SelectContent>
                         </Select>
                         <Button size="sm" className="h-7 text-xs" onClick={() => updateRepMutation.mutate({ assignment: a, repEmail: editRep || a.rep_email })} disabled={updateRepMutation.isPending}>Save</Button>

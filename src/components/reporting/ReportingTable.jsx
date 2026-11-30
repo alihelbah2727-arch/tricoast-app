@@ -4,6 +4,7 @@ import { formatCurrency } from '@/lib/reportingCurrency';
 import { formatDateDisplay } from '@/lib/dateUtils';
 import { CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { formatPersonName } from '@/lib/displayName';
 
 const stickyBase = 'sticky left-0 z-10 bg-white shadow-[2px_0_8px_-2px_rgba(0,0,0,0.15)]';
 const stickyBase2 = 'sticky z-10 bg-white shadow-[2px_0_8px_-2px_rgba(0,0,0,0.15)]';
@@ -104,7 +105,7 @@ export default function ReportingTable({ rows, reportMap = {}, onMarkPaidInFull,
                       View
                     </button>
                   </TD>
-                  <TD className="text-muted-foreground">{row.sales_rep_name || '—'}</TD>
+                  <TD className="text-muted-foreground">{formatPersonName(row.sales_rep_name) || '—'}</TD>
                   <TD className="text-muted-foreground font-mono text-xs">{formatDateDisplay(row.quote_date)}</TD>
                   <TD right>{formatCurrency(row.subtotal)}</TD>
                   <TD className="text-muted-foreground">{row.store_number || '—'}</TD>
@@ -210,7 +211,7 @@ export default function ReportingTable({ rows, reportMap = {}, onMarkPaidInFull,
                 <div className="min-w-0">
                   <div className="font-mono text-xs text-primary font-medium truncate">{row.quote_number}</div>
                   <div className="font-medium text-sm truncate">{row.customer_name}</div>
-                  <div className="text-xs text-muted-foreground truncate">{row.sales_rep_name || '—'} · {row.store_number || '—'}</div>
+                  <div className="text-xs text-muted-foreground truncate">{formatPersonName(row.sales_rep_name) || '—'} · {row.store_number || '—'}</div>
                 </div>
                 <div className="text-right shrink-0">
                   <div className="text-sm font-semibold">{formatCurrency(row.total)}</div>

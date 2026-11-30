@@ -8,6 +8,7 @@ import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { RecipientPicker, RecipientChips } from '@/components/shared/JobMessageRecipients';
+import { formatPersonName } from '@/lib/displayName';
 
 const SCHEDULING_ROLES = ['admin', 'scheduling', 'project_manager'];
 
@@ -110,7 +111,7 @@ export default function JobNotesThread({ quoteId, quoteNumber, defaultOpen = fal
                     <div className={`flex items-center gap-1.5 mt-0.5 px-1 ${isMe ? 'flex-row-reverse' : 'flex-row'}`}>
                       <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${badge.cls}`}>{badge.label}</span>
                       <span className="text-[10px] text-muted-foreground">
-                        {msg.author_name || msg.author_email}
+                        {formatPersonName(msg.author_name) || msg.author_email}
                         {msg.created_date ? ` · ${format(new Date(msg.created_date), 'MMM d, h:mm a')}` : ''}
                       </span>
                       <RecipientChips recipients={msg.recipients} />

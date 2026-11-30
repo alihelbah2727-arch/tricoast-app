@@ -3,6 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { Save, UserCog } from 'lucide-react';
+import { formatPersonName } from '@/lib/displayName';
 
 /**
  * Phone layout for Rep Capacity. The wide table on desktop doesn't work on a
@@ -33,7 +34,7 @@ export default function RepCapacityMobileList({
           <div key={rep.email} className="rounded-lg border border-border bg-card p-3 space-y-3">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-foreground">{rep.full_name || '—'}</p>
+                <p className="truncate text-sm font-medium text-foreground">{formatPersonName(rep.full_name) || '—'}</p>
                 <p className="truncate text-[11px] text-muted-foreground">{rep.email}</p>
               </div>
               <span className={`shrink-0 rounded-md border border-border px-2 py-0.5 text-[11px] ${overCap ? 'text-red-600 font-semibold' : 'text-muted-foreground'}`}>

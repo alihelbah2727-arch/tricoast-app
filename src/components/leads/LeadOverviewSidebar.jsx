@@ -9,6 +9,7 @@ import LeadSchedulingCard from '@/components/leads/LeadSchedulingCard';
 import LeadJobAccessInfo from '@/components/leads/LeadJobAccessInfo';
 import AICallActions from '@/components/leads/AICallActions';
 import LeadAddressLink from '@/components/leads/LeadAddressLink';
+import { formatPersonName } from '@/lib/displayName';
 
 function Row({ icon: Icon, label, children }) {
   if (!children) return null;
@@ -59,7 +60,7 @@ export default function LeadOverviewSidebar({
           <Row icon={Building2} label="Store">{storeLabel || null}</Row>
           <Row icon={MapPin} label="Area">{locationLabel || null}</Row>
           <Row icon={Sparkles} label="Source">{lead.source || null}</Row>
-          <Row icon={UserCheck} label="Assigned Rep">{lead.assigned_to_name || lead.assigned_to_email || 'Unassigned'}</Row>
+          <Row icon={UserCheck} label="Assigned Rep">{formatPersonName(lead.assigned_to_name) || lead.assigned_to_email || 'Unassigned'}</Row>
           <Row icon={Calendar} label="Lead Created">
             {createdLabel ? `${createdLabel}${creatorName ? ` · by ${creatorName}` : ''}` : null}
           </Row>

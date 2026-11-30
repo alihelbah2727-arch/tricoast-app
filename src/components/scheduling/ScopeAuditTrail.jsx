@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { ChevronDown, ChevronRight, History, Loader2, UserCircle } from 'lucide-react';
+import { formatPersonName } from '@/lib/displayName';
 
 const formatEst = (iso) => {
   if (!iso) return '';
@@ -92,7 +93,7 @@ export default function ScopeAuditTrail({ quoteId }) {
                     </p>
                     <p className="text-muted-foreground/70 mt-0.5 flex items-center gap-1.5">
                       <UserCircle className="w-3 h-3" />
-                      {e.actor_name || e.actor_email || 'Unknown'}
+                      {formatPersonName(e.actor_name) || e.actor_email || 'Unknown'}
                       {' · '}
                       {e.created_date ? formatEst(e.created_date) : ''}
                     </p>

@@ -7,6 +7,7 @@ import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { useToast } from '@/components/ui/use-toast';
 import { RotateCcw, Check, X, ExternalLink, Inbox, Loader2 } from 'lucide-react';
+import { formatPersonName } from '@/lib/displayName';
 
 const STATUS_STYLE = {
   Pending: 'bg-amber-50 text-amber-700 border-amber-200',
@@ -143,7 +144,7 @@ export default function ReactivationRequestsTab({ search = '', filter = 'All' })
                 {quoteBuilt(request) && (
                   <div className="font-medium text-foreground/80">Quote built {quoteBuilt(request)}</div>
                 )}
-                {request.sales_rep_name && <div>Sales rep: {request.sales_rep_name}</div>}
+                {request.sales_rep_name && <div>Sales rep: {formatPersonName(request.sales_rep_name)}</div>}
                 {request.reason && <div className="italic text-foreground/70">“{request.reason}”</div>}
                 {request.status !== 'Pending' && (
                   <div>

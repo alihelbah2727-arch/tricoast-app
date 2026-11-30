@@ -17,6 +17,7 @@ import {
 import { Link } from 'react-router-dom';
 import { format, formatDistanceToNow, parseISO } from 'date-fns';
 import MaterialEditsBriefing from '@/components/purchasing/MaterialEditsBriefing';
+import { formatPersonName } from '@/lib/displayName';
 
 const STATUS_STYLES = {
   'Sold': 'bg-emerald-100 text-emerald-700',
@@ -130,7 +131,7 @@ function EditRow({ log, quoteByQuoteId }) {
                 #{log.quote_id?.slice(-6) || '—'}
               </>
             )}
-            {log.actor_name ? ` · by ${log.actor_name}` : log.actor_email ? ` · by ${log.actor_email}` : ''}
+            {log.actor_name ? ` · by ${formatPersonName(log.actor_name)}` : log.actor_email ? ` · by ${log.actor_email}` : ''}
             {log.created_date && (
               <>
                 {' '}· {format(parseISO(log.created_date), 'MMM d, yyyy')} ({formatDistanceToNow(parseISO(log.created_date), { addSuffix: true })})
@@ -236,7 +237,7 @@ function JobGroup({ group, actionFilter, quoteByQuoteId }) {
                 {counts.updated ? ` · ${counts.updated} edited` : ''}
                 {counts.deleted ? ` · ${counts.deleted} removed` : ''}
                 {latest && <> · last {formatDistanceToNow(parseISO(latest), { addSuffix: true })}</>}
-                {quote.sales_rep_name ? ` · rep ${quote.sales_rep_name}` : ''}
+                {quote.sales_rep_name ? ` · rep ${formatPersonName(quote.sales_rep_name)}` : ''}
               </p>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">

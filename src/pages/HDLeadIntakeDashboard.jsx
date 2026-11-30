@@ -9,6 +9,7 @@ import { Search, Webhook, CheckCircle2, XCircle, Clock, RefreshCw, Info } from '
 import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { formatPersonName } from '@/lib/displayName';
 
 const STATUS_CONFIG = {
   Received:  { color: 'bg-blue-50 text-blue-700 border-blue-200', icon: Clock },
@@ -256,7 +257,7 @@ export default function HDLeadIntakeDashboard() {
                     </td>
                     <td className="px-4 py-3 text-sm">
                       {log.assigned_to_name || log.assigned_to_email
-                        ? <span>{log.assigned_to_name || log.assigned_to_email}</span>
+                        ? <span>{formatPersonName(log.assigned_to_name) || log.assigned_to_email}</span>
                         : <span className="text-amber-600 font-medium">Unassigned</span>
                       }
                     </td>

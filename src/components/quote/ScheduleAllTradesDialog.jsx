@@ -22,6 +22,7 @@ import { invokeErrorMessage } from '@/lib/invokeError';
 import { useAllUsers } from '@/lib/useAllUsers';
 import { useAuth } from '@/lib/AuthContext';
 import { refreshQuoteCaches } from '@/lib/refreshQuoteCaches';
+import { formatPersonName } from '@/lib/displayName';
 
 const SCOPE_VERSIONS = [
   { label: 'Totals & Mgmt Fee', showPrices: true, showLineAmounts: true, showTotals: true, showMgmtFeeOnly: false, hideMgmtFeeFromItems: false },
@@ -155,7 +156,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       // Every job view (Scheduling Hub, PM Hub, dashboards, quote page) reads
       // its own cache — refresh them all so the assignment shows everywhere.
       refreshQuoteCaches(queryClient);
-      toast.success(`Project Manager assigned: ${pm.full_name || pm.email}`);
+      toast.success(`Project Manager assigned: ${formatPersonName(pm.full_name) || pm.email}`);
     } catch (e) {
       toast.error(schedulingErrorMessage(e, 'Failed to assign Project Manager'));
     }
@@ -505,7 +506,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
         successMsg += ` • ${assignedCount} contractor${assignedCount !== 1 ? 's' : ''} assigned`;
       }
       if (chosenPM) {
-        successMsg += ` • PM ${chosenPM.full_name || chosenPM.email} assigned`;
+        successMsg += ` • PM ${formatPersonName(chosenPM.full_name) || chosenPM.email} assigned`;
       }
       if (savedTaskCount > 0) {
         successMsg += ` • ${savedTaskCount} task${savedTaskCount !== 1 ? 's' : ''} scheduled`;
@@ -905,7 +906,7 @@ Scheduling — TriCoast Renovations
               <SelectContent>
                 <SelectItem value="none">— Unassigned —</SelectItem>
                 {projectManagers.map(u => (
-                  <SelectItem key={u.id} value={u.email}>{u.full_name || u.email}</SelectItem>
+                  <SelectItem key={u.id} value={u.email}>{formatPersonName(u.full_name) || u.email}</SelectItem>
                 ))}
                 {projectManagers.length === 0 && (
                   <SelectItem disabled value="unavailable">No project managers available</SelectItem>
@@ -921,7 +922,7 @@ Scheduling — TriCoast Renovations
               <p className="text-[11px] text-teal-700 mt-1.5 flex items-center gap-1.5">
                 {savingPM
                   ? <><Loader2 className="w-3 h-3 animate-spin" /> Assigning…</>
-                  : <>Assigned to <strong>{projectManagers.find(u => u.email === pmEmail)?.full_name || pmEmail}</strong></>}
+                  : <>Assigned to <strong>{formatPersonName(projectManagers.find(u => u.email === pmEmail)?.full_name) || pmEmail}</strong></>}
               </p>
             )}
           </div>

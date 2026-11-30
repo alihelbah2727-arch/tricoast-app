@@ -37,6 +37,7 @@ import ExcelExportButton from '@/components/reporting/ExcelExportButton';
 import ReportsOverview from '@/components/reporting/ReportsOverview';
 import ErpPosAnalyticsPanel from '@/components/reporting/ErpPosAnalyticsPanel';
 import { resolveReportingAccess, regionQuery, regionScopeList } from '@/lib/reportingScope';
+import { formatPersonName } from '@/lib/displayName';
 
 const STATUS_COLORS = {
   'New': '#64748b',
@@ -548,7 +549,7 @@ export default function Reporting() {
 
   const consultantOptions = useMemo(() => [
     { value: 'all', label: 'All Consultants' },
-    ...allReps.map(r => ({ value: r.email, label: r.full_name })),
+    ...allReps.map(r => ({ value: r.email, label: formatPersonName(r.full_name) })),
   ], [allReps]);
 
   const renoOptions = useMemo(() => [

@@ -7,6 +7,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { parseServerTimestamp } from '@/lib/dateUtils';
 import MentionTextarea from '@/components/quote/MentionTextarea';
 import { useAllUsers } from '@/lib/useAllUsers';
+import { formatPersonName } from '@/lib/displayName';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const isRealEmail = (e) => !!e && EMAIL_RE.test(e) && !/^(system|unknown|n\/a)$/i.test(e);
@@ -42,7 +43,7 @@ export default function ActivityReplyComposer({ activity, lead, currentUser, onR
   const mentionUsers = users.map((u) => ({ email: u.email, full_name: u.full_name }));
 
   const mentionedEmail = activity?.actor_email;
-  const mentionedName = activity?.actor_name || activity?.actor_email || 'System';
+  const mentionedName = formatPersonName(activity?.actor_name) || activity?.actor_email || 'System';
   const canEmail = isRealEmail(mentionedEmail) && mentionedEmail !== currentUser?.email;
 
   const handleSend = async () => {

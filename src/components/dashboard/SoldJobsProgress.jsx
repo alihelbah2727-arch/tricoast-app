@@ -15,6 +15,7 @@ import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
 import JobGanttSheet from '@/components/dashboard/JobGanttSheet';
 import { base44 } from '@/api/base44Client';
 import { useToast } from '@/components/ui/use-toast';
+import { formatPersonName } from '@/lib/displayName';
 
 /**
  * Job progress stages aligned with ActionItemsPanel steps:
@@ -324,7 +325,7 @@ function JobProgressRow({ quote, report, onlineOrderDate, materialsArrived, onCl
             )}
           </div>
           <p className="text-xs text-muted-foreground truncate mt-0.5">
-            {quote.renovation_type}{quote.sales_rep_name ? ` · ${quote.sales_rep_name}` : ''}
+            {quote.renovation_type}{quote.sales_rep_name ? ` · ${formatPersonName(quote.sales_rep_name)}` : ''}
           </p>
           {nextDate && (
             <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">

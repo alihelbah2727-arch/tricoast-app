@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { ArrowRight, Search } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
+import { formatPersonName } from '@/lib/displayName';
 
 function fmt(n) {
   return (n || 0).toLocaleString('en-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 });
@@ -115,7 +116,7 @@ export default function BriefingItemsSheet({ open, onClose, title, items = [], t
                       {item.status && <Badge variant="outline" className="text-xs px-1.5 py-0">{item.status}</Badge>}
                       {item.total != null && <span className="text-xs font-medium text-primary">{fmt(item.total)}</span>}
                       {(item.sales_rep_name || item.assigned_to_name) && (
-                        <span className="text-xs text-indigo-600 font-medium">{item.sales_rep_name || item.assigned_to_name}</span>
+                        <span className="text-xs text-indigo-600 font-medium">{formatPersonName(item.sales_rep_name || item.assigned_to_name)}</span>
                       )}
                       {item.site_visit_date && <span className="text-xs text-amber-600">Visit: {fmtDate(item.site_visit_date)}</span>}
                       {item.delivery_date && <span className="text-xs text-blue-600">Delivery: {fmtDate(item.delivery_date)}</span>}

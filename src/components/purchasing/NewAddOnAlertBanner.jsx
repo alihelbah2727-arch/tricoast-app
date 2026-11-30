@@ -5,6 +5,7 @@ import { Sparkles, ChevronRight, ChevronDown, ArrowRight, X, Calendar } from 'lu
 import { Link } from 'react-router-dom';
 import { getAddOnType, ADD_ON_TYPE_BADGES } from '@/lib/quoteUtils';
 import { format, parseISO, differenceInDays } from 'date-fns';
+import { formatPersonName } from '@/lib/displayName';
 
 const TIME_FILTERS = [
   { id: 'all',  label: 'All time' },
@@ -128,7 +129,7 @@ export default function NewAddOnAlertBanner() {
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {q.quote_number} · {q.created_date ? format(parseISO(q.created_date), 'MMM d, yyyy') : '—'}
-                      {q.sales_rep_name ? ` · ${q.sales_rep_name}` : ''}
+                      {q.sales_rep_name ? ` · ${formatPersonName(q.sales_rep_name)}` : ''}
                     </p>
                   </div>
                   <Link

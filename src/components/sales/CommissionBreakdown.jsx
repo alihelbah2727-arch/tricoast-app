@@ -3,6 +3,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { DollarSign, TrendingUp } from 'lucide-react';
+import { formatPersonName, firstNameOf } from '@/lib/displayName';
 
 export default function CommissionBreakdown({ quotes, reports, salesReps, selectedRep, selectedRegion, selectedDistrict }) {
   // Filter quotes by current filters
@@ -29,8 +30,8 @@ export default function CommissionBreakdown({ quotes, reports, salesReps, select
       const commissionRate = totalRevenue > 0 ? ((totalCommission / totalRevenue) * 100).toFixed(1) : 0;
 
       return {
-        name: rep.full_name?.split(' ')[0] || rep.email?.split('@')[0] || '?',
-        fullName: rep.full_name || rep.email,
+        name: firstNameOf(rep.full_name) || rep.email?.split('@')[0] || '?',
+        fullName: formatPersonName(rep.full_name) || rep.email,
         email: rep.email,
         commissionPaid1,
         commissionPaid2,

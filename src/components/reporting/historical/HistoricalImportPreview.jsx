@@ -1,6 +1,7 @@
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
 import { AlertTriangle } from 'lucide-react';
+import { formatPersonName } from '@/lib/displayName';
 
 const FIELD_LABELS = {
   lead_number: 'Lead number',
@@ -116,7 +117,7 @@ export default function HistoricalImportPreview({ preview }) {
                   <td className="py-1.5 px-2 tabular-nums">{row.lead_date || '—'}</td>
                   <td className="py-1.5 px-2">{row.status || '—'}</td>
                   <td className="py-1.5 px-2">{row.source || '—'}</td>
-                  <td className="py-1.5 px-2">{row.assigned_to_name || '—'}</td>
+                  <td className="py-1.5 px-2">{formatPersonName(row.assigned_to_name) || '—'}</td>
                 </tr>
               ))}
             </tbody>

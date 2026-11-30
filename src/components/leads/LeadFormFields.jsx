@@ -14,6 +14,7 @@ import { LEAD_TYPES, renovationTypesForLeadType } from '@/lib/leadTypeMap';
 import { useAllUsers } from '@/lib/useAllUsers';
 import { DEFAULT_RENOVATION_TYPES, SOURCES, LEAD_STATUSES, CANADIAN_REGIONS, generatePrivateLeadNumber } from '@/lib/leadFormConfig';
 import { canAssignLeads } from '@/lib/leadAssignment';
+import { formatPersonName } from '@/lib/displayName';
 
 /**
  * The lead fields shared by every "add a lead" surface — the Leads page's Add Lead
@@ -74,7 +75,7 @@ export default function LeadFormFields({
   // auto-assign rule must not move ownership either.
   const canAssign = canAssignLeads(currentUser);
   const assignedLabel = form.assigned_to_email
-    ? (assignableUsers.find(u => u.email === form.assigned_to_email)?.full_name || form.assigned_to_email)
+    ? (formatPersonName(assignableUsers.find(u => u.email === form.assigned_to_email)?.full_name) || form.assigned_to_email)
     : 'Unassigned';
 
   // Apply a change and, when the page supplies an auto-assign rule, re-run it so
@@ -213,7 +214,7 @@ export default function LeadFormFields({
                   const rep = assignableUsers.find(r => r.email === v);
                   setForm(p => ({ ...p, assigned_to_email: v, assigned_to_name: rep?.full_name || '' }));
                 }}
-                options={assignableUsers.map(r => ({ value: r.email, label: r.full_name || r.email }))}
+                options={assignableUsers.map(r => ({ value: r.email, label: formatPersonName(r.full_name) || r.email }))}
                 placeholder="Sales rep"
                 searchPlaceholder="Search rep name or email…"
                 emptyText="No rep found."

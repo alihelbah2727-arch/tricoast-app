@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { format } from 'date-fns';
 import { CheckCircle2, AlertCircle, FileText, Zap } from 'lucide-react';
+import { formatPersonName } from '@/lib/displayName';
 
 const ACTION_CONFIG = {
   custom_item_pending: { icon: AlertCircle, color: 'text-amber-600', label: 'Custom Item Submitted' },
@@ -51,7 +52,7 @@ export default function QuoteActivityPanel({ quoteId }) {
                   </span>
                 </div>
                 {activity.description && <p className="text-xs text-muted-foreground mt-1">{activity.description}</p>}
-                {activity.actor_name && <p className="text-xs text-muted-foreground mt-0.5">by {activity.actor_name}</p>}
+                {activity.actor_name && <p className="text-xs text-muted-foreground mt-0.5">by {formatPersonName(activity.actor_name)}</p>}
               </div>
             </div>
           );

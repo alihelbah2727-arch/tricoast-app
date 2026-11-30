@@ -8,6 +8,7 @@ import { useAllUsers } from '@/lib/useAllUsers';
 import RoutePlannerPreferences from '@/components/scheduling/RoutePlannerPreferences';
 import { useCurrentUser } from '@/lib/useCurrentUser';
 import { mergePrefs, getOfficeCoord, validateFinishTime, computeStoreWindow, getStoresForWindow, haversineKm } from '@/lib/routePlannerPrefs';
+import { formatPersonName } from '@/lib/displayName';
 
 const todayStr = () => new Date().toISOString().slice(0, 10);
 
@@ -165,7 +166,7 @@ export default function ConsultantDayRouteForm({ onRoute }) {
           <SelectContent>
             {consultants.map((u) => (
               <SelectItem key={u.id || u.email} value={u.email}>
-                {u.full_name || u.email}
+                {formatPersonName(u.full_name) || u.email}
               </SelectItem>
             ))}
           </SelectContent>

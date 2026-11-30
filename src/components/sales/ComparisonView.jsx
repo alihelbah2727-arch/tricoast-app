@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { formatCurrency } from '@/lib/quoteUtils';
+import { formatPersonName } from '@/lib/displayName';
 import { TrendingUp, TrendingDown, Minus, BarChart2, Users, DollarSign, Target, Percent } from 'lucide-react';
 
 // ── Period helpers ────────────────────────────────────────────────────────────
@@ -94,7 +95,7 @@ function computeMetrics(quotes, leads, bounds) {
   const repMap = {};
   soldQuotes.forEach(q => {
     const key = q.sales_rep_email || 'unknown';
-    if (!repMap[key]) repMap[key] = { name: q.sales_rep_name || key, revenue: 0, sold: 0 };
+    if (!repMap[key]) repMap[key] = { name: formatPersonName(q.sales_rep_name) || key, revenue: 0, sold: 0 };
     repMap[key].revenue += q.subtotal || q.total || 0;
     repMap[key].sold += 1;
   });

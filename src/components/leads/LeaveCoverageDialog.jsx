@@ -8,6 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { useToast } from '@/components/ui/use-toast';
 import { useAllUsers } from '@/lib/useAllUsers';
+import { formatPersonName } from '@/lib/displayName';
 import { UserCog, Loader2, Store, ChevronsUpDown } from 'lucide-react';
 
 export default function LeaveCoverageDialog({ rep, leaveStart, leaveEnd, onClose }) {
@@ -26,7 +27,7 @@ export default function LeaveCoverageDialog({ rep, leaveStart, leaveEnd, onClose
     .filter(u => u.email && u.email !== rep?.email && (u.role === 'user' || u.role === 'consultant'))
     .sort((a, b) => (a.full_name || '').localeCompare(b.full_name || ''));
 
-  const repNameOf = (email) => otherReps.find(u => u.email === email)?.full_name || email;
+  const repNameOf = (email) => formatPersonName(otherReps.find(u => u.email === email)?.full_name) || email;
 
   const { data: stores = [] } = useQuery({
     queryKey: ['stores'],
@@ -68,7 +69,7 @@ export default function LeaveCoverageDialog({ rep, leaveStart, leaveEnd, onClose
     onSuccess: (data) => {
       toast({
         title: 'Coverage assigned',
-        description: `New leads from ${data?.store_covered_count ?? 0} store(s) will route to the covering rep(s) until ${leaveEnd || '—'}. Existing leads stay with ${rep?.full_name || rep?.email}.`,
+        description: `New leads from ${data?.store_covered_count ?? 0} store(s) will route to the covering rep(s) until ${leaveEnd || '—'}. Existing leads stay with ${formatPersonName(rep?.full_name) || rep?.email}.`,
       });
       queryClient.invalidateQueries({ queryKey: ['stores'] });
       queryClient.invalidateQueries({ queryKey: ['store-assignments'] });
@@ -95,14 +96,14 @@ export default function LeaveCoverageDialog({ rep, leaveStart, leaveEnd, onClose
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><UserCog className="w-4 h-4 text-primary" /> Assign Leave Coverage</DialogTitle>
           <DialogDescription>
-            {rep?.full_name || rep?.email} is on leave{leaveEnd ? ` until ${leaveEnd}` : ''}. Add covering rep(s) to their stores so new inbound leads route to them — existing leads stay with {rep?.full_name || rep?.email}.
+            {formatPersonName(rep?.full_name) || rep?.email} is on leave{leaveEnd ? ` until ${leaveEnd}` : ''}. Add covering rep(s) to their stores so new inbound leads route to them — existing leads stay with {formatPersonName(rep?.full_name) || rep?.email}.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
           {repStores.length === 0 ? (
             <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-              {rep?.full_name || rep?.email} has no stores assigned, so there's nothing to cover.
+              {formatPersonName(rep?.full_name) || rep?.email} has no stores assigned, so there's nothing to cover.
             </div>
           ) : (
             <div className="border-t pt-3 space-y-3">
@@ -111,7 +112,7 @@ export default function LeaveCoverageDialog({ rep, leaveStart, leaveEnd, onClose
                 <h4 className="text-xs font-semibold">Store coverage</h4>
               </div>
               <p className="text-[11px] text-muted-foreground -mt-2">
-                Select one or more covering reps per store. New leads from each store round-robin among the selected reps; {rep?.full_name || rep?.email} is skipped while on leave. Stores revert automatically when the leave ends.
+                Select one or more covering reps per store. New leads from each store round-robin among the selected reps; {formatPersonName(rep?.full_name) || rep?.email} is skipped while on leave. Stores revert automatically when the leave ends.
               </p>
 
               <label className="flex items-center gap-2 text-xs cursor-pointer">
@@ -128,7 +129,7 @@ export default function LeaveCoverageDialog({ rep, leaveStart, leaveEnd, onClose
                       return (
                         <label key={u.email} className="flex items-center gap-2 px-1.5 py-1 rounded hover:bg-muted/40 cursor-pointer text-xs">
                           <Checkbox checked={checked} onCheckedChange={() => toggleGlobalRep(u.email)} />
-                          <span>{u.full_name || u.email}</span>
+                          <span>{formatPersonName(u.full_name) || u.email}</span>
                         </label>
                       );
                     })}
@@ -158,7 +159,7 @@ export default function LeaveCoverageDialog({ rep, leaveStart, leaveEnd, onClose
                               return (
                                 <label key={u.email} className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-muted/40 cursor-pointer text-xs">
                                   <Checkbox checked={checked} onCheckedChange={() => toggleStoreRep(s.store_number, u.email)} />
-                                  <span>{u.full_name || u.email}</span>
+                                  <span>{formatPersonName(u.full_name) || u.email}</span>
                                 </label>
                               );
                             })}
@@ -174,7 +175,7 @@ export default function LeaveCoverageDialog({ rep, leaveStart, leaveEnd, onClose
 
           {leaveEnd && (
             <div className="text-[11px] text-muted-foreground">
-              Reverts to {rep?.full_name || rep?.email} on <strong>{leaveEnd}</strong>.
+              Reverts to {formatPersonName(rep?.full_name) || rep?.email} on <strong>{leaveEnd}</strong>.
             </div>
           )}
         </div>

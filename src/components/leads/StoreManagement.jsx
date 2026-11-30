@@ -15,6 +15,7 @@ import { Store, Plus, Trash2, Pencil, ChevronDown, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAllUsers } from '@/lib/useAllUsers';
 import { LEAD_TYPES, RENOVATION_TYPES } from '@/lib/leadTypeMap';
+import { formatPersonName } from '@/lib/displayName';
 
 function MultiSelect({ value, onChange, options, placeholder, allowCustom }) {
   const [open, setOpen] = useState(false);
@@ -137,7 +138,7 @@ export default function StoreManagement() {
     return Array.from(known).map((v) => ({ value: v, label: v }));
   }, [stores]);
 
-  const repOptions = reps.map((r) => ({ value: r.email, label: r.full_name || r.email }));
+  const repOptions = reps.map((r) => ({ value: r.email, label: formatPersonName(r.full_name) || r.email }));
   const repName = (email) => reps.find((r) => r.email === email)?.full_name || email;
 
   // Maintain rep_percentages parallel to representative_emails when the rep set

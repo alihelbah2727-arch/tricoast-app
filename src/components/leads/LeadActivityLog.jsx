@@ -10,6 +10,7 @@ import { parseServerTimestamp } from '@/lib/dateUtils';
 import ActivityReactions from '@/components/leads/ActivityReactions';
 import ActivityReplyComposer from '@/components/leads/ActivityReplyComposer';
 import ActivityLogComposer from '@/components/leads/ActivityLogComposer';
+import { formatPersonName } from '@/lib/displayName';
 
 const ACTIVITY_ICONS = {
   phone_call: <PhoneCall className="w-4 h-4 text-blue-500" />,
@@ -61,7 +62,7 @@ export default function LeadActivityLog({ activities, loadingActivities, current
     const map = new Map();
     (activities || []).forEach(a => {
       if (!a.actor_email || map.has(a.actor_email)) return;
-      map.set(a.actor_email, a.actor_name || a.actor_email);
+      map.set(a.actor_email, formatPersonName(a.actor_name) || a.actor_email);
     });
     return Array.from(map.entries()).map(([email, name]) => ({ email, name }));
   }, [activities]);
@@ -230,7 +231,7 @@ export default function LeadActivityLog({ activities, loadingActivities, current
                               </p>
                             )}
                             <p className="text-xs text-muted-foreground/60 mt-1">
-                              by <span className="font-medium text-muted-foreground">{a.actor_name || a.actor_email || 'System'}</span>
+                              by <span className="font-medium text-muted-foreground">{formatPersonName(a.actor_name) || a.actor_email || 'System'}</span>
                               {a.actor_name && a.actor_email ? ` (${a.actor_email})` : ''}
                             </p>
                             <ActivityReactions activity={a} currentUser={currentUser} onUpdated={onActivityUpdated} />

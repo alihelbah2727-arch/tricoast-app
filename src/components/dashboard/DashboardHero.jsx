@@ -2,6 +2,7 @@ import React from 'react';
 import { format } from 'date-fns';
 import { BellRing } from 'lucide-react';
 import DateRangeFilter from '@/components/shared/DateRangeFilter';
+import { firstNameOf } from '@/lib/displayName';
 
 const HERO_IMAGE = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/c66ca7fc9_generated_317fc7bb.jpg';
 
@@ -27,11 +28,7 @@ export default function DashboardHero({ user, showFilter, dateRange, setDateRang
   const inspiration = INSPIRATIONS[new Date().getDate() % INSPIRATIONS.length];
   const totalAlerts = pendingCount + notificationsCount;
   const activeView = VIEWS.find(v => v.id === view)?.label || 'Today';
-  const firstName = (() => {
-    if (!user?.full_name) return 'there';
-    const first = user.full_name.split(' ')[0].replace(/[._]/g, ' ').trim().split(' ')[0];
-    return first.charAt(0).toUpperCase() + first.slice(1);
-  })();
+  const firstName = firstNameOf(user?.full_name) || 'there';
   const greeting = (() => {
     const h = new Date().getHours();
     if (h < 12) return 'Good morning';

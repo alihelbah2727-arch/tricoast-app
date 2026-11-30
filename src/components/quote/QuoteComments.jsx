@@ -8,6 +8,7 @@ import { MessageSquare, Send, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
 import MentionTextarea from '@/components/quote/MentionTextarea';
 import { addQuoteComment } from '@/lib/quoteDiscussion';
+import { formatPersonName } from '@/lib/displayName';
 
 const ROLE_COLORS = {
   admin:      'bg-purple-100 text-purple-700',
@@ -90,7 +91,7 @@ export default function QuoteComments({ quoteId }) {
                 <div className={`flex-1 max-w-[80%] ${isMe ? 'items-end' : 'items-start'} flex flex-col gap-1`}>
                   <div className={`flex items-center gap-2 ${isMe ? 'flex-row-reverse' : ''}`}>
                     <span className="text-xs font-semibold text-foreground">
-                      {isMe ? 'You' : (c.author_name || c.author_email)}
+                      {isMe ? 'You' : (formatPersonName(c.author_name) || c.author_email)}
                     </span>
                     {c.author_role && (
                       <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium ${ROLE_COLORS[c.author_role] || ROLE_COLORS.user}`}>

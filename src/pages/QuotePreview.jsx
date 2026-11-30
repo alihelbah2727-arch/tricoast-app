@@ -46,6 +46,7 @@ import UndoSendBar from '@/components/email/UndoSendBar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { formatPersonName } from '@/lib/displayName';
 
 const getTaxLabel = (region) => {
   if (region === 'Alberta' || region === 'Calgary' || region === 'Edmonton') return 'GST';
@@ -963,7 +964,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
     </div>
     <div style="background:#f6f7f8; border-radius:6px; padding:12px;">
       <div style="font-size:9px; text-transform:uppercase; color:#999; font-weight:700; margin-bottom:4px;">${t('Consultant')}</div>
-      <div style="font-weight:700; font-size:12px;">${Q.sales_rep_name || ''}</div>
+      <div style="font-weight:700; font-size:12px;">${formatPersonName(Q.sales_rep_name)}</div>
       ${Q.sales_rep_email ? `<div style="font-size:11px; color:#555; margin-top:2px;">${Q.sales_rep_email}</div>` : ''}
       ${Q.sales_rep_phone ? `<div style="font-size:11px; color:#555;">${Q.sales_rep_phone}</div>` : ''}
       ${Q.store_name ? `<div style="font-size:11px; color:#555;">${t('Store')}: ${Q.store_name} (${Q.store_number || ''})</div>` : ''}
@@ -1680,7 +1681,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
               </div>
               <div style={{ background: '#f8f9fa', borderRadius: '8px', padding: '16px' }}>
                 <h3 style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.5px', color: '#888', marginBottom: '8px', fontWeight: '600' }}>{t('Consultant')}</h3>
-                <p style={{ fontWeight: '600', fontSize: '13px', marginBottom: '4px' }}>{quote.sales_rep_name}</p>
+                <p style={{ fontWeight: '600', fontSize: '13px', marginBottom: '4px' }}>{formatPersonName(quote.sales_rep_name)}</p>
                 {quote.sales_rep_email && <p style={{ fontSize: '11px', color: '#555' }}>{quote.sales_rep_email}</p>}
                 {quote.sales_rep_phone && <p style={{ fontSize: '11px', color: '#555' }}>{quote.sales_rep_phone}</p>}
                 <p style={{ fontSize: '11px', color: '#555', marginTop: '4px' }}>

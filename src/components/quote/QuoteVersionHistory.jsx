@@ -8,6 +8,7 @@ import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { loadQuoteVersionSnapshot } from '@/lib/quoteVersionSnapshot';
+import { formatPersonName } from '@/lib/displayName';
 
 export default function QuoteVersionHistory({ quoteId, onRestore, quote: quoteProp }) {
   const queryClient = useQueryClient();
@@ -93,7 +94,7 @@ export default function QuoteVersionHistory({ quoteId, onRestore, quote: quotePr
               <div className="flex items-center gap-2 text-sm">
                 <PenLine className="w-3.5 h-3.5 text-emerald-600" />
                 <span className="text-emerald-700 font-medium">Sales Rep:</span>
-                <span className="text-emerald-600">{quote.sales_rep_name || quote.rep_signature?.split('@')[0] || 'Signed'}</span>
+                <span className="text-emerald-600">{formatPersonName(quote.sales_rep_name) || quote.rep_signature?.split('@')[0] || 'Signed'}</span>
                 <span className="text-emerald-400">·</span>
                 <span className="text-emerald-600">{format(new Date(quote.rep_signature_date), 'MMM d, yyyy h:mm a')}</span>
               </div>

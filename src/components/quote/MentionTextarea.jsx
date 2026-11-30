@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { cn } from '@/lib/utils';
+import { formatPersonName } from '@/lib/displayName';
 
 /**
  * A textarea that detects @mentions and shows an autocomplete dropdown.
@@ -160,7 +161,7 @@ export default function MentionTextarea({ value, onChange, onKeyDown, placeholde
                 {(user.full_name || user.email)[0].toUpperCase()}
               </div>
               <div className="overflow-hidden">
-                <div className="font-medium truncate">{user.full_name || user.email}</div>
+                <div className="font-medium truncate">{formatPersonName(user.full_name) || user.email}</div>
                 <div className="text-xs text-muted-foreground truncate">{user.email}</div>
               </div>
             </button>

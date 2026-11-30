@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Send, Search } from 'lucide-react';
 import MentionTextarea from '@/components/quote/MentionTextarea';
+import { formatPersonName } from '@/lib/displayName';
 
 /**
  * Compose a new internal message that opens a discussion thread on a quote/job.
@@ -124,7 +125,7 @@ export default function NewMessageComposer({ open, onOpenChange, onSubmitted }) 
                 <div className="min-w-0">
                   <p className="text-sm font-medium truncate">{selectedQuote.customer_name}</p>
                   <p className="text-xs text-muted-foreground">
-                    {selectedQuote.quote_number || 'No quote #'} · {selectedQuote.sales_rep_name || 'Unassigned'}
+                    {selectedQuote.quote_number || 'No quote #'} · {formatPersonName(selectedQuote.sales_rep_name) || 'Unassigned'}
                   </p>
                 </div>
                 <Button type="button" variant="ghost" size="sm" onClick={() => { setSelectedQuote(null); setQuoteSearch(''); }} className="h-7 text-xs shrink-0">
@@ -156,7 +157,7 @@ export default function NewMessageComposer({ open, onOpenChange, onSubmitted }) 
                           className="w-full text-left px-3 py-2 hover:bg-muted text-sm"
                         >
                           <p className="font-medium truncate">{qt.customer_name}</p>
-                          <p className="text-xs text-muted-foreground">{qt.quote_number || 'No quote #'} · {qt.sales_rep_name || 'Unassigned'}</p>
+                          <p className="text-xs text-muted-foreground">{qt.quote_number || 'No quote #'} · {formatPersonName(qt.sales_rep_name) || 'Unassigned'}</p>
                         </button>
                       ))
                     )}

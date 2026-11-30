@@ -9,6 +9,7 @@ import QuickActionsToolbar from '@/components/leads/QuickActionsToolbar';
 import MergedDuplicatesSummary from '@/components/leads/MergedDuplicatesSummary';
 import LeadOriginBadge from '@/components/leads/LeadOriginBadge';
 import { resolveLeadType } from '@/lib/leadTypeMap';
+import { formatPersonName } from '@/lib/displayName';
 
 // Renders the Automated/Manual badge plus the creator's name (for manual
 // leads) or the lead source (for automated leads). `created_by` is the
@@ -17,7 +18,7 @@ import { resolveLeadType } from '@/lib/leadTypeMap';
 function LeadOriginCell({ lead, usersByEmail }) {
   const isAutomated = String(lead.created_by || '').startsWith('service+');
   const creator = !isAutomated
-    ? (usersByEmail[String(lead.created_by || '').toLowerCase()]?.full_name || lead.created_by)
+    ? (formatPersonName(usersByEmail[String(lead.created_by || '').toLowerCase()]?.full_name) || lead.created_by)
     : null;
   return (
     <div className="flex flex-col gap-0.5 min-w-0">
@@ -179,7 +180,7 @@ function LeadRow({ lead, isChild, parentBookingId, isAdmin, allQuotes, allReport
           ) : '—'}
         </td>
         <td className="px-2 py-3 text-xs text-muted-foreground truncate">
-          {lead.assigned_to_name || '—'}
+          {formatPersonName(lead.assigned_to_name) || '—'}
         </td>
         <td className="px-2 py-3">
           <LeadOriginCell lead={lead} usersByEmail={usersByEmail} />
@@ -377,7 +378,7 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
                 )}
                 {lead.phone && <span>{lead.phone}</span>}
                 {lead.store_number && <span>Store {lead.store_number}</span>}
-                {lead.assigned_to_name && <span>Rep: {lead.assigned_to_name}</span>}
+                {lead.assigned_to_name && <span>Rep: {formatPersonName(lead.assigned_to_name)}</span>}
                 {(() => { const lt = resolveLeadType(lead, allQuotes.filter(q => q.lead_id === lead.id)); return lt ? <Badge variant="outline" className="text-xs">{lt}</Badge> : null; })()}
                 <LeadOriginCell lead={lead} usersByEmail={usersByEmail} />
               </div>

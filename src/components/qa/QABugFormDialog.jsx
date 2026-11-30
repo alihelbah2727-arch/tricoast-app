@@ -13,6 +13,7 @@ import { useQASettings } from '@/lib/useQASettings';
 import { useAllUsers } from '@/lib/useAllUsers';
 import { useAuth } from '@/lib/AuthContext';
 import SignedImage from '@/components/qa/SignedImage';
+import { formatPersonName } from '@/lib/displayName';
 
 function emptyForm(context, defaults) {
   return {
@@ -286,7 +287,7 @@ export default function QABugFormDialog({ open, onOpenChange, bug, context, onSa
               />
             </div>
             <datalist id="qa-staff-emails">
-              {staffOptions.map((u) => <option key={u.id} value={u.email}>{u.full_name}</option>)}
+              {staffOptions.map((u) => <option key={u.id} value={u.email}>{formatPersonName(u.full_name)}</option>)}
             </datalist>
           </div>
 

@@ -12,6 +12,7 @@ import ExcelExportButton from './ExcelExportButton';
 import useSubcontractorFinance from '@/lib/useSubcontractorFinance';
 import SubcontractorKpiDialog from './SubcontractorKpiDialog';
 import PaymentKpiDialog from './PaymentKpiDialog';
+import { formatPersonName } from '@/lib/displayName';
 
 function PaymentStatusBadge({ received, outstanding }) {
   if (outstanding <= 0) {
@@ -448,7 +449,7 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
                       <tr key={q.id} className={`border-b last:border-0 ${idx % 2 === 0 ? '' : 'bg-muted/20'}`}>
                         <td className="py-2 px-3 font-mono">{q.quote_number}</td>
                         <td className="py-2 px-3 font-medium">{q.customer_name}</td>
-                        <td className="py-2 px-3 text-muted-foreground">{q.sales_rep_name || '—'}</td>
+                        <td className="py-2 px-3 text-muted-foreground">{formatPersonName(q.sales_rep_name) || '—'}</td>
                         <td className="py-2 px-3 text-right font-semibold">{formatCurrency(q.total)}</td>
                         <td className="py-2 px-3 text-right">{formatCurrency(row?.subtotal || 0)}</td>
                         <td className="py-2 px-3 text-right text-amber-600">{formatCurrency((row?.totalCosts || 0) + (row?.hdFee || 0))}</td>

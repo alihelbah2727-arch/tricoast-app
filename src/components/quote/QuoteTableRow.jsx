@@ -10,6 +10,7 @@ import { format } from 'date-fns';
 import { toast } from 'sonner';
 import InlineDiscussionCell from '@/components/quote/InlineDiscussionCell';
 import QuoteEngagementBadge from '@/components/quote/QuoteEngagementBadge';
+import { formatPersonName } from '@/lib/displayName';
 
 const QUOTE_STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
 
@@ -168,7 +169,7 @@ export default function QuoteRow({
         {q.customer_address && <div className="text-xs text-muted-foreground truncate">{q.customer_address}</div>}
       </td>
       {(isAdmin || isSalesManager || isEstimator || isFinance) && (
-        <td className="px-2 py-3 text-xs text-muted-foreground truncate">{q.sales_rep_name || '—'}</td>
+        <td className="px-2 py-3 text-xs text-muted-foreground truncate">{formatPersonName(q.sales_rep_name) || '—'}</td>
       )}
       <td className="px-2 py-3">
         {q.notes ? (

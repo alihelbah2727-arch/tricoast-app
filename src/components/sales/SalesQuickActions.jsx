@@ -9,6 +9,7 @@ import { UserCheck, FileText, CalendarClock, Loader2, ArrowRight } from 'lucide-
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { format, parseISO, addDays } from 'date-fns';
+import { formatPersonName } from '@/lib/displayName';
 import { lazyRetry as lazy } from '@/lib/lazyRetry';
 
 const LeadDetailDialog = lazy(() => import('@/components/leads/LeadDetailDialog'));
@@ -169,7 +170,7 @@ export default function SalesQuickActions({ scope = 'quote', onScopeSelect, navA
                     {lead.lead_number && <span className="text-xs text-muted-foreground">#{lead.lead_number}</span>}
                     {lead.site_visit_date && <span className="text-xs text-amber-600 font-medium">{fmtDate(lead.site_visit_date)}</span>}
                     {lead.site_visit_time_window && <span className="text-xs text-muted-foreground capitalize">{lead.site_visit_time_window}</span>}
-                    {lead.assigned_to_name && <span className="text-xs text-indigo-600">{lead.assigned_to_name}</span>}
+                    {lead.assigned_to_name && <span className="text-xs text-indigo-600">{formatPersonName(lead.assigned_to_name)}</span>}
                     {lead.renovation_type && <span className="text-xs text-muted-foreground">{lead.renovation_type}</span>}
                   </div>
                 </div>

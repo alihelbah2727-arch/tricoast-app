@@ -7,6 +7,7 @@ import { Loader2, Send, Paperclip, X, ImageIcon, Eye, EyeOff, Users, User, Shiel
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import { toast } from 'sonner';
+import { formatPersonName } from '@/lib/displayName';
 
 export default function SoftwareUpdatePanel() {
   const [version, setVersion] = useState('');
@@ -279,7 +280,7 @@ export default function SoftwareUpdatePanel() {
                       onChange={() => toggleEmail(u.email)}
                       className="rounded"
                     />
-                    <span className="flex-1 font-medium text-foreground">{u.full_name || u.email}</span>
+                    <span className="flex-1 font-medium text-foreground">{formatPersonName(u.full_name) || u.email}</span>
                     <span className="text-muted-foreground">{u.email}</span>
                   </label>
                 ))}

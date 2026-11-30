@@ -15,6 +15,7 @@ import { useAllUsers } from '@/lib/useAllUsers';
 import EmailStatusBadge from '@/components/email/EmailStatusBadge';
 import UndoWindowSetting from '@/components/email/UndoWindowSetting';
 import { useToast } from '@/components/ui/use-toast';
+import { formatPersonName } from '@/lib/displayName';
 
 const TYPE_LABELS = { quote: 'Quote', contract: 'Contract', general: 'General', payment_verification: 'Payment Verification', scope: 'Scope of Work', onboarding: 'Onboarding', purchase_order: 'Purchase Order', inbound: 'Inbound Reply', sms: 'SMS' };
 const TYPE_COLORS = {
@@ -52,7 +53,7 @@ function EmailLogTab() {
   const consultants = React.useMemo(
     () => (allUsers || [])
       .filter(u => u.role === 'user')
-      .map(u => ({ email: u.email, name: u.full_name || u.email }))
+      .map(u => ({ email: u.email, name: formatPersonName(u.full_name) || u.email }))
       .sort((a, b) => a.name.localeCompare(b.name)),
     [allUsers]
   );

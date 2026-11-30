@@ -2,6 +2,7 @@ import React from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { Card } from '@/components/ui/card';
 import { Users } from 'lucide-react';
+import { firstNameOf } from '@/lib/displayName';
 
 const STATUS_COLORS_MAP = {
   New: '#3b82f6',
@@ -31,7 +32,7 @@ export default function LeadsByRepChart({ leads, salesReps }) {
   const data = salesReps
     .map(rep => {
       const repLeads = leads.filter(l => l.assigned_to_email === rep.email);
-      const row = { name: rep.full_name?.split(' ')[0] || rep.email, total: repLeads.length };
+      const row = { name: firstNameOf(rep.full_name) || rep.email, total: repLeads.length };
       ['New', 'In Progress', 'On Hold', 'Pending', 'Lost', 'Sold', 'No Opportunity'].forEach(s => {
         row[s] = repLeads.filter(l => l.status === s).length;
       });

@@ -15,6 +15,7 @@ import { metaLeadType, isMetaLead } from '@/lib/metaLead';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import LeadIntakeSelectionBar from '@/components/leads/LeadIntakeSelectionBar';
+import { formatPersonName } from '@/lib/displayName';
 
 const STATUS_TONE = {
   New: 'bg-blue-50 text-blue-700',
@@ -407,7 +408,7 @@ export default function LeadIntakeTab() {
                         <UserCircle2 className="w-4 h-4 text-primary shrink-0" />
                         <div className="min-w-0">
                           <div className="font-medium text-foreground inline-flex items-center gap-1.5">
-                            {l.assigned_to_name || l.assigned_to_email}
+                            {formatPersonName(l.assigned_to_name) || l.assigned_to_email}
                             {l.assignment_email_sent_at ? (
                               <span
                                 className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700"

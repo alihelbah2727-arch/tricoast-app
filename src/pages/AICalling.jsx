@@ -15,6 +15,7 @@ import CallingAnalytics from '@/components/ai-calling/CallingAnalytics';
 import LiveListenPlayer from '@/components/ai-calling/LiveListenPlayer';
 import { Combobox } from '@/components/ui/combobox';
 import StoreSelector from '@/components/ai-calling/StoreSelector';
+import { formatPersonName } from '@/lib/displayName';
 
 const STATUS_BADGE = {
   queued: 'bg-[#eef0ff] text-[#4f48a9]',
@@ -370,7 +371,7 @@ export default function AICalling() {
               ...Object.values(
                 queueRows.reduce((acc, q) => {
                   if (q.assigned_to_email && !acc[q.assigned_to_email]) {
-                    acc[q.assigned_to_email] = { value: q.assigned_to_email, label: q.assigned_to_name || q.assigned_to_email };
+                    acc[q.assigned_to_email] = { value: q.assigned_to_email, label: formatPersonName(q.assigned_to_name) || q.assigned_to_email };
                   }
                   return acc;
                 }, {})
@@ -457,7 +458,7 @@ export default function AICalling() {
                     <td className="px-2.5 py-3 text-[#7c86a2] whitespace-nowrap">{q.phone}</td>
                     <td className="px-2.5 py-3 whitespace-nowrap">{q.store_number || '—'}</td>
                     <td className="px-2.5 py-3 whitespace-nowrap">{q.renovation_type || '—'}</td>
-                    <td className="px-2.5 py-3 whitespace-nowrap">{q.assigned_to_name || '—'}</td>
+                    <td className="px-2.5 py-3 whitespace-nowrap">{formatPersonName(q.assigned_to_name) || '—'}</td>
                     <td className="px-2.5 py-3 whitespace-nowrap">
                       <span className="inline-flex px-[7px] py-1 rounded-full bg-[#eef0ff] text-[#4f48a9] text-[10px] font-bold">{q.priority}</span>
                     </td>

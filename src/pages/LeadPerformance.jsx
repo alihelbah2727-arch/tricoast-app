@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { Users, TrendingUp, MapPin } from 'lucide-react';
 import { getDisplayRegion } from '@/lib/regionUtils';
+import { formatPersonName, firstNameOf } from '@/lib/displayName';
 
 const STATUS_COLORS = {
   New: 'bg-blue-50 text-blue-700',
@@ -70,8 +71,8 @@ export default function LeadPerformance() {
   // Chart data
   const chartData = useMemo(() => {
     return repStats.map(r => ({
-      name: r.full_name?.split(' ')[0] || r.email?.split('@')[0] || '?',
-      fullName: r.full_name || r.email,
+      name: firstNameOf(r.full_name) || r.email?.split('@')[0] || '?',
+      fullName: formatPersonName(r.full_name) || r.email,
       total: r.total,
       Sold: r.byStatus['Sold'],
       'In Progress': r.byStatus['In Progress'],
@@ -85,7 +86,7 @@ export default function LeadPerformance() {
       const regionLeads = leads.filter(l => getDisplayRegion(l.region) === region);
       const reps = salesReps
         .map(rep => ({
-          name: rep.full_name || rep.email,
+          name: formatPersonName(rep.full_name) || rep.email,
           count: regionLeads.filter(l => l.assigned_to_email === rep.email).length,
         }))
         .filter(r => r.count > 0)
@@ -212,7 +213,7 @@ export default function LeadPerformance() {
                     ) : repStats.map(rep => (
                       <tr key={rep.id} className="border-b last:border-0 hover:bg-muted/20">
                         <td className="px-4 py-2.5">
-                          <p className="font-medium">{rep.full_name || rep.email}</p>
+                          <p className="font-medium">{formatPersonName(rep.full_name) || rep.email}</p>
                           <p className="text-xs text-muted-foreground">{rep.region || '—'}</p>
                         </td>
                         <td className="px-3 py-2.5 text-center font-semibold">{rep.total}</td>
@@ -285,7 +286,7 @@ export default function LeadPerformance() {
                 <tbody>
                   {repStats.filter(r => r.total > 0).map(rep => (
                     <tr key={rep.id} className="border-b last:border-0 hover:bg-muted/20">
-                      <td className="px-4 py-2.5 font-medium whitespace-nowrap">{rep.full_name || rep.email}</td>
+                      <td className="px-4 py-2.5 font-medium whitespace-nowrap">{formatPersonName(rep.full_name) || rep.email}</td>
                       {LEAD_STATUSES.map(s => (
                         <td key={s} className="px-3 py-2.5 text-center">
                           {rep.byStatus[s] > 0 ? (

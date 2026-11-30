@@ -12,6 +12,7 @@ import { formatCurrency, getAddOnType } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
 import PurchasingActionMenu from '@/components/purchasing/PurchasingActionMenu';
+import { formatPersonName } from '@/lib/displayName';
 
 export default function SoldQuotesList() {
   const [search, setSearch] = useState('');
@@ -179,7 +180,7 @@ export default function SoldQuotesList() {
                           <div className="text-xs text-muted-foreground truncate max-w-[200px]">{q.customer_address}</div>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-muted-foreground">{q.sales_rep_name || '—'}</td>
+                      <td className="px-4 py-3 text-muted-foreground">{formatPersonName(q.sales_rep_name) || '—'}</td>
                       <td className="px-4 py-3 text-muted-foreground">{q.renovation_type || '—'}</td>
                       <td className="px-4 py-3">
                         <Badge variant="outline" className="text-xs">

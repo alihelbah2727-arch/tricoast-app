@@ -7,6 +7,7 @@ import { FileText, Image as ImageIcon, Download, ChevronDown, ChevronUp, Upload,
 import { Button } from '@/components/ui/button';
 import QuoteComparisonTool from '@/components/customer/QuoteComparisonTool';
 import { useCurrentUser } from '@/lib/useCurrentUser';
+import { formatPersonName } from '@/lib/displayName';
 
 export default function CustomerPortal() {
   const [user, setUser] = useState(null);
@@ -59,7 +60,7 @@ export default function CustomerPortal() {
           <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="TriCoast" className="h-10" />
           <div>
             <h1 className="font-bold text-lg">Customer Portal</h1>
-            <p className="text-sm text-white/70">Welcome, {user.full_name}</p>
+            <p className="text-sm text-white/70">Welcome, {formatPersonName(user.full_name)}</p>
           </div>
         </div>
         <Button variant="ghost" className="text-white hover:bg-white/10" onClick={() => base44.auth.logout()}>

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { format } from 'date-fns';
 import { History, ArrowRight } from 'lucide-react';
+import { formatPersonName } from '@/lib/displayName';
 
 const ACTION_CONFIG = {
   quote_created:        { label: 'Quote Created',          color: 'bg-blue-100 text-blue-700' },
@@ -66,7 +67,7 @@ export default function QuoteActivityLog({ quoteId }) {
               </div>
               <p className="text-sm text-foreground">{log.description}</p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                {log.actor_name || log.actor_email}
+                {formatPersonName(log.actor_name) || log.actor_email}
                 {log.created_date && (
                   <> · {format(new Date(log.created_date), 'MMM d, yyyy h:mm a')}</>
                 )}

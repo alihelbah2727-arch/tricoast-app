@@ -8,6 +8,7 @@ import { ArrowLeft, FileText, User } from 'lucide-react';
 import StatusPill from '@/components/StatusPill';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
+import { formatPersonName } from '@/lib/displayName';
 
 export default function SalesRepProfile() {
   const { email } = useParams();
@@ -40,7 +41,7 @@ export default function SalesRepProfile() {
           <User className="w-5 h-5 text-primary" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold">{repUser?.full_name || decodedEmail}</h1>
+          <h1 className="text-2xl font-bold">{formatPersonName(repUser?.full_name) || decodedEmail}</h1>
           <p className="text-sm text-muted-foreground">{decodedEmail} · {repUser?.region || 'No region'}</p>
         </div>
       </div>

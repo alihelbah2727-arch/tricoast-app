@@ -2,6 +2,7 @@
 import React, { useState, Suspense, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
+import { firstNameOf } from '@/lib/displayName';
 import {
   FileSignature, Star,
   TrendingUp, Target, Zap, PhoneCall, BarChart2, MapPin, Calendar, ChevronDown, ChevronUp
@@ -195,7 +196,7 @@ export default function SalesDashboard() {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h2 className={`font-extrabold text-[#25231f] leading-tight ${briefingOpen ? 'text-2xl' : 'text-base'}`}>Daily briefing</h2>
-                <p className={briefingOpen ? 'text-sm text-[#6d675c] mb-4' : 'text-xs text-[#6d675c]'}>{greeting}, {user?.full_name?.split(' ')[0] || 'there'} 👋</p>
+                <p className={briefingOpen ? 'text-sm text-[#6d675c] mb-4' : 'text-xs text-[#6d675c]'}>{greeting}, {firstNameOf(user?.full_name) || 'there'} 👋</p>
               </div>
               <button
                 type="button"

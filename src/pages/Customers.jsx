@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { canWriteLeadAssignment, isSalesConsultant, withoutLeadAssignment, claimLeadForSelf } from '@/lib/leadAssignment';
+import { formatPersonName } from '@/lib/displayName';
 
 export default function Customers() {
   const [search, setSearch] = useState('');
@@ -221,7 +222,7 @@ export default function Customers() {
                 <SelectItem value="All">All Reps</SelectItem>
                 <SelectItem value="unassigned">Unassigned</SelectItem>
                 {salesReps.map(rep => (
-                  <SelectItem key={rep.email} value={rep.email}>{rep.full_name}</SelectItem>
+                  <SelectItem key={rep.email} value={rep.email}>{formatPersonName(rep.full_name)}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -402,7 +403,7 @@ export default function Customers() {
                     <SelectItem value={null}>Unassigned</SelectItem>
                     {salesReps.map(rep => (
                       <SelectItem key={rep.email} value={rep.email}>
-                        {rep.full_name} ({rep.email})
+                        {formatPersonName(rep.full_name)} ({rep.email})
                       </SelectItem>
                     ))}
                   </SelectContent>

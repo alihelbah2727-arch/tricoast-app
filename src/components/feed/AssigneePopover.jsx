@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Mail, Phone, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { formatPersonName } from '@/lib/displayName';
 
 export default function AssigneePopover({ name, allUsers }) {
   const [open, setOpen] = useState(false);
@@ -28,7 +29,7 @@ export default function AssigneePopover({ name, allUsers }) {
             <User className="w-4 h-4 text-primary" />
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-semibold truncate">{userRecord?.full_name || name}</p>
+            <p className="text-sm font-semibold truncate">{formatPersonName(userRecord?.full_name || name)}</p>
             <p className="text-xs text-muted-foreground capitalize">{userRecord?.role?.replace('_', ' ') || 'Team Member'}</p>
           </div>
         </div>

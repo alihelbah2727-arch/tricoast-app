@@ -27,6 +27,7 @@ import useJobAfsRollup from '@/lib/useJobAfsRollup';
 import AfsChangesCard from '@/components/scheduling/AfsChangesCard';
 import ScopeReviewAckStatus from '@/components/shared/ScopeReviewAckStatus';
 import EscalationPreviewDialog from '@/components/escalations/EscalationPreviewDialog';
+import { formatPersonName } from '@/lib/displayName';
 
 const ACTION_CONFIG = {
   quote_created:        { label: 'Quote Created',        color: 'bg-blue-100 text-blue-700' },
@@ -437,7 +438,7 @@ export default function JobDetailDrawer({ quote, onClose, autoOpenSchedule, inli
                     >
                       <option value="">— Unassigned —</option>
                       {allUsers.map(u => (
-                        <option key={u.id} value={u.email}>{u.full_name || u.email}</option>
+                        <option key={u.id} value={u.email}>{formatPersonName(u.full_name) || u.email}</option>
                       ))}
                     </select>
                     <div className="flex gap-1 justify-end">

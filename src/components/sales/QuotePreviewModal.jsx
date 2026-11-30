@@ -10,6 +10,7 @@ import { formatCurrency, getAddOnType, ADD_ON_TYPE_BADGES } from '@/lib/quoteUti
 import QuoteLineItemsSectioned from '@/components/sales/QuoteLineItemsSectioned';
 import { fetchCompleteRecords } from '@/lib/kpiFetch';
 import { format, parseISO } from 'date-fns';
+import { formatPersonName } from '@/lib/displayName';
 
 // Lazy-load the full Quote Builder and Quote Preview so the summary-only path
 // (and the standalone /quotes page that never opens this modal) doesn't pay
@@ -215,7 +216,7 @@ export default function QuotePreviewModal({ quoteId, onClose }) {
                   <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3">
                     <MetaItem label="Renovation" value={quote.renovation_type} />
                     <MetaItem label="Region" value={quote.region} />
-                    <MetaItem label="Sales Rep" value={quote.sales_rep_name} />
+                    <MetaItem label="Sales Rep" value={formatPersonName(quote.sales_rep_name)} />
                     <MetaItem label="Quote Date" value={fmtDate(quote.quote_date)} />
                     <MetaItem label="Site Visit" value={fmtDate(quote.site_visit_date)} />
                     <MetaItem label="Store" value={quote.store_number ? `#${quote.store_number}` : null} />

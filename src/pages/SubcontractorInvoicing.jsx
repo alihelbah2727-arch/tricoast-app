@@ -11,6 +11,7 @@ import PayoutHistoryList from '@/components/invoicing/PayoutHistoryList';
 import CreateInvoiceDialog from '@/components/invoicing/CreateInvoiceDialog';
 import { getPayWeekAlert } from '@/lib/invoicePayWeek';
 import { openInvoiceFile } from '@/lib/invoiceFile';
+import { formatPersonName } from '@/lib/displayName';
 
 const EMPTY = { position: 0, invoiced: 0, approved: 0, paid: 0, balance: 0, uninvoiced: 0, variance: 0 };
 
@@ -114,7 +115,7 @@ export default function SubcontractorInvoicing() {
         defaultJobId={preset.jobId}
         defaultTrade={preset.trade}
         contractorEmail={subcontractor?.email || user?.email}
-        contractorName={subcontractor?.name || user?.full_name}
+        contractorName={subcontractor?.name || formatPersonName(user?.full_name)}
       />
     </div>
   );

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Combobox } from '@/components/ui/combobox';
+import { formatPersonName } from '@/lib/displayName';
 
 export default function RepAssignPicker({ repName, repEmail, onSelect, className = '' }) {
   const { data: employees = [] } = useQuery({
@@ -13,13 +14,13 @@ export default function RepAssignPicker({ repName, repEmail, onSelect, className
 
   const options = employees.map(e => ({
     value: e.email,
-    label: e.full_name || e.email,
+    label: formatPersonName(e.full_name) || e.email,
   }));
 
   // If the current rep isn't in employees list, add them as an option so the combobox shows correctly
   const currentInList = employees.find(e => e.email === repEmail);
   if (repEmail && !currentInList) {
-    options.unshift({ value: repEmail, label: repName || repEmail });
+    options.unshift({ value: repEmail, label: formatPersonName(repName) || repEmail });
   }
 
   return (
@@ -36,7 +37,7 @@ export default function RepAssignPicker({ repName, repEmail, onSelect, className
           onSelect(emp.full_name, (emp.email || '').toLowerCase().trim(), emp.phone || '');
         }
       }}
-      placeholder={repName || 'Select sales rep...'}
+      placeholder={formatPersonName(repName) || 'Select sales rep...'}
       searchPlaceholder="Search by name or email..."
       emptyText="No sales reps found."
     />

@@ -658,7 +658,7 @@ export default function UsersPage() {
         open={!!confirmDeleteUser}
         onConfirm={() => { deleteMutation.mutate(confirmDeleteUser.id); setConfirmDeleteUser(null); }}
         onCancel={() => setConfirmDeleteUser(null)}
-        itemName={confirmDeleteUser?.full_name || confirmDeleteUser?.email}
+        itemName={formatName(confirmDeleteUser?.full_name || confirmDeleteUser?.email)}
       />
 
       {/* Pending Sign-in drilldown — users invited but not yet logged in */}

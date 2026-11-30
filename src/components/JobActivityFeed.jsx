@@ -16,6 +16,7 @@ import { useToast } from '@/components/ui/use-toast';
 import AssigneePopover from '@/components/feed/AssigneePopover';
 import PinActionDialog from '@/components/feed/PinActionDialog';
 import ActivitySummaryCard from '@/components/feed/ActivitySummaryCard';
+import { formatPersonName } from '@/lib/displayName';
 
 // ─── Snooze / dismiss helpers (localStorage) ────────────────────────────────
 
@@ -709,7 +710,7 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
                           )}
                         </div>
                         <div className="shrink-0 text-right">
-                          <p className="text-xs text-muted-foreground">{log.actor_name || log.actor_email || ''}</p>
+                          <p className="text-xs text-muted-foreground">{formatPersonName(log.actor_name) || log.actor_email || ''}</p>
                           <p className="text-xs text-muted-foreground">
                             {log.created_date ? format(new Date(log.created_date), 'MMM d, h:mm a') : ''}
                           </p>

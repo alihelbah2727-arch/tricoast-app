@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
+import { formatPersonName } from '@/lib/displayName';
 import AttachmentLightbox from '@/components/quote/AttachmentLightbox';
 
 export default function CustomerProfileDialog({ customer, onClose }) {
@@ -108,7 +109,7 @@ export default function CustomerProfileDialog({ customer, onClose }) {
               {customer.assigned_to_name && (
                 <div className="flex items-center gap-3 text-sm">
                   <span className="text-muted-foreground">Assigned to:</span>
-                  <span className="font-medium text-primary">{customer.assigned_to_name}</span>
+                  <span className="font-medium text-primary">{formatPersonName(customer.assigned_to_name)}</span>
                 </div>
               )}
             </TabsContent>

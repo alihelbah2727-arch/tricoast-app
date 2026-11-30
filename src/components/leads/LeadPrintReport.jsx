@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { formatSiteVisitWindow } from '@/components/quote/SiteVisitTimeWindowDialog';
+import { formatPersonName } from '@/lib/displayName';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&', '<': '<', '>': '>', '"': '"' }[c]));
 
@@ -63,7 +64,7 @@ export function buildReportHtml({ lead, linkedCustomer, customerQuotes = [], act
     ${row('Phone', linkedCustomer.phone)}
     ${row('Address', linkedCustomer.address)}
     ${row('Region', linkedCustomer.region)}
-    ${row('Assigned Rep', linkedCustomer.assigned_to_name)}
+    ${row('Assigned Rep', formatPersonName(linkedCustomer.assigned_to_name))}
   </table>` : '<p style="font-size:12px;color:#94a3b8;margin:6px 0">No customer record linked yet.</p>';
 
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Lead Report — ${esc(lead.customer_name)}</title>
@@ -94,7 +95,7 @@ export function buildReportHtml({ lead, linkedCustomer, customerQuotes = [], act
     ${row('Email', lead.email)}
     ${row('Phone', lead.phone)}
     ${row('Address', addressParts)}
-    ${row('Assigned Rep', lead.assigned_to_name ? `${lead.assigned_to_name} (${lead.assigned_to_email || ''})` : 'Unassigned')}
+    ${row('Assigned Rep', lead.assigned_to_name ? `${formatPersonName(lead.assigned_to_name)} (${lead.assigned_to_email || ''})` : 'Unassigned')}
     ${row('Store', lead.store_number ? `${lead.store_number}${lead.store_name ? ' — ' + lead.store_name : ''}` : '')}
     ${row('District', lead.district)}
     ${row('Project Type', lead.project_type)}

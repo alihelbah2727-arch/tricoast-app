@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ChevronDown, ChevronRight, Loader2, Search, SearchX } from 'lucide-react';
 import { formatCurrency } from '@/lib/reportingCurrency';
+import { formatPersonName } from '@/lib/displayName';
 
 const PAGE_SIZE = 50;
 
@@ -167,7 +168,7 @@ export default function HistoricalRecordsTable({ importId, region = 'all', regio
                       </td>
                       <td className="py-2 px-3 whitespace-nowrap">{row.status || row.status_raw || '—'}</td>
                       <td className="py-2 px-3 whitespace-nowrap">{row.region || '—'}</td>
-                      <td className="py-2 px-3 whitespace-nowrap">{row.assigned_to_name || '—'}</td>
+                      <td className="py-2 px-3 whitespace-nowrap">{formatPersonName(row.assigned_to_name) || '—'}</td>
                       <td className="py-2 px-3 whitespace-nowrap text-muted-foreground">{row.source || '—'}</td>
                       <td className="py-2 px-3 whitespace-nowrap text-muted-foreground">{row.lead_date || '—'}</td>
                       <td className="py-2 px-3 text-right tabular-nums">

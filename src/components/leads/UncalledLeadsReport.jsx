@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { PhoneCall, RefreshCw, AlertTriangle, PhoneOff, Ban, Store, UserX, Clock, Zap, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
+import { formatPersonName } from '@/lib/displayName';
 
 const REASON_META = {
   no_phone: { label: 'Missing Phone', Icon: PhoneOff, tone: 'red' },
@@ -170,7 +171,7 @@ export default function UncalledLeadsReport() {
                     </td>
                     <td className="px-3 py-2.5 whitespace-nowrap">{r.store_number || '—'}</td>
                     <td className="px-3 py-2.5 whitespace-nowrap">{r.lead_type || r.renovation_type || '—'}</td>
-                    <td className="px-3 py-2.5 whitespace-nowrap text-muted-foreground">{r.assigned_to_name || r.assigned_to_email || '—'}</td>
+                    <td className="px-3 py-2.5 whitespace-nowrap text-muted-foreground">{formatPersonName(r.assigned_to_name) || r.assigned_to_email || '—'}</td>
                     <td className="px-3 py-2.5">
                       <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-semibold ${tone.badge}`}>
                         <meta.Icon className="w-3 h-3" />

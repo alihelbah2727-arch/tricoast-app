@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/select';
 import { Sparkles, Loader2, Clock, Car, MapPin, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
+import { formatPersonName } from '@/lib/displayName';
 
 const RULE_LABEL = {
   existing_assignment: 'Assigned rep',
@@ -86,7 +87,7 @@ export default function FindBestAppointmentDialog({ open, leads, onClose, onBook
               {candidates.length === 0 && <SelectItem value="__none" disabled>No leads needing a site visit</SelectItem>}
               {candidates.map((l) => (
                 <SelectItem key={l.id} value={l.id}>
-                  {l.customer_name || 'Lead'} — {l.address}{l.city ? `, ${l.city}` : ''}{l.assigned_to_name ? ` · ${l.assigned_to_name}` : ''}
+                  {l.customer_name || 'Lead'} — {l.address}{l.city ? `, ${l.city}` : ''}{l.assigned_to_name ? ` · ${formatPersonName(l.assigned_to_name)}` : ''}
                 </SelectItem>
               ))}
             </SelectContent>

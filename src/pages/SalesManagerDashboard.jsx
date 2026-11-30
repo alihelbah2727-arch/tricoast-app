@@ -15,6 +15,7 @@ import {
 } from 'recharts';
 import DateRangeFilter, { getDateBounds } from '@/components/shared/DateRangeFilter';
 import { formatCurrency } from '@/lib/quoteUtils';
+import { formatPersonName, firstNameOf } from '@/lib/displayName';
 import {
   TrendingUp, Users, DollarSign, Target, Calendar, Filter,
   ArrowRight, Clock, FileSignature, FileClock, Package, Truck,
@@ -361,8 +362,8 @@ export default function SalesManagerDashboard() {
 
     const stats = new Map();
     salesReps.forEach(rep => stats.set(rep, {
-      name: rep.full_name?.split(' ')[0] || rep.email?.split('@')[0] || '?',
-      fullName: rep.full_name || rep.email,
+      name: firstNameOf(rep.full_name) || rep.email?.split('@')[0] || '?',
+      fullName: formatPersonName(rep.full_name) || rep.email,
       email: rep.email,
       leads: 0, quotes: 0, sold: 0, revenue: 0,
       soldLeads: 0, noOpportunityLeads: 0,
@@ -617,7 +618,7 @@ export default function SalesManagerDashboard() {
             className="text-xs border rounded-lg px-2.5 py-1.5 bg-background h-7"
           >
             <option value="">All Consultants</option>
-            {salesReps.map(rep => <option key={rep.email} value={rep.email}>{rep.full_name || rep.email}</option>)}
+            {salesReps.map(rep => <option key={rep.email} value={rep.email}>{formatPersonName(rep.full_name) || rep.email}</option>)}
           </select>
 
           {/* Region select */}
@@ -720,7 +721,7 @@ export default function SalesManagerDashboard() {
         startDate={startDate}
         endDate={endDate}
         filters={[
-          selectedRep ? `Consultant: ${salesReps.find(r => r.email === selectedRep)?.full_name || selectedRep}` : 'All consultants',
+          selectedRep ? `Consultant: ${formatPersonName(salesReps.find(r => r.email === selectedRep)?.full_name) || selectedRep}` : 'All consultants',
           selectedRegion ? `Region: ${selectedRegion}` : (isSalesManagerWithRegions ? `Regions: ${user.managed_regions.join(', ')}` : 'All regions'),
           selectedDistrict ? `District: ${selectedDistrict}` : null,
           selectedStore ? `Store: ${selectedStoreLabel || selectedStore}` : null,
