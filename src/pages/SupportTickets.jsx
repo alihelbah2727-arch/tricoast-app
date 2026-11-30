@@ -257,7 +257,7 @@ export default function SupportTickets() {
     setIsSendingReply(true);
     try {
       const reporter = resolveReporter(selectedTicket, allUsers);
-      await base44.functions.invoke('replySupportTicket', {
+      const res = await base44.functions.invoke('replySupportTicket', {
         ticket_id: selectedTicket.id,
         reply_message: replyMessage,
         reporter_email: reporter.email,
@@ -265,6 +265,15 @@ export default function SupportTickets() {
         attachments: replyAttachments,
         cc_emails: replyCc.split(',').map(e => e.trim()).filter(Boolean),
       });
+      // The reply is always saved; only some addresses may not have received it.
+      const payload = res?.data || res || {};
+      if (payload?.failed?.length > 0) {
+        toast({
+          variant: 'destructive',
+          title: 'Reply saved — some emails not sent',
+          description: `Could not email: ${payload.failed.map(f => f.email).join(', ')}`,
+        });
+      }
       setReplyMessage('');
       setReplyCc('');
       setReplyAttachments([]);

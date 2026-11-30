@@ -1,4 +1,17 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { isDeliverableAddress } from '../../shared/sendEmailGuard.ts';
+
+const normalizeEmail = (value: unknown): string => String(value || '').trim().toLowerCase();
+
+// An address can only be emailed when it looks like address@domain.tld. A domain
+// with no dot (or a trailing dot) is never a mailbox, so it is reported back
+// instead of being handed to the mail service.
+const isSendableEmail = (value: unknown): boolean => {
+  const email = normalizeEmail(value);
+  if (!isDeliverableAddress(email)) return false;
+  const domain = email.split('@')[1] || '';
+  return domain.includes('.') && !domain.endsWith('.');
+};
 
 Deno.serve(async (req) => {
   try {
@@ -11,7 +24,7 @@ Deno.serve(async (req) => {
 
     const { ticket_id, reply_message, reporter_email, reporter_name, attachments = [], cc_emails = [] } = await req.json();
 
-    if (!reporter_email || !reply_message) {
+    if (!reply_message) {
       return Response.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
@@ -55,30 +68,53 @@ Deno.serve(async (req) => {
       <p style="margin-top: 24px; color: #6b7280; font-size: 14px;">— Trico Astrenos Tech Support</p>
     `;
 
-    // Send to reporter
-    await base44.asServiceRole.integrations.Core.SendEmail({
-      to: reporter_email,
-      subject,
-      body: bodyHtml,
-      from_name: 'Trico Astrenos Support',
-    });
-
-    // Send CC copies
-    for (const ccEmail of cc_emails) {
-      await base44.asServiceRole.integrations.Core.SendEmail({
-        to: ccEmail,
-        subject: `[CC] ${subject}`,
-        body: bodyHtml,
-        from_name: 'Trico Astrenos Support',
-      });
+    // The reporter first, then every CC address, each one only once.
+    const recipients: { email: string; isReporter: boolean }[] = [];
+    const reporterEmail = normalizeEmail(reporter_email);
+    if (reporterEmail) recipients.push({ email: reporterEmail, isReporter: true });
+    for (const raw of Array.isArray(cc_emails) ? cc_emails : []) {
+      const email = normalizeEmail(raw);
+      if (email && !recipients.some((r) => r.email === email)) {
+        recipients.push({ email, isReporter: false });
+      }
     }
 
-    // Save reply to admin_notes with timestamp
+    const delivered: string[] = [];
+    const failed: { email: string; reason: string }[] = [];
+
+    for (const recipient of recipients) {
+      // An address that cannot receive mail is reported, never retried, so it
+      // can't stop the reply from reaching everyone else.
+      if (!isSendableEmail(recipient.email)) {
+        failed.push({ email: recipient.email, reason: 'This address cannot receive email.' });
+        continue;
+      }
+      try {
+        await base44.asServiceRole.integrations.Core.SendEmail({
+          to: recipient.email,
+          subject: recipient.isReporter ? subject : `[CC] ${subject}`,
+          body: bodyHtml,
+          from_name: 'Trico Astrenos Support',
+        });
+        delivered.push(recipient.email);
+      } catch (error) {
+        console.error(`replySupportTicket send failed for ${recipient.email}:`, error);
+        failed.push({
+          email: recipient.email,
+          reason: error?.message || 'The email service rejected this address.',
+        });
+      }
+    }
+
+    // Save reply to admin_notes with timestamp — this always happens, whatever
+    // the email service said about any single address.
     const ticket = await base44.asServiceRole.entities.SupportTicket.filter({ id: ticket_id });
     if (ticket.length > 0) {
       const existing = ticket[0].admin_notes || '';
       const timestamp = new Date().toLocaleString('en-CA', { timeZone: 'America/Toronto' });
-      const ccNote = cc_emails.length > 0 ? ` (CC: ${cc_emails.join(', ')})` : '';
+      const ccNote = recipients.filter((r) => !r.isReporter).length > 0
+        ? ` (CC: ${recipients.filter((r) => !r.isReporter).map((r) => r.email).join(', ')})`
+        : '';
       const updatedNotes = existing
         ? `${existing}\n\n---\nReply sent by ${user.email} on ${timestamp}${ccNote}:\n${reply_message}`
         : `Reply sent by ${user.email} on ${timestamp}${ccNote}:\n${reply_message}`;
@@ -88,7 +124,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    return Response.json({ success: true });
+    return Response.json({ success: true, delivered, failed });
   } catch (error) {
     console.error('replySupportTicket error:', error);
     return Response.json({ error: error.message }, { status: 500 });
