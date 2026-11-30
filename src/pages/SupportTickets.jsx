@@ -480,6 +480,43 @@ const CATEGORY_CONFIG = {
                 <p className="text-sm bg-muted rounded-lg p-3 whitespace-pre-wrap">{selectedTicket.message}</p>
               </div>
 
+              {/* Screenshots the reporter attached when submitting the ticket */}
+              {selectedTicket.attachments?.length > 0 && (
+                <div>
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">
+                    Screenshots & Attachments ({selectedTicket.attachments.length})
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedTicket.attachments.map((att, idx) => {
+                      const isImg = String(att.type || '').startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp)$/i.test(att.name || att.url || '');
+                      return (
+                        <a
+                          key={`${att.url}-${idx}`}
+                          href={att.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title={att.name}
+                          className="transition-opacity hover:opacity-85"
+                        >
+                          {isImg ? (
+                            <img
+                              src={att.url}
+                              alt={att.name || `Screenshot ${idx + 1}`}
+                              className="w-20 h-20 object-cover rounded-lg border"
+                            />
+                          ) : (
+                            <span className="flex items-center gap-1.5 text-xs border rounded-md px-2 py-1.5 bg-muted/50 max-w-[180px]">
+                              <Paperclip className="w-3.5 h-3.5 shrink-0" />
+                              <span className="truncate">{att.name || 'Attachment'}</span>
+                            </span>
+                          )}
+                        </a>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {/* AI Conversation */}
               {selectedTicket.conversation_id && (
                 <div>

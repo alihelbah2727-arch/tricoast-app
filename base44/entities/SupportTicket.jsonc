@@ -37,6 +37,28 @@
       "type": "string",
       "description": "The issue description submitted by the user"
     },
+    "attachments": {
+      "type": "array",
+      "default": [],
+      "description": "Screenshots and files the reporter attached when submitting the ticket. Shown in the ticket details so support staff can see the issue.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Original file name"
+          },
+          "url": {
+            "type": "string",
+            "description": "URL of the uploaded file"
+          },
+          "type": {
+            "type": "string",
+            "description": "MIME type, used to show image thumbnails"
+          }
+        }
+      }
+    },
     "conversation_id": {
       "type": "string",
       "description": "Agent conversation ID linked to this ticket (if escalated from AI chat)"

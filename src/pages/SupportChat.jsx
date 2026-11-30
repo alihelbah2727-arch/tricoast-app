@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import MessageBubble from '@/components/agent/MessageBubble';
 import TicketList from '@/components/support/TicketList';
 import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
+import ScreenshotPicker from '@/components/support/ScreenshotPicker';
 
 const BUG_KEYWORDS = ['bug', 'broken', 'error', 'crash', 'not working', 'issue', 'problem', 'glitch', 'fails', 'failed', 'fix'];
 
@@ -48,13 +49,12 @@ export default function SupportChat() {
   );
   const [selectedFile, setSelectedFile] = useState(null);
   const [uploading, setUploading] = useState(false);
-  const [directFile, setDirectFile] = useState(null);
+  const [directFiles, setDirectFiles] = useState([]);
   const [directUploading, setDirectUploading] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [clearing, setClearing] = useState(false);
   const bottomRef = useRef(null);
   const fileInputRef = useRef(null);
-  const directFileInputRef = useRef(null);
 
   useEffect(() => {
     async function init() {
@@ -124,6 +124,7 @@ export default function SupportChat() {
           user_email: user?.email,
           type: 'bug',
           conversation_id: conversation?.id,
+          file_urls: fileUrls,
         }).catch(() => {});
       }
     } catch (error) {
@@ -165,12 +166,18 @@ export default function SupportChat() {
     setDirectSending(true);
     try {
       let fileUrls = null;
-      
-      // Upload file if selected
-      if (directFile) {
+
+      // Upload every selected screenshot before the ticket is created, so the
+      // support team sees them attached to the ticket itself.
+      if (directFiles.length > 0) {
         setDirectUploading(true);
-        const uploadResponse = await base44.integrations.Core.UploadFile({ file: directFile });
-        fileUrls = [uploadResponse.file_url];
+        fileUrls = [];
+        for (const file of directFiles) {
+          const uploadResponse = await base44.integrations.Core.UploadFile({ file });
+          if (uploadResponse?.file_url) {
+            fileUrls.push({ name: file.name, url: uploadResponse.file_url, type: file.type || '' });
+          }
+        }
         setDirectUploading(false);
       }
       
@@ -185,10 +192,7 @@ export default function SupportChat() {
       });
       setDirectSent(true);
       setDirectMessage('');
-      setDirectFile(null);
-      if (directFileInputRef.current) {
-        directFileInputRef.current.value = '';
-      }
+      setDirectFiles([]);
       toast({ title: '✅ Support ticket created', description: 'An admin will follow up with you shortly.' });
     } catch (error) {
       console.error('Support ticket error:', error);
@@ -200,20 +204,6 @@ export default function SupportChat() {
       setDirectUploading(false);
     } finally {
       setDirectSending(false);
-    }
-  };
-
-  const handleDirectFileSelect = (e) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setDirectFile(file);
-    }
-  };
-
-  const handleRemoveDirectFile = () => {
-    setDirectFile(null);
-    if (directFileInputRef.current) {
-      directFileInputRef.current.value = '';
     }
   };
 
@@ -436,40 +426,14 @@ export default function SupportChat() {
                   </SelectContent>
                 </Select>
               </div>
-              {/* File Attachment */}
-              {directFile && (
-                <div className="flex items-center gap-2 p-2 bg-muted rounded-lg">
-                  <FileText className="w-4 h-4 text-muted-foreground" />
-                  <span className="text-sm text-muted-foreground flex-1 truncate">{directFile.name}</span>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6"
-                    onClick={handleRemoveDirectFile}
-                    disabled={directUploading}
-                  >
-                    <X className="w-3 h-3" />
-                  </Button>
-                </div>
-              )}
-              <div className="flex gap-2 items-center">
-                <input
-                  ref={directFileInputRef}
-                  type="file"
-                  onChange={handleDirectFileSelect}
-                  className="hidden"
-                  accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.gif,.csv,.xlsx"
-                />
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => directFileInputRef.current?.click()}
+              {/* Screenshots — several can be attached to one report */}
+              <div>
+                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Screenshots</label>
+                <ScreenshotPicker
+                  files={directFiles}
+                  onChange={setDirectFiles}
                   disabled={directUploading || directSending}
-                  className="gap-1"
-                >
-                  <Paperclip className="w-4 h-4" />
-                  Attach File
-                </Button>
+                />
               </div>
               <Textarea
                 placeholder="Describe your issue or request..."
@@ -483,7 +447,7 @@ export default function SupportChat() {
                 <Button variant="outline" onClick={() => setDirectDialogOpen(false)}>Cancel</Button>
                 <Button
                   onClick={handleDirectSend}
-                  disabled={(!directMessage.trim() && !directFile) || directSending || directUploading}
+                  disabled={(!directMessage.trim() && directFiles.length === 0) || directSending || directUploading}
                   className="gap-2"
                 >
                   {directSending || directUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
