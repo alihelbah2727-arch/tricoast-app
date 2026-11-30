@@ -278,6 +278,40 @@ export default async function(req) {
       return out;
     };
 
+    // ── A stale editor copy can never undo an approval decision ─────────────────
+    // The Quote Builder holds its rows in memory. An approval or rejection made
+    // while that editor is open (in Approvals, or by an admin in the builder) is
+    // stored on the record, but the editor's copy still says "Pending" — and this
+    // save used to write that stale copy straight back over the decision, so an
+    // approved custom item silently returned to the approval queue on the next
+    // save, and again on every save after it. A stored decision is now only ever
+    // replaced by a deliberate change:
+    //   • the payload carries its own decision (Approved/Rejected, or N/A once the
+    //     line is no longer a custom item), or
+    //   • the row was sent back for approval AFTER the decision — a price change
+    //     on an approved item, or an explicit resubmission (approval_reset_at).
+    // Anything else keeps the decision, its approver, its timestamp and the
+    // approved price, so the quote can't drift away from what was approved.
+    const reconcileApprovalDecision = (stored: any, incoming: any) => {
+      if (!stored || !incoming) return incoming;
+      if (!['Approved', 'Rejected'].includes(stored.approval_status)) return incoming;
+      const incomingStatus = incoming.approval_status;
+      if (incomingStatus && incomingStatus !== 'Pending') return incoming;
+      const resetAt = incoming.approval_reset_at ? Date.parse(incoming.approval_reset_at) : 0;
+      const decidedAt = stored.approved_at ? Date.parse(stored.approved_at) : 0;
+      if (resetAt && resetAt >= decidedAt) return incoming;
+      const unitPrice = svcNumber(stored.unit_price, 0);
+      return {
+        ...incoming,
+        approval_status: stored.approval_status,
+        approved_unit_price: stored.approved_unit_price ?? incoming.approved_unit_price,
+        approved_by: stored.approved_by ?? incoming.approved_by,
+        approved_at: stored.approved_at ?? incoming.approved_at,
+        unit_price: unitPrice,
+        total_price: unitPrice * svcNumber(incoming.quantity, 1),
+      };
+    };
+
     await Promise.all(svcToDelete.map((s) => retryWithBackoff(() => base44.asServiceRole.entities.ServiceLineItem.delete(s.id)).catch(() => {})));
     const savedServices = await Promise.all((Array.isArray(services) ? services : []).map((s) => {
       const { _key, id, created_date, updated_date, created_by, ...sData } = s;
@@ -285,7 +319,7 @@ export default async function(req) {
       if (!payload.client_row_id && s?._key != null) payload.client_row_id = String(s._key);
       const match = svcClaims.get(rowIdentity(s)) || claimRow(payload, oldSvcById, oldSvcByCid);
       if (match) {
-        return retryWithBackoff(() => base44.asServiceRole.entities.ServiceLineItem.update(match.id, payload));
+        return retryWithBackoff(() => base44.asServiceRole.entities.ServiceLineItem.update(match.id, reconcileApprovalDecision(match, payload)));
       }
       return retryWithBackoff(() => base44.asServiceRole.entities.ServiceLineItem.create(payload));
     }));
