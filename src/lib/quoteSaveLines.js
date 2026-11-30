@@ -43,6 +43,12 @@ export function buildLinePayloads(serviceItems = [], materialItems = []) {
  * churn that let repeated auto-saves multiply lines. Only the identity fields
  * are copied, so an edit made while the save was in flight is never overwritten.
  */
+// Fields the save owns the truth for: the approval decision and its audit trail.
+// The save reconciles these against what is stored (a stale editor copy can never
+// undo a newer decision), so the row must show what was actually stored — not the
+// stale value that would otherwise be sent back on every following save.
+const APPROVAL_FIELDS = ['approval_status', 'approved_unit_price', 'approved_by', 'approved_at', 'approval_reset_at'];
+
 export function applySavedLineIds(rows = [], savedRows = []) {
   const byCid = new Map();
   (savedRows || []).forEach(r => { if (r && r.id && r.client_row_id) byCid.set(String(r.client_row_id), r); });
@@ -51,8 +57,13 @@ export function applySavedLineIds(rows = [], savedRows = []) {
     const cid = rowCid(r);
     const saved = cid ? byCid.get(cid) : null;
     if (!saved) return r;
-    if (saved.id === r.id && saved.client_row_id === r.client_row_id) return r;
-    return { ...r, id: saved.id, client_row_id: saved.client_row_id };
+    const next = { ...r };
+    APPROVAL_FIELDS.forEach(f => { if (saved[f] !== undefined) next[f] = saved[f]; });
+    if (saved.id !== r.id || saved.client_row_id !== r.client_row_id) {
+      next.id = saved.id;
+      next.client_row_id = saved.client_row_id;
+    }
+    return next;
   });
   // Two on-screen rows sharing one record id are the same line shown twice (a
   // realtime refresh had already appended the row this save created). Collapse

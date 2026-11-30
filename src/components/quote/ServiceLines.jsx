@@ -352,8 +352,18 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
             updated[idx].approved_unit_price = null;
             updated[idx].approved_by = null;
             updated[idx].approved_at = null;
+            // Deliberate reset: the save compares this with the stored decision so
+            // the re-pricing re-opens approval instead of being ignored as stale.
+            updated[idx].approval_reset_at = new Date().toISOString();
           }
         }
+      }
+
+      // Sending an item back for approval (or any other explicit move to Pending)
+      // is a deliberate act, stamped so a save can tell it apart from an editor
+      // copy that merely still says Pending.
+      if (field === 'approval_status' && value === 'Pending') {
+        updated[idx].approval_reset_at = new Date().toISOString();
       }
 
       return updated;
