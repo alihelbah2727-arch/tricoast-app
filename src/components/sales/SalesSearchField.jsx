@@ -6,7 +6,7 @@ import { Search, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 
 const PLACEHOLDERS = {
-  lead: 'Search leads by #, name, phone…',
+  lead: 'Search leads by #, name, phone or Booking ID…',
   quote: 'Search quotes by customer name…',
 };
 

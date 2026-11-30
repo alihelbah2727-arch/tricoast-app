@@ -608,19 +608,25 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
     return { primaryLeads, allChildren: visibleChildren };
   })();
 
-  // The Leads search looks for a customer's first or last name — nothing else.
-  // Every word typed has to appear in the customer's name, so "smith" finds
-  // "Jane Smith" and "smith jane" finds her too, while an email, phone, address,
-  // rep, lead number or booking ID no longer pulls in unrelated leads.
-  const searchNameTokens = useMemo(
-    () => search.trim().toLowerCase().split(/\s+/).filter(Boolean),
-    [search]
-  );
+  // The Leads search matches a customer's first or last name, a lead number,
+  // a Home Depot Booking ID No. or a phone number — nothing else. Every word
+  // typed has to appear in the customer's name, so "smith jane" finds
+  // "Jane Smith", and the query's digits are matched against the lead number,
+  // booking ID and phone, so "1192", "Q260629-1192", "701697076" and
+  // "555-1234" all work. Email, address and rep no longer pull in leads.
+  const searchQuery = useMemo(() => {
+    const text = search.trim().toLowerCase();
+    return { tokens: text.split(/\s+/).filter(Boolean), digits: text.replace(/\D/g, '') };
+  }, [search]);
+
   const matchesSearch = (l) => {
-    if (!searchNameTokens.length) return true;
+    if (!searchQuery.tokens.length) return true;
     const name = (l.customer_name || '').toLowerCase();
-    if (!name) return false;
-    return searchNameTokens.every(token => name.includes(token));
+    if (name && searchQuery.tokens.every(token => name.includes(token))) return true;
+    if (searchQuery.digits.length < 2) return false;
+    return [l.lead_number, l.booking_id, l.phone].some(value =>
+      value ? String(value).replace(/\D/g, '').includes(searchQuery.digits) : false
+    );
   };
 
   // Leads with no activity in 48h+ (same logic as NonactionedLeadsBanner)
