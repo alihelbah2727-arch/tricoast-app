@@ -19,6 +19,7 @@ import { format } from 'date-fns';
 import CredentialFormDialog from '@/components/vendors/CredentialFormDialog';
 import CredentialBadge from '@/components/vendors/CredentialBadge';
 import { effectiveWsib, effectiveLiability } from '@/lib/complianceStatus';
+import RequestDocumentsDialog from '@/components/subcontractors/RequestDocumentsDialog';
 
 const TRADES = ['Plumbing', 'Electrical', 'HVAC', 'General', 'Tile', 'Carpentry', 'Multiple'];
 
@@ -811,10 +812,9 @@ function HomeDepotBadgesSection({ subcontractorId }) {
   );
 }
 
-function ComplianceSection({ subcontractor, credentials = [] }) {
+function ComplianceSection({ subcontractor, credentials = [], onRequestDocuments }) {
   const queryClient = useQueryClient();
   const [credDialog, setCredDialog] = useState(null);
-  const [sendingRenewal, setSendingRenewal] = useState(null);
 
   const createCred = useMutation({
     mutationFn: (data) => base44.entities.VendorCredential.create({ ...data, owner_id: subcontractor.id, owner_type: 'subcontractor', owner_name: subcontractor.name }),
@@ -836,20 +836,6 @@ function ComplianceSection({ subcontractor, credentials = [] }) {
     else createCred.mutate(form);
   };
 
-  const handleRequestRenewal = async (cred) => {
-    if (!subcontractor.email) { toast.error('No email on file for this subcontractor.'); return; }
-    setSendingRenewal(cred.id);
-    const credLabel = cred.credential_type + (cred.credential_label ? ` — ${cred.credential_label}` : '');
-    const expiryStr = cred.expiry_date ? new Date(cred.expiry_date).toLocaleDateString('en-CA', { dateStyle: 'long' }) : 'N/A';
-    await base44.integrations.Core.SendEmail({
-      to: subcontractor.email,
-      subject: `Action Required: Please Renew Your ${credLabel}`,
-      body: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;"><h2>Credential Renewal Required</h2><p>Dear ${subcontractor.name},</p><p>Your <strong>${credLabel}</strong> expires on <strong>${expiryStr}</strong>. Please renew it and send us a copy.</p><p>Thank you,<br/>Tricoast Renovations Operations Team</p></div>`,
-    });
-    toast.success(`Renewal request sent to ${subcontractor.email}`);
-    setSendingRenewal(null);
-  };
-
   const expiredCount = credentials.filter(c => c.status === 'Expired').length;
   const expiringCount = credentials.filter(c => c.status === 'Expiring Soon').length;
 
@@ -865,9 +851,14 @@ function ComplianceSection({ subcontractor, credentials = [] }) {
             </span>
           )}
         </div>
-        <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => setCredDialog('create')}>
-          <Plus className="w-3 h-3" /> Add
-        </Button>
+        <div className="flex items-center gap-1.5">
+          <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-amber-700 border-amber-200 hover:bg-amber-50" onClick={() => onRequestDocuments?.()}>
+            <Send className="w-3 h-3" /> Request documents
+          </Button>
+          <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => setCredDialog('create')}>
+            <Plus className="w-3 h-3" /> Add
+          </Button>
+        </div>
       </div>
 
       {credentials.length === 0 ? (
@@ -890,9 +881,9 @@ function ComplianceSection({ subcontractor, credentials = [] }) {
                 )}
               </div>
               <div className="flex gap-0.5 shrink-0 items-start">
-                {(c.status === 'Expired' || c.status === 'Expiring Soon') && subcontractor.email && (
-                  <Button variant="ghost" size="sm" className="h-7 text-xs gap-1 text-amber-700 hover:bg-amber-50" onClick={() => handleRequestRenewal(c)} disabled={sendingRenewal === c.id}>
-                    {sendingRenewal === c.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />} Request
+                {(c.status === 'Expired' || c.status === 'Expiring Soon') && (
+                  <Button variant="ghost" size="sm" className="h-7 text-xs gap-1 text-amber-700 hover:bg-amber-50" onClick={() => onRequestDocuments?.(`cred-${c.id}`)}>
+                    <Send className="w-3 h-3" /> Request
                   </Button>
                 )}
                 <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setCredDialog(c)}><Pencil className="w-3 h-3" /></Button>
@@ -996,6 +987,7 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [docLabel, setDocLabel] = useState('');
   const [bulkDialog, setBulkDialog] = useState(false);
+  const [requestDocs, setRequestDocs] = useState(null); // null | { preselectId }
   
   // Find parent and children for context
   const parent = subcontractor.parent_subcontractor_id ? allSubcontractors.find(s => s.id === subcontractor.parent_subcontractor_id) : null;
@@ -1157,7 +1149,15 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
           if (!hasAny) return null;
           return (
             <div className="mt-2 pt-2 border-t">
-              <p className="text-xs font-semibold text-muted-foreground mb-1.5 flex items-center gap-1"><ShieldCheck className="w-3 h-3" />Compliance</p>
+              <div className="flex items-center justify-between mb-1.5">
+                <p className="text-xs font-semibold text-muted-foreground flex items-center gap-1"><ShieldCheck className="w-3 h-3" />Compliance</p>
+                <button
+                  onClick={() => setRequestDocs({})}
+                  className="text-xs font-medium text-primary hover:underline flex items-center gap-1"
+                >
+                  <Send className="w-3 h-3" /> Request expired
+                </button>
+              </div>
               <div className="flex flex-wrap gap-x-4 gap-y-1">
                 {liability.expiry && (() => {
                   const d = new Date(liability.expiry);
@@ -1271,7 +1271,11 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
         </TabsContent>
 
         <TabsContent value="compliance_docs" className="flex-1 overflow-y-auto p-5 mt-0 space-y-6">
-          <ComplianceSection subcontractor={subcontractor} credentials={credentials} />
+          <ComplianceSection
+            subcontractor={subcontractor}
+            credentials={credentials}
+            onRequestDocuments={(preselectId) => setRequestDocs({ preselectId })}
+          />
 
           <HomeDepotBadgesSection subcontractorId={subcontractor.id} />
 
@@ -1320,6 +1324,14 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
           <NotesLog subcontractor={subcontractor} updateMutation={updateMutation} />
         </TabsContent>
       </Tabs>
+
+      <RequestDocumentsDialog
+        open={!!requestDocs}
+        onClose={() => setRequestDocs(null)}
+        subcontractor={subcontractor}
+        credentials={credentials}
+        preselectId={requestDocs?.preselectId}
+      />
 
       <BulkInstallersUploadDialog
         open={bulkDialog}
