@@ -38,6 +38,7 @@ export default function HdMaterialPanel({ open, onOpenChange, onSelect }) {
           </SheetTitle>
           <SheetDescription className="text-xs">
             Find a homedepot.ca product — its name, SKU, price and description fill the material line.
+            {hd.region && <span className="mt-1 block font-medium text-foreground">Checking stock in {hd.region} stores.</span>}
           </SheetDescription>
         </SheetHeader>
 

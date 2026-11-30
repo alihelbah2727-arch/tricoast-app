@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import * as cheerio from 'npm:cheerio@1.0.0-rc.12';
+import { normalizeProvince } from '../../shared/provinceRegion.ts';
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 const MAX_RESULTS = 8;
@@ -65,10 +66,15 @@ async function scrapeSearch(query: string) {
   }
 }
 
-/** Web-search lookup for Home Depot Canada products. */
-async function webSearch(base44, query: string) {
+/** Web-search lookup for Home Depot Canada products, scoped to the consultant's region. */
+async function webSearch(base44, query: string, region = '') {
+  const regionNote = region
+    ? `The consultant works in ${region}, Canada — only return products that are sold and available for pickup or delivery in ${region} stores, ` +
+      `and report stock status as it stands for a ${region} store. `
+    : '';
   const prompt =
     `Search the Home Depot Canada website (homedepot.ca) for products matching: "${query}". ` +
+    regionNote +
     `Return up to ${MAX_RESULTS} real products sold on homedepot.ca that match the search, most relevant first. ` +
     `For each product give the exact product name as shown on homedepot.ca, its SKU / model number, ` +
     `its current selling price in Canadian dollars (number only, no currency symbol, before tax), ` +
@@ -125,13 +131,17 @@ async function webSearch(base44, query: string) {
 
 /** Ask the product pages themselves when a returned product's stock state came
  *  back empty. Runs only when at least one result is unknown. */
-async function fillUnknownStock(base44, results: any[]) {
+async function fillUnknownStock(base44, results: any[], region = '') {
   const unknown = results.filter((r) => r.availability === 'unknown' && r.product_url);
   if (!unknown.length) return results;
   try {
+    const regionNote = region
+      ? `Judge availability for a store in ${region}, Canada — pickup in ${region} or delivery to ${region} counts as in stock. `
+      : '';
     const prompt =
       `Check the current stock status on each of these Home Depot Canada product pages and report it per URL as exactly ` +
-      `one of "In stock", "Out of stock" or "Unknown". Judge only from the live product page: "In stock" when it can be ` +
+      `one of "In stock", "Out of stock" or "Unknown". ` + regionNote +
+      `Judge only from the live product page: "In stock" when it can be ` +
       `added to cart, picked up or shipped; "Out of stock" when the page says out of stock, sold out or not available.\n` +
       unknown.map((r, i) => `${i + 1}. ${r.name} — ${r.product_url}`).join('\n');
     const res = await base44.integrations.Core.InvokeLLM({
@@ -177,16 +187,21 @@ export default async function (req) {
     const query = String(body.query || body.productName || '').trim();
     if (!query) return Response.json({ error: 'query is required' }, { status: 400 });
 
+    // The consultant's own profile region decides which Home Depot region the
+    // search checks. A region sent by the client is only a fallback for a profile
+    // that has none, so a caller can never search on someone else's region.
+    const region = normalizeProvince(user.region) || normalizeProvince(body.region);
+
     let results = await scrapeSearch(query);
     let source = 'homedepot.ca';
     if (!results.length) {
-      results = await webSearch(base44, query);
+      results = await webSearch(base44, query, region);
       source = 'web';
     }
 
-    results = await fillUnknownStock(base44, results);
+    results = await fillUnknownStock(base44, results, region);
 
-    return Response.json({ success: true, source, query, results, product: results[0] || null });
+    return Response.json({ success: true, source, query, region, results, product: results[0] || null });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
