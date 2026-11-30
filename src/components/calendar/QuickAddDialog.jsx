@@ -16,6 +16,7 @@ const MODES = [
   { k: 'follow_up', l: 'Follow-up' },
   { k: 'trade_start', l: 'Trade Start' },
   { k: 'meeting', l: 'Virtual Meeting' },
+  { k: 'event', l: 'Event' },
 ];
 
 export default function QuickAddDialog({ open, onClose, date, leads = [], quotes = [], onSaved, initialMode = 'follow_up' }) {
@@ -67,9 +68,12 @@ export default function QuickAddDialog({ open, onClose, date, leads = [], quotes
     } finally { setSaving(false); }
   };
 
+  // Virtual meetings and events share the same event form.
+  const isScheduled = mode === 'meeting' || mode === 'event';
+
   return (
     <Dialog open={open} onOpenChange={(o) => !o && close()}>
-      <DialogContent className={mode === 'meeting' ? 'max-w-lg' : 'max-w-md'}>
+      <DialogContent className={isScheduled ? 'max-w-lg' : 'max-w-md'}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Plus className="w-4 h-4 text-primary" /> Quick add — {dateStr ? new Date(dateStr + 'T00:00:00').toLocaleDateString() : ''}
@@ -87,13 +91,14 @@ export default function QuickAddDialog({ open, onClose, date, leads = [], quotes
 
         <div className="space-y-3">
           <div>
-            <Label className="text-xs">{mode === 'meeting' ? 'Meeting date' : 'Date'}</Label>
+            <Label className="text-xs">{mode === 'meeting' ? 'Meeting date' : mode === 'event' ? 'Event date' : 'Date'}</Label>
             <input type="date" value={dateStr} onChange={(e) => setDateStr(e.target.value)} className="mt-1 flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring" />
           </div>
 
-          {mode === 'meeting' ? (
+          {isScheduled ? (
             <VirtualMeetingForm
               date={dateStr}
+              eventType={mode === 'event' ? 'Event' : 'Virtual'}
               onDateChange={setDateStr}
               onCreated={(meeting) => onSaved && onSaved({ mode, dateStr, meeting })}
             />
@@ -142,8 +147,8 @@ export default function QuickAddDialog({ open, onClose, date, leads = [], quotes
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={close} disabled={saving}>{mode === 'meeting' ? 'Close' : 'Cancel'}</Button>
-          {mode !== 'meeting' && (
+          <Button variant="outline" onClick={close} disabled={saving}>{isScheduled ? 'Close' : 'Cancel'}</Button>
+          {!isScheduled && (
             <Button onClick={save} disabled={saving || !dateStr}>{saving ? 'Saving…' : 'Save'}</Button>
           )}
         </DialogFooter>

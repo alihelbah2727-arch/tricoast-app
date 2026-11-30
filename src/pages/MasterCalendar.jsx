@@ -57,6 +57,10 @@ const EVENT_TYPES = {
 // type colour, so a trade is recognisable the same way on both views.
 function eventStyle(ev) {
   const base = EVENT_TYPES[ev.type] || EVENT_TYPES.job_start;
+  // A plain calendar event uses the meeting event type but has no video link.
+  if (ev.type === 'meeting' && ev.meta?.isEvent) {
+    return { ...base, label: 'Event', dot: 'bg-violet-500', chip: 'bg-violet-50 text-violet-700', icon: CalendarDays };
+  }
   const trade = getTradeStyle(ev?.meta?.trade);
   if (trade && (ev.type === 'trade_start' || ev.type === 'tentative_date')) {
     return { ...base, dot: trade.dot, chip: trade.chip };
@@ -321,7 +325,8 @@ export default function MasterCalendar() {
       const ctxT = { customer: q?.customer_name || '', rep: q?.sales_rep_name || '', region: q?.region || '', reno: q?.renovation_type || '', pm: q?.project_manager_name || '', status: q?.status || '', sub: t.assigned_contractor_name || t.trade || '' };
       push(t.start_date, 'gantt_task', `${t.name || t.trade || 'Task'} — ${cust}`, subParts.join(' · '), q ? `/quote/${q.id}` : null, { kind: 'task', id: t.id, field: 'start_date', trade: t.trade }, ctxT);
     });
-    // Virtual meetings created from the event form — each carries its video link.
+    // Meetings and events created from the event form: a virtual meeting carries
+    // its video link, a plain event has none.
     (data.meetings || []).forEach(m => {
       const range = [m.start_time, m.end_time].filter(Boolean).join(' – ');
       const invites = (m.invitee_emails || []).length;
@@ -332,7 +337,8 @@ export default function MasterCalendar() {
         invites ? `${invites} invitee${invites !== 1 ? 's' : ''}` : null,
         rsvp?.total ? `${rsvp.accepted} accepted · ${rsvp.declined} declined · ${rsvp.awaiting} awaiting` : null,
       ].filter(Boolean).join(' · ');
-      push(m.meeting_date, 'meeting', `Virtual Meeting — ${m.title}`, sub, null, { kind: 'meeting', id: m.id, field: 'meeting_date', rsvp }, {});
+      const isEvent = m.event_type === 'Event';
+      push(m.meeting_date, 'meeting', `${isEvent ? 'Event' : 'Virtual Meeting'} — ${m.title}`, sub, null, { kind: 'meeting', id: m.id, field: 'meeting_date', rsvp, isEvent }, {});
     });
     return evs;
   }, [data, quoteMap, leadMap]);
@@ -1331,7 +1337,7 @@ export default function MasterCalendar() {
         quotes={data?.quotes || []}
         onClose={() => setQuickAdd({ open: false, date: null, mode: null })}
         onSaved={async (info) => {
-          if (info?.mode !== 'meeting') toast.success('Added');
+          if (info?.mode !== 'meeting' && info?.mode !== 'event') toast.success('Added');
           await refetch();
         }}
       />

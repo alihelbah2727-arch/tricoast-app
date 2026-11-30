@@ -68,10 +68,27 @@ export function inviteHtml(meeting: any, previousDate?: string, rsvpToken?: stri
     cells('Organizer', meeting.organizer_name || meeting.organizer_email || ''),
   ].join('');
 
-  const headline = previousDate ? 'This meeting has been moved' : "You're invited to a virtual meeting";
+  // A plain event has no video link, so its invitation is a meeting notice
+  // instead of a "join the video call" email.
+  const isVirtual = !!String(meeting.meeting_link || '').trim();
+  const headline = previousDate
+    ? 'This meeting has been moved'
+    : isVirtual ? "You're invited to a virtual meeting" : "You're invited to a meeting";
   const subline = previousDate
-    ? 'The date below has changed. Your video link is the same — there is no new link to save.'
+    ? (isVirtual
+      ? 'The date below has changed. Your video link is the same — there is no new link to save.'
+      : 'The date below has changed.')
     : 'The details are below.';
+  const joinBlock = isVirtual ? `
+  <p style="margin-top: 20px;">
+    <a href="${esc(meeting.meeting_link)}" style="display: inline-block; padding: 12px 22px; background-color: #ea580c; color: #ffffff; text-decoration: none; border-radius: 6px; font-weight: bold;">Join video meeting →</a>
+  </p>` : '';
+  const linkBlock = isVirtual ? `
+  <p style="margin-top: 16px; font-size: 13px; color: #555;">
+    Or open this link in your browser:<br/>
+    <a href="${esc(meeting.meeting_link)}" style="color:#ea580c; word-break: break-all;">${esc(meeting.meeting_link)}</a>
+  </p>
+  <p style="font-size: 13px; color: #555;">No app or download needed — the meeting opens in your browser.</p>` : '';
 
   return `<!DOCTYPE html>
 <html>
@@ -92,16 +109,9 @@ export function inviteHtml(meeting: any, previousDate?: string, rsvpToken?: stri
 
   ${meeting.description ? `<p style="margin-top:16px;white-space:pre-wrap;">${esc(meeting.description)}</p>` : ''}
 
-  <p style="margin-top: 20px;">
-    <a href="${esc(meeting.meeting_link)}" style="display: inline-block; padding: 12px 22px; background-color: #ea580c; color: #ffffff; text-decoration: none; border-radius: 6px; font-weight: bold;">Join video meeting →</a>
-  </p>
+  ${joinBlock}
 ${rsvpBlock(rsvpToken)}
-
-  <p style="margin-top: 16px; font-size: 13px; color: #555;">
-    Or open this link in your browser:<br/>
-    <a href="${esc(meeting.meeting_link)}" style="color:#ea580c; word-break: break-all;">${esc(meeting.meeting_link)}</a>
-  </p>
-  <p style="font-size: 13px; color: #555;">No app or download needed — the meeting opens in your browser.</p>
+  ${linkBlock}
   <p style="margin-top: 24px; font-size: 12px; color: #888;">Sent from Tri Coast OS on behalf of ${esc(meeting.organizer_name || meeting.organizer_email)}.</p>
 </body>
 </html>`;
@@ -130,6 +140,7 @@ export function reminderHtml(meeting: any, window: ReminderWindow): string {
     timeRange ? cells('Time', timeRange) : '',
     cells('Organizer', meeting.organizer_name || meeting.organizer_email || ''),
   ].join('');
+  const isVirtual = !!String(meeting.meeting_link || '').trim();
 
   return `<!DOCTYPE html>
 <html>
@@ -142,13 +153,13 @@ export function reminderHtml(meeting: any, window: ReminderWindow): string {
   </div>
 
   <p style="font-size:16px;font-weight:bold;margin:0 0 6px;">Your meeting starts ${esc(reminderLead(window))}</p>
-  <p style="margin:0;">Here are the details and your video link.</p>
+  <p style="margin:0;">${isVirtual ? 'Here are the details and your video link.' : 'Here are the details.'}</p>
 
   <table style="border-collapse: collapse; width: 100%; max-width: 600px; margin-top: 12px;">
     ${rows}
   </table>
 
-  <p style="margin-top: 20px;">
+  ${isVirtual ? `<p style="margin-top: 20px;">
     <a href="${esc(meeting.meeting_link)}" style="display: inline-block; padding: 12px 22px; background-color: #ea580c; color: #ffffff; text-decoration: none; border-radius: 6px; font-weight: bold;">Join video meeting →</a>
   </p>
 
@@ -156,7 +167,7 @@ export function reminderHtml(meeting: any, window: ReminderWindow): string {
     Or open this link in your browser:<br/>
     <a href="${esc(meeting.meeting_link)}" style="color:#ea580c; word-break: break-all;">${esc(meeting.meeting_link)}</a>
   </p>
-  <p style="font-size: 13px; color: #555;">No app or download needed — the meeting opens in your browser.</p>
+  <p style="font-size: 13px; color: #555;">No app or download needed — the meeting opens in your browser.</p>` : ''}
   <p style="margin-top: 24px; font-size: 12px; color: #888;">Sent from Tri Coast OS on behalf of ${esc(meeting.organizer_name || meeting.organizer_email)}.</p>
 </body>
 </html>`;

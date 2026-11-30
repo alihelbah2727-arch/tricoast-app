@@ -1,7 +1,7 @@
 {
   "name": "CalendarMeeting",
   "type": "object",
-  "description": "A virtual meeting created from the Master Calendar event form. Carries the generated video meeting link and the list of invitees (internal app users and external guests) the invitation was emailed to. A recurring meeting is stored as one record per occurrence, all sharing a series_id, so calendar, RSVP and reminder flows work unchanged while the organizer can still edit or cancel the series. Read access is scoped to the organizer for consultants (role 'user') - their own created_by_id records plus meetings whose organizer_email is their own, which covers recurring occurrences created server-side - so a consultant can never read another consultant's calendar event. The wider staff roles keep reading every meeting.",
+  "description": "A calendar entry created from the Master Calendar event form: either a virtual meeting (carries a generated video meeting link, invitations and RSVP responses) or an ordinary event (no video link, optionally invited). A recurring entry is stored as one record per occurrence, all sharing a series_id, so calendar, RSVP and reminder flows work unchanged while the organizer can still edit or cancel the series. Read access is scoped to the organizer for consultants (role 'user') - their own created_by_id records plus meetings whose organizer_email is their own, which covers recurring occurrences created server-side - so a consultant can never read another consultant's calendar event. The wider staff roles keep reading every meeting.",
   "properties": {
     "title": {
       "type": "string",
@@ -10,6 +10,19 @@
     "description": {
       "type": "string",
       "description": "Agenda / notes included in the invitation"
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "Virtual",
+        "Event"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ],
+      "default": "Virtual",
+      "description": "Virtual = a video meeting with a generated meeting link; Event = an ordinary calendar event with no video link. Entries saved before this field existed have no value and are treated as Virtual."
     },
     "meeting_date": {
       "type": "string",
@@ -26,7 +39,7 @@
     },
     "meeting_link": {
       "type": "string",
-      "description": "Generated video meeting link \u2014 opens in the browser, no download required"
+      "description": "Generated video meeting link \u2014 opens in the browser, no download required. Empty for an Event."
     },
     "meeting_provider": {
       "type": "string",

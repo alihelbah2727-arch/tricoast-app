@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
-import { Video, Loader2, Copy, Check, X, Mail, CalendarCheck } from 'lucide-react';
+import { Video, CalendarPlus, Loader2, Copy, Check, X, Mail, CalendarCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAllUsers } from '@/lib/useAllUsers';
 import TeamInviteePicker, { emailsForRoles } from '@/components/calendar/TeamInviteePicker';
@@ -34,12 +34,19 @@ const plusOneHour = (time) => {
   return `${String(h + 1).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 };
 
+const INVITE_CHOICES = [
+  { k: 'save', l: 'Save only' },
+  { k: 'send', l: 'Send invitations' },
+];
+
 /**
- * Virtual meeting form used inside the calendar's event form.
- * Submits to sendMeetingInvites, which creates the video link and emails the
- * invitation to every selected team member and guest.
+ * Event form used inside the calendar's quick-add panel.
+ * eventType 'Virtual' creates a video meeting link and emails the invitation;
+ * eventType 'Event' saves an ordinary calendar event, with or without invitations.
  */
-export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
+export default function VirtualMeetingForm({ date, onCreated, onDateChange, eventType = 'Virtual' }) {
+  const isEvent = eventType === 'Event';
+  const { user } = useAuth();
   const [title, setTitle] = useState('');
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('10:00');
@@ -48,12 +55,15 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
   const [guests, setGuests] = useState([]);
   const [teamEmails, setTeamEmails] = useState([]);
   const [inviteeRoles, setInviteeRoles] = useState([]);
+  // Ordinary events can be saved quietly or sent out like a meeting invite.
+  const [inviteMode, setInviteMode] = useState('save');
+  const sendInvites = !isEvent || inviteMode === 'send';
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState(null);
   const [copied, setCopied] = useState(false);
   const [meetings, setMeetings] = useState([]);
   const [loadingMeetings, setLoadingMeetings] = useState(false);
-  // Recurrence: off by default; when on, one meeting is created per occurrence.
+  // Recurrence: off by default; when on, one entry is created per occurrence.
   const [recurring, setRecurring] = useState(false);
   const [frequency, setFrequency] = useState('weekly');
   const [interval, setIntervalValue] = useState('1');
@@ -86,7 +96,7 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
   // Availability and the suggested times only cover the chosen day, so only that
   // day's meetings are loaded.
   useEffect(() => {
-    if (!date) return undefined;
+    if (!date || !sendInvites) return undefined;
     let cancelled = false;
     setLoadingMeetings(true);
     base44.entities.CalendarMeeting
@@ -103,7 +113,7 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
       })
       .finally(() => { if (!cancelled) setLoadingMeetings(false); });
     return () => { cancelled = true; };
-  }, [date]);
+  }, [date, sendInvites]);
 
   const pickSlot = (slot) => {
     setStartTime(slot.start_time);
@@ -135,7 +145,7 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
   const submit = async () => {
     if (sending) return;
     if (!title.trim()) {
-      toast.error('Add a meeting title');
+      toast.error(isEvent ? 'Add an event title' : 'Add a meeting title');
       return;
     }
     if (startTime && endTime && endTime <= startTime) {
@@ -143,9 +153,10 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
       return;
     }
     setSending(true);
+    const noun = isEvent ? 'event' : 'meeting';
     try {
       // Final availability recheck: the slot may have been taken since it was shown.
-      if (teamInvitees.length > 0 && date) {
+      if (sendInvites && teamInvitees.length > 0 && date) {
         const fresh = await base44.entities.CalendarMeeting
           .filter({ meeting_date: { $gte: date, $lte: date } }, { limit: 200 })
           .then(page => (Array.isArray(page) ? page : page?.items || []))
@@ -164,7 +175,9 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
         }
       }
 
-      // A recurring meeting becomes one record per occurrence, created and invited
+      const attendees = sendInvites ? invitees : [];
+
+      // A recurring entry becomes one record per occurrence, created (and invited)
       // together by the server so the series can be edited or cancelled as a unit.
       if (recurring) {
         if (occurrencePlan.error) {
@@ -177,7 +190,8 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
           start_time: startTime,
           end_time: endTime,
           description: description.trim(),
-          invitee_emails: invitees,
+          event_type: eventType,
+          invitee_emails: attendees,
           series_id: seriesId,
           recurrence_frequency: frequency,
           recurrence_interval: Math.max(1, Number(interval) || 1),
@@ -186,20 +200,46 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
         const seriesPayload = res?.data || {};
         const createdMeetings = seriesPayload.meetings || [];
         if (!createdMeetings.length) {
-          throw new Error(seriesPayload.error || 'Failed to create the meetings');
+          throw new Error(seriesPayload.error || `Failed to create the ${noun}s`);
         }
         setResult(seriesPayload);
         onCreated?.(createdMeetings[0]);
 
+        if (!sendInvites) {
+          toast.success(`${createdMeetings.length} ${noun}s saved to the calendar`);
+          return;
+        }
         const seriesDelivery = seriesPayload.delivery || [];
         const seriesFailed = seriesDelivery.filter(d => d.status === 'failed').length;
         if (!seriesDelivery.length) {
-          toast.success(`${createdMeetings.length} meetings created with video links`);
+          toast.success(isEvent
+            ? `${createdMeetings.length} events saved to the calendar`
+            : `${createdMeetings.length} meetings created with video links`);
         } else if (seriesFailed === 0) {
-          toast.success(`${createdMeetings.length} meetings created — invitations sent`);
+          toast.success(`${createdMeetings.length} ${noun}s created — invitations sent`);
         } else {
-          toast.warning(`${createdMeetings.length} meetings created — ${seriesFailed} invitations failed`);
+          toast.warning(`${createdMeetings.length} ${noun}s created — ${seriesFailed} invitations failed`);
         }
+        return;
+      }
+
+      // Saved quietly: an ordinary event with no invitations and no video link.
+      if (!sendInvites) {
+        const created = await base44.entities.CalendarMeeting.create({
+          title: title.trim(),
+          description: description.trim(),
+          meeting_date: date,
+          start_time: startTime,
+          end_time: endTime,
+          event_type: 'Event',
+          organizer_email: user?.email || '',
+          organizer_name: user?.full_name || user?.email || '',
+          invitee_emails: [],
+          invite_status: 'Sent',
+        });
+        setResult({ meeting: created, delivery: [] });
+        onCreated?.(created);
+        toast.success('Event saved to the calendar');
         return;
       }
 
@@ -209,21 +249,26 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
         start_time: startTime,
         end_time: endTime,
         description: description.trim(),
-        invitee_emails: invitees,
+        event_type: eventType,
+        invitee_emails: attendees,
       });
       const payload = res?.data || {};
-      if (!payload.meeting) throw new Error(payload.error || 'Failed to create the meeting');
+      if (!payload.meeting) throw new Error(payload.error || `Failed to create the ${noun}`);
       setResult(payload);
       onCreated?.(payload.meeting);
 
       const delivery = payload.delivery || [];
       const failed = delivery.filter(d => d.status === 'failed').length;
       const sent = delivery.length - failed;
-      if (!delivery.length) toast.success('Meeting created with a video link');
-      else if (failed === 0) toast.success(`Invitation sent to ${sent} ${sent === 1 ? 'person' : 'people'}`);
-      else toast.warning(`Invitation sent to ${sent}, ${failed} failed`);
+      if (!delivery.length) {
+        toast.success(isEvent ? 'Event saved to the calendar' : 'Meeting created with a video link');
+      } else if (failed === 0) {
+        toast.success(`Invitation sent to ${sent} ${sent === 1 ? 'person' : 'people'}`);
+      } else {
+        toast.warning(`Invitation sent to ${sent}, ${failed} failed`);
+      }
     } catch (e) {
-      toast.error(e?.response?.data?.error || e.message || 'Failed to create the meeting');
+      toast.error(e?.response?.data?.error || e.message || `Failed to create the ${noun}`);
     } finally {
       setSending(false);
     }
@@ -234,16 +279,22 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
     const failed = delivery.filter(d => d.status === 'failed');
     const created = result.meetings || (result.meeting ? [result.meeting] : []);
     const firstMeeting = created[0] || result.meeting;
+    const resultIsEvent = firstMeeting?.event_type === 'Event';
+    const noun = resultIsEvent ? 'event' : 'meeting';
     return (
       <div className="space-y-3">
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
           <p className="text-sm font-semibold text-emerald-900 flex items-center gap-2">
             <CalendarCheck className="w-4 h-4" />
-            {created.length > 1 ? `${created.length} meetings created` : 'Meeting created'}
+            {created.length > 1
+              ? `${created.length} ${noun}s created`
+              : resultIsEvent ? 'Event saved to the calendar' : 'Meeting created'}
           </p>
           <p className="text-xs text-emerald-800 mt-1">
             {delivery.length === 0
-              ? 'No invitees were selected — share the link below when you are ready.'
+              ? (resultIsEvent
+                ? 'No invitations were sent — the event is on the calendar.'
+                : 'No invitees were selected — share the link below when you are ready.')
               : failed.length === 0
                 ? `Invitation emailed to ${delivery.length} ${delivery.length === 1 ? 'person' : 'people'}.`
                 : `Emailed to ${delivery.length - failed.length} of ${delivery.length} invitees.`}
@@ -255,18 +306,20 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
           )}
         </div>
 
-        <div>
-          <Label className="text-xs">
-            {created.length > 1 ? `Video link — first meeting (${created[0].meeting_date})` : 'Video meeting link'}
-          </Label>
-          <div className="mt-1 flex items-center gap-2">
-            <Input value={firstMeeting?.meeting_link || ''} readOnly className="text-xs" onFocus={(e) => e.target.select()} />
-            <Button type="button" variant="outline" size="sm" onClick={copyLink} className="shrink-0 gap-1.5">
-              {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              {copied ? 'Copied' : 'Copy'}
-            </Button>
+        {firstMeeting?.meeting_link && (
+          <div>
+            <Label className="text-xs">
+              {created.length > 1 ? `Video link — first meeting (${created[0].meeting_date})` : 'Video meeting link'}
+            </Label>
+            <div className="mt-1 flex items-center gap-2">
+              <Input value={firstMeeting.meeting_link} readOnly className="text-xs" onFocus={(e) => e.target.select()} />
+              <Button type="button" variant="outline" size="sm" onClick={copyLink} className="shrink-0 gap-1.5">
+                {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                {copied ? 'Copied' : 'Copy'}
+              </Button>
+            </div>
           </div>
-        </div>
+        )}
 
         {(firstMeeting?.invitee_emails || []).length > 0 && (
           <div>
@@ -288,19 +341,37 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
         )}
 
         <p className="text-[11px] text-muted-foreground">
-          {created.length > 1
-            ? 'Every meeting is on the calendar — open any one of them to edit or cancel the series.'
-            : 'The meeting is on the calendar — click it any time to reopen the link.'}
+          {resultIsEvent
+            ? (created.length > 1
+              ? 'Every event is on the calendar — open any one of them to edit or cancel the series.'
+              : 'The event is on the calendar — click it any time to edit it.')
+            : created.length > 1
+              ? 'Every meeting is on the calendar — open any one of them to edit or cancel the series.'
+              : 'The meeting is on the calendar — click it any time to reopen the link.'}
         </p>
       </div>
     );
   }
 
+  const occurrenceCount = recurring ? occurrencePlan.dates.length : 1;
+  const submitLabel = isEvent
+    ? (occurrenceCount > 1
+      ? `${occurrenceCount} events — ${sendInvites ? 'create & send invites' : 'save'}`
+      : sendInvites ? 'Create event & send invites' : 'Save event')
+    : occurrenceCount > 1
+      ? `Create ${occurrenceCount} meetings & send invites`
+      : 'Create video link & send invites';
+
   return (
     <div className="space-y-3">
       <div>
-        <Label className="text-xs">Meeting title</Label>
-        <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Site measurement walkthrough" className="mt-1" />
+        <Label className="text-xs">{isEvent ? 'Event title' : 'Meeting title'}</Label>
+        <Input
+          value={title}
+          onChange={e => setTitle(e.target.value)}
+          placeholder={isEvent ? 'e.g. Team huddle at the office' : 'e.g. Site measurement walkthrough'}
+          className="mt-1"
+        />
       </div>
 
       <div className="grid grid-cols-2 gap-2">
@@ -335,47 +406,70 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
         onUntilChange={setUntil}
       />
 
-      <TeamInviteePicker
-        users={users}
-        members={teamEmails}
-        roles={inviteeRoles}
-        onMembersChange={setTeamEmails}
-        onRolesChange={setInviteeRoles}
-      />
-
-      <div>
-        <Label className="text-xs flex items-center gap-1.5"><Mail className="w-3.5 h-3.5" /> Guest emails</Label>
-        <div className="mt-1 flex items-center gap-2">
-          <Input
-            value={guestInput}
-            onChange={e => setGuestInput(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addGuest(); } }}
-            placeholder="customer@email.com"
-          />
-          <Button type="button" variant="outline" size="sm" onClick={addGuest} className="shrink-0">Add</Button>
-        </div>
-        {guests.length > 0 && (
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {guests.map(email => (
-              <span key={email} className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground border border-border">
-                {email}
-                <button type="button" onClick={() => setGuests(prev => prev.filter(e => e !== email))} className="hover:text-destructive"><X className="w-3 h-3" /></button>
-              </span>
+      {isEvent && (
+        <div>
+          <Label className="text-xs">Invitations</Label>
+          <div className="mt-1 flex gap-1 p-1 bg-muted/40 rounded-md">
+            {INVITE_CHOICES.map(c => (
+              <button key={c.k} type="button" onClick={() => setInviteMode(c.k)}
+                className={`flex-1 text-xs px-2 py-1.5 rounded font-medium ${inviteMode === c.k ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+                {c.l}
+              </button>
             ))}
           </div>
-        )}
-      </div>
+          <p className="text-[11px] text-muted-foreground mt-1">
+            {sendInvites
+              ? 'Everyone selected below is emailed the event details.'
+              : 'The event is added to the calendar and no email is sent.'}
+          </p>
+        </div>
+      )}
 
-      <MeetingAvailabilityPanel
-        meetings={meetings}
-        loading={loadingMeetings}
-        date={date}
-        startTime={startTime}
-        endTime={endTime}
-        invitees={teamInvitees}
-        nameByEmail={nameByEmail}
-        onPick={pickSlot}
-      />
+      {sendInvites && (
+        <>
+          <TeamInviteePicker
+            users={users}
+            members={teamEmails}
+            roles={inviteeRoles}
+            onMembersChange={setTeamEmails}
+            onRolesChange={setInviteeRoles}
+          />
+
+          <div>
+            <Label className="text-xs flex items-center gap-1.5"><Mail className="w-3.5 h-3.5" /> Guest emails</Label>
+            <div className="mt-1 flex items-center gap-2">
+              <Input
+                value={guestInput}
+                onChange={e => setGuestInput(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addGuest(); } }}
+                placeholder="customer@email.com"
+              />
+              <Button type="button" variant="outline" size="sm" onClick={addGuest} className="shrink-0">Add</Button>
+            </div>
+            {guests.length > 0 && (
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {guests.map(email => (
+                  <span key={email} className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground border border-border">
+                    {email}
+                    <button type="button" onClick={() => setGuests(prev => prev.filter(e => e !== email))} className="hover:text-destructive"><X className="w-3 h-3" /></button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <MeetingAvailabilityPanel
+            meetings={meetings}
+            loading={loadingMeetings}
+            date={date}
+            startTime={startTime}
+            endTime={endTime}
+            invitees={teamInvitees}
+            nameByEmail={nameByEmail}
+            onPick={pickSlot}
+          />
+        </>
+      )}
 
       <div>
         <Label className="text-xs">Agenda / notes</Label>
@@ -383,12 +477,10 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange }) {
       </div>
 
       <Button onClick={submit} disabled={sending} className="w-full gap-2">
-        {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Video className="w-4 h-4" />}
         {sending
-          ? (recurring ? 'Creating meetings & sending invites…' : 'Creating link & sending invites…')
-          : recurring && occurrencePlan.dates.length > 1
-            ? `Create ${occurrencePlan.dates.length} meetings & send invites`
-            : 'Create video link & send invites'}
+          ? <Loader2 className="w-4 h-4 animate-spin" />
+          : isEvent ? <CalendarPlus className="w-4 h-4" /> : <Video className="w-4 h-4" />}
+        {sending ? 'Saving…' : submitLabel}
       </Button>
     </div>
   );

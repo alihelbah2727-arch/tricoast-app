@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Video, Copy, Check, ExternalLink, Users, User, Pencil, Repeat, CalendarX2, Loader2 } from 'lucide-react';
+import { Video, CalendarDays, Copy, Check, ExternalLink, Users, User, Pencil, Repeat, CalendarX2, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatLocalDate } from '@/lib/dateUtils';
 import { describeRecurrence } from '@/lib/meetingRecurrence';
@@ -142,7 +142,9 @@ export default function MeetingDetailsDialog({ open, meeting, onClose, onUpdated
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-start gap-2 text-base">
-            <Video className="w-4 h-4 text-sky-600 mt-0.5 shrink-0" />
+            {meeting.meeting_link
+              ? <Video className="w-4 h-4 text-sky-600 mt-0.5 shrink-0" />
+              : <CalendarDays className="w-4 h-4 text-violet-600 mt-0.5 shrink-0" />}
             <span className="min-w-0">{meeting.title}</span>
           </DialogTitle>
         </DialogHeader>
@@ -186,21 +188,23 @@ export default function MeetingDetailsDialog({ open, meeting, onClose, onUpdated
             <p className="text-sm whitespace-pre-wrap text-foreground/90">{meeting.description}</p>
           )}
 
-          <div>
-            <Label className="text-xs">Video meeting link</Label>
-            <div className="mt-1 flex items-center gap-2">
-              <Input value={meeting.meeting_link || ''} readOnly className="text-xs" onFocus={(e) => e.target.select()} />
-              <Button type="button" variant="outline" size="sm" onClick={copy} className="shrink-0 gap-1.5">
-                {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                {copied ? 'Copied' : 'Copy'}
-              </Button>
-            </div>
-            {meeting.meeting_link && (
+          {meeting.meeting_link ? (
+            <div>
+              <Label className="text-xs">Video meeting link</Label>
+              <div className="mt-1 flex items-center gap-2">
+                <Input value={meeting.meeting_link} readOnly className="text-xs" onFocus={(e) => e.target.select()} />
+                <Button type="button" variant="outline" size="sm" onClick={copy} className="shrink-0 gap-1.5">
+                  {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copied ? 'Copied' : 'Copy'}
+                </Button>
+              </div>
               <a href={meeting.meeting_link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-1.5">
                 <ExternalLink className="w-3 h-3" /> Join meeting
               </a>
-            )}
-          </div>
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground">Calendar event — no video link.</p>
+          )}
 
           <div>
             <div className="flex items-center justify-between">

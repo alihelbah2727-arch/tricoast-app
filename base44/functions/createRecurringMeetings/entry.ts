@@ -59,19 +59,24 @@ export default async function (req) {
 
     const organizerEmail = (user.email || '').trim().toLowerCase();
     const invitees = normalizeEmails(body.invitee_emails).filter((e) => e !== organizerEmail);
+    // An ordinary event repeats exactly like a meeting but carries no video link.
+    const eventType = String(body.event_type || '') === 'Event' ? 'Event' : 'Virtual';
     const recurrenceLabel = describeRecurrence({ frequency, interval, until });
 
     const meetings: any[] = [];
     for (let i = 0; i < plan.dates.length; i += 1) {
-      const room = `TriCoast-${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`;
+      const room = eventType === 'Virtual'
+        ? `TriCoast-${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`
+        : '';
       const created = await base44.asServiceRole.entities.CalendarMeeting.create({
         title,
         description,
         meeting_date: plan.dates[i],
         start_time: startTime,
         end_time: endTime,
-        meeting_link: `https://meet.jit.si/${room}`,
-        meeting_provider: 'Jitsi Meet',
+        event_type: eventType,
+        meeting_link: room ? `https://meet.jit.si/${room}` : '',
+        ...(room ? { meeting_provider: 'Jitsi Meet' } : {}),
         organizer_email: user.email || '',
         organizer_name: user.full_name || user.email || '',
         invitee_emails: invitees,

@@ -28,7 +28,11 @@ export default async function (req) {
         .filter((e: string) => EMAIL_RE.test(e) && e !== organizerEmail),
     ));
 
-    const room = `TriCoast-${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`;
+    // An ordinary event keeps every invitation field but gets no video link.
+    const eventType = String(body.event_type || '') === 'Event' ? 'Event' : 'Virtual';
+    const room = eventType === 'Virtual'
+      ? `TriCoast-${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`
+      : '';
 
     const meeting = await base44.entities.CalendarMeeting.create({
       title,
@@ -36,8 +40,9 @@ export default async function (req) {
       meeting_date: meetingDate,
       start_time: startTime,
       end_time: endTime,
-      meeting_link: `https://meet.jit.si/${room}`,
-      meeting_provider: 'Jitsi Meet',
+      event_type: eventType,
+      meeting_link: room ? `https://meet.jit.si/${room}` : '',
+      ...(room ? { meeting_provider: 'Jitsi Meet' } : {}),
       organizer_email: user.email || '',
       organizer_name: user.full_name || user.email || '',
       invitee_emails: invitees,
