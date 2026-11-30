@@ -41,7 +41,11 @@ export default function SupportChat() {
   const [directCategory, setDirectCategory] = useState('general');
   const [directSending, setDirectSending] = useState(false);
   const [directSent, setDirectSent] = useState(false);
-  const [activeTab, setActiveTab] = useState('chat');
+  // A chat popup deep-links with ?chat=<ticketId> — land on My Tickets so the
+  // thread it names is mounted and can open itself.
+  const [activeTab, setActiveTab] = useState(() =>
+    new URLSearchParams(window.location.search).get('chat') ? 'tickets' : 'chat'
+  );
   const [selectedFile, setSelectedFile] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [directFile, setDirectFile] = useState(null);

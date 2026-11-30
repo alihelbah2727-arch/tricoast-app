@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
@@ -16,12 +17,30 @@ const STATUS_CONFIG = {
 
 export default function TicketList({ userEmail, userName }) {
   const [chatTicket, setChatTicket] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const chatParam = searchParams.get('chat');
 
   const { data: tickets = [], isLoading } = useQuery({
     queryKey: ['support-tickets', userEmail],
     queryFn: () => base44.entities.SupportTicket.filter({ reporter_email: userEmail }, '-created_date', 20),
     enabled: !!userEmail,
   });
+
+  // Arriving from a chat popup: open that ticket's chat thread straight away.
+  useEffect(() => {
+    if (!chatParam || isLoading) return;
+    const match = tickets.find(t => t.id === chatParam);
+    if (match) {
+      setChatTicket(match);
+    } else {
+      base44.entities.SupportTicket.get(chatParam)
+        .then(ticket => ticket && setChatTicket(ticket))
+        .catch(() => {});
+    }
+    const next = new URLSearchParams(searchParams);
+    next.delete('chat');
+    setSearchParams(next, { replace: true });
+  }, [chatParam, isLoading, tickets]);
 
   if (isLoading) {
     return (

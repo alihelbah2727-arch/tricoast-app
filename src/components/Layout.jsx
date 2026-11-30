@@ -17,6 +17,7 @@ import GlobalUndoSendBar from '@/components/email/GlobalUndoSendBar';
 import ReadOnlySystemBanner from '@/components/ReadOnlySystemBanner';
 import RequiredUpdateBanner from '@/components/RequiredUpdateBanner';
 import MeetingReminderBanner from '@/components/MeetingReminderBanner';
+import ChatArrivalPopup from '@/components/chat/ChatArrivalPopup';
 import AnimatedOutlet from '@/components/AnimatedOutlet';
 import PageErrorBoundary from '@/components/PageErrorBoundary';
 import MobileTabBar from '@/components/MobileTabBar';
@@ -522,6 +523,7 @@ export default function Layout() {
         <div className="print-hide"><CommentSidebar /></div>
         {isAdmin && <AIAssistantWidget />}
         <GlobalUndoSendBar />
+        <ChatArrivalPopup />
         <MobileTabBar />
       </div>
     </CommentSidebarProvider>

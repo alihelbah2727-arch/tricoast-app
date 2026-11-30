@@ -75,6 +75,8 @@ export default function SupportTickets() {
   const [searchParams] = useSearchParams();
   const deepLinkTicketId = searchParams.get('ticket');
   const [deepLinkHandled, setDeepLinkHandled] = useState(false);
+  const deepLinkChatId = searchParams.get('chat');
+  const [chatLinkHandled, setChatLinkHandled] = useState(false);
 
   const { data: tickets = [], isLoading } = useQuery({
     queryKey: ['support-tickets'],
@@ -185,6 +187,20 @@ export default function SupportTickets() {
         .catch(() => {});
     }
   }, [deepLinkTicketId, deepLinkHandled, isLoading, tickets]);
+
+  // Arriving from a chat popup: open that ticket's chat thread straight away.
+  useEffect(() => {
+    if (chatLinkHandled || !deepLinkChatId || isLoading) return;
+    setChatLinkHandled(true);
+    const match = tickets.find(t => t.id === deepLinkChatId);
+    if (match) {
+      setChatTicket(match);
+    } else {
+      base44.entities.SupportTicket.get(deepLinkChatId)
+        .then(ticket => ticket && setChatTicket(ticket))
+        .catch(() => {});
+    }
+  }, [deepLinkChatId, chatLinkHandled, isLoading, tickets]);
 
   const handleAttachmentUpload = async (files) => {
     if (!files || files.length === 0) return;
