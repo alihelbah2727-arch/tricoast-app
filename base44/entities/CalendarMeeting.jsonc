@@ -1,7 +1,7 @@
 {
   "name": "CalendarMeeting",
   "type": "object",
-  "description": "A virtual meeting created from the Master Calendar event form. Carries the generated video meeting link and the list of invitees (internal app users and external guests) the invitation was emailed to. A recurring meeting is stored as one record per occurrence, all sharing a series_id, so calendar, RSVP and reminder flows work unchanged while the organizer can still edit or cancel the series.",
+  "description": "A virtual meeting created from the Master Calendar event form. Carries the generated video meeting link and the list of invitees (internal app users and external guests) the invitation was emailed to. A recurring meeting is stored as one record per occurrence, all sharing a series_id, so calendar, RSVP and reminder flows work unchanged while the organizer can still edit or cancel the series. Read access is scoped to the organizer for consultants (role 'user') - their own created_by_id records plus meetings whose organizer_email is their own, which covers recurring occurrences created server-side - so a consultant can never read another consultant's calendar event. The wider staff roles keep reading every meeting.",
   "properties": {
     "title": {
       "type": "string",
@@ -123,6 +123,9 @@
           "created_by_id": "{{user.id}}"
         },
         {
+          "data.organizer_email": "{{user.email}}"
+        },
+        {
           "user_condition": {
             "role": "admin"
           }
@@ -185,11 +188,6 @@
         {
           "user_condition": {
             "role": "subcontractor"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "user"
           }
         }
       ]
