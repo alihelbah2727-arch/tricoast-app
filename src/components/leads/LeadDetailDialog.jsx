@@ -225,22 +225,18 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     }
   };
 
-  // Fetch activities for this lead AND any child leads (parent-lead view) so the
-  // admin/data_admin sees the full history across the whole project, not just the
-  // main lead record. Cap raised so larger jobs aren't truncated at 100.
+  // Fetch activities for THIS lead only. Duplicate/parent-child links are kept for
+  // project grouping, but a lead's notes stay its own — a note logged on a child
+  // duplicate must never appear on the original lead (or vice versa).
   const { data: activities = [], isLoading: loadingActivities } = useQuery({
-    queryKey: ['leadActivities', lead?.id, (allLeads || []).map(l => l.id).join(',')],
+    queryKey: ['leadActivities', lead?.id],
     queryFn: async () => {
-      const childIds = (allLeads || [])
-        .filter(l => l.parent_lead_id === lead.id)
-        .map(l => l.id);
-      const leadIds = [lead.id, ...childIds];
       // Use the getLeadActivities backend function so the assigned consultant
       // sees the full note/comment history (authored by anyone), not just their
       // own activities. RLS on LeadActivity would otherwise hide other people's
       // notes; the function verifies the caller is assigned to the lead before
       // returning the complete history.
-      const res = await base44.functions.invoke('getLeadActivities', { lead_ids: leadIds });
+      const res = await base44.functions.invoke('getLeadActivities', { lead_ids: [lead.id] });
       return res?.data?.items || res?.items || [];
     },
     enabled: !!lead?.id && open,
@@ -754,7 +750,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                   lead={lead}
                   currentUser={currentUser}
                   activities={activities}
-                  onLogged={() => queryClient.invalidateQueries({ queryKey: ['leadActivities', lead?.id, (allLeads || []).map(l => l.id).join(',')] })}
+                  onLogged={() => queryClient.invalidateQueries({ queryKey: ['leadActivities', lead?.id] })}
                 />
               </div>
 
