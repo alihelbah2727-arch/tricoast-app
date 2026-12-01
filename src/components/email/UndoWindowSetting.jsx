@@ -6,10 +6,10 @@ import { useToast } from '@/components/ui/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const SETTING_KEY = 'email_undo_delay_seconds';
-const DEFAULT_SECONDS = 45;
-const OPTIONS = [30, 35, 40, 45, 50, 55, 60];
+const DEFAULT_SECONDS = 15;
+const OPTIONS = [15, 20, 30, 45, 60];
 
-/** Admin control for how long the Undo Send window stays open (30-60 seconds). */
+/** Admin control for how long the Undo Send window stays open (15-60 seconds). */
 export default function UndoWindowSetting() {
   const { user } = useAuth();
   const { toast } = useToast();

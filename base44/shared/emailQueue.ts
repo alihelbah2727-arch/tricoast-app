@@ -30,9 +30,9 @@ export const STATUS_CANCELLED = 'cancelled';
 export const STATUS_FAILED = 'failed';
 
 /** Undo window bounds the settings control is clamped to (seconds). */
-export const MIN_UNDO_SECONDS = 30;
+export const MIN_UNDO_SECONDS = 15;
 export const MAX_UNDO_SECONDS = 60;
-export const DEFAULT_UNDO_SECONDS = 45;
+export const DEFAULT_UNDO_SECONDS = 15;
 export const EMAIL_UNDO_SETTING_KEY = 'email_undo_delay_seconds';
 export const RESEND_ENDPOINT = 'https://api.resend.com/emails';
 
@@ -52,14 +52,14 @@ export const STATUS_LABELS = {
   [STATUS_FAILED]: 'Failed',
 };
 
-/** Clamp a configured undo window to the supported 30-60 second range. */
+/** Clamp a configured undo window to the supported 15-60 second range. */
 export function clampUndoSeconds(value) {
   const seconds = Math.round(Number(value));
   if (!Number.isFinite(seconds)) return DEFAULT_UNDO_SECONDS;
   return Math.min(MAX_UNDO_SECONDS, Math.max(MIN_UNDO_SECONDS, seconds));
 }
 
-/** Read the app-wide undo window (admin-configured, default 45s). */
+/** Read the app-wide undo window (admin-configured, default 15s). */
 export async function getUndoDelaySeconds(base44) {
   try {
     const rows = await base44.asServiceRole.entities.AppSettings.filter({ key: EMAIL_UNDO_SETTING_KEY });

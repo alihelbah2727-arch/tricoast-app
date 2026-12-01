@@ -153,7 +153,7 @@ describe('undo window', () => {
     const svc = makeSvc();
     const record = await queue(svc, { delaySeconds: 1 });
     expect(record.delay_seconds).toBe(MIN_UNDO_SECONDS);
-    expect(record.scheduled_for).toBe(iso(30_000));
+    expect(record.scheduled_for).toBe(iso(MIN_UNDO_SECONDS * 1000));
   });
 });
 
