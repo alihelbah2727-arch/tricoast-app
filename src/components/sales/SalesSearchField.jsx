@@ -4,6 +4,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { useLanguage } from '@/lib/LanguageContext';
 
 const PLACEHOLDERS = {
   lead: 'Search leads by #, name, phone or Booking ID…',
@@ -11,6 +12,7 @@ const PLACEHOLDERS = {
 };
 
 export default function SalesSearchField({ scope = 'quote', value = '', onChange }) {
+  const { label } = useLanguage();
   const [text, setText] = useState(value || '');
   const lastSent = useRef(value || '');
 
@@ -46,9 +48,9 @@ export default function SalesSearchField({ scope = 'quote', value = '', onChange
       <Input
         value={text}
         onChange={e => setText(e.target.value)}
-        placeholder={PLACEHOLDERS[scope] || PLACEHOLDERS.quote}
+        placeholder={label(PLACEHOLDERS[scope] || PLACEHOLDERS.quote)}
         className="pl-12 pr-10 h-[46px] text-base font-semibold rounded-[14px] border-[#ddd4c7] bg-white shadow-[0_6px_18px_rgba(37,35,31,.06)] text-[#25231f] focus-visible:border-[#e65f2e] focus-visible:ring-[3px] focus-visible:ring-[rgba(230,95,46,.2)]"
-        aria-label={`Search ${scope === 'lead' ? 'leads' : 'quotes'}`}
+        aria-label={label(scope === 'lead' ? 'Search leads' : 'Search quotes')}
       />
       {text && (
         <button

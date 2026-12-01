@@ -1,6 +1,7 @@
 import React from 'react';
 import { SlidersHorizontal, X, Tag } from 'lucide-react';
 import { LEAD_SOURCE_GROUPS } from '@/lib/leadSourceGroups';
+import { useLanguage } from '@/lib/LanguageContext';
 
 // Compact, always-visible filter strip that sits directly under the global
 // search bar on the Sales dashboard. It shows the quick filters most relevant
@@ -19,6 +20,8 @@ const pillClass = (isActive) => `px-2.5 py-1.5 rounded-full text-[11px] font-bol
 }`;
 
 export default function SalesGlobalFilters({ scope, status, onStatusChange, sourceGroup, onSourceGroupChange }) {
+  const { label } = useLanguage();
+
   // Only leads and quotes have a quick-filter strip today; other tabs render
   // nothing here so the search strip stays clean.
   if (scope !== 'lead' && scope !== 'quote') return null;
@@ -34,7 +37,7 @@ export default function SalesGlobalFilters({ scope, status, onStatusChange, sour
       <div className="flex items-center gap-2 flex-wrap">
         <div className="flex items-center gap-1.5 text-[11px] text-[#8a8275] font-bold uppercase tracking-wide shrink-0">
           <SlidersHorizontal className="w-3 h-3" />
-          Filter
+          {label('Filter')}
         </div>
         <div className="-mx-1 flex flex-nowrap gap-1.5 overflow-x-auto px-1 pb-0.5 md:flex-wrap md:overflow-visible md:px-0 md:pb-0">
           {statuses.map(s => {
@@ -46,7 +49,7 @@ export default function SalesGlobalFilters({ scope, status, onStatusChange, sour
                 onClick={() => onStatusChange?.(s)}
                 className={pillClass(isActive)}
               >
-                {s}
+                {label(s)}
               </button>
             );
           })}
@@ -57,7 +60,7 @@ export default function SalesGlobalFilters({ scope, status, onStatusChange, sour
             onClick={() => onStatusChange?.('All')}
             className="flex items-center gap-1 text-xs text-[#8a8275] hover:text-[#e65f2e] font-semibold transition-colors"
           >
-            <X className="w-3 h-3" /> Clear
+            <X className="w-3 h-3" /> {label('Clear')}
           </button>
         )}
       </div>
@@ -66,7 +69,7 @@ export default function SalesGlobalFilters({ scope, status, onStatusChange, sour
         <div className="flex items-center gap-2 flex-wrap">
           <div className="flex items-center gap-1.5 text-[11px] text-[#8a8275] font-bold uppercase tracking-wide shrink-0">
             <Tag className="w-3 h-3" />
-            Source
+            {label('Source')}
           </div>
           <div className="-mx-1 flex flex-nowrap gap-1.5 overflow-x-auto px-1 pb-0.5 md:flex-wrap md:overflow-visible md:px-0 md:pb-0">
             {[{ key: 'all', label: 'All sources' }, ...LEAD_SOURCE_GROUPS].map(g => (
@@ -77,7 +80,7 @@ export default function SalesGlobalFilters({ scope, status, onStatusChange, sour
                 aria-pressed={(sourceGroup || 'all') === g.key}
                 className={pillClass((sourceGroup || 'all') === g.key)}
               >
-                {g.label}
+                {label(g.label)}
               </button>
             ))}
           </div>
@@ -87,7 +90,7 @@ export default function SalesGlobalFilters({ scope, status, onStatusChange, sour
               onClick={() => onSourceGroupChange?.('all')}
               className="flex items-center gap-1 text-xs text-[#8a8275] hover:text-[#e65f2e] font-semibold transition-colors"
             >
-              <X className="w-3 h-3" /> Clear
+              <X className="w-3 h-3" /> {label('Clear')}
             </button>
           )}
         </div>

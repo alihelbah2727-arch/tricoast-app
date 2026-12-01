@@ -5,6 +5,8 @@ import React, { useState, Suspense } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
+import { useLanguage } from '@/lib/LanguageContext';
+import { labelVars } from '@/lib/i18n/labelTable';
 import { UserCheck, FileText, CalendarClock, Loader2, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -29,6 +31,7 @@ function fmtDate(d) {
 
 export default function SalesQuickActions({ scope = 'quote', onScopeSelect, navActions = [] }) {
   const { user } = useAuth();
+  const { label } = useLanguage();
   const queryClient = useQueryClient();
   const isSalesRep = user?.role === 'user';
 
@@ -82,10 +85,10 @@ export default function SalesQuickActions({ scope = 'quote', onScopeSelect, navA
                   className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] text-sm font-bold transition-[background-color,color,box-shadow] ${
                     active ? 'bg-[#e65f2e] text-white shadow-[0_3px_10px_rgba(230,95,46,.35)]' : 'text-[#6d675c] hover:text-[#25231f]'
                   }`}
-                  title={`Show ${s.label.toLowerCase()}s`}
+                  title={`${label('Show')} ${label(s.label).toLowerCase()}`}
                 >
                   <Icon className="w-3.5 h-3.5" />
-                  {s.label}
+                  {label(s.label)}
                 </button>
               );
             })}
@@ -98,7 +101,7 @@ export default function SalesQuickActions({ scope = 'quote', onScopeSelect, navA
           {/* Upcoming visits quick action — targeted query fires only on open */}
           <Button variant="outline" onClick={() => setVisitsOpen(true)} className="gap-1.5 shrink-0 h-10 px-3 text-[13px] border-[#ddd4c7] hover:border-[#e65f2e] hover:text-[#e65f2e] hover:shadow-[0_4px_14px_rgba(230,95,46,.15)] active:bg-[#fdeee6] font-bold sm:h-[46px] sm:px-[16px] sm:text-sm sm:gap-2">
             <CalendarClock className="w-4 h-4 text-[#e65f2e]" />
-            Upcoming visits
+            {label('Upcoming visits')}
           </Button>
 
           {/* Inline nav actions (Manager Overview, Lead Automation, AI Calling) */}
@@ -112,7 +115,7 @@ export default function SalesQuickActions({ scope = 'quote', onScopeSelect, navA
                 className="gap-1.5 shrink-0 h-10 px-3 text-[13px] border-[#ddd4c7] hover:border-[#e65f2e] hover:text-[#e65f2e] hover:shadow-[0_4px_14px_rgba(230,95,46,.15)] active:bg-[#fdeee6] font-bold sm:h-[46px] sm:px-[16px] sm:text-sm sm:gap-2"
               >
                 <Icon className="w-4 h-4 text-[#e65f2e]" />
-                {act.label}
+                {label(act.label)}
               </Button>
             );
           })}
@@ -140,10 +143,14 @@ export default function SalesQuickActions({ scope = 'quote', onScopeSelect, navA
           <SheetHeader className="mb-4">
             <SheetTitle className="flex items-center gap-2">
               <CalendarClock className="w-4 h-4 text-primary" />
-              Upcoming site visits
+              {label('Upcoming site visits')}
             </SheetTitle>
             <p className="text-sm text-muted-foreground">
-              Next {VISITS_DAYS} days · {visits.length} visit{visits.length !== 1 ? 's' : ''}
+              {labelVars(
+                label,
+                visits.length === 1 ? 'Next {days} days · {count} visit' : 'Next {days} days · {count} visits',
+                { days: VISITS_DAYS, count: visits.length },
+              )}
             </p>
           </SheetHeader>
 
@@ -154,7 +161,9 @@ export default function SalesQuickActions({ scope = 'quote', onScopeSelect, navA
           )}
 
           {!visitsLoading && visits.length === 0 && (
-            <p className="text-sm text-muted-foreground text-center py-8">No site visits scheduled in the next {VISITS_DAYS} days.</p>
+            <p className="text-sm text-muted-foreground text-center py-8">
+              {labelVars(label, 'No site visits scheduled in the next {days} days.', { days: VISITS_DAYS })}
+            </p>
           )}
 
           <div className="space-y-2">

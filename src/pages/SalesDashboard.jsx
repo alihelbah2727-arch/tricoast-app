@@ -2,6 +2,7 @@
 import React, { useState, Suspense, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
+import { useLanguage } from '@/lib/LanguageContext';
 import { firstNameOf } from '@/lib/displayName';
 import {
   FileSignature, Star,
@@ -48,6 +49,7 @@ function TabLoader() {
 
 export default function SalesDashboard() {
   const { user } = useAuth();
+  const { label } = useLanguage();
   const navigate = useNavigate();
   const role = user?.role;
   const isSalesRep = role === 'user';
@@ -137,7 +139,7 @@ export default function SalesDashboard() {
     setGlobalSourceGroup('all');
   }, [activeTab]);
 
-  const greeting = (() => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; })();
+  const greeting = label((() => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; })());
 
   // Inline nav actions rendered next to the search bar (replaces the old
   // "More" dropdown). Role-gated the same way the dropdown was.
@@ -158,8 +160,8 @@ export default function SalesDashboard() {
         {/* Top: greeting + More */}
         <div className="relative z-40 flex flex-wrap items-end justify-between gap-3 mb-5" style={{ animation: 'salesrise .8s ease-out both' }}>
           <div className="relative inline-block px-4 py-3 rounded-[16px] sm:px-6" style={{ background: 'rgba(37,35,31,.5)' }}>
-            <h1 className="text-[36px] leading-[1.05] font-extrabold tracking-[-.5px] text-white sm:text-[44px]">Sales</h1>
-            <p className="text-[15px] text-[#fdfaf4] mt-0.5">Search once, then work the pipeline.</p>
+            <h1 className="text-[36px] leading-[1.05] font-extrabold tracking-[-.5px] text-white sm:text-[44px]">{label('Sales')}</h1>
+            <p className="text-[15px] text-[#fdfaf4] mt-0.5">{label('Search once, then work the pipeline.')}</p>
           </div>
         </div>
 
@@ -195,8 +197,8 @@ export default function SalesDashboard() {
           <div className={`bg-white border border-[#f0e8db] rounded-[18px] shadow-[0_10px_30px_rgba(37,35,31,.08)] ${briefingOpen ? 'p-5 sm:p-7' : 'px-4 py-3 sm:px-5'}`}>
             <div className="flex items-center justify-between gap-3">
               <div>
-                <h2 className={`font-extrabold text-[#25231f] leading-tight ${briefingOpen ? 'text-2xl' : 'text-base'}`}>Daily briefing</h2>
-                <p className={briefingOpen ? 'text-sm text-[#6d675c] mb-4' : 'text-xs text-[#6d675c]'}>{greeting}, {firstNameOf(user?.full_name) || 'there'} 👋</p>
+                <h2 className={`font-extrabold text-[#25231f] leading-tight ${briefingOpen ? 'text-2xl' : 'text-base'}`}>{label('Daily briefing')}</h2>
+                <p className={briefingOpen ? 'text-sm text-[#6d675c] mb-4' : 'text-xs text-[#6d675c]'}>{greeting}, {firstNameOf(user?.full_name) || label('there')} 👋</p>
               </div>
               <button
                 type="button"
@@ -205,7 +207,7 @@ export default function SalesDashboard() {
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[10px] text-xs font-bold text-[#6d675c] hover:text-[#f35f20] hover:bg-[#f3ece0] transition-colors shrink-0"
               >
                 {briefingOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                {briefingOpen ? 'Minimize' : 'Expand'}
+                {label(briefingOpen ? 'Minimize' : 'Expand')}
               </button>
             </div>
             {briefingOpen && (
@@ -235,7 +237,7 @@ export default function SalesDashboard() {
                     } focus-visible:outline-2 focus-visible:outline focus-visible:outline-[#f35f20] focus-visible:outline-offset-[-2px]`}
                   >
                     <Icon className="w-4 h-4" />
-                    {tab.label}
+                    {label(tab.label)}
                   </button>
                 );
               })}

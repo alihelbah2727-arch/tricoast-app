@@ -10,6 +10,8 @@ import {
   ChevronDown, ChevronUp, ArrowRight
 } from 'lucide-react';
 import BriefingItemsSheet from './BriefingItemsSheet';
+import { useLanguage } from '@/lib/LanguageContext';
+import { labelCount } from '@/lib/i18n/labelTable';
 import {
   EMPTY_BRIEFING_LISTS, EMPTY_BRIEFING_STATS,
   loadBriefingLists, loadBriefingTotals,
@@ -36,6 +38,7 @@ function StatCard({ icon: Icon, label, value, color = 'text-foreground', bgColor
 
 export default function DashboardDailyBriefing() {
   const { user } = useAuth();
+  const { label, locale } = useLanguage();
   const navigate = useNavigate();
   const [expanded, setExpanded] = useState(true);
   const [sheet, setSheet] = useState(null); // { title, items, type }
@@ -105,14 +108,14 @@ export default function DashboardDailyBriefing() {
 
   const alerts = useMemo(() => {
     const items = [];
-    if (stats.flaggedQuotes > 0) items.push({ level: 'high', msg: `${stats.flaggedQuotes} quote${stats.flaggedQuotes > 1 ? 's' : ''} flagged for documentation issues`, sheetKey: 'flaggedQuotes', title: 'Flagged Quotes', type: 'flaggedQuotes' });
-    if (stats.pendingApprovals > 0) items.push({ level: 'high', msg: `${stats.pendingApprovals} quote${stats.pendingApprovals > 1 ? 's' : ''} pending your approval`, sheetKey: 'approvals', title: 'Pending Approvals', type: 'pendingApproval' });
-    if (stats.staleLeads > 0) items.push({ level: 'medium', msg: `${stats.staleLeads} lead${stats.staleLeads > 1 ? 's' : ''} stale for 7+ days`, sheetKey: 'staleLeads', title: 'Stale Leads', type: 'staleLeads' });
-    if (stats.siteVisitsToday > 0) items.push({ level: 'info', msg: `${stats.siteVisitsToday} site visit${stats.siteVisitsToday > 1 ? 's' : ''} scheduled today`, sheetKey: 'siteVisitsToday', title: 'Site Visits Today', type: 'siteVisitsToday' });
-    if (stats.deliveriesToday > 0) items.push({ level: 'info', msg: `${stats.deliveriesToday} material delivery${stats.deliveriesToday > 1 ? 'ies' : ''} expected today`, sheetKey: 'deliveriesToday', title: 'Deliveries Today', type: 'deliveriesToday' });
-    if (stats.incompletePOs > 0) items.push({ level: 'medium', msg: `${stats.incompletePOs} incomplete purchase order${stats.incompletePOs > 1 ? 's' : ''}`, sheetKey: 'incompletePOs', title: 'Incomplete POs', type: 'incompletePOs' });
+    if (stats.flaggedQuotes > 0) items.push({ level: 'high', msg: labelCount(label, stats.flaggedQuotes, '{n} quote flagged for documentation issues', '{n} quotes flagged for documentation issues'), sheetKey: 'flaggedQuotes', title: label('Flagged Quotes'), type: 'flaggedQuotes' });
+    if (stats.pendingApprovals > 0) items.push({ level: 'high', msg: labelCount(label, stats.pendingApprovals, '{n} quote pending your approval', '{n} quotes pending your approval'), sheetKey: 'approvals', title: label('Pending Approvals'), type: 'pendingApproval' });
+    if (stats.staleLeads > 0) items.push({ level: 'medium', msg: labelCount(label, stats.staleLeads, '{n} lead stale for 7+ days', '{n} leads stale for 7+ days'), sheetKey: 'staleLeads', title: label('Stale Leads'), type: 'staleLeads' });
+    if (stats.siteVisitsToday > 0) items.push({ level: 'info', msg: labelCount(label, stats.siteVisitsToday, '{n} site visit scheduled today', '{n} site visits scheduled today'), sheetKey: 'siteVisitsToday', title: label('Site Visits Today'), type: 'siteVisitsToday' });
+    if (stats.deliveriesToday > 0) items.push({ level: 'info', msg: labelCount(label, stats.deliveriesToday, '{n} material delivery expected today', '{n} material deliveries expected today'), sheetKey: 'deliveriesToday', title: label('Deliveries Today'), type: 'deliveriesToday' });
+    if (stats.incompletePOs > 0) items.push({ level: 'medium', msg: labelCount(label, stats.incompletePOs, '{n} incomplete purchase order', '{n} incomplete purchase orders'), sheetKey: 'incompletePOs', title: label('Incomplete POs'), type: 'incompletePOs' });
     return items;
-  }, [stats]);
+  }, [stats, label]);
 
   function openSheet(title, key, type) {
     setSheet({ title, items: itemLists[key] || [], type });
@@ -130,13 +133,13 @@ export default function DashboardDailyBriefing() {
         >
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <ClipboardList className="w-5 h-5 text-primary" />
-            <h3 className="text-base font-bold text-foreground">Daily Briefing</h3>
+            <h3 className="text-base font-bold text-foreground">{label('Daily Briefing')}</h3>
             <span className="flex items-center gap-1 text-[11px] font-semibold text-emerald-600" title="Updates in real time">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Live
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> {label('Live')}
             </span>
             {alerts.filter(a => a.level === 'high').length > 0 && (
               <span className="flex items-center gap-1 text-xs font-semibold text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded-full">
-                <AlertCircle className="w-3 h-3" /> {alerts.filter(a => a.level === 'high').length} urgent
+                <AlertCircle className="w-3 h-3" /> {labelCount(label, alerts.filter(a => a.level === 'high').length, '{n} urgent', '{n} urgents')}
               </span>
             )}
           </div>
