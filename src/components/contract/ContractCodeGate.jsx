@@ -17,9 +17,12 @@ export default function ContractCodeGate({
   onVerify,
   onRequest,
 }) {
-  const expiresMs = accessState?.expires_at ? new Date(accessState.expires_at).getTime() : 0;
+  // A contract link can arrive before any code was ever texted (an older send).
+  // Nothing opens it without a code, so the customer is offered one instead.
+  const hasCode = Boolean(accessState?.expires_at);
+  const expiresMs = hasCode ? new Date(accessState.expires_at).getTime() : 0;
   const msLeft = Math.max(0, expiresMs - clock);
-  const expired = msLeft <= 0;
+  const expired = !hasCode || msLeft <= 0;
   const mins = Math.floor(msLeft / 60000);
   const secs = Math.floor((msLeft % 60000) / 1000);
   const countdown = `${mins}:${String(secs).padStart(2, '0')}`;
@@ -32,9 +35,11 @@ export default function ContractCodeGate({
         </div>
         <h1 className="text-xl font-bold text-gray-800">Verify your contract access</h1>
         <p className="text-sm text-gray-500 mt-2 leading-relaxed">
-          {accessState?.phone_masked
-            ? <>We texted a 6-digit code to <strong>{accessState.phone_masked}</strong>. Enter it below to open your contract.</>
-            : <>We texted you a 6-digit code. Enter it below to open your contract.</>}
+          {!hasCode
+            ? <>For your protection, this contract opens only with a code we text you. Tap below and we&apos;ll send a 6-digit code to the phone number on file.</>
+            : accessState?.phone_masked
+              ? <>We texted a 6-digit code to <strong>{accessState.phone_masked}</strong>. Enter it below to open your contract.</>
+              : <>We texted you a 6-digit code. Enter it below to open your contract.</>}
         </p>
 
         <div className="mt-6">
@@ -65,20 +70,22 @@ export default function ContractCodeGate({
         </button>
 
         <div className="mt-5 pt-5 border-t border-gray-100 text-center">
-          <p className="text-xs text-gray-500">
-            {expired
-              ? 'Your code has expired.'
-              : `Your code expires in ${countdown}.`}
-          </p>
+          {hasCode && (
+            <p className="text-xs text-gray-500">
+              {expired
+                ? 'Your code has expired.'
+                : `Your code expires in ${countdown}.`}
+            </p>
+          )}
           <button
             onClick={onRequest}
             disabled={!expired || requesting}
             className="mt-2 text-sm font-semibold text-orange-600 hover:text-orange-700 disabled:text-gray-400 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
           >
             {requesting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-            {requesting ? 'Sending a new code…' : 'Send me a new code'}
+            {requesting ? 'Sending a new code…' : hasCode ? 'Send me a new code' : 'Text me the code'}
           </button>
-          {!expired && <p className="text-[11px] text-gray-400 mt-1">A new code can be requested once this one expires.</p>}
+          {hasCode && !expired && <p className="text-[11px] text-gray-400 mt-1">A new code can be requested once this one expires.</p>}
         </div>
       </div>
     </div>

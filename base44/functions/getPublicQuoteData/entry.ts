@@ -28,11 +28,12 @@ Deno.serve(async (req) => {
     // issued for this quote.
     const link = await resolveContractLink(base44, quote_id, token);
     if (link) {
-      // The contract is unlocked by the code texted to the customer's phone.
-      // Until a still-valid code has been entered, only the details the code
-      // prompt needs are returned — never the contract itself.
+      // The contract is unlocked only by the code texted to the customer's phone.
+      // A contract link never shows the contract itself: until a still-valid code
+      // has been entered, only the details the code prompt needs are returned. A
+      // link that has no code yet is texted one when the customer asks for it.
       const access = await accessCodeState(base44, quote_id);
-      if (access.required && !(await hasValidGrant(base44, quote_id, access_grant))) {
+      if (!(await hasValidGrant(base44, quote_id, access_grant))) {
         return Response.json({
           code_required: true,
           phone_masked: access.phone_masked || '',
