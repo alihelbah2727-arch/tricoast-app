@@ -226,7 +226,7 @@ Deno.serve(async (req) => {
           actorName: displayName,
         });
       } catch (codeErr) {
-        console.error('Contract access code issue failed:', codeErr?.message || codeErr);
+        console.error('Contract access code issue failed for quote', quote_id, codeErr?.message || codeErr);
       }
     }
 
