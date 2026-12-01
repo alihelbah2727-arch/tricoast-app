@@ -70,6 +70,11 @@ function toHM(min: number): string {
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
+/** True when a coordinate falls inside Canada's bounding box. */
+export function isInCanada(lat: number, lng: number): boolean {
+  return lat >= 41 && lat <= 84 && lng >= -141 && lng <= -52;
+}
+
 /** Geocode a single address via Nominatim, using the GeocodeCache to avoid repeat lookups. */
 export async function geocodeAddress(base44: any, address: string): Promise<{ lat: number; lng: number } | null> {
   if (!address) return null;
@@ -77,24 +82,35 @@ export async function geocodeAddress(base44: any, address: string): Promise<{ la
   if (!key) return null;
   try {
     const cached = await base44.asServiceRole.entities.GeocodeCache.filter({ address_key: key });
-    if (cached?.length && typeof cached[0].lat === "number" && typeof cached[0].lng === "number") {
-      return { lat: cached[0].lat, lng: cached[0].lng };
+    const row = cached?.[0];
+    if (row && typeof row.lat === "number" && typeof row.lng === "number") {
+      if (isInCanada(row.lat, row.lng)) return { lat: row.lat, lng: row.lng };
+      // A stored point outside Canada is a bad match from an earlier lookup (a
+      // same-named place abroad). Drop it so the address is looked up again.
+      try { await base44.asServiceRole.entities.GeocodeCache.delete(row.id); } catch { /* ignore */ }
     }
   } catch { /* cache miss is non-fatal */ }
   // Try the address as written, then progressively simpler variants (no unit prefix,
   // no postal code, + Canada) so messy lead addresses still resolve.
   for (const variant of addressVariants(address).slice(0, 6)) {
     try {
-      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(variant)}`;
+      // Restrict the lookup to Canada: a partial query ("Scarborough, M1P5G4")
+      // otherwise matches the same-named town abroad — Scarborough in Yorkshire,
+      // Cambridge in England, Vernon in Arkansas — and the wrong coordinates are
+      // cached and reused forever, sending the lead to a store thousands of km away.
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ca&q=${encodeURIComponent(variant)}`;
       const controller = new AbortController();
       const t = setTimeout(() => controller.abort(), 5000);
       const resp = await fetch(url, { signal: controller.signal, headers: { "User-Agent": "TriCoast-OS/1.0 (tricoast-os.base44.app)" } });
       clearTimeout(t);
       if (resp.ok) {
         const data: any = await resp.json();
-        if (Array.isArray(data) && data.length && data[0].lat && data[0].lon) {
-          const lat = parseFloat(data[0].lat);
-          const lng = parseFloat(data[0].lon);
+        const hit = Array.isArray(data) ? data[0] : null;
+        const lat = hit ? parseFloat(hit.lat) : NaN;
+        const lng = hit ? parseFloat(hit.lon) : NaN;
+        // A coordinate outside Canada is a wrong match (the geocoder found a
+        // same-named place abroad) — try the next variant instead of caching it.
+        if (Number.isFinite(lat) && Number.isFinite(lng) && isInCanada(lat, lng)) {
           try {
             await base44.asServiceRole.entities.GeocodeCache.create({ address_key: key, lat, lng, source: "nominatim" });
           } catch { /* ignore duplicate */ }
