@@ -227,6 +227,17 @@ Deno.serve(async (req) => {
         });
       } catch (codeErr) {
         console.error('Contract access code issue failed for quote', quote_id, codeErr?.message || codeErr);
+        // Make a missed code visible to the consultant instead of only in the logs.
+        try {
+          await base44.asServiceRole.entities.QuoteActivityLog.create({
+            quote_id,
+            quote_number: quoteNumber || '',
+            actor_email: user.email,
+            actor_name: displayName,
+            action: 'access_code_failed',
+            description: `Access code could not be issued: ${codeErr?.message || codeErr}`,
+          });
+        } catch (_) { /* non-fatal */ }
       }
     }
 
