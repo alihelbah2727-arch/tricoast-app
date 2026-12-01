@@ -23,6 +23,7 @@
 
 import { autoAssignRep } from "./autoAssignRep.ts";
 import { geocodeAddress, haversineKm, leadAddress, normalizeAddress } from "./routeScheduling.ts";
+import { isInCanada } from "./geoBounds.ts";
 
 /** Upper bound on stores geocoded per lead when the postal district can't narrow the set. */
 const CANDIDATE_CAP = 80;
@@ -125,7 +126,9 @@ async function resolveStoreCoords(
         address_key: { $in: keys.slice(i, i + 100) },
       });
       for (const row of rows || []) {
-        if (typeof row.lat === "number" && typeof row.lng === "number") {
+        // A store point outside Canada is a bad match from an earlier lookup; leave
+        // it uncached so the store is geocoded properly below.
+        if (typeof row.lat === "number" && typeof row.lng === "number" && isInCanada(row.lat, row.lng)) {
           coords.set(row.address_key, { lat: row.lat, lng: row.lng });
         }
       }

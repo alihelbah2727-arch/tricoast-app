@@ -23,6 +23,7 @@
 
 import { autoAssignRep } from "./autoAssignRep.ts";
 import { addressVariants } from "./addressVariants.ts";
+import { isInCanada } from "./geoBounds.ts";
 
 const OPEN_STATUSES = ["New", "In Progress", "Pending", "On Hold"];
 
@@ -70,24 +71,21 @@ function toHM(min: number): string {
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
-/** True when a coordinate falls inside Canada's bounding box. */
-export function isInCanada(lat: number, lng: number): boolean {
-  return lat >= 41 && lat <= 84 && lng >= -141 && lng <= -52;
-}
-
 /** Geocode a single address via Nominatim, using the GeocodeCache to avoid repeat lookups. */
 export async function geocodeAddress(base44: any, address: string): Promise<{ lat: number; lng: number } | null> {
   if (!address) return null;
   const key = normalizeAddress(address);
   if (!key) return null;
+  let staleRowId: string | null = null;
   try {
     const cached = await base44.asServiceRole.entities.GeocodeCache.filter({ address_key: key });
-    const row = cached?.[0];
-    if (row && typeof row.lat === "number" && typeof row.lng === "number") {
+    const row = cached?.find((r: any) => typeof r.lat === "number" && typeof r.lng === "number");
+    if (row) {
       if (isInCanada(row.lat, row.lng)) return { lat: row.lat, lng: row.lng };
       // A stored point outside Canada is a bad match from an earlier lookup (a
-      // same-named place abroad). Drop it so the address is looked up again.
-      try { await base44.asServiceRole.entities.GeocodeCache.delete(row.id); } catch { /* ignore */ }
+      // same-named place abroad). It is not trusted; the address is looked up
+      // again below and that same row is corrected in place — nothing is deleted.
+      staleRowId = row.id;
     }
   } catch { /* cache miss is non-fatal */ }
   // Try the address as written, then progressively simpler variants (no unit prefix,
@@ -112,7 +110,11 @@ export async function geocodeAddress(base44: any, address: string): Promise<{ la
         // same-named place abroad) — try the next variant instead of caching it.
         if (Number.isFinite(lat) && Number.isFinite(lng) && isInCanada(lat, lng)) {
           try {
-            await base44.asServiceRole.entities.GeocodeCache.create({ address_key: key, lat, lng, source: "nominatim" });
+            if (staleRowId) {
+              await base44.asServiceRole.entities.GeocodeCache.update(staleRowId, { lat, lng, source: "nominatim" });
+            } else {
+              await base44.asServiceRole.entities.GeocodeCache.create({ address_key: key, lat, lng, source: "nominatim" });
+            }
           } catch { /* ignore duplicate */ }
           return { lat, lng };
         }
@@ -127,7 +129,8 @@ export async function geocodeAddress(base44: any, address: string): Promise<{ la
 export async function ensureLeadCoordinates(base44: any, lead: any): Promise<{ lat: number; lng: number } | null> {
   if (!lead) return null;
   if (typeof lead.latitude === "number" && typeof lead.longitude === "number" &&
-      (lead.latitude !== 0 || lead.longitude !== 0)) {
+      (lead.latitude !== 0 || lead.longitude !== 0) &&
+      isInCanada(lead.latitude, lead.longitude)) {
     return { lat: lead.latitude, lng: lead.longitude };
   }
   const coords = await geocodeAddress(base44, leadAddress(lead));

@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { addressVariants } from '../../shared/addressVariants.ts';
+import { isInCanada } from '../../shared/geoBounds.ts';
 
 const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
 const MAX_PER_CALL = 20;
@@ -29,13 +30,18 @@ export default async function(req: Request): Promise<Response> {
     if (!unique.length) return Response.json({ results: [] });
 
     const cache: Record<string, { lat: number; lng: number }> = {};
+    const staleRowIds: Record<string, string> = {};
     try {
       const cached = await base44.asServiceRole.entities.GeocodeCache.filter({
         address_key: { $in: unique.map((u) => u.key) },
       });
       for (const c of cached || []) {
         if (typeof c.lat === 'number' && typeof c.lng === 'number') {
-          cache[c.address_key] = { lat: c.lat, lng: c.lng };
+          // A stored point outside Canada is a bad match from an earlier lookup (a
+          // same-named place abroad). It is not trusted; the address is looked up
+          // again below and that same row is corrected in place — nothing is deleted.
+          if (isInCanada(c.lat, c.lng)) cache[c.address_key] = { lat: c.lat, lng: c.lng };
+          else staleRowIds[c.address_key] = c.id;
         }
       }
     } catch (e) {
@@ -47,7 +53,7 @@ export default async function(req: Request): Promise<Response> {
       // Try the address as typed, then simpler variants (no unit prefix, no postal code, + Canada).
       for (const variant of addressVariants(u.raw).slice(0, 6)) {
         try {
-          const url = `${NOMINATIM_URL}?format=json&limit=1&q=${encodeURIComponent(variant)}`;
+          const url = `${NOMINATIM_URL}?format=json&limit=1&countrycodes=ca&q=${encodeURIComponent(variant)}`;
           const resp = await fetch(url, {
             headers: { 'User-Agent': 'TriCoast-OS/1.0 (tricoast-os.base44.app)' },
           });
@@ -56,14 +62,25 @@ export default async function(req: Request): Promise<Response> {
             if (Array.isArray(data) && data.length && data[0].lat && data[0].lon) {
               const lat = parseFloat(data[0].lat);
               const lng = parseFloat(data[0].lon);
+              // Only a Canadian point is accepted — anything else is a wrong match
+              // and would send the job to a store thousands of km away.
+              if (!isInCanada(lat, lng)) continue;
               cache[u.key] = { lat, lng };
               try {
-                await base44.asServiceRole.entities.GeocodeCache.create({
-                  address_key: u.key,
-                  lat,
-                  lng,
-                  source: 'nominatim',
-                });
+                if (staleRowIds[u.key]) {
+                  await base44.asServiceRole.entities.GeocodeCache.update(staleRowIds[u.key], {
+                    lat,
+                    lng,
+                    source: 'nominatim',
+                  });
+                } else {
+                  await base44.asServiceRole.entities.GeocodeCache.create({
+                    address_key: u.key,
+                    lat,
+                    lng,
+                    source: 'nominatim',
+                  });
+                }
               } catch {
                 /* ignore duplicate / create error */
               }
