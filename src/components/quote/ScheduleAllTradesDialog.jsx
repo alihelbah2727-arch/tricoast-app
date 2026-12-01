@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { format, subDays } from 'date-fns';
 import { isBlockedDate, getBlockedReason } from '@/lib/canadianHolidays';
 import { schedulingErrorMessage } from '@/lib/schedulingGates';
+import { AUTO_TENTATIVE_START_EMAIL, AUTO_CONFIRMED_START_EMAIL } from '@/lib/schedulingEmailFlags';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import { getItemTrade } from '@/lib/getScopeDesc';
@@ -514,9 +515,9 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       toast.success(successMsg);
       onSaved?.(newDates);
 
-      // Use the Labour start date for the tentative customer email
+      // Use the Labour start date for the tentative customer email (off for now)
       const firstDate = labourStartDate;
-      if (dateType === 'tentative' && quote?.customer_email) {
+      if (AUTO_TENTATIVE_START_EMAIL && dateType === 'tentative' && quote?.customer_email) {
         const startDateStr = format(new Date(firstDate + 'T12:00:00'), 'MMMM d, yyyy');
         // "We will contact you" date is the Thursday of the week prior to the tentative start
         const contactDateStr = format(subDays(new Date(firstDate + 'T12:00:00'), 7), 'MMMM d, yyyy');
@@ -571,24 +572,26 @@ Scheduling — TriCoast Renovations
         onOpenChange(false);
       } else if (dateType === 'confirmed') {
         toast.success(`Confirmed start dates saved for ${selectedTrades.join(', ')}`);
-        // The customer gets the confirmed start date email the moment the job is
-        // confirmed from here — same email the scheduling hub sends.
-        try {
-          const mail = await base44.functions.invoke('notifyJobStartDate', {
-            quoteId: quote.id,
-            startDate: labourStartDate,
-            customerOnly: true,
-          });
-          const customer = mail.data?.customer;
-          if (customer?.sent) {
-            toast.success(`Confirmed start date email sent to ${customer.to}`);
-          } else if (customer?.reason === 'no_customer_email') {
-            toast.warning('Customer not emailed — no email address on file');
-          } else {
+        // The automatic confirmed start date email is off for now — send it by
+        // hand from the scheduling hub's "Send Confirmation Email" action.
+        if (AUTO_CONFIRMED_START_EMAIL) {
+          try {
+            const mail = await base44.functions.invoke('notifyJobStartDate', {
+              quoteId: quote.id,
+              startDate: labourStartDate,
+              customerOnly: true,
+            });
+            const customer = mail.data?.customer;
+            if (customer?.sent) {
+              toast.success(`Confirmed start date email sent to ${customer.to}`);
+            } else if (customer?.reason === 'no_customer_email') {
+              toast.warning('Customer not emailed — no email address on file');
+            } else {
+              toast.warning('Customer confirmed start date email failed to send');
+            }
+          } catch {
             toast.warning('Customer confirmed start date email failed to send');
           }
-        } catch {
-          toast.warning('Customer confirmed start date email failed to send');
         }
         onOpenChange(false);
       } else {

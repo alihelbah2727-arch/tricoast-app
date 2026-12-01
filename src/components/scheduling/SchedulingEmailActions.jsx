@@ -32,6 +32,7 @@ import SchedulingProgressStepper from '@/components/scheduling/tree/SchedulingPr
 import SchedulingNotesDialog from '@/components/scheduling/SchedulingNotesDialog';
 import { getCriticalGates } from '@/lib/schedulingGates';
 import { formatPersonName } from '@/lib/displayName';
+import { AUTO_TENTATIVE_START_EMAIL, AUTO_CONFIRMED_START_EMAIL } from '@/lib/schedulingEmailFlags';
 
 function getStartDate(quote) {
   const dates = quote.trade_start_dates || {};
@@ -563,7 +564,8 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
           onScheduleOpen(quote);
         }
         await toggleCallAction('tentative', 'called_tentative_start', tentativeDone, 'Tentative call');
-        if (!tentativeDone && customerEmail) {
+        // The automatic tentative email is off for now — use "Send Tentative Start Email".
+        if (AUTO_TENTATIVE_START_EMAIL && !tentativeDone && customerEmail) {
           setSending('tentative_email');
           try {
             await base44.integrations.Core.SendEmail({
@@ -770,9 +772,10 @@ Email: admin@tricoastrenos.com<br/>
           toast.info('Schedule a trade first, then mark "Confirmed Start Date" as done.');
           return;
         }
-        // A trade is scheduled — mark done now and auto-send the confirmation email.
+        // A trade is scheduled — mark done now. The automatic confirmation email
+        // is off for now; use "Send Confirmation Email" to send it by hand.
         await toggleCallAction('confirmed', 'called_confirmed_start', false, 'Confirmed call');
-        if (customerEmail && !confirmationEmailSent) {
+        if (AUTO_CONFIRMED_START_EMAIL && customerEmail && !confirmationEmailSent) {
           setSending('confirmation');
           try {
             await base44.integrations.Core.SendEmail({

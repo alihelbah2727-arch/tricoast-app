@@ -2,6 +2,11 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 import { buildConfirmedStartDateEmail } from '../../shared/customerStartDateEmail.ts';
 
+// The automatic confirmed start date email is turned off for now. Internal
+// notifications (purchasing, finance) still go out, and the customer email can
+// still be sent by hand from the scheduling hub's "Send Confirmation Email".
+const SEND_CONFIRMED_START_DATE_EMAIL = false;
+
 function formatDate(dateStr) {
   const d = new Date(dateStr + 'T12:00:00');
   return d.toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' });
@@ -30,11 +35,11 @@ export default async function(req) {
     const startDateFormatted = formatDate(startDate);
     const materialOrderDate = subtractDays(startDate, 3);
 
-    // The customer is told their confirmed start date as soon as scheduling saves
-    // one — the same email the manual "Confirmed Start Date" action sends.
+    // The automatic customer email is off for now, so saving a start date only
+    // notifies the internal teams.
     const customerEmail = String(quote.customer_email || '').trim();
-    let customerResult: { sent: boolean; to?: string; reason?: string } = { sent: false, reason: 'no_customer_email' };
-    if (customerEmail) {
+    let customerResult: { sent: boolean; to?: string; reason?: string } = { sent: false, reason: 'disabled' };
+    if (SEND_CONFIRMED_START_DATE_EMAIL && customerEmail) {
       // Only a real clock time belongs in the "between …" sentence; a preset
       // label such as "All day" would read wrong, so the template's arrival
       // window is used instead.
@@ -82,9 +87,11 @@ export default async function(req) {
 
     const customerNote = customerResult.sent
       ? 'customer emailed'
-      : customerResult.reason === 'no_customer_email'
-        ? 'no customer email on file'
-        : 'customer email failed';
+      : customerResult.reason === 'disabled'
+        ? 'customer email turned off'
+        : customerResult.reason === 'no_customer_email'
+          ? 'no customer email on file'
+          : 'customer email failed';
 
     // Callers that already ran their own internal alerts (the scheduling dialogs
     // notify purchasing and finance per trade) only need the customer email, so
