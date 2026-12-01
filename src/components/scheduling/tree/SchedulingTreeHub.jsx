@@ -318,8 +318,9 @@ export default function SchedulingTreeHub() {
   );
 
   // Search term (declared early so the P1-scope derivation below can react to
-  // it). When a search is active the tree draws from all sold jobs — P1
-  // Verified, Pending P1, and Archived — so any matching job is found.
+  // it). When a search is active the tree draws from every live sold job — P1
+  // Verified and Pending P1 — so any matching job is found. Archived jobs are
+  // searched from the Archived tab instead, never in this active tree.
   const [search, setSearch] = useState(() => { try { return sessionStorage.getItem(SEARCH_KEY) || ''; } catch { return ''; } });
   useEffect(() => { try { sessionStorage.setItem(SEARCH_KEY, search); } catch {} }, [search]);
 
@@ -335,16 +336,18 @@ export default function SchedulingTreeHub() {
     () => soldQuotes.filter(q => payment1VerifiedByQuote[q.id] !== true),
     [soldQuotes, payment1VerifiedByQuote]
   );
-  // All sold jobs regardless of P1 status or archive — the superset the main
-  // tree search draws from so a search term finds matches across P1 Verified,
-  // Pending P1, and Archived jobs at once.
+  // Sold jobs that are still live in this hub, regardless of P1 status — the
+  // superset the main tree search draws from. Archived jobs (paid in full, or
+  // manually archived from this hub) are excluded, so archiving a job you just
+  // found with a search term really removes it from the active tree; archived
+  // jobs stay searchable from the Archived tab's own search box.
   const allSoldQuotes = useMemo(
-    () => quotes.filter(q => (q.status === 'Sold' || q.status === 'Sold Paid in Full') && q.is_active !== false),
-    [quotes]
+    () => quotes.filter(q => (q.status === 'Sold' || q.status === 'Sold Paid in Full') && q.is_active !== false && !archivedSet.has(q.id)),
+    [quotes, archivedSet]
   );
-  // When a search term is active, search across all three categories (P1
-  // Verified, Pending P1, and Archived) so any matching job is discoverable
-  // from the one search bar. Otherwise respect the selected P1 scope.
+  // When a search term is active, search across both live categories (P1
+  // Verified and Pending P1) so any matching active job is discoverable from
+  // the one search bar. Otherwise respect the selected P1 scope.
   const activeP1Scoped = useMemo(
     () => search ? allSoldQuotes : (p1Scope === 'p1_verified' ? p1VerifiedSold : pendingP1Sold),
     [search, allSoldQuotes, p1Scope, p1VerifiedSold, pendingP1Sold]
