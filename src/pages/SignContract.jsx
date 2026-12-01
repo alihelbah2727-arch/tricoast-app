@@ -9,6 +9,7 @@ import { buildTileInstallContractHTML, isTileInstall } from '@/lib/tileInstallCo
 import { format } from 'date-fns';
 import { Loader2, CheckCircle2 } from 'lucide-react';
 import ContractCodeGate from '@/components/contract/ContractCodeGate';
+import { readStoredGrant, storeGrant, clearStoredGrant } from '@/lib/contractGrant';
 
 const HD_LOGO = (
   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -67,7 +68,9 @@ export default function SignContract() {
   const iframeRef = useRef(null);
   // The contract is unlocked by the code texted to the customer's phone.
   const [accessState, setAccessState] = useState(null);
-  const [grant, setGrant] = useState('');
+  // A grant this device already earned for this link lets the customer straight
+  // back in while its code is still valid.
+  const [grant, setGrant] = useState(() => readStoredGrant(id, token));
   const [codeInput, setCodeInput] = useState('');
   const [codeError, setCodeError] = useState('');
   const [codeNotice, setCodeNotice] = useState('');
@@ -110,6 +113,9 @@ export default function SignContract() {
         const data = res?.data || {};
         // Locked behind the SMS code: only the prompt's own details come back.
         if (data.code_required) {
+          // The code behind any grant we held has expired or been replaced.
+          clearStoredGrant(id, token);
+          setGrant('');
           setAccessState(data);
           setQuote(null);
           return;
@@ -151,6 +157,7 @@ export default function SignContract() {
       const res = await base44.functions.invoke('contractAccessCode', { action: 'verify', quote_id: id, token, code });
       const data = res?.data || {};
       if (!data.verified || !data.grant_token) throw new Error(data.error || 'That code could not be verified.');
+      storeGrant(id, token, data.grant_token, data.expires_at);
       setLoading(true);
       setGrant(data.grant_token);
     } catch (err) {
