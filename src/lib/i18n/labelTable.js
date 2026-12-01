@@ -155,6 +155,32 @@ export const FR_LABELS = {
   'Clear override': 'Effacer la substitution',
   'Admin: Override Total': 'Admin : remplacer le total',
 
+  // ── Sales quote detail modal ───────────────────────────────────────────
+  Renovation: 'Rénovation',
+  Services: 'Services',
+  Materials: 'Matériaux',
+  Optional: 'Optionnel',
+  'Total:': 'Total :',
+  'before tax': 'avant taxes',
+  Close: 'Fermer',
+  Preview: 'Aperçu',
+  'Open full editor': 'Ouvrir l’éditeur complet',
+  'Back to summary': 'Retour au sommaire',
+  Editing: 'Modification de',
+  Previewing: 'Aperçu de',
+  'Loading…': 'Chargement…',
+  'Loading quote…': 'Chargement de la soumission…',
+  'Quote not found': 'Soumission introuvable',
+  'This quote could not be loaded.': 'Cette soumission n’a pas pu être chargée.',
+  'Unknown customer': 'Client inconnu',
+  'Loading line items…': 'Chargement des postes…',
+  "This quote's line items could not be loaded.": 'Les postes de cette soumission n’ont pas pu être chargés.',
+  'No line items on this quote yet.': 'Aucun poste sur cette soumission pour l’instant.',
+  'Material AFS': 'AFS matériaux',
+  'Open the Material AFS / add-on / credits panel for this sold job':
+    'Ouvrir le panneau AFS matériaux / avenant / crédits de ce travail vendu',
+  Merged: 'Fusionné',
+
   // ── Sales dashboard shell, command strip and search ─────────────────────
   Sales: 'Ventes',
   'Search once, then work the pipeline.': 'Cherchez une fois, puis travaillez le pipeline.',

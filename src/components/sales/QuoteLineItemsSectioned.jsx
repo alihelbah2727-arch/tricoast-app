@@ -3,6 +3,7 @@ import { FileText, Loader2, Package } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { sectionGroups } from '@/lib/quoteSectionsDisplay';
 import { renovationTotals } from '@/lib/quoteSectionTotals';
+import { useLanguage } from '@/lib/LanguageContext';
 
 /**
  * The Services and Materials blocks of the Sales quote detail modal.
@@ -30,13 +31,13 @@ function SectionHeader({ label, total, colSpan }) {
   );
 }
 
-function renderServiceRow(s) {
+function renderServiceRow(s, label) {
   return (
     <tr key={s.id} className={s.is_optional ? 'bg-muted/20' : ''}>
       <td className="px-3 py-2">
         <div className="font-medium text-foreground">{s.line_item_name || '—'}</div>
         {s.description && <div className="text-xs text-muted-foreground line-clamp-2">{s.description}</div>}
-        {s.is_optional && <span className="text-[10px] text-amber-700 font-semibold">Optional</span>}
+        {s.is_optional && <span className="text-[10px] text-amber-700 font-semibold">{label('Optional')}</span>}
       </td>
       <td className="px-3 py-2 text-right text-muted-foreground whitespace-nowrap">{s.quantity || 1} × {formatCurrency(s.unit_price || 0)}</td>
       <td className="px-3 py-2 text-right font-semibold whitespace-nowrap">{formatCurrency(s.total_price || 0)}</td>
@@ -71,6 +72,7 @@ function BlockHeading({ icon: Icon, children }) {
 }
 
 export default function QuoteLineItemsSectioned({ quote, services = [], materials = [], loading = false, error = false, onRetry }) {
+  const { label } = useLanguage();
   const totals = renovationTotals({ services, materials, quote });
   const totalByKey = Object.fromEntries(totals.map((t) => [t.key, t.total]));
   const serviceGroups = sectionGroups(services);
@@ -80,7 +82,7 @@ export default function QuoteLineItemsSectioned({ quote, services = [], material
   if (loading) {
     return (
       <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
-        <Loader2 className="w-4 h-4 animate-spin" /> Loading line items…
+        <Loader2 className="w-4 h-4 animate-spin" /> {label('Loading line items…')}
       </div>
     );
   }
@@ -88,10 +90,10 @@ export default function QuoteLineItemsSectioned({ quote, services = [], material
   if (error) {
     return (
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-        <span>This quote's line items could not be loaded.</span>
+        <span>{label("This quote's line items could not be loaded.")}</span>
         {onRetry && (
           <button type="button" onClick={onRetry} className="font-semibold underline underline-offset-2">
-            Try again
+            {label('Try again')}
           </button>
         )}
       </div>
@@ -102,16 +104,16 @@ export default function QuoteLineItemsSectioned({ quote, services = [], material
     <div className="space-y-4">
       {services.length > 0 && (
         <div>
-          <BlockHeading icon={FileText}>Services</BlockHeading>
+          <BlockHeading icon={FileText}>{label('Services')}</BlockHeading>
           <div className="border border-[#ddd4c7] rounded-lg overflow-hidden">
             <table className="w-full text-sm">
               <tbody className="divide-y">
                 {serviceGroups.length > 0 ? serviceGroups.map((g) => (
                   <React.Fragment key={g.key}>
-                    <SectionHeader label={g.label} total={totalByKey[g.key]} colSpan={3} />
-                    {g.items.map(renderServiceRow)}
+                    <SectionHeader label={label(g.label)} total={totalByKey[g.key]} colSpan={3} />
+                    {g.items.map((s) => renderServiceRow(s, label))}
                   </React.Fragment>
-                )) : services.map(renderServiceRow)}
+                )) : services.map((s) => renderServiceRow(s, label))}
               </tbody>
             </table>
           </div>
@@ -120,14 +122,14 @@ export default function QuoteLineItemsSectioned({ quote, services = [], material
 
       {materials.length > 0 && (
         <div>
-          <BlockHeading icon={Package}>Materials</BlockHeading>
+          <BlockHeading icon={Package}>{label('Materials')}</BlockHeading>
           <div className="border border-[#ddd4c7] rounded-lg overflow-hidden">
             <table className="w-full text-sm">
               <tbody className="divide-y">
                 {materialGroups.length > 0 ? materialGroups.map((g) => (
                   <React.Fragment key={g.key}>
                     <SectionHeader
-                      label={g.label}
+                      label={label(g.label)}
                       total={sectionsWithServices.has(g.key) ? null : totalByKey[g.key]}
                       colSpan={3}
                     />
@@ -141,7 +143,7 @@ export default function QuoteLineItemsSectioned({ quote, services = [], material
       )}
 
       {services.length === 0 && materials.length === 0 && (
-        <p className="text-sm text-muted-foreground">No line items on this quote yet.</p>
+        <p className="text-sm text-muted-foreground">{label('No line items on this quote yet.')}</p>
       )}
     </div>
   );

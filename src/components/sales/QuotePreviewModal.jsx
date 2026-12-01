@@ -9,8 +9,8 @@ import { Loader2, ExternalLink, GitBranch, FileText, ArrowLeft, Eye } from 'luci
 import { formatCurrency, getAddOnType, ADD_ON_TYPE_BADGES } from '@/lib/quoteUtils';
 import QuoteLineItemsSectioned from '@/components/sales/QuoteLineItemsSectioned';
 import { fetchCompleteRecords } from '@/lib/kpiFetch';
-import { format, parseISO } from 'date-fns';
 import { formatPersonName } from '@/lib/displayName';
+import { useLanguage } from '@/lib/LanguageContext';
 
 // Lazy-load the full Quote Builder and Quote Preview so the summary-only path
 // (and the standalone /quotes page that never opens this modal) doesn't pay
@@ -27,11 +27,6 @@ const STATUS_COLORS = {
   'Merged': 'bg-slate-100 text-slate-600 border-slate-200',
   'Cancelled': 'bg-red-50 text-red-600 border-red-200',
 };
-
-function fmtDate(d) {
-  if (!d) return '—';
-  try { return format(parseISO(d.length === 10 ? d + 'T12:00:00' : d), 'MMM d, yyyy'); } catch { return d; }
-}
 
 function MetaItem({ label, value }) {
   return (
@@ -61,6 +56,7 @@ function EmbeddedPreview({ quoteId, onExitToSummary }) {
 export default function QuotePreviewModal({ quoteId, onClose }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { label, formatDate } = useLanguage();
   const [editorMode, setEditorMode] = useState(false);
   const [previewMode, setPreviewMode] = useState(false);
   const [afsLaunch, setAfsLaunch] = useState(false);
@@ -131,10 +127,10 @@ export default function QuotePreviewModal({ quoteId, onClose }) {
           <>
             <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-[#ddd4c7] bg-background shrink-0">
               <Button variant="ghost" size="sm" onClick={() => setEditorMode(false)} className="gap-1.5 -ml-2">
-                <ArrowLeft className="w-4 h-4" /> Back to summary
+                <ArrowLeft className="w-4 h-4" /> {label('Back to summary')}
               </Button>
               <div className="text-xs text-muted-foreground truncate pr-10 mr-0.5">
-                {quote ? `Editing ${quote.quote_number}` : 'Loading…'}
+                {quote ? `${label('Editing')} ${quote.quote_number}` : label('Loading…')}
               </div>
             </div>
             <div className="flex-1 overflow-y-auto">
@@ -159,10 +155,10 @@ export default function QuotePreviewModal({ quoteId, onClose }) {
           <>
             <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-[#ddd4c7] bg-background shrink-0">
               <Button variant="ghost" size="sm" onClick={() => setPreviewMode(false)} className="gap-1.5 -ml-2">
-                <ArrowLeft className="w-4 h-4" /> Back to summary
+                <ArrowLeft className="w-4 h-4" /> {label('Back to summary')}
               </Button>
               <div className="text-xs text-muted-foreground truncate pr-10 mr-0.5">
-                {quote ? `Previewing ${quote.quote_number}` : 'Loading…'}
+                {quote ? `${label('Previewing')} ${quote.quote_number}` : label('Loading…')}
               </div>
             </div>
             <div className="flex-1 overflow-y-auto">
@@ -181,13 +177,13 @@ export default function QuotePreviewModal({ quoteId, onClose }) {
             <DialogHeader className="px-6 pt-6 pb-4 border-b border-[#ddd4c7]">
               <DialogTitle className="flex items-center gap-2 flex-wrap text-lg">
                 {isLoading ? (
-                  <span className="text-muted-foreground">Loading quote…</span>
+                  <span className="text-muted-foreground">{label('Loading quote…')}</span>
                 ) : quote ? (
                   <>
                     <FileText className="w-5 h-5 text-primary" />
                     <span className="font-mono text-primary">{quote.quote_number}</span>
                     {quote.status && (
-                      <Badge variant="outline" className={`text-xs ${STATUS_COLORS[quote.status] || ''}`}>{quote.status}</Badge>
+                      <Badge variant="outline" className={`text-xs ${STATUS_COLORS[quote.status] || ''}`}>{label(quote.status)}</Badge>
                     )}
                     {(() => {
                       const type = getAddOnType(quote);
@@ -197,7 +193,7 @@ export default function QuotePreviewModal({ quoteId, onClose }) {
                     })()}
                   </>
                 ) : (
-                  <span className="text-muted-foreground">Quote not found</span>
+                  <span className="text-muted-foreground">{label('Quote not found')}</span>
                 )}
               </DialogTitle>
             </DialogHeader>
@@ -207,19 +203,19 @@ export default function QuotePreviewModal({ quoteId, onClose }) {
                 <Loader2 className="w-7 h-7 animate-spin text-muted-foreground" />
               </div>
             ) : !quote ? (
-              <div className="px-6 py-16 text-center text-sm text-muted-foreground">This quote could not be loaded.</div>
+              <div className="px-6 py-16 text-center text-sm text-muted-foreground">{label('This quote could not be loaded.')}</div>
             ) : (
               <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
                 {/* Customer + meta */}
                 <div>
-                  <h3 className="text-base font-bold text-foreground mb-3">{quote.customer_name || 'Unknown customer'}</h3>
+                  <h3 className="text-base font-bold text-foreground mb-3">{quote.customer_name || label('Unknown customer')}</h3>
                   <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3">
-                    <MetaItem label="Renovation" value={quote.renovation_type} />
-                    <MetaItem label="Region" value={quote.region} />
-                    <MetaItem label="Sales Rep" value={formatPersonName(quote.sales_rep_name)} />
-                    <MetaItem label="Quote Date" value={fmtDate(quote.quote_date)} />
-                    <MetaItem label="Site Visit" value={fmtDate(quote.site_visit_date)} />
-                    <MetaItem label="Store" value={quote.store_number ? `#${quote.store_number}` : null} />
+                    <MetaItem label={label('Renovation')} value={label(quote.renovation_type)} />
+                    <MetaItem label={label('Region')} value={label(quote.region)} />
+                    <MetaItem label={label('Sales Rep')} value={formatPersonName(quote.sales_rep_name)} />
+                    <MetaItem label={label('Quote Date')} value={formatDate(quote.quote_date)} />
+                    <MetaItem label={label('Site Visit')} value={formatDate(quote.site_visit_date)} />
+                    <MetaItem label={label('Store')} value={quote.store_number ? `#${quote.store_number}` : null} />
                   </dl>
                   {(quote.customer_email || quote.customer_phone || quote.customer_address) && (
                     <div className="mt-3 text-sm text-muted-foreground space-y-0.5">
@@ -243,7 +239,7 @@ export default function QuotePreviewModal({ quoteId, onClose }) {
                 {/* Notes */}
                 {quote.notes && (
                   <div>
-                    <h4 className="text-sm font-bold text-foreground mb-1">Notes</h4>
+                    <h4 className="text-sm font-bold text-foreground mb-1">{label('Notes')}</h4>
                     <p className="text-sm text-muted-foreground whitespace-pre-wrap">{quote.notes}</p>
                   </div>
                 )}
@@ -253,28 +249,28 @@ export default function QuotePreviewModal({ quoteId, onClose }) {
             {quote && (
               <DialogFooter className="px-6 py-4 border-t border-[#ddd4c7] flex items-center justify-between gap-3">
                 <div className="text-sm">
-                  <span className="text-muted-foreground">Total: </span>
+                  <span className="text-muted-foreground">{label('Total:')} </span>
                   <span className="font-bold text-foreground">{formatCurrency(quote.total || 0)}</span>
                   {quote.subtotal != null && quote.subtotal !== quote.total && (
-                    <span className="text-xs text-muted-foreground ml-2">({formatCurrency(quote.subtotal)} before tax)</span>
+                    <span className="text-xs text-muted-foreground ml-2">({formatCurrency(quote.subtotal)} {label('before tax')})</span>
                   )}
                 </div>
                 <div className="flex gap-2">
-                  <Button variant="outline" onClick={onClose}>Close</Button>
+                  <Button variant="outline" onClick={onClose}>{label('Close')}</Button>
                   {isSold && (
                     <Button
                       onClick={() => { setAfsLaunch(true); setEditorMode(true); }}
                       className="gap-2 rounded-full bg-[#088755] text-white hover:bg-[#088755]/90"
-                      title="Open the Material AFS / add-on / credits panel for this sold job"
+                      title={label('Open the Material AFS / add-on / credits panel for this sold job')}
                     >
-                      <GitBranch className="w-4 h-4" /> Material AFS
+                      <GitBranch className="w-4 h-4" /> {label('Material AFS')}
                     </Button>
                   )}
                   <Button variant="outline" onClick={() => setPreviewMode(true)} className="gap-2">
-                    <Eye className="w-4 h-4" /> Preview
+                    <Eye className="w-4 h-4" /> {label('Preview')}
                   </Button>
                   <Button onClick={() => { setAfsLaunch(false); setEditorMode(true); }} className="gap-2">
-                    <ExternalLink className="w-4 h-4" /> Open full editor
+                    <ExternalLink className="w-4 h-4" /> {label('Open full editor')}
                   </Button>
                 </div>
               </DialogFooter>
