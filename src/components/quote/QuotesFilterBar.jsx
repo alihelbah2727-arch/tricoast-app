@@ -8,6 +8,7 @@ import {
 import {
   Search, Calendar, MapPin, User, CalendarClock, X, ChevronDown,
 } from 'lucide-react';
+import { useLanguage } from '@/lib/LanguageContext';
 
 function Segmented({ children, className = '' }) {
   return (
@@ -64,10 +65,11 @@ export default function QuotesFilterBar({
   hideSearch = false, // when embedded in the Sales dashboard, the top unified search covers text search
   hideStatus = false, // when embedded, the Sales dashboard's global filter strip covers status
 }) {
-  const siteVisitLabel = siteVisitFilter === 'All' ? 'All Site Visits' : siteVisitFilter === 'Booked' ? 'Booked' : 'Not Booked';
-  const repLabel = salesRepFilter === 'All' ? 'All Sales Reps' : salesRepFilter;
-  const regionLabel = regionFilter === 'All' ? 'All Regions' : regionFilter;
-  const dateLabel = (dateFrom || dateTo) ? `${dateFrom || '…'} → ${dateTo || '…'}` : 'Date Range';
+  const { label } = useLanguage();
+  const siteVisitLabel = label(siteVisitFilter === 'All' ? 'All Site Visits' : siteVisitFilter === 'Booked' ? 'Booked' : 'Not Booked');
+  const repLabel = salesRepFilter === 'All' ? label('All Sales Reps') : salesRepFilter;
+  const regionLabel = regionFilter === 'All' ? label('All Regions') : regionFilter;
+  const dateLabel = (dateFrom || dateTo) ? `${dateFrom || '…'} → ${dateTo || '…'}` : label('Date Range');
 
   return (
     <div className="flex flex-col gap-2">
@@ -81,7 +83,7 @@ export default function QuotesFilterBar({
               active={statusFilter === s}
               onClick={() => setStatusFilter(s)}
               tone="secondary"
-              label={s === 'Sold Paid in Full' ? 'Sold Paid' : s}
+              label={label(s)}
             />
           ))}
         </Segmented>
@@ -90,15 +92,15 @@ export default function QuotesFilterBar({
       {/* Row 2: type + privacy segmented bars */}
       <div className="flex flex-wrap items-center gap-2">
         <Segmented>
-          <SegButton active={contractTypeFilter === 'All'} onClick={() => setContractTypeFilter('All')} label="All Types" />
-          <SegButton active={contractTypeFilter === 'Regular'} onClick={() => setContractTypeFilter('Regular')} label="Regular" />
-          <SegButton active={contractTypeFilter === 'AFS'} onClick={() => setContractTypeFilter('AFS')} label="AFS" />
+          <SegButton active={contractTypeFilter === 'All'} onClick={() => setContractTypeFilter('All')} label={label('All Types')} />
+          <SegButton active={contractTypeFilter === 'Regular'} onClick={() => setContractTypeFilter('Regular')} label={label('Regular')} />
+          <SegButton active={contractTypeFilter === 'AFS'} onClick={() => setContractTypeFilter('AFS')} label={label('AFS')} />
         </Segmented>
 
         <Segmented>
-          <SegButton active={privateLeadFilter === 'All'} onClick={() => setPrivateLeadFilter('All')} tone="amber" label="All Leads" />
-          <SegButton active={privateLeadFilter === 'Private'} onClick={() => setPrivateLeadFilter('Private')} tone="amber" label="Private" />
-          <SegButton active={privateLeadFilter === 'Not Private'} onClick={() => setPrivateLeadFilter('Not Private')} tone="amber" label="Not Private" />
+          <SegButton active={privateLeadFilter === 'All'} onClick={() => setPrivateLeadFilter('All')} tone="amber" label={label('All Leads')} />
+          <SegButton active={privateLeadFilter === 'Private'} onClick={() => setPrivateLeadFilter('Private')} tone="amber" label={label('Private')} />
+          <SegButton active={privateLeadFilter === 'Not Private'} onClick={() => setPrivateLeadFilter('Not Private')} tone="amber" label={label('Not Private')} />
         </Segmented>
 
         {specialStatuses.length > 0 && (
@@ -109,7 +111,7 @@ export default function QuotesFilterBar({
                 active={statusFilter === s}
                 onClick={() => setStatusFilter(statusFilter === s ? 'All' : s)}
                 tone="secondary"
-                label={s}
+                label={label(s)}
               />
             ))}
           </Segmented>
@@ -124,7 +126,7 @@ export default function QuotesFilterBar({
           <div className="relative flex-1 min-w-[200px]">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
-              placeholder="Search by customer name..."
+              placeholder={label('Search by customer name...')}
               value={search}
               onChange={e => setSearch(e.target.value)}
               className="pl-8 h-8 text-sm"
@@ -133,19 +135,19 @@ export default function QuotesFilterBar({
         )}
 
         <FilterDropdown icon={CalendarClock} label={siteVisitLabel} active={siteVisitFilter !== 'All'}>
-          <DropdownMenuLabel className="text-xs text-muted-foreground">Site Visit</DropdownMenuLabel>
+          <DropdownMenuLabel className="text-xs text-muted-foreground">{label('Site Visit')}</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={siteVisitFilter} onValueChange={setSiteVisitFilter}>
-            <DropdownMenuRadioItem value="All" className="text-xs">All Site Visits</DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="Booked" className="text-xs">Booked</DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="Not Booked" className="text-xs">Not Booked</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="All" className="text-xs">{label('All Site Visits')}</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="Booked" className="text-xs">{label('Booked')}</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="Not Booked" className="text-xs">{label('Not Booked')}</DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
         </FilterDropdown>
 
         {showRep && allSalesReps.length > 0 && (
           <FilterDropdown icon={User} label={repLabel} active={salesRepFilter !== 'All'}>
-            <DropdownMenuLabel className="text-xs text-muted-foreground">Sales Rep</DropdownMenuLabel>
+            <DropdownMenuLabel className="text-xs text-muted-foreground">{label('Sales Rep')}</DropdownMenuLabel>
             <DropdownMenuRadioGroup value={salesRepFilter} onValueChange={setSalesRepFilter}>
-              <DropdownMenuRadioItem value="All" className="text-xs">All Sales Reps</DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="All" className="text-xs">{label('All Sales Reps')}</DropdownMenuRadioItem>
               {allSalesReps.map(r => <DropdownMenuRadioItem key={r} value={r} className="text-xs">{r}</DropdownMenuRadioItem>)}
             </DropdownMenuRadioGroup>
           </FilterDropdown>
@@ -153,9 +155,9 @@ export default function QuotesFilterBar({
 
         {showRegion && allRegions.length > 0 && (
           <FilterDropdown icon={MapPin} label={regionLabel} active={regionFilter !== 'All'}>
-            <DropdownMenuLabel className="text-xs text-muted-foreground">Region</DropdownMenuLabel>
+            <DropdownMenuLabel className="text-xs text-muted-foreground">{label('Region')}</DropdownMenuLabel>
             <DropdownMenuRadioGroup value={regionFilter} onValueChange={setRegionFilter}>
-              <DropdownMenuRadioItem value="All" className="text-xs">All Regions</DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="All" className="text-xs">{label('All Regions')}</DropdownMenuRadioItem>
               {allRegions.map(r => <DropdownMenuRadioItem key={r} value={r} className="text-xs">{r}</DropdownMenuRadioItem>)}
             </DropdownMenuRadioGroup>
           </FilterDropdown>
@@ -171,10 +173,10 @@ export default function QuotesFilterBar({
           </PopoverTrigger>
           <PopoverContent align="end" className="w-auto p-3">
             <div className="flex flex-col gap-2">
-              <span className="text-xs font-semibold text-muted-foreground">Quote Date Range</span>
+              <span className="text-xs font-semibold text-muted-foreground">{label('Quote Date Range')}</span>
               <div className="flex items-center gap-2">
                 <div className="flex flex-col">
-                  <span className="text-[10px] text-muted-foreground mb-0.5">From</span>
+                  <span className="text-[10px] text-muted-foreground mb-0.5">{label('From')}</span>
                   <input
                     type="date"
                     value={dateFrom}
@@ -184,7 +186,7 @@ export default function QuotesFilterBar({
                   />
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-[10px] text-muted-foreground mb-0.5">To</span>
+                  <span className="text-[10px] text-muted-foreground mb-0.5">{label('To')}</span>
                   <input
                     type="date"
                     value={dateTo}
@@ -199,7 +201,7 @@ export default function QuotesFilterBar({
                   onClick={() => { setDateFrom(''); setDateTo(''); }}
                   className="text-xs text-muted-foreground hover:text-foreground self-start flex items-center gap-1"
                 >
-                  <X className="w-3 h-3" /> Clear dates
+                  <X className="w-3 h-3" /> {label('Clear dates')}
                 </button>
               )}
             </div>
@@ -211,7 +213,7 @@ export default function QuotesFilterBar({
             onClick={onClear}
             className="text-xs text-muted-foreground hover:text-primary px-1.5 h-8 flex items-center gap-1"
           >
-            <X className="w-3 h-3" /> Clear all
+            <X className="w-3 h-3" /> {label('Clear all')}
           </button>
         )}
       </div>

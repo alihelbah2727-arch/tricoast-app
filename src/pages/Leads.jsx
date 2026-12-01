@@ -33,6 +33,7 @@ import RegionDashboard from '@/components/leads/RegionDashboard';
 import { LEAD_TYPES } from '@/lib/leadTypeMap';
 import { matchesLeadSourceGroup } from '@/lib/leadSourceGroups';
 import { useAllUsers } from '@/lib/useAllUsers';
+import { useLanguage } from '@/lib/LanguageContext';
 
 const STATUS_COLORS = {
   New: 'bg-blue-50 text-blue-700',
@@ -45,6 +46,7 @@ const STATUS_COLORS = {
 };
 
 export default function Leads({ hideSearch = false, externalSearch, externalStatus, externalSourceGroup, forcedView }) {
+  const { label } = useLanguage();
   // Persist search + filters to sessionStorage so navigating away and coming
   // back (browser back / in-app navigation) restores the same view.
   const FILTER_KEY = 'leadsFilters';
@@ -778,7 +780,7 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
         <div className="flex items-center gap-2">
           {isAdmin && (
             <Button variant="outline" onClick={() => setShowImport(true)} className="gap-2">
-              <Upload className="w-4 h-4" /> Import CSV
+              <Upload className="w-4 h-4" /> {label('Import CSV')}
             </Button>
           )}
           <Button
@@ -789,13 +791,13 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
             disabled={filtered.length === 0}
             className="gap-2"
           >
-            <FileDown className="w-4 h-4" /> Export Excel
+            <FileDown className="w-4 h-4" /> {label('Export Excel')}
           </Button>
           <Button variant="outline" onClick={() => setShowNewQuoteDialog(true)} className="gap-2">
-            <FileText className="w-4 h-4" /> Create Quote
+            <FileText className="w-4 h-4" /> {label('Create Quote')}
           </Button>
           <Button onClick={openCreate} className="gap-2 shadow-lg shadow-primary/20">
-            <Plus className="w-4 h-4" /> Add Lead
+            <Plus className="w-4 h-4" /> {label('Add Lead')}
           </Button>
         </div>
       </div>

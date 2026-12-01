@@ -3,6 +3,7 @@ import { Search, X, Clock, SlidersHorizontal } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useLanguage } from '@/lib/LanguageContext';
 
 const LEAD_STATUSES = ['New', 'In Progress', 'On Hold', 'Pending', 'Lost', 'Sold', 'No Opportunity', 'Cancelled'];
 
@@ -26,6 +27,7 @@ export default function LeadsGlobalFilters({
   hideSearch = false, // when embedded in the Sales dashboard, the top unified search covers text search
   hideStatus = false, // when embedded, the Sales dashboard's global filter strip covers status
 }) {
+  const { label } = useLanguage();
   const filtersActive = search || statusFilter !== 'All' || renoFilter !== 'all' || leadTypeFilter !== 'all' || repFilter !== 'all' || regionFilter !== 'all' || dateFrom || dateTo || staleOnly;
 
   const clearAll = () => {
@@ -39,7 +41,7 @@ export default function LeadsGlobalFilters({
     <Card className="px-3 py-2.5 mb-4 gap-2.5 flex flex-col">
       <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
         <SlidersHorizontal className="w-3.5 h-3.5" />
-        <span className="font-medium uppercase tracking-wide">Global filters — applied to all views</span>
+        <span className="font-medium uppercase tracking-wide">{label('Global filters — applied to all views')}</span>
       </div>
 
       {/* Row 1: search + dropdowns — wraps so the search keeps a usable width
@@ -51,7 +53,7 @@ export default function LeadsGlobalFilters({
           <div className="relative flex-1 min-w-[220px]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
-              placeholder="Search by customer name, lead #, Booking ID or phone..."
+              placeholder={label('Search by customer name, lead #, Booking ID or phone...')}
               value={search}
               onChange={e => setSearch(e.target.value)}
               className="pl-9"
@@ -60,29 +62,29 @@ export default function LeadsGlobalFilters({
         )}
         <Select value={leadTypeFilter} onValueChange={setLeadTypeFilter}>
           <SelectTrigger className="w-full sm:w-44 h-8 text-xs shrink-0">
-            <SelectValue placeholder="Lead Type" />
+            <SelectValue placeholder={label('Lead Type')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Lead Types</SelectItem>
+            <SelectItem value="all">{label('All Lead Types')}</SelectItem>
             {leadTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={renoFilter} onValueChange={setRenoFilter}>
           <SelectTrigger className="w-full sm:w-48 h-8 text-xs shrink-0">
-            <SelectValue placeholder="Renovation Type" />
+            <SelectValue placeholder={label('Renovation Type')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Renovation Types</SelectItem>
+            <SelectItem value="all">{label('All Renovation Types')}</SelectItem>
             {renovationTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
           </SelectContent>
         </Select>
         {showAdminFilters && (
           <Select value={repFilter} onValueChange={setRepFilter}>
             <SelectTrigger className="w-full sm:w-40 h-8 text-xs shrink-0">
-              <SelectValue placeholder="All Reps" />
+              <SelectValue placeholder={label('All Reps')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Reps</SelectItem>
+              <SelectItem value="all">{label('All Reps')}</SelectItem>
               {repOptions.map(([email, name]) => (
                 <SelectItem key={email} value={email}>{name}</SelectItem>
               ))}
@@ -92,10 +94,10 @@ export default function LeadsGlobalFilters({
         {showAdminFilters && (
           <Select value={regionFilter} onValueChange={setRegionFilter}>
             <SelectTrigger className="w-full sm:w-40 h-8 text-xs shrink-0">
-              <SelectValue placeholder="All Regions" />
+              <SelectValue placeholder={label('All Regions')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Regions</SelectItem>
+              <SelectItem value="all">{label('All Regions')}</SelectItem>
               {CANADIAN_REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
             </SelectContent>
           </Select>
@@ -133,7 +135,7 @@ export default function LeadsGlobalFilters({
                     : 'bg-muted text-muted-foreground hover:bg-muted/80'
                 }`}
               >
-                {s}
+                {label(s)}
               </button>
             ))}
           </div>
@@ -148,14 +150,14 @@ export default function LeadsGlobalFilters({
             }`}
             title="Show only leads with no activity in the last 48 hours"
           >
-            <Clock className="w-3.5 h-3.5" /> No activity 48h+
+            <Clock className="w-3.5 h-3.5" /> {label('No activity 48h+')}
           </button>
           {filtersActive && (
             <button
               onClick={clearAll}
               className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
             >
-              <X className="w-3.5 h-3.5" /> Clear filters
+              <X className="w-3.5 h-3.5" /> {label('Clear filters')}
             </button>
           )}
         </div>
@@ -164,7 +166,7 @@ export default function LeadsGlobalFilters({
       {/* Row 3: filter result count */}
       {filtersActive && (
         <p className="text-xs text-muted-foreground">
-          Showing <span className="font-semibold text-foreground">{filteredCount}</span> lead{filteredCount !== 1 ? 's' : ''} matching your filters
+          {label('Showing')} <span className="font-semibold text-foreground">{filteredCount}</span> {label(filteredCount !== 1 ? 'leads matching your filters' : 'lead matching your filters')}
         </p>
       )}
     </Card>
