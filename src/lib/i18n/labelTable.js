@@ -15,6 +15,8 @@
  *    email, "poste" for line item, "avenant" for add-on contract.
  */
 
+import { FR_QUOTE_LABELS } from '@/lib/i18n/frQuoteBuilder';
+
 export const FR_LABELS = {
   // ── Quote document labels (preview, scope, contract) ────────────────────
   QUOTATION: 'SOUMISSION',
@@ -339,7 +341,7 @@ export const FR_LABELS = {
 export function labelFr(value) {
   if (value == null) return value;
   const text = String(value).trim();
-  return FR_LABELS[text] ?? value;
+  return FR_LABELS[text] ?? FR_QUOTE_LABELS[text] ?? value;
 }
 
 /**
@@ -361,5 +363,9 @@ export function labelVars(labelFn, text, vars = {}) {
 /** Whether this label has reviewed French wording. */
 export function hasLabelFr(value) {
   if (value == null) return false;
-  return Object.prototype.hasOwnProperty.call(FR_LABELS, String(value).trim());
+  const text = String(value).trim();
+  return (
+    Object.prototype.hasOwnProperty.call(FR_LABELS, text) ||
+    Object.prototype.hasOwnProperty.call(FR_QUOTE_LABELS, text)
+  );
 }
