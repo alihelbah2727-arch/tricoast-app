@@ -63,6 +63,11 @@ export default function SchedulingTreeHub() {
   const navigate = useNavigate();
   const isScheduling = user?.role === 'scheduling' || user?.role === 'data_admin';
   const assignedDistricts = user?.assigned_districts || [];
+  // Lori can widen her hub to every district from the district selector. The
+  // toggle is only offered to her; everyone else keeps their district scope.
+  const userFirstName = String(user?.full_name || user?.email || '').trim().split(/[\s._@-]+/)[0].toLowerCase();
+  const canViewAllDistricts = isScheduling && userFirstName === 'lori';
+  const [allDistricts, setAllDistricts] = useState(false);
 
   // Data — stagger to avoid rate-limit bursts (mirrors the previous hub).
   const { data: quotes = [], isLoading } = useQuery({
@@ -649,7 +654,7 @@ export default function SchedulingTreeHub() {
         return tc && typeof tc === 'object' && Object.values(tc).some(v => v === sub);
       });
     }
-    if (activeDistricts && activeDistricts.size > 0) {
+    if (!allDistricts && activeDistricts && activeDistricts.size > 0) {
       // A job reassigned to the signed-in scheduler stays in their tree even
       // when its district belongs to the other scheduler.
       const meEmail = String(user?.email || '').toLowerCase();
@@ -659,8 +664,9 @@ export default function SchedulingTreeHub() {
       );
     }
 
-    // A job reassigned to the other scheduler leaves this scheduler's tree.
-    if (user?.role === 'scheduling') {
+    // A job reassigned to the other scheduler leaves this scheduler's tree,
+    // unless the all-districts view is on.
+    if (user?.role === 'scheduling' && !allDistricts) {
       const meEmail = String(user.email || '').toLowerCase();
       result = result.filter(j => {
         const owner = String(schedulerAssignments[j.quote.id]?.scheduler_email || '').toLowerCase();
@@ -709,7 +715,7 @@ export default function SchedulingTreeHub() {
       else if (cat === 'complete') result = result.filter(j => j.readyForStart);
     }
     return result;
-  }, [jobsWithChildren, filters, search, activeQuickView, activeMetric, drilldown, showSeparateAddOns, activeDistricts, districtByStore, schedulerAssignments, user?.email]);
+  }, [jobsWithChildren, filters, search, activeQuickView, activeMetric, drilldown, showSeparateAddOns, activeDistricts, allDistricts, districtByStore, schedulerAssignments, user?.email]);
 
   // Group into tree (Territory → Start Week → Job)
   const tree = useMemo(() => buildSchedulingTree(filteredJobs), [filteredJobs]);
@@ -1144,9 +1150,20 @@ export default function SchedulingTreeHub() {
             <div className="mt-2">
               <div className="flex items-center justify-between mb-1">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Your Districts</p>
-                <button onClick={() => setShowDistrictFilter(s => !s)} className="text-xs text-muted-foreground hover:text-foreground">{showDistrictFilter ? 'Hide' : 'Select'} Districts</button>
+                <div className="flex items-center gap-2">
+                  {canViewAllDistricts && (
+                    <button
+                      onClick={() => setAllDistricts(v => !v)}
+                      title="Include jobs from every district, not just yours"
+                      className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition-all ${allDistricts ? 'bg-secondary text-secondary-foreground border-secondary' : 'bg-card text-muted-foreground border-border hover:border-secondary/60'}`}
+                    >
+                      All districts
+                    </button>
+                  )}
+                  <button onClick={() => setShowDistrictFilter(s => !s)} className="text-xs text-muted-foreground hover:text-foreground">{showDistrictFilter ? 'Hide' : 'Select'} Districts</button>
+                </div>
               </div>
-              {showDistrictFilter && (
+              {showDistrictFilter && !allDistricts && (
                 <div className="flex flex-wrap gap-2">
                   {assignedDistricts.map(d => {
                     const isActive = !!activeDistricts && activeDistricts.has(d);
