@@ -23,6 +23,7 @@ import {
 } from './schedulingTree';
 import { getConflictReasons } from '@/lib/schedulingCascade';
 import { getReadinessBlockers } from '@/lib/schedulingReadiness';
+import { canSeeAllJobs, seesAllJobsNow } from '@/lib/schedulingVisibility';
 import SchedulingTreeFilters from './SchedulingTreeFilters';
 import SchedulingTree from './SchedulingTree';
 import SchedulingJobWorkspace from './SchedulingJobWorkspace';
@@ -520,13 +521,15 @@ export default function SchedulingTreeHub() {
   }, [soldQuotes, schedulerByDistrict, districtByStore]);
 
   // District scope (scheduling users auto-select their assigned districts).
+  // A user who oversees every job (Lori) starts with no district scope, so the
+  // hub opens on the all-jobs view; selecting districts narrows it as usual.
   const [activeDistricts, setActiveDistricts] = useState(null);
   const [showDistrictFilter, setShowDistrictFilter] = useState(true);
   useEffect(() => {
-    if (isScheduling && assignedDistricts.length > 0 && !activeDistricts) {
+    if (isScheduling && assignedDistricts.length > 0 && !activeDistricts && !canSeeAllJobs(user?.email)) {
       setActiveDistricts(new Set(assignedDistricts));
     }
-  }, [isScheduling, assignedDistricts, activeDistricts]);
+  }, [isScheduling, assignedDistricts, activeDistricts, user?.email]);
 
   // Filters / search / selection
   const [filters, setFilters] = useState({ startWeek: '', territory: '', stage: '', projectManager: '', consultant: '', subcontractor: '' });
@@ -660,7 +663,8 @@ export default function SchedulingTreeHub() {
     }
 
     // A job reassigned to the other scheduler leaves this scheduler's tree.
-    if (user?.role === 'scheduling') {
+    // Lifted for a user who oversees every job, while no district is selected.
+    if (user?.role === 'scheduling' && !seesAllJobsNow(user?.email, activeDistricts)) {
       const meEmail = String(user.email || '').toLowerCase();
       result = result.filter(j => {
         const owner = String(schedulerAssignments[j.quote.id]?.scheduler_email || '').toLowerCase();
