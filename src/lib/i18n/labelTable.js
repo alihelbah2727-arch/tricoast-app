@@ -140,6 +140,44 @@ export const FR_LABELS = {
   'No items found': 'Aucun élément trouvé',
   'Not included in total': 'Non inclus dans le total',
 
+  // ── Service catalog panel (browsing and adding items) ───────────────────
+  'Service Catalog': 'Catalogue de services',
+  'All services': 'Tous les services',
+  'All Items': 'Tous les articles',
+  Favorites: 'Favoris',
+  'Recently Used': 'Utilisés récemment',
+  'Search by name, description or service #…': 'Rechercher par nom, description ou no de service…',
+  'Search the service catalog': 'Rechercher dans le catalogue de services',
+  'Loading catalog…': 'Chargement du catalogue…',
+  'Load more items': 'Charger plus d’articles',
+  'No items match those filters.': 'Aucun article ne correspond à ces filtres.',
+  'No favorites for this renovation type yet. Star an item to keep it here.':
+    'Aucun favori pour ce type de rénovation. Ajoutez une étoile à un article pour le garder ici.',
+  'Nothing used yet for this renovation type. Items you add will show up here.':
+    'Rien d’utilisé pour ce type de rénovation. Les articles que vous ajoutez apparaîtront ici.',
+  'The catalog could not be loaded. Close and reopen the panel to try again.':
+    'Le catalogue n’a pas pu être chargé. Fermez et rouvrez le panneau pour réessayer.',
+  'Select items to add them in one go.': 'Sélectionnez des articles pour les ajouter en une seule fois.',
+  'Add Selected': 'Ajouter la sélection',
+  selected: 'sélectionné(s)',
+  'In quote': 'Sur la soumission',
+  each: 'chacun',
+  'Priced for': 'Prix pour',
+  'No additional details available.': 'Aucun détail supplémentaire.',
+  'Remove from favorites': 'Retirer des favoris',
+  'Save to favorites': 'Ajouter aux favoris',
+  'Already on this quote': 'Déjà sur cette soumission',
+  'Increase existing quantity': 'Augmenter la quantité existante',
+  'Adds the selected quantity to the line already on the quote.':
+    'Ajoute la quantité sélectionnée à la ligne déjà sur la soumission.',
+  Skip: 'Ignorer',
+  'Leaves those lines untouched and adds everything else.':
+    'Laisse ces lignes intactes et ajoute tout le reste.',
+  Continue: 'Continuer',
+  'Remove them': 'Les retirer',
+  'This quote is sold and locked — items can be reviewed but not added.':
+    'Cette soumission est vendue et verrouillée — les articles peuvent être consultés mais non ajoutés.',
+
   'Add Material Line': 'Ajouter une ligne de matériau',
   'Add New Material': 'Ajouter un matériau',
   Add: 'Ajouter',

@@ -6,6 +6,7 @@ import { Star, ChevronDown, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { primaryTrade } from '@/lib/catalogMatching';
 import { adjustedUnitPrice } from '@/lib/quoteUtils';
+import { labelFr } from '@/lib/i18n/labelTable';
 
 const money = (n) => `$${(Number(n) || 0).toFixed(2)}`;
 
@@ -37,12 +38,13 @@ export default function CatalogRow({
   // catalog carries it, the English text otherwise.
   const wording = (field) => (french && String(service[`${field}_fr`] || '').trim()) || service[field] || '';
   const name = (french && String(service.line_item_fr || '').trim()) || service.line_item || '';
+  const label = (text) => (french ? labelFr(text) : text);
   const descriptions = [
-    ['Description', wording('description')],
-    ['Labour', wording('labour_description')],
-    ['Plumbing', wording('plumbing_description')],
-    ['Electrical', wording('electrical_description')],
-    ['HVAC', wording('hvac_description')],
+    [label('Description'), wording('description')],
+    [label('Labour'), wording('labour_description')],
+    [label('Plumbing'), wording('plumbing_description')],
+    [label('Electrical'), wording('electrical_description')],
+    [label('HVAC'), wording('hvac_description')],
   ].filter(([, text]) => String(text || '').trim());
 
   return (
@@ -72,7 +74,7 @@ export default function CatalogRow({
           size="icon"
           className={cn('h-7 w-7 shrink-0', favorite ? 'text-amber-500' : 'text-muted-foreground/60')}
           onClick={() => onToggleFavorite(service)}
-          aria-label={favorite ? 'Remove from favorites' : 'Save to favorites'}
+          aria-label={favorite ? label('Remove from favorites') : label('Save to favorites')}
           aria-pressed={!!favorite}
         >
           <Star className={cn('h-4 w-4', favorite && 'fill-current')} />
@@ -85,7 +87,7 @@ export default function CatalogRow({
           aria-expanded={expanded}
         >
           <div className="flex items-center gap-1.5">
-            <p className="truncate text-sm font-medium text-foreground">{service.line_item || '(untitled service)'}</p>
+            <p className="truncate text-sm font-medium text-foreground">{name || '(untitled service)'}</p>
             {expanded ? (
               <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
             ) : (
@@ -94,9 +96,9 @@ export default function CatalogRow({
           </div>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-muted-foreground">
             {service.service_number ? <span className="font-mono">#{service.service_number}</span> : null}
-            {service.title ? <span>{service.title}</span> : <span>{trade}</span>}
+            {service.title ? <span>{wording('title')}</span> : <span>{trade}</span>}
             {inQuote ? (
-              <span className="rounded-full bg-emerald-50 px-1.5 py-px font-medium text-emerald-700">In quote</span>
+              <span className="rounded-full bg-emerald-50 px-1.5 py-px font-medium text-emerald-700">{label('In quote')}</span>
             ) : null}
           </div>
         </button>
@@ -107,7 +109,7 @@ export default function CatalogRow({
             {quantity > 1 ? (
               <div className="text-muted-foreground">{money(price * quantity)}</div>
             ) : (
-              <div className="text-muted-foreground">each</div>
+              <div className="text-muted-foreground">{label('each')}</div>
             )}
           </div>
         ) : null}
@@ -121,23 +123,25 @@ export default function CatalogRow({
           onChange={(e) => onQuantity(service, e.target.value)}
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
-          aria-label={`Quantity for ${service.line_item || 'catalog item'}`}
+          aria-label={`Quantity for ${name || 'catalog item'}`}
         />
       </div>
 
       {expanded && (
         <div className="space-y-1.5 bg-muted/20 px-4 pb-3 pl-14 pt-1 text-xs text-muted-foreground">
           {descriptions.length === 0 ? (
-            <p className="italic">No additional details available.</p>
+            <p className="italic">{label('No additional details available.')}</p>
           ) : (
-            descriptions.map(([label, text]) => (
-              <p key={label} className="whitespace-pre-wrap break-words">
-                <span className="font-semibold text-foreground">{label}: </span>
+            descriptions.map(([fieldLabel, text]) => (
+              <p key={fieldLabel} className="whitespace-pre-wrap break-words">
+                <span className="font-semibold text-foreground">{fieldLabel} : </span>
                 {text}
               </p>
             ))
           )}
-          {service.region ? <p className="text-[11px] uppercase tracking-wide">Priced for {service.region}</p> : null}
+          {service.region ? (
+            <p className="text-[11px] uppercase tracking-wide">{label('Priced for')} {service.region}</p>
+          ) : null}
         </div>
       )}
     </div>

@@ -6,8 +6,19 @@ import { cn } from '@/lib/utils';
  * above the scrolling item list so the chosen group stays reachable while
  * scrolling, without opening a menu.
  */
-export default function CatalogServiceFilter({ services = [], value = 'all', onChange, disabled = false }) {
-  const options = [{ value: 'all', label: 'All services' }, ...services.map((name) => ({ value: name, label: name }))];
+export default function CatalogServiceFilter({
+  services = [],
+  value = 'all',
+  onChange,
+  disabled = false,
+  labels = {},
+  allLabel = 'All services',
+}) {
+  // The value stays the section's stored title; only the chip text is localised.
+  const options = [
+    { value: 'all', label: allLabel },
+    ...services.map((name) => ({ value: name, label: labels[name] || name })),
+  ];
 
   return (
     <div className="sticky top-0 z-10 border-b bg-background px-3 py-2">

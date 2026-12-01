@@ -19,6 +19,7 @@ import {
 } from '@/lib/catalogMatching';
 import { adjustedUnitPrice } from '@/lib/quoteUtils';
 import { isFrenchQuote } from '@/lib/catalogFrench';
+import { labelFr } from '@/lib/i18n/labelTable';
 import CatalogRow from '@/components/quote/catalog/CatalogRow';
 import CatalogServiceFilter from '@/components/quote/catalog/CatalogServiceFilter';
 import CatalogSelectionBar from '@/components/quote/catalog/CatalogSelectionBar';
@@ -64,6 +65,8 @@ export default function CatalogPanel({
   // A Quebec quote browses its catalog in French: rows read the reviewed French
   // wording and the lines they add carry the French descriptions.
   const french = isFrenchQuote({ region });
+  // The panel speaks the quote's language: a Quebec quote browses in French.
+  const tx = (en, fr) => (french ? fr : en);
 
   // Opening the panel starts clean and puts the cursor in the search box; a
   // renovation-type change wipes pending selections, quantities and filters so
@@ -114,6 +117,19 @@ export default function CatalogPanel({
     () => sortSectionsByConstructionOrder([...new Set(rows.map(sectionOf).filter(Boolean))]),
     [rows],
   );
+
+  // Filter chips read the section's French title on a Quebec quote; the chip
+  // value stays the stored English title so the row filter keeps matching.
+  const serviceLabels = useMemo(() => {
+    if (!french) return {};
+    const map = {};
+    rows.forEach((row) => {
+      const en = sectionOf(row);
+      const fr = String(row.title_fr || '').trim();
+      if (en && fr && !map[en]) map[en] = fr;
+    });
+    return map;
+  }, [rows, french]);
 
   const visibleRows = useMemo(
     () => (service === 'all' ? rows : rows.filter((row) => sectionOf(row) === service)),
@@ -223,7 +239,7 @@ export default function CatalogPanel({
 
     if (newLines.length === 0 && increments.length === 0) {
       setDuplicates(null);
-      toast.info('Nothing to add — every selected item was skipped.');
+      toast.info(tx('Nothing to add — every selected item was skipped.', 'Rien à ajouter — tous les articles sélectionnés ont été ignorés.'));
       return;
     }
 
@@ -235,11 +251,24 @@ export default function CatalogPanel({
       setSelection(new Map());
       setDuplicates(null);
       const parts = [];
-      if (newLines.length) parts.push(`${newLines.length} item${newLines.length === 1 ? '' : 's'} added`);
-      if (increments.length) parts.push(`${increments.length} quantity updated`);
+      if (newLines.length) {
+        parts.push(tx(
+          `${newLines.length} item${newLines.length === 1 ? '' : 's'} added`,
+          `${newLines.length} article${newLines.length === 1 ? '' : 's'} ajouté${newLines.length === 1 ? '' : 's'}`,
+        ));
+      }
+      if (increments.length) {
+        parts.push(tx(
+          `${increments.length} quantity updated`,
+          `${increments.length} quantité${increments.length === 1 ? '' : 's'} mise${increments.length === 1 ? '' : 's'} à jour`,
+        ));
+      }
       toast.success(parts.join(' · '));
     } catch (err) {
-      setAddError(err?.message || 'Those items could not be added. Your selection is still here — try again.');
+      setAddError(err?.message || tx(
+        'Those items could not be added. Your selection is still here — try again.',
+        'Ces articles n’ont pas pu être ajoutés. Votre sélection est conservée — réessayez.',
+      ));
     } finally {
       setAdding(false);
     }
@@ -272,18 +301,24 @@ export default function CatalogPanel({
         overlayClassName="z-[80]"
       >
         <DialogHeader className="space-y-1 border-b px-4 py-3 text-left">
-          <DialogTitle className="text-base">Service Catalog</DialogTitle>
+          <DialogTitle className="text-base">{tx('Service Catalog', 'Catalogue de services')}</DialogTitle>
           <DialogDescription className="text-xs">
             {hasReno
-              ? `Showing items for ${renovationType}. Select several items, set quantities, then add them together.`
-              : NO_RENO_MESSAGE}
+              ? tx(
+                  `Showing items for ${renovationType}. Select several items, set quantities, then add them together.`,
+                  `Articles pour ${labelFr(renovationType)}. Sélectionnez plusieurs articles, indiquez les quantités, puis ajoutez-les ensemble.`,
+                )
+              : tx(NO_RENO_MESSAGE, 'Sélectionnez un type de rénovation pour voir les articles disponibles.')}
           </DialogDescription>
         </DialogHeader>
 
         {readOnly && (
           <div className="flex items-center gap-2 border-b bg-muted/40 px-4 py-2 text-xs text-muted-foreground">
             <AlertTriangle className="h-3.5 w-3.5" />
-            This quote is sold and locked — items can be reviewed but not added.
+            {tx(
+              'This quote is sold and locked — items can be reviewed but not added.',
+              'Cette soumission est vendue et verrouillée — les articles peuvent être consultés mais non ajoutés.',
+            )}
           </div>
         )}
 
@@ -291,11 +326,14 @@ export default function CatalogPanel({
           <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-amber-50 px-4 py-2 text-xs text-amber-900">
             <span className="flex items-center gap-1.5">
               <AlertTriangle className="h-3.5 w-3.5" />
-              {incompatibleLines.length} existing line{incompatibleLines.length === 1 ? ' does' : 's do'} not belong to {renovationType}.
+              {tx(
+                `${incompatibleLines.length} existing line${incompatibleLines.length === 1 ? ' does' : 's do'} not belong to ${renovationType}.`,
+                `${incompatibleLines.length} ligne${incompatibleLines.length === 1 ? ' existante n’appartient' : 's existantes n’appartiennent'} pas à ${labelFr(renovationType)}.`,
+              )}
             </span>
             {onRemoveIncompatible && (
               <Button type="button" size="sm" variant="outline" className="h-7 text-xs" onClick={removeIncompatible}>
-                Remove them
+                {tx('Remove them', 'Les retirer')}
               </Button>
             )}
           </div>
@@ -304,18 +342,27 @@ export default function CatalogPanel({
         {!hasReno ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center">
             <AlertTriangle className="h-6 w-6 text-muted-foreground" />
-            <p className="text-sm font-medium">{NO_RENO_MESSAGE}</p>
+            <p className="text-sm font-medium">
+              {tx(NO_RENO_MESSAGE, 'Sélectionnez un type de rénovation pour voir les articles disponibles.')}
+            </p>
             <p className="max-w-sm text-xs text-muted-foreground">
-              The catalog is scoped to the quote's renovation type. Set the renovation type on the quote, then reopen the catalog.
+              {tx(
+                "The catalog is scoped to the quote's renovation type. Set the renovation type on the quote, then reopen the catalog.",
+                'Le catalogue dépend du type de rénovation de la soumission. Indiquez le type de rénovation, puis rouvrez le catalogue.',
+              )}
             </p>
           </div>
         ) : (
           <>
             <Tabs value={tab} onValueChange={setTab} className="border-b px-3 pt-2">
               <TabsList className="h-8">
-                <TabsTrigger value="all" className="text-xs">All Items</TabsTrigger>
-                <TabsTrigger value="favorites" className="text-xs">Favorites{favorites.length ? ` (${favorites.length})` : ''}</TabsTrigger>
-                <TabsTrigger value="recent" className="text-xs">Recently Used{recent.length ? ` (${recent.length})` : ''}</TabsTrigger>
+                <TabsTrigger value="all" className="text-xs">{tx('All Items', 'Tous les articles')}</TabsTrigger>
+                <TabsTrigger value="favorites" className="text-xs">
+                  {tx('Favorites', 'Favoris')}{favorites.length ? ` (${favorites.length})` : ''}
+                </TabsTrigger>
+                <TabsTrigger value="recent" className="text-xs">
+                  {tx('Recently Used', 'Utilisés récemment')}{recent.length ? ` (${recent.length})` : ''}
+                </TabsTrigger>
               </TabsList>
             </Tabs>
 
@@ -325,11 +372,11 @@ export default function CatalogPanel({
                 <Input
                   ref={searchRef}
                   className="h-9 pl-9 text-sm"
-                  placeholder="Search by name, description or service #…"
+                  placeholder={tx('Search by name, description or service #…', 'Rechercher par nom, description ou no de service…')}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   onKeyDown={handleSearchKeyDown}
-                  aria-label="Search the service catalog"
+                  aria-label={tx('Search the service catalog', 'Rechercher dans le catalogue de services')}
                 />
               </div>
             </div>
@@ -337,6 +384,8 @@ export default function CatalogPanel({
             <div ref={listRef} role="listbox" aria-multiselectable="true" className="min-h-0 flex-1 overflow-y-auto">
               <CatalogServiceFilter
                 services={serviceOptions}
+                labels={serviceLabels}
+                allLabel={tx('All services', 'Tous les services')}
                 value={service}
                 onChange={setService}
                 disabled={readOnly}
@@ -344,17 +393,26 @@ export default function CatalogPanel({
 
               {tab === 'all' && isLoading ? (
                 <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" /> Loading catalog…
+                  <Loader2 className="h-4 w-4 animate-spin" /> {tx('Loading catalog…', 'Chargement du catalogue…')}
                 </div>
               ) : visibleRows.length === 0 ? (
                 <div className="px-6 py-10 text-center text-sm text-muted-foreground">
                   {tab === 'favorites'
-                    ? 'No favorites for this renovation type yet. Star an item to keep it here.'
+                    ? tx(
+                        'No favorites for this renovation type yet. Star an item to keep it here.',
+                        'Aucun favori pour ce type de rénovation. Ajoutez une étoile à un article pour le garder ici.',
+                      )
                     : tab === 'recent'
-                      ? 'Nothing used yet for this renovation type. Items you add will show up here.'
+                      ? tx(
+                          'Nothing used yet for this renovation type. Items you add will show up here.',
+                          'Rien d’utilisé pour ce type de rénovation. Les articles que vous ajoutez apparaîtront ici.',
+                        )
                       : searchError
-                        ? 'The catalog could not be loaded. Close and reopen the panel to try again.'
-                        : 'No items match those filters.'}
+                        ? tx(
+                            'The catalog could not be loaded. Close and reopen the panel to try again.',
+                            'Le catalogue n’a pas pu être chargé. Fermez et rouvrez le panneau pour réessayer.',
+                          )
+                        : tx('No items match those filters.', 'Aucun article ne correspond à ces filtres.')}
                 </div>
               ) : (
                 visibleRows.map((row, index) => {
@@ -393,7 +451,7 @@ export default function CatalogPanel({
                     disabled={isLoadingMore}
                   >
                     {isLoadingMore ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
-                    Load more items
+                    {tx('Load more items', 'Charger plus d’articles')}
                   </Button>
                 </div>
               )}
@@ -409,6 +467,7 @@ export default function CatalogPanel({
               hidePrices={hidePrices}
               adding={adding}
               disabled={readOnly}
+              french={french}
               onAdd={handleAddClick}
               onClear={() => setSelection(new Map())}
             />
@@ -419,6 +478,7 @@ export default function CatalogPanel({
           open={!!duplicates}
           duplicates={duplicates || []}
           busy={adding}
+          french={french}
           onCancel={() => setDuplicates(null)}
           onConfirm={(mode) => commitAdd(mode)}
         />

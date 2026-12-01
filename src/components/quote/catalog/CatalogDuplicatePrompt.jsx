@@ -8,7 +8,7 @@ import { AlertTriangle } from 'lucide-react';
  * twice silently: the user either increases the existing line's quantity or
  * skips the duplicate selection.
  */
-export default function CatalogDuplicatePrompt({ open, duplicates = [], onCancel, onConfirm, busy }) {
+export default function CatalogDuplicatePrompt({ open, duplicates = [], onCancel, onConfirm, busy, french = false }) {
   const [mode, setMode] = useState('increase');
 
   return (
@@ -17,17 +17,21 @@ export default function CatalogDuplicatePrompt({ open, duplicates = [], onCancel
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-amber-500" />
-            Already on this quote
+            {french ? 'Déjà sur cette soumission' : 'Already on this quote'}
           </DialogTitle>
           <DialogDescription>
-            {duplicates.length} selected {duplicates.length === 1 ? 'item is' : 'items are'} already on the quote.
+            {french
+              ? `${duplicates.length} article${duplicates.length === 1 ? ' sélectionné est' : 's sélectionnés sont'} déjà sur la soumission.`
+              : `${duplicates.length} selected ${duplicates.length === 1 ? 'item is' : 'items are'} already on the quote.`}
           </DialogDescription>
         </DialogHeader>
 
         <div className="max-h-40 space-y-1 overflow-y-auto rounded-md border bg-muted/30 p-2 text-xs">
           {duplicates.map((dup) => (
             <div key={dup.key} className="flex items-start justify-between gap-2">
-              <span className="min-w-0 truncate">{dup.service.line_item}</span>
+              <span className="min-w-0 truncate">
+                {french && dup.service.line_item_fr ? dup.service.line_item_fr : dup.service.line_item}
+              </span>
               <span className="shrink-0 text-muted-foreground">+{dup.quantity}</span>
             </div>
           ))}
@@ -43,8 +47,14 @@ export default function CatalogDuplicatePrompt({ open, duplicates = [], onCancel
               onChange={() => setMode('increase')}
             />
             <span>
-              <span className="font-medium">Increase existing quantity</span>
-              <span className="block text-xs text-muted-foreground">Adds the selected quantity to the line already on the quote.</span>
+              <span className="font-medium">
+                {french ? 'Augmenter la quantité existante' : 'Increase existing quantity'}
+              </span>
+              <span className="block text-xs text-muted-foreground">
+                {french
+                  ? 'Ajoute la quantité sélectionnée à la ligne déjà sur la soumission.'
+                  : 'Adds the selected quantity to the line already on the quote.'}
+              </span>
             </span>
           </label>
           <label className="flex cursor-pointer items-start gap-2">
@@ -56,18 +66,22 @@ export default function CatalogDuplicatePrompt({ open, duplicates = [], onCancel
               onChange={() => setMode('skip')}
             />
             <span>
-              <span className="font-medium">Skip</span>
-              <span className="block text-xs text-muted-foreground">Leaves those lines untouched and adds everything else.</span>
+              <span className="font-medium">{french ? 'Ignorer' : 'Skip'}</span>
+              <span className="block text-xs text-muted-foreground">
+                {french
+                  ? 'Laisse ces lignes intactes et ajoute tout le reste.'
+                  : 'Leaves those lines untouched and adds everything else.'}
+              </span>
             </span>
           </label>
         </div>
 
         <DialogFooter className="gap-2">
           <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>
-            Cancel
+            {french ? 'Annuler' : 'Cancel'}
           </Button>
           <Button type="button" onClick={() => onConfirm(mode)} disabled={busy}>
-            Continue
+            {french ? 'Continuer' : 'Continue'}
           </Button>
         </DialogFooter>
       </DialogContent>
