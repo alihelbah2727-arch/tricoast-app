@@ -1,0 +1,182 @@
+{
+  "name": "ContractAccessCode",
+  "type": "object",
+  "description": "One one-time SMS access code for a quote's customer contract page. Every contract send issues a fresh code, texts it to the customer's phone, and supersedes the previous one, so only the newest code opens the contract. A code is valid for 15 minutes; once it expires the customer can request a replacement from the contract page. Verification issues a grant token that the contract page presents to load the document, and the grant stops working when the code expires. Codes are created and verified only by backend functions; consultants can read the current code, its expiry and the send history on the quote record so they can help a customer who calls in.",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Quote whose contract this code unlocks"
+    },
+    "quote_number": {
+      "type": "string",
+      "description": "Snapshot of the quote number"
+    },
+    "customer_name": {
+      "type": "string",
+      "description": "Snapshot of the customer's name"
+    },
+    "sales_rep_email": {
+      "type": "string",
+      "description": "Email of the consultant on the quote, so that consultant can read the code on the quote record"
+    },
+    "code": {
+      "type": "string",
+      "description": "The 6-digit code texted to the customer"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Phone number the code was texted to"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When this code stops working (15 minutes after it was issued)"
+    },
+    "sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the code was issued and texted"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Active",
+        "Superseded",
+        "Expired",
+        "Undelivered"
+      ],
+      "enumColors": [
+        "green",
+        "gray",
+        "red",
+        "amber"
+      ],
+      "default": "Active",
+      "description": "Active = the current code for this quote; Superseded = replaced by a newer code; Expired = its 15 minutes ran out; Undelivered = the text message could not be sent, so this code never became the customer's code"
+    },
+    "delivery_status": {
+      "type": "string",
+      "enum": [
+        "Pending",
+        "Sent",
+        "Failed"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "red"
+      ],
+      "default": "Pending",
+      "description": "Whether the text message with this code actually went out"
+    },
+    "delivery_error": {
+      "type": "string",
+      "description": "Why the text message failed, when it did (for example no phone number on file)"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "Contract send",
+        "Consultant resend",
+        "Customer request"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "amber"
+      ],
+      "default": "Contract send",
+      "description": "What caused this code to be issued"
+    },
+    "requested_by_email": {
+      "type": "string",
+      "description": "Consultant who sent the code, or the customer's email for a self-service request"
+    },
+    "requested_by_name": {
+      "type": "string",
+      "description": "Display name of whoever requested this code"
+    },
+    "attempts": {
+      "type": "number",
+      "default": 0,
+      "description": "How many times the code has been entered correctly"
+    },
+    "verified_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the customer successfully entered this code"
+    },
+    "grant_token": {
+      "type": "string",
+      "description": "Random token issued when the code was verified. The contract page presents it to load the document, and it only works while the code is still valid."
+    }
+  },
+  "required": [
+    "quote_id",
+    "code"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "data.sales_rep_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

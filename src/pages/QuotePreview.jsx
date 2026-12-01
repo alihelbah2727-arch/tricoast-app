@@ -38,6 +38,7 @@ import AfsContractPreview from '@/components/quote/AfsContractPreview';
 import SendEmailDialog from '@/components/quote/SendEmailDialog';
 import RepSignatureDialog from '@/components/quote/RepSignatureDialog';
 import PaymentVerificationBanner from '@/components/quote/PaymentVerificationBanner';
+import ContractAccessCodePanel from '@/components/quote/ContractAccessCodePanel';
 import MaterialAfsSidePanel from '@/components/quote/MaterialAfsSidePanel';
 import useUndoableSend from '@/lib/useUndoableSend';
 import { createSentVersionLink, getLatestSentVersionUrl } from '@/lib/quoteVersionLink';
@@ -1549,6 +1550,10 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
             : ti('preview.repRequiresApproval')}
         </div>
       )}
+
+      <div className="max-w-4xl mx-auto mb-4 print-hide">
+        <ContractAccessCodePanel quoteId={quote.id} customerPhone={quote.customer_phone} />
+      </div>
 
       {(quote.status === 'Sold' || quote.status === 'Sold Paid in Full') && (
         <div className="max-w-4xl mx-auto mb-4">

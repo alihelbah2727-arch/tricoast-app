@@ -50,6 +50,11 @@ export function buildContractSmsBody({ customerName, quoteNumber, link }: { cust
   return `Hi ${customerName || "there"}, your contract${quoteNumber ? (" " + quoteNumber) : ""} from Tri Coast Renovations is ready to sign: ${link}`.trim();
 }
 
+export function buildContractAccessCodeSmsBody({ customerName, quoteNumber, code, minutes }: { customerName?: string; quoteNumber?: string; code: string; minutes?: number }): string {
+  const ttl = minutes || 15;
+  return `Hi ${customerName || "there"}, your Tri Coast contract${quoteNumber ? (" " + quoteNumber) : ""} access code is ${code}. It expires in ${ttl} minutes.`;
+}
+
 export function buildMaterialListSmsBody({ customerName, quoteNumber, link }: { customerName?: string; quoteNumber?: string; link?: string }): string {
   const base = `Hi ${customerName || "there"}, your finish material list${quoteNumber ? (" for quote " + quoteNumber) : ""} from Tri Coast Renovations`;
   return link ? `${base} is ready to view: ${link}` : `${base} has been emailed to you.`;

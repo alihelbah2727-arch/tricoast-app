@@ -8,6 +8,7 @@ import { isQuebec, buildQuebecContractHTML } from '@/lib/quebecContract';
 import { buildTileInstallContractHTML, isTileInstall } from '@/lib/tileInstallContract';
 import { format } from 'date-fns';
 import { Loader2, CheckCircle2 } from 'lucide-react';
+import ContractCodeGate from '@/components/contract/ContractCodeGate';
 
 const HD_LOGO = (
   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -64,6 +65,15 @@ export default function SignContract() {
   const [printedName, setPrintedName] = useState('');
   const [hasReadContract, setHasReadContract] = useState(false);
   const iframeRef = useRef(null);
+  // The contract is unlocked by the code texted to the customer's phone.
+  const [accessState, setAccessState] = useState(null);
+  const [grant, setGrant] = useState('');
+  const [codeInput, setCodeInput] = useState('');
+  const [codeError, setCodeError] = useState('');
+  const [codeNotice, setCodeNotice] = useState('');
+  const [verifyingCode, setVerifyingCode] = useState(false);
+  const [requestingCode, setRequestingCode] = useState(false);
+  const [clock, setClock] = useState(Date.now());
 
   const handleIframeScroll = () => {
     try {
@@ -96,11 +106,19 @@ export default function SignContract() {
         return;
       }
       try {
-        const res = await base44.functions.invoke('getPublicQuoteData', { quote_id: id, token });
-        const loadedQuote = res?.data?.quote || null;
+        const res = await base44.functions.invoke('getPublicQuoteData', { quote_id: id, token, access_grant: grant });
+        const data = res?.data || {};
+        // Locked behind the SMS code: only the prompt's own details come back.
+        if (data.code_required) {
+          setAccessState(data);
+          setQuote(null);
+          return;
+        }
+        setAccessState(null);
+        const loadedQuote = data.quote || null;
         setQuote(loadedQuote);
-        setServices(res?.data?.services || []);
-        setMaterials(res?.data?.materials || []);
+        setServices(data.services || []);
+        setMaterials(data.materials || []);
         // A quote that already carries the customer's signature is signed: show the
         // confirmation instead of asking the customer to sign the same contract again.
         if (loadedQuote?.customer_signature) setSubmitted(true);
@@ -111,7 +129,64 @@ export default function SignContract() {
       }
     };
     load();
-  }, [id, token]);
+  }, [id, token, grant]);
+
+  // Counts down the 15 minutes a code stays usable.
+  useEffect(() => {
+    if (!accessState?.expires_at) return;
+    const timer = setInterval(() => setClock(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [accessState?.expires_at]);
+
+  const handleVerifyCode = async () => {
+    const code = codeInput.replace(/\D/g, '');
+    if (code.length !== 6) {
+      setCodeError('Enter the 6-digit code from your text message.');
+      return;
+    }
+    setVerifyingCode(true);
+    setCodeError('');
+    setCodeNotice('');
+    try {
+      const res = await base44.functions.invoke('contractAccessCode', { action: 'verify', quote_id: id, token, code });
+      const data = res?.data || {};
+      if (!data.verified || !data.grant_token) throw new Error(data.error || 'That code could not be verified.');
+      setLoading(true);
+      setGrant(data.grant_token);
+    } catch (err) {
+      setCodeError(err?.response?.data?.error || err?.message || 'That code could not be verified.');
+    } finally {
+      setVerifyingCode(false);
+    }
+  };
+
+  const handleRequestCode = async () => {
+    setRequestingCode(true);
+    setCodeError('');
+    setCodeNotice('');
+    try {
+      const res = await base44.functions.invoke('contractAccessCode', { action: 'request', quote_id: id, token });
+      const data = res?.data || {};
+      if (data.error) throw new Error(data.error);
+      setAccessState((prev) => ({
+        ...prev,
+        expires_at: data.expires_at,
+        expired: false,
+        phone_masked: data.phone_masked || prev?.phone_masked || '',
+      }));
+      setCodeInput('');
+      setClock(Date.now());
+      setCodeNotice(
+        data.sent
+          ? `A new code was texted to ${data.phone_masked || 'your phone'}.`
+          : 'We could not text a new code. Please call your consultant for help.'
+      );
+    } catch (err) {
+      setCodeError(err?.response?.data?.error || err?.message || 'Could not send a new code.');
+    } finally {
+      setRequestingCode(false);
+    }
+  };
 
   // Record contract-signing page views as quote engagement (view_type = 'contract')
   useEffect(() => {
@@ -426,6 +501,21 @@ ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
     <div className="min-h-screen flex items-center justify-center">
       <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
     </div>
+  );
+
+  if (accessState?.code_required) return (
+    <ContractCodeGate
+      accessState={accessState}
+      clock={clock}
+      codeInput={codeInput}
+      onCodeChange={setCodeInput}
+      codeError={codeError}
+      codeNotice={codeNotice}
+      verifying={verifyingCode}
+      requesting={requestingCode}
+      onVerify={handleVerifyCode}
+      onRequest={handleRequestCode}
+    />
   );
 
   if (!quote) return (

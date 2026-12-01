@@ -9,6 +9,7 @@ import { normalizeEmailList } from '../../shared/normalizeEmail.ts';
 import { resolveDeferredSender, applyPostSendMarks } from '../../shared/postSendMarks.ts';
 import { queueDeferredSend } from '../../shared/queuedSender.ts';
 import { latestQuoteSnapshotToken } from '../../shared/quoteSnapshot.ts';
+import { issueAccessCode } from '../../shared/contractAccessCode.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
@@ -104,12 +105,14 @@ Deno.serve(async (req) => {
     let consultantName = displayName;
     let consultantPhone = '';
     let customerPhone = '';
+    let quoteSalesRepEmail = '';
     let effectiveQuoteId = quote_id;
     if (quote_id) {
       try {
         const quotes = await base44.asServiceRole.entities.Quote.filter({ id: quote_id });
         const q = quotes[0];
         if (q) {
+          quoteSalesRepEmail = q.sales_rep_email || '';
           // If this quote was merged, redirect the contract send to the parent quote
           if (q.status === 'Merged') {
             const parents = await base44.asServiceRole.entities.Quote.filter({
@@ -121,6 +124,7 @@ Deno.serve(async (req) => {
               if (parents[0].sales_rep_name) consultantName = parents[0].sales_rep_name;
               consultantPhone = parents[0].sales_rep_phone || '';
               customerPhone = parents[0].customer_phone || '';
+              quoteSalesRepEmail = parents[0].sales_rep_email || quoteSalesRepEmail;
             }
           } else {
             if (q.sales_rep_name) consultantName = q.sales_rep_name;
@@ -204,6 +208,28 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Text the customer a one-time code that unlocks the contract page. The code is
+    // generated and stored server-side, supersedes the previous one, and expires in
+    // 15 minutes — the customer can request a replacement once it has expired.
+    let accessCode = null;
+    if (quote_id) {
+      try {
+        const phoneForCode = (Array.isArray(sms_phones) && sms_phones.find((p) => p && String(p).trim()))
+          || customerPhone
+          || '';
+        accessCode = await issueAccessCode(base44, {
+          quote: { id: quote_id, quote_number: quoteNumber, customer_name },
+          phone: String(phoneForCode).trim(),
+          salesRepEmail: quoteSalesRepEmail,
+          source: 'Contract send',
+          actorEmail: user.email,
+          actorName: displayName,
+        });
+      } catch (codeErr) {
+        console.error('Contract access code issue failed:', codeErr?.message || codeErr);
+      }
+    }
+
     // The quote only counts as sent once the email has genuinely left, so an undone
     // contract never marks the job as Sent.
     if (deferred && effectiveQuoteId) {
@@ -218,7 +244,15 @@ Deno.serve(async (req) => {
 
     // Replayed by the queue after the undo window closes; the response must carry the
     // provider's message id, which the queue records as proof the contract went out.
-    return Response.json({ success: true, via: 'resend', resend_email_id: resendId, sms_results: smsResults });
+    return Response.json({
+      success: true,
+      via: 'resend',
+      resend_email_id: resendId,
+      sms_results: smsResults,
+      access_code: accessCode?.code || '',
+      access_code_delivery: accessCode?.delivery_status || '',
+      access_code_error: accessCode?.delivery_error || '',
+    });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
