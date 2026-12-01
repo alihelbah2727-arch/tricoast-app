@@ -8,6 +8,9 @@ import { buildMergedGroups } from '@/lib/mergedQuoteGroups';
 import { sectionGroups } from '@/lib/quoteSectionsDisplay';
 import { renovationTotals } from '@/lib/quoteSectionTotals';
 import AfsPublicChangeTables from '@/components/quote/AfsPublicChangeTables';
+import { fr as frLocale } from 'date-fns/locale';
+import { isFrenchQuote } from '@/lib/catalogFrench';
+import { labelFr } from '@/lib/i18n/labelTable';
 
 const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
 
@@ -95,7 +98,8 @@ export default function PublicQuoteView() {
           setError('Quote not found. Please check your link or contact your consultant.');
         } else {
           setQuote(data.quote || null);
-          setServices(data.services || []);
+          // A Quebec / French quote arrives with the French copy of its line items.
+          setServices(data.services_fr || data.services || []);
           setMaterials(data.materials || []);
           setSourceQuotes(data.sourceQuotes || []);
           if (!data.quote) setError('Quote not found. Please check your link or contact your consultant.');
@@ -175,7 +179,19 @@ export default function PublicQuoteView() {
   const renoTotals = isAfsQuote ? [] : renovationTotals({ services: validServices, materials: validMaterials, sourceQuotes, quote });
   const freshTotal = quote.total || 0;
   const freshMonthly = quote.monthly_loan_estimate || 0;
-  const quoteDate = quote.quote_date ? format(new Date(quote.quote_date), 'MMMM d, yyyy') : '';
+  // A Quebec / French customer reads this document in French: the reviewed label
+  // table for the document's own wording, and the French catalog line items the
+  // backend already returned for this quote.
+  const fr = isFrenchQuote(quote);
+  const t = (s) => (fr && s ? labelFr(s) : s);
+  const taxLabel = ['British Columbia'].includes(quote.region)
+    ? t('PST+GST')
+    : ['Calgary', 'Edmonton', 'Alberta'].includes(quote.region)
+      ? t('GST')
+      : fr ? 'TPS+TVQ' : 'HST';
+  const quoteDate = quote.quote_date
+    ? format(new Date(quote.quote_date), fr ? 'd MMMM yyyy' : 'MMMM d, yyyy', fr ? { locale: frLocale } : undefined)
+    : '';
 
   return (
     <div className="min-h-screen bg-gray-100 py-8 px-4">
@@ -190,14 +206,14 @@ export default function PublicQuoteView() {
             />
             <div style={{ color: '#D32F2F', fontSize: '10px', fontWeight: '700', marginTop: '4px', letterSpacing: '0.3px', display: 'flex', alignItems: 'center', gap: '4px' }}>
               <img src="https://flagcdn.com/w80/ca.png" alt="Canada Flag" style={{ width: '16px', height: '11px', display: 'block' }} />
-              A Proud Canadian Company
+              {t('A Proud Canadian Company')}
               <img src="https://flagcdn.com/w80/ca.png" alt="Canada Flag" style={{ width: '16px', height: '11px', display: 'block' }} />
             </div>
-            <div style={{ fontSize: '11px', color: '#F26522', fontWeight: '700', marginTop: '4px' }}>The Home Depot's Trusted National Renovator</div>
+            <div style={{ fontSize: '11px', color: '#F26522', fontWeight: '700', marginTop: '4px' }}>{t("The Home Depot's Trusted National Renovator")}</div>
             <div style={{ fontSize: '11px', color: '#555' }}>1-888-510-RENO (7366)</div>
           </div>
           <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: '18px', fontWeight: '800', color: '#1B2A4A' }}>QUOTATION</div>
+            <div style={{ fontSize: '18px', fontWeight: '800', color: '#1B2A4A' }}>{t('QUOTATION')}</div>
             <div style={{ fontSize: '13px', color: '#555' }}>{quote.quote_number}</div>
             <div style={{ fontSize: '12px', color: '#888' }}>{quoteDate}</div>
           </div>
@@ -207,24 +223,24 @@ export default function PublicQuoteView() {
           {/* Customer & Consultant */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '24px' }}>
             <div style={{ background: '#f8f9fa', borderRadius: '8px', padding: '14px' }}>
-              <div style={{ fontSize: '10px', textTransform: 'uppercase', color: '#999', fontWeight: '700', marginBottom: '6px' }}>Customer</div>
+              <div style={{ fontSize: '10px', textTransform: 'uppercase', color: '#999', fontWeight: '700', marginBottom: '6px' }}>{t('Customer')}</div>
               <div style={{ fontWeight: '700', fontSize: '13px' }}>{quote.customer_name}</div>
               {quote.customer_address && <div style={{ fontSize: '12px', color: '#555', marginTop: '2px' }}>{quote.customer_address}</div>}
               {quote.customer_email && <div style={{ fontSize: '12px', color: '#555' }}>{quote.customer_email}</div>}
               {quote.customer_phone && <div style={{ fontSize: '12px', color: '#555' }}>{quote.customer_phone}</div>}
             </div>
             <div style={{ background: '#f8f9fa', borderRadius: '8px', padding: '14px' }}>
-              <div style={{ fontSize: '10px', textTransform: 'uppercase', color: '#999', fontWeight: '700', marginBottom: '6px' }}>Consultant</div>
+              <div style={{ fontSize: '10px', textTransform: 'uppercase', color: '#999', fontWeight: '700', marginBottom: '6px' }}>{t('Consultant')}</div>
               <div style={{ fontWeight: '700', fontSize: '13px' }}>{quote.sales_rep_name}</div>
               {quote.sales_rep_email && <div style={{ fontSize: '12px', color: '#555', marginTop: '2px' }}>{quote.sales_rep_email}</div>}
               {quote.sales_rep_phone && <div style={{ fontSize: '12px', color: '#555' }}>{quote.sales_rep_phone}</div>}
-              {quote.store_name && <div style={{ fontSize: '12px', color: '#555' }}>Store: {quote.store_name}</div>}
+              {quote.store_name && <div style={{ fontSize: '12px', color: '#555' }}>{t('Store')}: {quote.store_name}</div>}
             </div>
           </div>
 
           {/* Scope Title */}
           <div style={{ textAlign: 'center', fontWeight: '700', fontSize: '13px', margin: '16px 0', padding: '8px 0', borderTop: '1px solid #d9d9d9', borderBottom: '1px solid #d9d9d9', color: '#1B2A4A' }}>
-            SCOPE OF WORK – {quote.renovation_type || ''} – {quoteDate}
+            {t('SCOPE OF WORK')} – {t(quote.renovation_type || '')} – {quoteDate}
           </div>
 
           {/* Scope of Work */}
@@ -247,12 +263,12 @@ export default function PublicQuoteView() {
                     return (
                       <div key={groupKey} style={{ marginBottom: '20px' }}>
                         <div style={{ background: '#F26522', color: 'white', padding: '6px 14px', borderRadius: '6px', fontSize: '13px', fontWeight: '800', marginBottom: '10px' }}>
-                          {renoType}
+                          {t(renoType)}
                         </div>
                         {Object.keys(renoGrouped).sort((a, b) => tradeSortIndex(renoGrouped[a][0]) - tradeSortIndex(renoGrouped[b][0])).map(scope => (
                           <div key={scope} style={{ marginBottom: '12px' }}>
                             <div style={{ background: '#1B2A4A', color: 'white', padding: '6px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
-                              {scope}
+                              {t(scope)}
                             </div>
                             <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 4px 4px', overflow: 'hidden' }}>
                               {renoGrouped[scope].map((s, i) => (
@@ -298,7 +314,7 @@ export default function PublicQuoteView() {
                   return secGroups.map(g => (
                     <div key={g.key} style={{ marginBottom: '8px' }}>
                       <div style={{ background: '#F26522', color: 'white', padding: '6px 14px', borderRadius: '6px', fontSize: '13px', fontWeight: '800', marginBottom: '10px' }}>
-                        {g.label}
+                        {t(g.label)}
                       </div>
                       {tradeBlocks(g.items)}
                     </div>
@@ -315,12 +331,12 @@ export default function PublicQuoteView() {
                 (() => {
                   return buildMergedGroups(validMaterials, sourceQuotes, quote).map(({ key: groupKey, label: renoType, items: renoMats }) => (
                     <div key={groupKey} style={{ marginBottom: '16px' }}>
-                      <div style={{ background: '#F26522', color: 'white', padding: '5px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '800' }}>{renoType}</div>
+                      <div style={{ background: '#F26522', color: 'white', padding: '5px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '800' }}>{t(renoType)}</div>
                       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
                         <thead>
                           <tr>
                             {(hideMaterialPricing ? ['Material', 'Description', 'Qty'] : ['Material', 'Description', 'Qty', 'Price / Allowance', 'Total']).map(h => (
-                              <th key={h} style={{ background: '#1B2A4A', color: 'white', padding: '7px 10px', textAlign: h === 'Qty' || h === 'Price / Allowance' || h === 'Total' ? 'right' : 'left' }}>{h}</th>
+                              <th key={h} style={{ background: '#1B2A4A', color: 'white', padding: '7px 10px', textAlign: h === 'Qty' || h === 'Price / Allowance' || h === 'Total' ? 'right' : 'left' }}>{t(h)}</th>
                             ))}
                           </tr>
                         </thead>
@@ -349,12 +365,12 @@ export default function PublicQuoteView() {
                 })()
               ) : (
                 <>
-                  <div style={{ fontWeight: '700', fontSize: '13px', color: '#1B2A4A', marginBottom: '8px' }}>Material Allowances</div>
+                  <div style={{ fontWeight: '700', fontSize: '13px', color: '#1B2A4A', marginBottom: '8px' }}>{t('Material Allowances')}</div>
                   <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
                     <thead>
                       <tr>
                         {(hideMaterialPricing ? ['Material', 'Description', 'Qty'] : ['Material', 'Description', 'Qty', 'Price / Allowance', 'Total']).map(h => (
-                          <th key={h} style={{ background: '#1B2A4A', color: 'white', padding: '7px 10px', textAlign: h === 'Qty' || h === 'Price / Allowance' || h === 'Total' ? 'right' : 'left' }}>{h}</th>
+                          <th key={h} style={{ background: '#1B2A4A', color: 'white', padding: '7px 10px', textAlign: h === 'Qty' || h === 'Price / Allowance' || h === 'Total' ? 'right' : 'left' }}>{t(h)}</th>
                         ))}
                       </tr>
                     </thead>
@@ -383,7 +399,7 @@ export default function PublicQuoteView() {
                         if (!matSections.length) return validMaterials.map(materialRow);
                         return matSections.flatMap(g => [
                           <tr key={`sec-${g.key}`}>
-                            <td colSpan={hideMaterialPricing ? 3 : 5} style={{ background: '#e8eaed', borderLeft: '3px solid #F26522', padding: '6px 10px', fontSize: '11px', fontWeight: '800' }}>{g.label}</td>
+                            <td colSpan={hideMaterialPricing ? 3 : 5} style={{ background: '#e8eaed', borderLeft: '3px solid #F26522', padding: '6px 10px', fontSize: '11px', fontWeight: '800' }}>{t(g.label)}</td>
                           </tr>,
                           ...g.items.map(materialRow),
                         ]);
@@ -401,21 +417,23 @@ export default function PublicQuoteView() {
               <div style={{ border: '1px solid #e5e7eb', borderRadius: '8px', overflow: 'hidden' }}>
                 {renoTotals.map((r, i) => (
                   <div key={r.key} style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', padding: '9px 14px', fontSize: '12px', background: i % 2 === 0 ? 'white' : '#f8f9fa', borderTop: i === 0 ? 'none' : '1px solid #f0f0f0' }}>
-                    <span style={{ color: '#1B2A4A', fontWeight: '600' }}>{r.label}</span>
+                    <span style={{ color: '#1B2A4A', fontWeight: '600' }}>{t(r.label)}</span>
                     <span style={{ color: '#1B2A4A', fontWeight: '700', whiteSpace: 'nowrap' }}>{formatCurrency(r.total)}</span>
                   </div>
                 ))}
               </div>
             )}
             <div style={{ background: '#F26522', color: 'white', padding: '12px 16px', borderRadius: '8px', marginTop: '8px', display: 'flex', justifyContent: 'space-between', fontSize: '16px', fontWeight: '700' }}>
-              <span>{renoTotals.length > 0 ? 'MERGED TOTAL' : 'TOTAL'}</span>
-              <span>{formatCurrency(freshSubtotal)} <span style={{ fontSize: '13px', fontWeight: '400', opacity: 0.9 }}>(+ {['British Columbia'].includes(quote.region) ? 'PST+GST' : ['Calgary', 'Edmonton', 'Alberta'].includes(quote.region) ? 'GST' : 'HST'})</span></span>
+              <span>{t(renoTotals.length > 0 ? 'MERGED TOTAL' : 'TOTAL')}</span>
+              <span>{formatCurrency(freshSubtotal)} <span style={{ fontSize: '13px', fontWeight: '400', opacity: 0.9 }}>(+ {taxLabel})</span></span>
             </div>
           </div>
 
           {freshMonthly > 0 && (
             <div style={{ marginTop: '12px', padding: '10px 14px', background: '#f0f7ff', border: '1px solid #b3d4f5', borderRadius: '6px', fontSize: '12px', color: '#1B2A4A', textAlign: 'center' }}>
-              💳 Home Depot Project Loan: <strong>${freshMonthly.toFixed(2)}/mo for 60 months at 8.99% APR</strong> — <a href="https://www.financeit.ca/s/2XdDYg" target="_blank" rel="noopener noreferrer" style={{ color: '#F26522' }}>Apply here</a>
+              💳 {t('Home Depot Project Loan')}: <strong>{fr
+                ? `${freshMonthly.toFixed(2).replace('.', ',')} $/mois pendant 60 mois à 8,99 % (taux annuel)`
+                : `$${freshMonthly.toFixed(2)}/mo for 60 months at 8.99% APR`}</strong> — <a href="https://www.financeit.ca/s/2XdDYg" target="_blank" rel="noopener noreferrer" style={{ color: '#F26522' }}>{t('Apply here')}</a>
             </div>
           )}
 
@@ -423,7 +441,7 @@ export default function PublicQuoteView() {
               tables above, so its notes block is left out of the quote link. */}
           {!isAfsQuote && quote.notes && (
             <div style={{ background: '#fffbf0', border: '1px solid #ffd89b', borderRadius: '8px', padding: '14px', marginTop: '20px' }}>
-              <div style={{ fontSize: '12px', fontWeight: '600', marginBottom: '6px', color: '#1B2A4A' }}>Notes</div>
+              <div style={{ fontSize: '12px', fontWeight: '600', marginBottom: '6px', color: '#1B2A4A' }}>{t('Notes')}</div>
               <div style={{ fontSize: '12px', color: '#555', whiteSpace: 'pre-wrap' }}>{quote.notes}</div>
             </div>
           )}

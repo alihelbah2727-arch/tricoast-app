@@ -335,6 +335,76 @@ export const FR_LABELS = {
   'Showing': 'Affichage de',
   'lead matching your filters': 'prospect correspondant aux filtres',
   'leads matching your filters': 'prospects correspondant aux filtres',
+
+  // ── Customer-facing quote document (quote link + quote PDF) ────────────
+  'A Proud Canadian Company': 'Une fière entreprise canadienne',
+  "The Home Depot's Trusted National Renovator": 'Le rénovateur national de confiance de Home Depot',
+  'MERGED TOTAL': 'TOTAL COMBINÉ',
+  'PST+GST': 'TVP+TPS',
+  'Condo Surcharge (10%):': 'Frais de copropriété (10 %) :',
+  'Low monthly cost on The Home Depot Project Loan': 'Versement mensuel abordable avec le prêt de projet Home Depot',
+  'Prices valid for 30 days • Home Services': 'Prix valides 30 jours • Services d’installation',
+  'unit price': 'prix unitaire',
+  allowance: 'provision',
+  'Subtotal:': 'Sous-total :',
+  'Notes:': 'Notes :',
+  'After Sold Notes:': 'Notes après la vente :',
+  'Quote Not Found': 'Soumission introuvable',
+  'This quote link may be invalid or expired. Please contact your consultant for a new link.':
+    'Ce lien de soumission est peut-être invalide ou expiré. Veuillez communiquer avec votre consultant pour obtenir un nouveau lien.',
+  'Quote not found. Please check your link or contact your consultant.':
+    'Soumission introuvable. Vérifiez votre lien ou communiquez avec votre consultant.',
+  'Unable to load quote. Please check your link or contact your consultant.':
+    'Impossible de charger la soumission. Vérifiez votre lien ou communiquez avec votre consultant.',
+  'Quote:': 'Soumission :',
+
+  // Renovation types (customer documents print these as the scope title)
+  '3PC Bathroom': 'Salle de bain 3 pièces',
+  '4 Piece Bathroom': 'Salle de bain 4 pièces',
+  'Basement Bath New Build': 'Salle de bain de sous-sol (construction neuve)',
+  'Full Kitchen Renovation': 'Rénovation complète de cuisine',
+  'Home Renos': 'Rénovations résidentielles',
+  'Miscellaneous Fees': 'Frais divers',
+  'Tub to Shower Conversion': 'Conversion baignoire en douche',
+  'Tile Install': 'Installation de céramique',
+  'AFS Add-on': 'Avenant AFS',
+
+  // ── Customer-facing contract page ──────────────────────────────────────
+  'CONTRACT FOR SIGNING': 'CONTRAT À SIGNER',
+  'Service Provider': 'Fournisseur de services',
+  'Full Contract — Please Read Before Signing': 'Contrat complet — Veuillez lire avant de signer',
+  '✓ Contract read': '✓ Contrat lu',
+  '↓ Scroll to the bottom to unlock signing': '↓ Faites défiler jusqu’en bas pour déverrouiller la signature',
+  'Payment Summary': 'Sommaire des paiements',
+  Subtotal: 'Sous-total',
+  'On Signing (40%)': 'À la signature (40 %)',
+  'Job Start (40%)': 'Début des travaux (40 %)',
+  'Completion (20%)': 'Achèvement (20 %)',
+  'Due upon Signing (100%)': 'Dû à la signature (100 %)',
+  'Due Upon Signing (100%)': 'Dû à la signature (100 %)',
+  'Service Provider Signature': 'Signature du fournisseur de services',
+  'Your Signature': 'Votre signature',
+  'Date Signed': 'Date de signature',
+  'Full Name (typed signature)': 'Nom complet (signature tapée)',
+  'Type your full name here...': 'Saisissez votre nom complet ici…',
+  'Sign here with your mouse or finger': 'Signez ici avec la souris ou le doigt',
+  'Upload a photo or scan of your signature (PNG, JPG)':
+    'Téléversez une photo ou une numérisation de votre signature (PNG, JPG)',
+  Clear: 'Effacer',
+  'Submitting...': 'Envoi en cours…',
+  'Submit Signed Contract': 'Soumettre le contrat signé',
+  'Please confirm you have read the contract above before signing.':
+    'Veuillez confirmer que vous avez lu le contrat ci-dessus avant de signer.',
+  'Contract not found.': 'Contrat introuvable.',
+  'Contract Signed!': 'Contrat signé !',
+  'Something went wrong while submitting. Please try again.':
+    'Une erreur est survenue lors de l’envoi. Veuillez réessayer.',
+
+  // ── SMS access-code gate on the contract link ──────────────────────────
+  'Verify your contract access': 'Vérifiez l’accès à votre contrat',
+  'Access code': 'Code d’accès',
+  'A new code can be requested once this one expires.':
+    'Un nouveau code peut être demandé une fois celui-ci expiré.',
 };
 
 /** French wording for one label, or the label itself when none was reviewed. */

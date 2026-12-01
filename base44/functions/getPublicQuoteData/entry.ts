@@ -2,6 +2,18 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { buildPublicQuotePayload, resolveQuoteSnapshot } from '../../shared/quoteSnapshot.ts';
 import { resolveContractLink } from '../../shared/quoteAccessLinks.ts';
 import { accessCodeState, hasValidGrant } from '../../shared/contractAccessCode.ts';
+import { isFrenchQuote, localizeQuoteServicesFr } from '../../shared/catalogFrench.ts';
+
+/**
+ * A Quebec / French customer reads the quote document in the reviewed French
+ * catalog wording, so the French copies travel alongside the stored ones. The
+ * stored list stays untouched: the contract page picks the copy that matches the
+ * contract template it prints (only the Quebec contract is in French).
+ */
+async function withFrenchServices(base44: any, payload: any) {
+  if (!payload?.quote || !isFrenchQuote(payload.quote)) return payload;
+  return { ...payload, services_fr: await localizeQuoteServicesFr(base44, payload.quote, payload.services || []) };
+}
 
 Deno.serve(async (req) => {
   try {
@@ -20,7 +32,7 @@ Deno.serve(async (req) => {
     // show up on a link that already went out.
     const snapshot = await resolveQuoteSnapshot(base44, token, quote_id || undefined);
     if (snapshot) {
-      return Response.json(snapshot);
+      return Response.json(await withFrenchServices(base44, snapshot));
     }
 
     // A contract link (…/sign-contract/<quoteId>/<token>) shows the live quote,
@@ -34,8 +46,12 @@ Deno.serve(async (req) => {
       // link that has no code yet is texted one when the customer asks for it.
       const access = await accessCodeState(base44, quote_id);
       if (!(await hasValidGrant(base44, quote_id, access_grant))) {
+        // The code gate speaks the customer's language before any quote data is
+        // released, so the document language travels with the code state.
+        const gateQuote = (await base44.asServiceRole.entities.Quote.filter({ id: quote_id }))[0];
         return Response.json({
           code_required: true,
+          language: isFrenchQuote(gateQuote) ? 'fr' : 'en',
           phone_masked: access.phone_masked || '',
           expires_at: access.expires_at || '',
           sent_at: access.sent_at || '',
@@ -47,7 +63,7 @@ Deno.serve(async (req) => {
       if (!payload) {
         return Response.json({ error: 'Link not found' }, { status: 404 });
       }
-      return Response.json(payload);
+      return Response.json(await withFrenchServices(base44, payload));
     }
 
     return Response.json({ error: 'Link not found' }, { status: 404 });

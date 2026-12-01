@@ -7,6 +7,9 @@ const isAlbertaRegion = (region) => region === 'Calgary' || region === 'Edmonton
 import { isQuebec, buildQuebecContractHTML } from '@/lib/quebecContract';
 import { buildTileInstallContractHTML, isTileInstall } from '@/lib/tileInstallContract';
 import { format } from 'date-fns';
+import { fr as frLocale } from 'date-fns/locale';
+import { isFrenchQuote } from '@/lib/catalogFrench';
+import { labelFr } from '@/lib/i18n/labelTable';
 import { Loader2, CheckCircle2 } from 'lucide-react';
 import ContractCodeGate from '@/components/contract/ContractCodeGate';
 import { readStoredGrant, storeGrant, clearStoredGrant } from '@/lib/contractGrant';
@@ -57,6 +60,7 @@ export default function SignContract() {
   const [uploadedDataUrl, setUploadedDataUrl] = useState(null);
   const [quote, setQuote] = useState(null);
   const [services, setServices] = useState([]);
+  const [servicesFr, setServicesFr] = useState([]);
   const [materials, setMaterials] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -124,6 +128,7 @@ export default function SignContract() {
         const loadedQuote = data.quote || null;
         setQuote(loadedQuote);
         setServices(data.services || []);
+        setServicesFr(data.services_fr || []);
         setMaterials(data.materials || []);
         // A quote that already carries the customer's signature is signed: show the
         // confirmation instead of asking the customer to sign the same contract again.
@@ -513,6 +518,7 @@ ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
   if (accessState?.code_required) return (
     <ContractCodeGate
       accessState={accessState}
+      fr={accessState?.language === 'fr'}
       clock={clock}
       codeInput={codeInput}
       onCodeChange={setCodeInput}
@@ -531,11 +537,21 @@ ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
     </div>
   );
 
+  // A Quebec / French customer reads this page in French. The contract document
+  // inside the frame already prints the French Quebec wording.
+  const fr = isFrenchQuote(quote);
+  const t = (s) => (fr && s ? labelFr(s) : s);
+
   if (submitted) return (
     <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-gray-50 px-4">
       <CheckCircle2 className="w-16 h-16 text-green-500" />
-      <h1 className="text-2xl font-bold text-gray-800">Contract Signed!</h1>
-      <p className="text-gray-500 text-center max-w-md">Thank you, <strong>{quote.customer_name}</strong>. Your contract has been submitted. You will receive a copy by email shortly.</p>
+      <h1 className="text-2xl font-bold text-gray-800">{t('Contract Signed!')}</h1>
+      <p className="text-gray-500 text-center max-w-md">
+        {fr ? 'Merci, ' : 'Thank you, '}<strong>{quote.customer_name}</strong>.{' '}
+        {fr
+          ? 'Votre contrat a été soumis. Vous recevrez sous peu une copie par courriel.'
+          : 'Your contract has been submitted. You will receive a copy by email shortly.'}
+      </p>
     </div>
   );
 
@@ -548,7 +564,9 @@ ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
   const payment1 = isTileQuote ? total : total * 0.40;
   const payment2 = isTileQuote ? 0 : total * 0.40;
   const payment3 = isTileQuote ? 0 : total * 0.20;
-  const quoteDate = quote.quote_date ? format(new Date(quote.quote_date), 'MMMM d, yyyy') : '';
+  const quoteDate = quote.quote_date
+    ? format(new Date(quote.quote_date), fr ? 'd MMMM yyyy' : 'MMMM d, yyyy', fr ? { locale: frLocale } : undefined)
+    : '';
 
   const validServices = services.filter(s => s.line_item_name);
   const grouped = {};
@@ -565,7 +583,7 @@ ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
         <div className="bg-white rounded-xl shadow p-6 flex items-center justify-between">
           {HD_LOGO}
           <div className="text-right">
-            <div className="text-lg font-bold text-gray-800">CONTRACT FOR SIGNING</div>
+            <div className="text-lg font-bold text-gray-800">{t('CONTRACT FOR SIGNING')}</div>
             <div className="text-sm text-gray-500">{quote.quote_number}</div>
             <div className="text-sm text-gray-500">{quoteDate}</div>
           </div>
@@ -574,14 +592,14 @@ ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
         {/* Customer & Rep Info */}
         <div className="bg-white rounded-xl shadow p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <div className="text-xs uppercase text-gray-400 font-semibold mb-1">Customer</div>
+            <div className="text-xs uppercase text-gray-400 font-semibold mb-1">{t('Customer')}</div>
             <div className="font-semibold text-gray-800">{quote.customer_name}</div>
             {quote.customer_address && <div className="text-sm text-gray-500">{quote.customer_address}</div>}
             {quote.customer_email && <div className="text-sm text-gray-500">{quote.customer_email}</div>}
             {quote.customer_phone && <div className="text-sm text-gray-500">{quote.customer_phone}</div>}
           </div>
           <div>
-            <div className="text-xs uppercase text-gray-400 font-semibold mb-1">Service Provider</div>
+            <div className="text-xs uppercase text-gray-400 font-semibold mb-1">{t('Service Provider')}</div>
             <div className="font-semibold text-gray-800">{quote.sales_rep_name}</div>
             <div className="text-sm text-gray-500">Tricoast Renovations Ltd.</div>
             {quote.sales_rep_phone && <div className="text-sm text-gray-500">{quote.sales_rep_phone}</div>}
@@ -591,10 +609,10 @@ ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
         {/* Full Contract Document */}
         <div className="bg-white rounded-xl shadow overflow-hidden">
           <div className="px-6 py-4 border-b flex items-center justify-between">
-            <div className="text-sm font-bold text-gray-700 uppercase tracking-wide">Full Contract — Please Read Before Signing</div>
+            <div className="text-sm font-bold text-gray-700 uppercase tracking-wide">{t('Full Contract — Please Read Before Signing')}</div>
             {hasReadContract
-              ? <span className="text-xs text-green-600 font-medium">✓ Contract read</span>
-              : <span className="text-xs text-amber-600">↓ Scroll to the bottom to unlock signing</span>
+              ? <span className="text-xs text-green-600 font-medium">{t('✓ Contract read')}</span>
+              : <span className="text-xs text-amber-600">{t('↓ Scroll to the bottom to unlock signing')}</span>
             }
           </div>
           <iframe
@@ -610,7 +628,9 @@ ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
                 // rep previews and the customer receives as the contract PDF.
                 ? buildAddOnContractHTML(quote, services, materials)
               : isQuebec(quote.region)
-                ? buildQuebecContractHTML(quote, services, materials)
+                // The Quebec contract prints in French, so it takes the French copy
+                // of the line items when the backend supplied one.
+                ? buildQuebecContractHTML(quote, servicesFr.length ? servicesFr : services, materials)
               : isBC(quote.region)
                 ? buildBCContractHTML(quote, services, materials)
                 : isAlbertaRegion(quote.region)
@@ -626,10 +646,10 @@ ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
 
         {/* Totals */}
         <div className="bg-white rounded-xl shadow p-6">
-          <div className="text-sm font-bold text-gray-700 uppercase tracking-wide mb-4 border-b pb-2">Payment Summary</div>
+          <div className="text-sm font-bold text-gray-700 uppercase tracking-wide mb-4 border-b pb-2">{t('Payment Summary')}</div>
           <div className="max-w-xs ml-auto space-y-1 text-sm">
-            <div className="flex justify-between"><span className="text-gray-500">Subtotal</span><span className="font-medium">{formatCurrency(subtotal)}</span></div>
-            <div className="flex justify-between"><span className="text-gray-500">HST ({taxRate}%)</span><span className="font-medium">{formatCurrency(taxAmount)}</span></div>
+            <div className="flex justify-between"><span className="text-gray-500">{t('Subtotal')}</span><span className="font-medium">{formatCurrency(subtotal)}</span></div>
+            <div className="flex justify-between"><span className="text-gray-500">{fr ? `TPS+TVQ (${taxRate} %)` : `HST (${taxRate}%)`}</span><span className="font-medium">{formatCurrency(taxAmount)}</span></div>
             <div className="flex justify-between text-base font-bold mt-2 pt-2 border-t">
               <span>TOTAL</span><span className="text-orange-500">{formatCurrency(total)}</span>
             </div>
@@ -637,22 +657,22 @@ ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
           {isTileQuote ? (
             <div className="mt-4 grid grid-cols-1 gap-2 text-center text-sm">
               <div className="bg-gray-50 rounded-lg p-3">
-                <div className="text-xs text-gray-400 mb-1">Due upon Signing (100%)</div>
+                <div className="text-xs text-gray-400 mb-1">{t('Due upon Signing (100%)')}</div>
                 <div className="font-bold">{formatCurrency(total)}</div>
               </div>
             </div>
           ) : (
             <div className="mt-4 grid grid-cols-3 gap-2 text-center text-sm">
               <div className="bg-gray-50 rounded-lg p-3">
-                <div className="text-xs text-gray-400 mb-1">On Signing (40%)</div>
+                <div className="text-xs text-gray-400 mb-1">{t('On Signing (40%)')}</div>
                 <div className="font-bold">{formatCurrency(payment1)}</div>
               </div>
               <div className="bg-gray-50 rounded-lg p-3">
-                <div className="text-xs text-gray-400 mb-1">Job Start (40%)</div>
+                <div className="text-xs text-gray-400 mb-1">{t('Job Start (40%)')}</div>
                 <div className="font-bold">{formatCurrency(payment2)}</div>
               </div>
               <div className="bg-gray-50 rounded-lg p-3">
-                <div className="text-xs text-gray-400 mb-1">Completion (20%)</div>
+                <div className="text-xs text-gray-400 mb-1">{t('Completion (20%)')}</div>
                 <div className="font-bold">{formatCurrency(payment3)}</div>
               </div>
             </div>
@@ -662,14 +682,14 @@ ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
         {/* Service Provider Signature (already signed) */}
         {quote.rep_signature && (
           <div className="bg-white rounded-xl shadow p-6">
-            <div className="text-sm font-bold text-gray-700 uppercase tracking-wide mb-4 border-b pb-2">Service Provider Signature</div>
+            <div className="text-sm font-bold text-gray-700 uppercase tracking-wide mb-4 border-b pb-2">{t('Service Provider Signature')}</div>
             <div className="flex items-center gap-6">
               <div>
-                <div className="text-xs text-gray-400 mb-1">Signed by: {quote.sales_rep_name}</div>
+                <div className="text-xs text-gray-400 mb-1">{fr ? 'Signé par' : 'Signed by'}: {quote.sales_rep_name}</div>
                 <div className="border border-green-300 rounded-lg p-2 bg-green-50 inline-block">
                   <img src={quote.rep_signature} alt="Rep Signature" className="max-h-16 bg-white" />
                 </div>
-                {quote.rep_signature_date && <div className="text-xs text-gray-400 mt-1">Date: {quote.rep_signature_date}</div>}
+                {quote.rep_signature_date && <div className="text-xs text-gray-400 mt-1">{fr ? 'Date' : 'Date'}: {quote.rep_signature_date}</div>}
               </div>
             </div>
           </div>
@@ -677,7 +697,11 @@ ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
 
         {/* Terms Notice + Checkbox Confirmation */}
         <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-800 leading-relaxed space-y-3">
-          <p>By signing below, you confirm that you have read, understood, and agree to all terms and conditions of this Proposal and Agreement for Interior Renovations, including the payment schedule and scope of work described above. You may cancel this agreement within <strong>10 days</strong> of receiving a written copy.</p>
+          <p>
+            {fr
+              ? <>En signant ci-dessous, vous confirmez avoir lu et compris l’ensemble des conditions de cette Proposition et entente pour rénovations intérieures, y compris l’échéancier de paiement et la portée des travaux décrite ci-dessus, et vous y consentez. Vous pouvez résoudre la présente entente dans les <strong>10 jours</strong> suivant la réception d’une copie écrite.</>
+              : <>By signing below, you confirm that you have read, understood, and agree to all terms and conditions of this Proposal and Agreement for Interior Renovations, including the payment schedule and scope of work described above. You may cancel this agreement within <strong>10 days</strong> of receiving a written copy.</>}
+          </p>
           <label className="flex items-start gap-3 cursor-pointer">
             <input
               type="checkbox"
@@ -686,7 +710,9 @@ ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
               className="mt-0.5 w-4 h-4 accent-orange-500 shrink-0"
             />
             <span className="text-xs text-amber-900 font-medium">
-              I confirm that I have read and understood the full contract above, including all terms and conditions, the scope of work, and the payment schedule.
+              {fr
+                ? 'Je confirme avoir lu et compris le contrat complet ci-dessus, y compris toutes les conditions, la portée des travaux et l’échéancier de paiement.'
+                : 'I confirm that I have read and understood the full contract above, including all terms and conditions, the scope of work, and the payment schedule.'}
             </span>
           </label>
         </div>
@@ -694,11 +720,11 @@ ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
         {/* Customer Signature Canvas */}
         <div className={`bg-white rounded-xl shadow p-6 transition-opacity ${!hasReadContract ? 'opacity-40 pointer-events-none select-none' : ''}`}>
           {!hasReadContract && (
-            <p className="text-center text-sm text-amber-700 font-medium mb-3">Please confirm you have read the contract above before signing.</p>
+            <p className="text-center text-sm text-amber-700 font-medium mb-3">{t('Please confirm you have read the contract above before signing.')}</p>
           )}
-          <div className="text-sm font-bold text-gray-700 uppercase tracking-wide mb-4 border-b pb-2">Your Signature</div>
+          <div className="text-sm font-bold text-gray-700 uppercase tracking-wide mb-4 border-b pb-2">{t('Your Signature')}</div>
           <div className="mb-4">
-            <label className="text-xs text-gray-500 block mb-1">Date Signed</label>
+            <label className="text-xs text-gray-500 block mb-1">{t('Date Signed')}</label>
             <input
               type="date"
               value={sigDate}
@@ -708,7 +734,10 @@ ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
           </div>
           {/* Signature mode tabs */}
           <div className="flex gap-2 mb-4">
-            {[{ key: 'draw', label: '✏️ Draw' }, { key: 'type', label: '⌨️ Type' }, { key: 'upload', label: '📎 Upload' }].map(({ key, label }) => (
+            {(fr
+              ? [{ key: 'draw', label: '✏️ Dessiner' }, { key: 'type', label: '⌨️ Taper' }, { key: 'upload', label: '📎 Téléverser' }]
+              : [{ key: 'draw', label: '✏️ Draw' }, { key: 'type', label: '⌨️ Type' }, { key: 'upload', label: '📎 Upload' }]
+            ).map(({ key, label }) => (
               <button key={key} onClick={() => { setSigMode(key); clearSig(); setPrintedName(''); }}
                 className={`px-3 py-1.5 text-xs rounded-md font-medium border transition-colors ${sigMode === key ? 'bg-orange-500 text-white border-orange-500' : 'bg-white border-gray-300 text-gray-600 hover:bg-gray-50'}`}>
                 {label}
@@ -718,12 +747,12 @@ ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
 
           {sigMode === 'type' && (
             <div className="mb-4">
-              <label className="text-xs text-gray-500 block mb-1">Full Name (typed signature)</label>
+              <label className="text-xs text-gray-500 block mb-1">{t('Full Name (typed signature)')}</label>
               <input
                 type="text"
                 value={printedName}
                 onChange={e => setPrintedName(e.target.value)}
-                placeholder="Type your full name here..."
+                placeholder={t('Type your full name here...')}
                 className="border border-gray-300 rounded px-3 py-1.5 text-sm w-full max-w-xs"
               />
             </div>
@@ -746,7 +775,7 @@ ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
               />
               {!hasSig && (
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-gray-400 text-sm">
-                  Sign here with your mouse or finger
+                  {t('Sign here with your mouse or finger')}
                 </div>
               )}
             </div>
@@ -754,7 +783,7 @@ ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
 
           {sigMode === 'upload' && (
             <div className="mb-4 space-y-3">
-              <label className="text-xs text-gray-500 block">Upload a photo or scan of your signature (PNG, JPG)</label>
+              <label className="text-xs text-gray-500 block">{t('Upload a photo or scan of your signature (PNG, JPG)')}</label>
               <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileUpload} className="text-sm" />
               {uploadedDataUrl && (
                 <div className="border border-gray-200 rounded-lg p-3 bg-gray-50 inline-block">
@@ -765,14 +794,14 @@ ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
           )}
           {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
           <div className="flex gap-3">
-            <button onClick={clearSig} className="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50">Clear</button>
+            <button onClick={clearSig} className="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50">{t('Clear')}</button>
             <button
               onClick={handleSubmit}
               disabled={submitting || (sigMode === 'draw' && !hasSig) || (sigMode === 'type' && !printedName.trim()) || (sigMode === 'upload' && !uploadedDataUrl)}
               className="px-6 py-2 text-sm bg-orange-500 text-white rounded-lg font-semibold hover:bg-orange-600 disabled:opacity-50 flex items-center gap-2"
             >
               {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-              {submitting ? 'Submitting...' : 'Submit Signed Contract'}
+              {submitting ? t('Submitting...') : t('Submit Signed Contract')}
             </button>
           </div>
         </div>

@@ -7,6 +7,8 @@ import { buildMergedGroups } from '@/lib/mergedQuoteGroups';
 import { formatQuoteAddress } from '@/lib/formatQuoteAddress';
 import { scopeDocServices, scopeDocMaterials } from '@/lib/afsScope';
 import { format } from 'date-fns';
+import { isFrenchQuote } from '@/lib/catalogFrench';
+import { labelFr } from '@/lib/i18n/labelTable';
 
 // Structural identity of a scope section — the catalog trade name. A French copy
 // carries the English original in `service_type_en` / `category_en`, so ordering
@@ -23,6 +25,10 @@ const getTaxLabel = (region) => {
 
 export default function ScopeOfWorkPDF({ quote, services, materials, sourceQuotes = [] }) {
   const [notesPlacement, setNotesPlacement] = useState('Bottom');
+  // The document follows the customer: a Quebec / French quote prints its own
+  // labels in French (the line items arrive already localized).
+  const fr = isFrenchQuote(quote);
+  const t = (s) => (fr && s ? labelFr(s) : s);
 
   const generatePDF = () => {
     // Valid services grouped by service_type (exclude optional items). Scope
@@ -70,16 +76,16 @@ export default function ScopeOfWorkPDF({ quote, services, materials, sourceQuote
     const taxAmount = quote.tax_amount || 0;
     const total = quote.total || 0;
     const taxRate = quote.tax_rate || 13;
-    const taxLabel = getTaxLabel(quote.region);
+    const taxLabel = fr ? 'TPS+TVQ' : getTaxLabel(quote.region);
     const condoCharge = quote.condo_charge || 0;
     const monthlyPayment = total * 0.0233;
 
     const notesHtml = quote.notes
-      ? `<div class="notes-box"><strong>Notes:</strong><p>${quote.notes.replace(/\n/g, '<br/>')}</p></div>`
+      ? `<div class="notes-box"><strong>${t('Notes:')}</strong><p>${quote.notes.replace(/\n/g, '<br/>')}</p></div>`
       : '';
 
     const afterSoldNotesHtml = quote.after_sold_notes
-      ? `<div class="notes-box" style="border-color:#f59e0b;background:#fffbeb;"><strong>After Sold Notes:</strong><p>${quote.after_sold_notes.replace(/\n/g, '<br/>')}</p></div>`
+      ? `<div class="notes-box" style="border-color:#f59e0b;background:#fffbeb;"><strong>${t('After Sold Notes:')}</strong><p>${quote.after_sold_notes.replace(/\n/g, '<br/>')}</p></div>`
       : '';
 
     const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || '';
@@ -173,7 +179,7 @@ export default function ScopeOfWorkPDF({ quote, services, materials, sourceQuote
             `<div class="reno-header">${label}</div><div class="materials-grid">${mats.map(renderMaterialCard).join('')}</div>`
           ).join('');
       } else {
-        materialsHtml = `<div class="section-title">Material Allowances</div><div class="materials-grid">${validMaterials.map(renderMaterialCard).join('')}</div>`;
+        materialsHtml = `<div class="section-title">${t('Material Allowances')}</div><div class="materials-grid">${validMaterials.map(renderMaterialCard).join('')}</div>`;
       }
     }
 
@@ -449,7 +455,7 @@ export default function ScopeOfWorkPDF({ quote, services, materials, sourceQuote
             <div class="header">
               <div class="header-left">
                 <div class="brand"><span>TriCoast</span> Renovations</div>
-                <div class="tagline">The Home Depot's Trusted National Renovator</div>
+                <div class="tagline">${t("The Home Depot's Trusted National Renovator")}</div>
                 <div class="phone">1-888-510-RENO (7366)</div>
               </div>
               <div class="hd-logo-box">
@@ -460,13 +466,13 @@ export default function ScopeOfWorkPDF({ quote, services, materials, sourceQuote
             <!-- Customer & Consultant -->
             <div class="meta-grid">
               <div class="meta-box">
-                <h4>Customer</h4>
+                <h4>${t('Customer')}</h4>
                 <p class="name">${quote.customer_name || ''}</p>
                 ${formatQuoteAddress(quote) ? `<p>${formatQuoteAddress(quote)}</p>` : ''}
                 ${quote.customer_email ? `<p>${quote.customer_email}</p>` : ''}
               </div>
               <div class="meta-box">
-                <h4>Consultant</h4>
+                <h4>${t('Consultant')}</h4>
                 <p class="name">${quote.sales_rep_name || ''}</p>
                 ${quote.sales_rep_email ? `<p>${quote.sales_rep_email}</p>` : ''}
                 ${quote.sales_rep_phone ? `<p>${quote.sales_rep_phone}</p>` : ''}
@@ -477,7 +483,7 @@ export default function ScopeOfWorkPDF({ quote, services, materials, sourceQuote
 
             <!-- Scope Title -->
             <div class="scope-title">
-              SCOPE OF WORK – ${mergedRenoLabel} – ${formattedDate}
+              ${t('SCOPE OF WORK')} – ${t(mergedRenoLabel)} – ${formattedDate}
             </div>
 
             <!-- Service Groups -->
@@ -488,14 +494,14 @@ export default function ScopeOfWorkPDF({ quote, services, materials, sourceQuote
 
             <!-- Totals -->
             <div class="totals-block">
-            <div class="total-row-line"><span>Subtotal (pre-tax)</span><span>${formatCurrency(subtotal)}</span></div>
+            <div class="total-row-line"><span>${t('Subtotal (pre-tax)')}</span><span>${formatCurrency(subtotal)}</span></div>
             <div class="total-row-line"><span>${taxLabel} (${taxRate}%)</span><span>${formatCurrency(taxAmount)}</span></div>
-            <div class="total-final"><span>TOTAL (incl. ${taxLabel})</span><span>${formatCurrency(total)}</span></div>
+            <div class="total-final"><span>${fr ? `TOTAL (${taxLabel} incluse)` : `TOTAL (incl. ${taxLabel})`}</span><span>${formatCurrency(total)}</span></div>
             </div>
 
             <!-- Financing -->
             <div class="financing">
-              💳 Low monthly cost on The Home Depot Project Loan: <strong>${monthlyPayment.toFixed(2)} /month</strong>
+              💳 ${t('Low monthly cost on The Home Depot Project Loan')}: <strong>${monthlyPayment.toFixed(2)} ${fr ? '/mois' : '/month'}</strong>
             </div>
 
             ${notesPlacement === 'Bottom' && quote.notes ? notesHtml : ''}
