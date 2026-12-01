@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import LineItemWordingHover from '@/components/quote/LineItemWordingHover';
 import { serviceKeyFor } from '@/lib/useServiceDescriptionPreferences';
 import { dedupeLabels, buildCanonicalLookup, labelKey } from '@/lib/dedupeLabels';
+import { buildCatalogFrenchMap, isFrenchQuote, localizeServiceDescriptionsFr } from '@/lib/catalogFrench';
 import ServiceTypePicker from '@/components/quote/ServiceTypePicker';
 import LineItemPicker from '@/components/quote/LineItemPicker';
 import { useLanguage } from '@/lib/LanguageContext';
@@ -57,7 +58,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
       ];
       const dependencyNumbers = dependencies.flatMap(d => [d.service_number, d.depends_on_service_number]).filter(Boolean);
       if (dependencyNumbers.length) alternatives.push({ service_number: { $in: dependencyNumbers } });
-      const rows = await fetchCompleteRecords('Services', effectiveReno ? { $or: alternatives } : {}, { fields: ['id', 'created_date', 'updated_date', 'service_number', 'renovation_type', 'title', 'line_item', 'description', 'unit_price', 'region', 'plumbing', 'labour', 'electrical', 'hvac', 'plumbing_description', 'labour_description', 'electrical_description', 'hvac_description'] });
+      const rows = await fetchCompleteRecords('Services', effectiveReno ? { $or: alternatives } : {}, { fields: ['id', 'created_date', 'updated_date', 'service_number', 'renovation_type', 'title', 'line_item', 'description', 'unit_price', 'region', 'plumbing', 'labour', 'electrical', 'hvac', 'plumbing_description', 'labour_description', 'electrical_description', 'hvac_description', 'title_fr', 'line_item_fr', 'description_fr', 'labour_description_fr', 'plumbing_description_fr', 'electrical_description_fr', 'hvac_description_fr'] });
       const merged = new Map(rows.map(item => [item.id, item]));
       return [...merged.values()].map(item => ({
         id: item.id,
@@ -67,11 +68,19 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
         region: item.region,
         service_number: item.service_number,
         unit_price: item.unit_price || 0,
+        title: item.title,
+        title_fr: item.title_fr || '',
+        line_item_fr: item.line_item_fr || '',
         description: item.description || '',
+        description_fr: item.description_fr || '',
         labour_description: item.labour_description || '',
+        labour_description_fr: item.labour_description_fr || '',
         plumbing_description: item.plumbing_description || '',
+        plumbing_description_fr: item.plumbing_description_fr || '',
         electrical_description: item.electrical_description || '',
+        electrical_description_fr: item.electrical_description_fr || '',
         hvac_description: item.hvac_description || '',
+        hvac_description_fr: item.hvac_description_fr || '',
         plumbing: item.plumbing || 0,
         labour: item.labour || 0,
         electrical: item.electrical || 0,
@@ -91,6 +100,16 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
     }
   }, [catalog]);
   const safeCatalog = catalog.length > 0 ? catalog : persistedCatalog;
+
+  // A Quebec (or French-marked) quote reads its catalog wording in French: the
+  // line item names shown, and the descriptions carried by its lines. The stored
+  // name stays English so catalog, dependency and scope matching keep resolving.
+  const isFr = isFrenchQuote({ region });
+  const frMap = useMemo(() => buildCatalogFrenchMap(safeCatalog), [safeCatalog]);
+  const frText = (value) => {
+    if (!isFr || value == null) return value;
+    return frMap[String(value).trim()] ?? value;
+  };
 
   // Resolve the catalog entry a row's line item refers to. Catalog wording often
   // carries stray leading/trailing spaces, so compare the normalized label: an
@@ -127,18 +146,30 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
     });
   }, [safeCatalog, readOnly, salesRepPriceAdjustment]);
 
+  // A Quebec quote's service descriptions switch to the reviewed French
+  // wording. Only catalog text is swapped — a description the rep has rewritten
+  // no longer matches a catalog entry, so it is left exactly as written.
+  useEffect(() => {
+    if (!isFr || !safeCatalog.length) return;
+    const map = buildCatalogFrenchMap(safeCatalog);
+    if (!Object.keys(map).length) return;
+    setServiceItems(prev => localizeServiceDescriptionsFr(prev, map));
+  }, [isFr, safeCatalog, setServiceItems]);
+
   // Personal description preferences: when a catalog item is added, use the
   // signed-in user's saved wording for that service instead of the catalog
   // description. The preference applies to the main description and to the
   // trade descriptions this item carries (mirroring the Quote Builder's
   // description-edit sync, so scope docs reflect the user's wording).
   const descFieldsFor = (catalogItem) => {
+    // French quote → the catalog's reviewed French wording (English when the
+    // catalog has none for that field).
     const base = {
-      description: catalogItem.description || '',
-      labour_description: catalogItem.labour_description || '',
-      plumbing_description: catalogItem.plumbing_description || '',
-      electrical_description: catalogItem.electrical_description || '',
-      hvac_description: catalogItem.hvac_description || '',
+      description: frText(catalogItem.description || ''),
+      labour_description: frText(catalogItem.labour_description || ''),
+      plumbing_description: frText(catalogItem.plumbing_description || ''),
+      electrical_description: frText(catalogItem.electrical_description || ''),
+      hvac_description: frText(catalogItem.hvac_description || ''),
     };
     const pref = descriptionPreferences[serviceKeyFor(catalogItem)];
     if (!pref || typeof pref !== 'string' || !pref.trim()) return base;
@@ -445,11 +476,11 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                 category: permitCatalogItem.service_type,
                 service_type: permitCatalogItem.service_type,
                 line_item_name: permitCatalogItem.line_item,
-                description: permitCatalogItem.description || '',
-                labour_description: permitCatalogItem.labour_description || '',
-                plumbing_description: permitCatalogItem.plumbing_description || '',
-                electrical_description: permitCatalogItem.electrical_description || '',
-                hvac_description: permitCatalogItem.hvac_description || '',
+                description: frText(permitCatalogItem.description || ''),
+                labour_description: frText(permitCatalogItem.labour_description || ''),
+                plumbing_description: frText(permitCatalogItem.plumbing_description || ''),
+                electrical_description: frText(permitCatalogItem.electrical_description || ''),
+                hvac_description: frText(permitCatalogItem.hvac_description || ''),
                 quantity: 1,
                 unit_price: permitPrice,
                 total_price: permitPrice,
@@ -505,7 +536,9 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
     const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !effectiveReno || c.renovation_type === effectiveReno;
     const matchRegion = regionMatchesWithFallback(c.region, region);
     const matchType = !optionalServiceType || labelKey(c.service_type) === labelKey(optionalServiceType);
-    const matchSearch = !optionalSearch || (c.line_item || '').toLowerCase().includes(optionalSearch.toLowerCase());
+    const matchSearch = !optionalSearch
+      || (c.line_item || '').toLowerCase().includes(optionalSearch.toLowerCase())
+      || String(frText(c.line_item) || '').toLowerCase().includes(optionalSearch.toLowerCase());
     return matchRenovation && matchRegion && matchType && matchSearch && c.line_item;
   });
 
@@ -626,9 +659,9 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                         const permitPrice = (permitCatalogItem.unit_price ?? 0) * (1 + salesRepPriceAdjustment / 100);
                         setServiceItems(prev => [...prev, {
                           _key: Date.now(), category: permitCatalogItem.service_type, service_type: permitCatalogItem.service_type,
-                          line_item_name: permitCatalogItem.line_item, description: permitCatalogItem.description || '',
-                          labour_description: permitCatalogItem.labour_description || '', plumbing_description: permitCatalogItem.plumbing_description || '',
-                          electrical_description: permitCatalogItem.electrical_description || '', hvac_description: permitCatalogItem.hvac_description || '',
+                          line_item_name: permitCatalogItem.line_item, description: frText(permitCatalogItem.description || ''),
+                          labour_description: frText(permitCatalogItem.labour_description || ''), plumbing_description: frText(permitCatalogItem.plumbing_description || ''),
+                          electrical_description: frText(permitCatalogItem.electrical_description || ''), hvac_description: frText(permitCatalogItem.hvac_description || ''),
                           quantity: 1, unit_price: permitPrice, total_price: permitPrice, is_custom: false, is_optional: false,
                           approval_status: 'N/A', sort_order: CONSTRUCTION_ORDER.indexOf(permitCatalogItem.service_type) + 1,
                           service_number: permitServiceNum, quote_id: '',
@@ -654,12 +687,12 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                     : <ServiceTypePicker value={canonicalFor(item.service_type) || ''} options={availableServiceTypes} onChange={(v) => updateRow(idx, 'service_type', v)} />}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <LineItemWordingHover item={item}>
+                  <LineItemWordingHover item={isFr ? { ...item, line_item_name: frText(item.line_item_name) } : item}>
                     {item.is_custom && !readOnly
                       ? <Input className="h-7 text-xs" defaultValue={item.line_item_name} key={`name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
                       : readOnly
-                        ? <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
-                        : <LineItemPicker value={item.line_item_name || ''} items={lineItemsFor(item.service_type)} onChange={(v, cat) => pickLineItem(idx, v, cat)} />}
+                        ? <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{frText(item.line_item_name) || '—'}</div>
+                        : <LineItemPicker value={item.line_item_name || ''} items={lineItemsFor(item.service_type)} labelFor={frText} onChange={(v, cat) => pickLineItem(idx, v, cat)} />}
                   </LineItemWordingHover>
                 </div>
                 <div className="w-12 shrink-0">
@@ -691,12 +724,12 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                     </div>
                     <div>
                       <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Line Item</label>
-                      <LineItemWordingHover item={item}>
+                      <LineItemWordingHover item={isFr ? { ...item, line_item_name: frText(item.line_item_name) } : item}>
                         {item.is_custom && !readOnly
                           ? <Input className="h-11 text-xs" defaultValue={item.line_item_name} key={`mob-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
                           : readOnly
-                            ? <div className="h-11 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
-                            : <LineItemPicker mobile value={item.line_item_name || ''} items={lineItemsFor(item.service_type)} onChange={(v, cat) => pickLineItem(idx, v, cat)} />}
+                            ? <div className="h-11 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{frText(item.line_item_name) || '—'}</div>
+                            : <LineItemPicker mobile value={item.line_item_name || ''} items={lineItemsFor(item.service_type)} labelFor={frText} onChange={(v, cat) => pickLineItem(idx, v, cat)} />}
                       </LineItemWordingHover>
                     </div>
                     <div className={`grid gap-2 ${!hidePrices ? 'grid-cols-3' : 'grid-cols-1'}`}>
@@ -939,12 +972,12 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                           : <ServiceTypePicker value={canonicalFor(item.service_type) || ''} options={availableServiceTypes} onChange={(v) => updateRow(idx, 'service_type', v)} />}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <LineItemWordingHover item={item}>
+                        <LineItemWordingHover item={isFr ? { ...item, line_item_name: frText(item.line_item_name) } : item}>
                           {item.is_custom && !readOnly
                             ? <Input className="h-7 text-xs" defaultValue={item.line_item_name} key={`opt-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
                             : readOnly
-                              ? <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
-                              : <LineItemPicker value={item.line_item_name || ''} items={lineItemsFor(item.service_type)} onChange={(v, cat) => pickLineItem(idx, v, cat)} />}
+                              ? <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{frText(item.line_item_name) || '—'}</div>
+                              : <LineItemPicker value={item.line_item_name || ''} items={lineItemsFor(item.service_type)} labelFor={frText} onChange={(v, cat) => pickLineItem(idx, v, cat)} />}
                         </LineItemWordingHover>
                       </div>
                       <div className="w-12 shrink-0"><Input type="number" min="1" className="h-7 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value === '' ? '' : (parseInt(e.target.value) || 1))} onBlur={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} /></div>
@@ -969,12 +1002,12 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                           </div>
                           <div>
                             <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Line Item</label>
-                            <LineItemWordingHover item={item}>
+                            <LineItemWordingHover item={isFr ? { ...item, line_item_name: frText(item.line_item_name) } : item}>
                               {item.is_custom && !readOnly
                                 ? <Input className="h-11 text-xs" defaultValue={item.line_item_name} key={`mob-opt-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
                                 : readOnly
-                                  ? <div className="h-11 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
-                                  : <LineItemPicker mobile value={item.line_item_name || ''} items={lineItemsFor(item.service_type)} onChange={(v, cat) => pickLineItem(idx, v, cat)} />}
+                                  ? <div className="h-11 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{frText(item.line_item_name) || '—'}</div>
+                                  : <LineItemPicker mobile value={item.line_item_name || ''} items={lineItemsFor(item.service_type)} labelFor={frText} onChange={(v, cat) => pickLineItem(idx, v, cat)} />}
                             </LineItemWordingHover>
                           </div>
                           <div className={`grid gap-2 ${!hidePrices ? 'grid-cols-3' : 'grid-cols-1'}`}>
@@ -1143,7 +1176,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                     onClick={() => { if (!alreadyAdded) { addOptionalFromCatalog(c); } }}
                   >
                     <div className="flex-1 min-w-0">
-                      <div className="font-medium truncate">{c.line_item}</div>
+                      <div className="font-medium truncate">{frText(c.line_item)}</div>
                       <div className="text-xs text-muted-foreground">{c.service_type}</div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0 ml-2">

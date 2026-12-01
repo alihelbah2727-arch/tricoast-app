@@ -42,6 +42,41 @@ export function isFrenchQuote(quote) {
 }
 
 /**
+ * French wording for the Quote Builder's own copy of a quote's service lines.
+ *
+ * Only the descriptive text is replaced: the line item name and the service
+ * number stay exactly as stored, because the builder matches catalog entries,
+ * dependencies and scope pricing on those language-independent values. Text a
+ * rep has edited no longer matches a catalog entry, so it has no reviewed
+ * French and is kept as written.
+ */
+export function localizeServiceDescriptionsFr(services = [], map = {}) {
+  const fields = [
+    'description',
+    'labour_description',
+    'plumbing_description',
+    'electrical_description',
+    'hvac_description',
+  ];
+  const rows = services || [];
+  const out = rows.map((row) => {
+    if (!row) return row;
+    let changed = false;
+    const next = { ...row };
+    fields.forEach((field) => {
+      const english = key(row[field]);
+      const french = english ? map[english] : '';
+      if (french && french !== row[field]) {
+        next[field] = french;
+        changed = true;
+      }
+    });
+    return changed ? next : row;
+  });
+  return out.some((row, i) => row !== rows[i]) ? out : services;
+}
+
+/**
  * French copies of the service line items. Anything the catalog has no reviewed
  * French for stays exactly as it is, so non-catalog wording is never mangled.
  */

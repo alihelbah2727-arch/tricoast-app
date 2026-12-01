@@ -18,6 +18,7 @@ import {
   sortSectionsByConstructionOrder,
 } from '@/lib/catalogMatching';
 import { adjustedUnitPrice } from '@/lib/quoteUtils';
+import { isFrenchQuote } from '@/lib/catalogFrench';
 import CatalogRow from '@/components/quote/catalog/CatalogRow';
 import CatalogServiceFilter from '@/components/quote/catalog/CatalogServiceFilter';
 import CatalogSelectionBar from '@/components/quote/catalog/CatalogSelectionBar';
@@ -60,6 +61,9 @@ export default function CatalogPanel({
   const listRef = useRef(null);
 
   const hasReno = !!renovationType;
+  // A Quebec quote browses its catalog in French: rows read the reviewed French
+  // wording and the lines they add carry the French descriptions.
+  const french = isFrenchQuote({ region });
 
   // Opening the panel starts clean and puts the cursor in the search box; a
   // renovation-type change wipes pending selections, quantities and filters so
@@ -213,7 +217,7 @@ export default function CatalogPanel({
           return;
         }
       }
-      newLines.push(buildLineFromCatalog(service, { quantity, adjustmentPct, quoteId }));
+      newLines.push(buildLineFromCatalog(service, { quantity, adjustmentPct, quoteId, french }));
       usedServices.push(service);
     });
 
@@ -359,6 +363,7 @@ export default function CatalogPanel({
                     <CatalogRow
                       key={row.id || key}
                       service={row}
+                      french={french}
                       index={index}
                       selected={selection.has(key)}
                       quantity={selection.get(key)?.quantity || 1}

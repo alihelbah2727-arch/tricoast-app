@@ -15,6 +15,7 @@ const money = (n) => `$${(Number(n) || 0).toFixed(2)}`;
  */
 export default function CatalogRow({
   service,
+  french = false,
   index,
   selected,
   quantity,
@@ -32,12 +33,16 @@ export default function CatalogRow({
   const [expanded, setExpanded] = useState(false);
   const trade = primaryTrade(service);
   const price = adjustedUnitPrice(service.unit_price || 0, adjustmentPct, service.renovation_type);
+  // A Quebec quote reads the catalog in French — the reviewed wording when the
+  // catalog carries it, the English text otherwise.
+  const wording = (field) => (french && String(service[`${field}_fr`] || '').trim()) || service[field] || '';
+  const name = (french && String(service.line_item_fr || '').trim()) || service.line_item || '';
   const descriptions = [
-    ['Description', service.description],
-    ['Labour', service.labour_description],
-    ['Plumbing', service.plumbing_description],
-    ['Electrical', service.electrical_description],
-    ['HVAC', service.hvac_description],
+    ['Description', wording('description')],
+    ['Labour', wording('labour_description')],
+    ['Plumbing', wording('plumbing_description')],
+    ['Electrical', wording('electrical_description')],
+    ['HVAC', wording('hvac_description')],
   ].filter(([, text]) => String(text || '').trim());
 
   return (
@@ -58,7 +63,7 @@ export default function CatalogRow({
           checked={!!selected}
           disabled={readOnly}
           onCheckedChange={() => onToggleSelect(service)}
-          aria-label={`Select ${service.line_item || 'catalog item'}`}
+          aria-label={`Select ${name || 'catalog item'}`}
         />
 
         <Button

@@ -15,9 +15,13 @@ import { labelKey } from '@/lib/dedupeLabels';
  * lists every catalog line item, so one can be found by name before its type
  * is picked.
  */
-export default function LineItemPicker({ value, items = [], onChange, mobile = false, disabled = false }) {
+export default function LineItemPicker({ value, items = [], onChange, mobile = false, disabled = false, labelFor = null }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
+
+  // Display-only wording (a Quebec quote lists its catalog items in French);
+  // the option's value stays the stored catalog name so nothing downstream moves.
+  const display = (name) => (labelFor ? labelFor(name) : name);
 
   const options = useMemo(() => {
     const pool = items;
@@ -29,14 +33,14 @@ export default function LineItemPicker({ value, items = [], onChange, mobile = f
       const key = labelKey(name);
       if (seen.has(key)) return;
       seen.add(key);
-      out.push({ name, serviceType: item.service_type || '' });
+      out.push({ name, label: labelFor ? labelFor(name) : name, serviceType: item.service_type || '' });
     });
     if (value && !seen.has(labelKey(value))) {
       const own = items.find((item) => labelKey(String(item.line_item || '').trim()) === labelKey(value));
-      out.push({ name: value, serviceType: own?.service_type || '' });
+      out.push({ name: value, label: labelFor ? labelFor(value) : value, serviceType: own?.service_type || '' });
     }
-    return out.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-  }, [items, value]);
+    return out.sort((a, b) => String(a.label).localeCompare(String(b.label), undefined, { numeric: true }));
+  }, [items, value, labelFor]);
 
   const handleOpenChange = (next) => {
     setOpen(next);
@@ -60,7 +64,7 @@ export default function LineItemPicker({ value, items = [], onChange, mobile = f
           )}
         >
           <span className={cn('truncate flex-1 text-left', value ? 'text-foreground' : 'text-muted-foreground')}>
-            {value || 'Select line item'}
+            {value ? display(value) : 'Select line item'}
           </span>
           <ChevronsUpDown className="h-3 w-3 shrink-0 opacity-50" />
         </button>

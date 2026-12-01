@@ -36,6 +36,13 @@ export const CATALOG_FIELDS = [
   'plumbing_description',
   'electrical_description',
   'hvac_description',
+  'title_fr',
+  'line_item_fr',
+  'description_fr',
+  'labour_description_fr',
+  'plumbing_description_fr',
+  'electrical_description_fr',
+  'hvac_description_fr',
 ];
 
 const UNIVERSAL_RENO = ['All', '', null];
@@ -92,7 +99,14 @@ export function buildCatalogFilter({ renovationType, region, trade, term }) {
   const query = String(term || '').trim();
   if (query) {
     const rx = { $regex: escapeRegex(query), $options: 'i' };
-    filter.$or = [{ line_item: rx }, { title: rx }, { description: rx }, { service_number: { $regex: escapeRegex(query) } }];
+    filter.$or = [
+      { line_item: rx },
+      { title: rx },
+      { description: rx },
+      { line_item_fr: rx },
+      { description_fr: rx },
+      { service_number: { $regex: escapeRegex(query) } },
+    ];
   }
   return filter;
 }
@@ -210,21 +224,28 @@ export function dedupeCatalogRows(rows = [], quoteRegion = '') {
 }
 
 /** The quote line a catalog row becomes — same shape the builder already saves. */
-export function buildLineFromCatalog(service, { quantity = 1, adjustmentPct = 0, quoteId = '' } = {}) {
+export function buildLineFromCatalog(service, { quantity = 1, adjustmentPct = 0, quoteId = '', french = false } = {}) {
   const qty = Number(quantity) > 0 ? Number(quantity) : 1;
   const unitPrice = adjustedUnitPrice(service.unit_price || 0, adjustmentPct, service.renovation_type);
   const trade = primaryTrade(service);
   const category = service.title || trade;
   const orderIndex = CONSTRUCTION_ORDER.indexOf(category);
+  // A Quebec quote takes the reviewed French wording for the descriptions; the
+  // line item name stays English so catalog, dependency and scope matching keep
+  // resolving on the same values in every region.
+  const wording = (field) => {
+    const reviewed = french ? String(service[`${field}_fr`] || '').trim() : '';
+    return reviewed || service[field] || '';
+  };
   return {
     category,
     service_type: category,
     line_item_name: service.line_item || '',
-    description: service.description || '',
-    labour_description: service.labour_description || '',
-    plumbing_description: service.plumbing_description || '',
-    electrical_description: service.electrical_description || '',
-    hvac_description: service.hvac_description || '',
+    description: wording('description'),
+    labour_description: wording('labour_description'),
+    plumbing_description: wording('plumbing_description'),
+    electrical_description: wording('electrical_description'),
+    hvac_description: wording('hvac_description'),
     contractor_notes: '',
     quantity: qty,
     unit_price: unitPrice,
