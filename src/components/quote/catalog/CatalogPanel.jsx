@@ -19,6 +19,7 @@ import {
 } from '@/lib/catalogMatching';
 import { adjustedUnitPrice } from '@/lib/quoteUtils';
 import { isFrenchQuote } from '@/lib/catalogFrench';
+import { useLanguage } from '@/lib/LanguageContext';
 import { labelFr } from '@/lib/i18n/labelTable';
 import CatalogRow from '@/components/quote/catalog/CatalogRow';
 import CatalogServiceFilter from '@/components/quote/catalog/CatalogServiceFilter';
@@ -50,6 +51,7 @@ export default function CatalogPanel({
   onRemoveIncompatible,
 }) {
   const { user } = useAuth();
+  const { isFrench } = useLanguage();
   const [tab, setTab] = useState('all');
   const [search, setSearch] = useState('');
   const [service, setService] = useState('all');
@@ -63,8 +65,12 @@ export default function CatalogPanel({
 
   const hasReno = !!renovationType;
   // A Quebec quote browses its catalog in French: rows read the reviewed French
-  // wording and the lines they add carry the French descriptions.
-  const french = isFrenchQuote({ region });
+  // wording and the lines they add carry the French descriptions. A Quebec-region
+  // user working in the French interface browses in French too, whatever the
+  // quote's own region — but then only the wording shown changes, so the lines
+  // added keep the quote's own language.
+  const docFrench = isFrenchQuote({ region });
+  const french = docFrench || isFrench;
   // The panel speaks the quote's language: a Quebec quote browses in French.
   const tx = (en, fr) => (french ? fr : en);
 
@@ -233,7 +239,7 @@ export default function CatalogPanel({
           return;
         }
       }
-      newLines.push(buildLineFromCatalog(service, { quantity, adjustmentPct, quoteId, french }));
+      newLines.push(buildLineFromCatalog(service, { quantity, adjustmentPct, quoteId, french: docFrench }));
       usedServices.push(service);
     });
 

@@ -24,7 +24,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
   // "Home Renos" resolves to the Full Kitchen Renovation catalog (no Services rows
   // are tagged "Home Renos" — they're tagged kitchen). Keep every other type as-is.
   const effectiveReno = effectiveRenoType(renovationType);
-  const { label } = useLanguage();
+  const { label, isFrench } = useLanguage();
   const [confirmDelete, setConfirmDelete] = useState(null); // idx to delete
   const [optionalGalleryOpen, setOptionalGalleryOpen] = useState(false);
   const [optionalSearch, setOptionalSearch] = useState('');
@@ -104,9 +104,40 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
   // A Quebec (or French-marked) quote reads its catalog wording in French: the
   // line item names shown, and the descriptions carried by its lines. The stored
   // name stays English so catalog, dependency and scope matching keep resolving.
+  // A Quebec-region user working in the French interface reads the builder in
+  // French whatever the quote's own region, so the catalog wording follows the
+  // interface too — display only, the stored value is never touched.
   const isFr = isFrenchQuote({ region });
-  const frMap = useMemo(() => buildCatalogFrenchMap(safeCatalog), [safeCatalog]);
+  const showFr = isFr || isFrench;
+  // The French wording for the lines actually on this quote, read from the
+  // Services catalog by name: a line copied from another renovation type (or a
+  // quote spanning several) still resolves even when the renovation-scoped
+  // catalog above does not carry that row.
+  const frNames = useMemo(
+    () => (showFr
+      ? [...new Set(serviceItems.map(s => String(s.line_item_name || '').trim()).filter(Boolean))]
+      : []),
+    [showFr, serviceItems],
+  );
+  const { data: frRows = [] } = useQuery({
+    queryKey: ['serviceFrenchWording', frNames.join('||')],
+    enabled: frNames.length > 0,
+    queryFn: () => fetchCompleteRecords('Services', { line_item: { $in: frNames } }, {
+      fields: ['line_item', 'line_item_fr', 'title', 'title_fr', 'description', 'description_fr', 'labour_description', 'labour_description_fr', 'plumbing_description', 'plumbing_description_fr', 'electrical_description', 'electrical_description_fr', 'hvac_description', 'hvac_description_fr'],
+    }),
+    staleTime: 10 * 60 * 1000,
+  });
+  const frMap = useMemo(
+    () => ({ ...buildCatalogFrenchMap(safeCatalog), ...buildCatalogFrenchMap(frRows) }),
+    [safeCatalog, frRows],
+  );
   const frText = (value) => {
+    if (!showFr || value == null) return value;
+    return frMap[String(value).trim()] ?? value;
+  };
+  // Wording written onto the quote: French for a French quote only, so an
+  // English quote is never given French descriptions by a French interface.
+  const docFrText = (value) => {
     if (!isFr || value == null) return value;
     return frMap[String(value).trim()] ?? value;
   };
@@ -150,11 +181,9 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
   // wording. Only catalog text is swapped — a description the rep has rewritten
   // no longer matches a catalog entry, so it is left exactly as written.
   useEffect(() => {
-    if (!isFr || !safeCatalog.length) return;
-    const map = buildCatalogFrenchMap(safeCatalog);
-    if (!Object.keys(map).length) return;
-    setServiceItems(prev => localizeServiceDescriptionsFr(prev, map));
-  }, [isFr, safeCatalog, setServiceItems]);
+    if (!isFr || !Object.keys(frMap).length) return;
+    setServiceItems(prev => localizeServiceDescriptionsFr(prev, frMap));
+  }, [isFr, frMap, setServiceItems]);
 
   // Personal description preferences: when a catalog item is added, use the
   // signed-in user's saved wording for that service instead of the catalog
@@ -165,11 +194,11 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
     // French quote → the catalog's reviewed French wording (English when the
     // catalog has none for that field).
     const base = {
-      description: frText(catalogItem.description || ''),
-      labour_description: frText(catalogItem.labour_description || ''),
-      plumbing_description: frText(catalogItem.plumbing_description || ''),
-      electrical_description: frText(catalogItem.electrical_description || ''),
-      hvac_description: frText(catalogItem.hvac_description || ''),
+      description: docFrText(catalogItem.description || ''),
+      labour_description: docFrText(catalogItem.labour_description || ''),
+      plumbing_description: docFrText(catalogItem.plumbing_description || ''),
+      electrical_description: docFrText(catalogItem.electrical_description || ''),
+      hvac_description: docFrText(catalogItem.hvac_description || ''),
     };
     const pref = descriptionPreferences[serviceKeyFor(catalogItem)];
     if (!pref || typeof pref !== 'string' || !pref.trim()) return base;
@@ -476,11 +505,11 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                 category: permitCatalogItem.service_type,
                 service_type: permitCatalogItem.service_type,
                 line_item_name: permitCatalogItem.line_item,
-                description: frText(permitCatalogItem.description || ''),
-                labour_description: frText(permitCatalogItem.labour_description || ''),
-                plumbing_description: frText(permitCatalogItem.plumbing_description || ''),
-                electrical_description: frText(permitCatalogItem.electrical_description || ''),
-                hvac_description: frText(permitCatalogItem.hvac_description || ''),
+                description: docFrText(permitCatalogItem.description || ''),
+                labour_description: docFrText(permitCatalogItem.labour_description || ''),
+                plumbing_description: docFrText(permitCatalogItem.plumbing_description || ''),
+                electrical_description: docFrText(permitCatalogItem.electrical_description || ''),
+                hvac_description: docFrText(permitCatalogItem.hvac_description || ''),
                 quantity: 1,
                 unit_price: permitPrice,
                 total_price: permitPrice,
@@ -659,9 +688,9 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                         const permitPrice = (permitCatalogItem.unit_price ?? 0) * (1 + salesRepPriceAdjustment / 100);
                         setServiceItems(prev => [...prev, {
                           _key: Date.now(), category: permitCatalogItem.service_type, service_type: permitCatalogItem.service_type,
-                          line_item_name: permitCatalogItem.line_item, description: frText(permitCatalogItem.description || ''),
-                          labour_description: frText(permitCatalogItem.labour_description || ''), plumbing_description: frText(permitCatalogItem.plumbing_description || ''),
-                          electrical_description: frText(permitCatalogItem.electrical_description || ''), hvac_description: frText(permitCatalogItem.hvac_description || ''),
+                          line_item_name: permitCatalogItem.line_item, description: docFrText(permitCatalogItem.description || ''),
+                          labour_description: docFrText(permitCatalogItem.labour_description || ''), plumbing_description: docFrText(permitCatalogItem.plumbing_description || ''),
+                          electrical_description: docFrText(permitCatalogItem.electrical_description || ''), hvac_description: docFrText(permitCatalogItem.hvac_description || ''),
                           quantity: 1, unit_price: permitPrice, total_price: permitPrice, is_custom: false, is_optional: false,
                           approval_status: 'N/A', sort_order: CONSTRUCTION_ORDER.indexOf(permitCatalogItem.service_type) + 1,
                           service_number: permitServiceNum, quote_id: '',
@@ -687,7 +716,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                     : <ServiceTypePicker value={canonicalFor(item.service_type) || ''} options={availableServiceTypes} onChange={(v) => updateRow(idx, 'service_type', v)} />}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <LineItemWordingHover item={isFr ? { ...item, line_item_name: frText(item.line_item_name) } : item}>
+                  <LineItemWordingHover item={showFr ? { ...item, line_item_name: frText(item.line_item_name) } : item}>
                     {item.is_custom && !readOnly
                       ? <Input className="h-7 text-xs" defaultValue={item.line_item_name} key={`name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
                       : readOnly
@@ -724,7 +753,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                     </div>
                     <div>
                       <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Line Item</label>
-                      <LineItemWordingHover item={isFr ? { ...item, line_item_name: frText(item.line_item_name) } : item}>
+                      <LineItemWordingHover item={showFr ? { ...item, line_item_name: frText(item.line_item_name) } : item}>
                         {item.is_custom && !readOnly
                           ? <Input className="h-11 text-xs" defaultValue={item.line_item_name} key={`mob-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
                           : readOnly
@@ -972,7 +1001,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                           : <ServiceTypePicker value={canonicalFor(item.service_type) || ''} options={availableServiceTypes} onChange={(v) => updateRow(idx, 'service_type', v)} />}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <LineItemWordingHover item={isFr ? { ...item, line_item_name: frText(item.line_item_name) } : item}>
+                        <LineItemWordingHover item={showFr ? { ...item, line_item_name: frText(item.line_item_name) } : item}>
                           {item.is_custom && !readOnly
                             ? <Input className="h-7 text-xs" defaultValue={item.line_item_name} key={`opt-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
                             : readOnly
@@ -1002,7 +1031,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                           </div>
                           <div>
                             <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Line Item</label>
-                            <LineItemWordingHover item={isFr ? { ...item, line_item_name: frText(item.line_item_name) } : item}>
+                            <LineItemWordingHover item={showFr ? { ...item, line_item_name: frText(item.line_item_name) } : item}>
                               {item.is_custom && !readOnly
                                 ? <Input className="h-11 text-xs" defaultValue={item.line_item_name} key={`mob-opt-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
                                 : readOnly
