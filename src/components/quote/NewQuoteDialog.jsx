@@ -194,6 +194,9 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
       // claimed for them server-side before the quote is generated.
       const leadPayload = {
         ...form,
+        ...(requiresClosingReason(form.status) && form.closing_reason_category
+          ? { closing_reason_updated_at: new Date().toISOString() }
+          : {}),
         customer_name: form.customer_name.trim(),
         email: (form.email || '').trim().toLowerCase(),
         phone: (form.phone || '').trim(),

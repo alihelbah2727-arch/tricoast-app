@@ -208,6 +208,11 @@
       "type": "string",
       "description": "Free-text notes explaining why the lead was won or lost"
     },
+    "closing_reason_updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the closing reason code or its notes were last saved. Deliberately separate from the status-change date: a reason entered days after the lead was closed is shown with the date it was actually recorded."
+    },
     "date_lead_captured": {
       "type": "string",
       "format": "date",

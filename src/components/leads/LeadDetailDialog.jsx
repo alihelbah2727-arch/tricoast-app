@@ -362,6 +362,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
       status: newStatus,
       closing_reason_category,
       closing_reason_notes,
+      closing_reason_updated_at: new Date().toISOString(),
     });
     await logActivity({
       type: 'status_change',
@@ -376,7 +377,9 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
   };
 
   const handleClosingReasonSave = async (field, value) => {
-    await base44.entities.Lead.update(lead.id, { [field]: value });
+    // The reason is often recorded days after the lead was closed, so stamp when
+    // it was actually saved rather than relying on the status-change date.
+    await base44.entities.Lead.update(lead.id, { [field]: value, closing_reason_updated_at: new Date().toISOString() });
     onLeadUpdate();
   };
 
@@ -816,6 +819,11 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                       rows={2}
                       className={`w-full text-base sm:text-xs rounded-md border px-3 py-2 resize-none focus:outline-none focus:ring-1 focus:ring-ring bg-white ${lead.closing_reason_category === 'Other' && !lead.closing_reason_notes ? 'border-amber-400' : 'border-input'}`}
                     />
+                    {lead.closing_reason_updated_at && (
+                      <p className="text-[10px] text-muted-foreground">
+                        Reason recorded {format(new Date(lead.closing_reason_updated_at), 'MMM d, yyyy h:mm a')}
+                      </p>
+                    )}
                   </div>
                 </div>
               )}

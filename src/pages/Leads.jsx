@@ -514,8 +514,20 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
       setReasonError(true);
       return;
     }
+    // Stamp when the closing reason was actually recorded — a reason entered
+    // days after the lead was closed keeps its own date.
+    const reasonStamp = requiresClosingReason(form.status) &&
+      ((form.closing_reason_category || '') !== (editingLead?.closing_reason_category || '') ||
+        (form.closing_reason_notes || '') !== (editingLead?.closing_reason_notes || ''))
+      ? new Date().toISOString()
+      : undefined;
     if (editingLead) {
-      updateMutation.mutate({ id: editingLead.id, data: form, previousPhone: editingLead.phone, previousAssignedEmail: editingLead.assigned_to_email });
+      updateMutation.mutate({
+        id: editingLead.id,
+        data: { ...form, ...(reasonStamp ? { closing_reason_updated_at: reasonStamp } : {}) },
+        previousPhone: editingLead.phone,
+        previousAssignedEmail: editingLead.assigned_to_email,
+      });
       return;
     }
 
@@ -554,6 +566,7 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
 
     createMutation.mutate({
       ...form,
+      ...(reasonStamp ? { closing_reason_updated_at: reasonStamp } : {}),
       email: (form.email || '').trim().toLowerCase(),
       booking_id: bookingIdValue,
       source: isPrivateLead ? 'Private Lead' : form.source,
