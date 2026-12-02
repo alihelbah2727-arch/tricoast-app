@@ -36,6 +36,8 @@ export const EMPTY_FORM = {
   site_visit_time_window: '',
   site_visit_start_time: '',
   site_visit_end_time: '',
+  closing_reason_category: '',
+  closing_reason_notes: '',
 };
 
 export const generatePrivateLeadNumber = () => `PL-${Math.floor(100000 + Math.random() * 900000)}`;

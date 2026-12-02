@@ -28,7 +28,8 @@ import MetaLeadAnswers from '@/components/leads/MetaLeadAnswers';
 import { metaLeadType } from '@/lib/metaLead';
 import LeadOverviewActivityCard from '@/components/leads/LeadOverviewActivityCard';
 import LeadFilesTab from '@/components/leads/LeadFilesTab';
-import NoOpportunityReasonDialog from '@/components/leads/NoOpportunityReasonDialog';
+import ClosingReasonDialog from '@/components/leads/ClosingReasonDialog';
+import { closingReasonsFor, requiresClosingReason } from '@/lib/closingReasons';
 import SiteVisitTimeWindowDialog, { formatSiteVisitWindow } from '@/components/quote/SiteVisitTimeWindowDialog';
 import QuickAddDialog from '@/components/calendar/QuickAddDialog';
 import AICallActions from '@/components/leads/AICallActions';
@@ -91,7 +92,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
   const [sendingMessage, setSendingMessage] = useState(false);
   const [showSiteVisitTimePrompt, setShowSiteVisitTimePrompt] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
-  const [showNoOpportunityPrompt, setShowNoOpportunityPrompt] = useState(false);
+  const [showClosingReasonPrompt, setShowClosingReasonPrompt] = useState(false);
   const [pendingStatusChange, setPendingStatusChange] = useState(null);
   const [editForm, setEditForm] = useState(null);
   const [savingEdit, setSavingEdit] = useState(false);
@@ -336,11 +337,11 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
 
   const handleStatusChange = async (newStatus) => {
     const oldStatus = lead.status;
-    // No Opportunity requires a closing reason — defer the update until the
-    // reason is captured via the dedicated dialog.
-    if (newStatus === 'No Opportunity' && oldStatus !== newStatus) {
+    // Lost and No Opportunity both require a reason code — defer the update
+    // until the reason is captured via the dedicated dialog.
+    if (requiresClosingReason(newStatus) && oldStatus !== newStatus) {
       setPendingStatusChange({ oldStatus, newStatus });
-      setShowNoOpportunityPrompt(true);
+      setShowClosingReasonPrompt(true);
       return;
     }
     await base44.entities.Lead.update(lead.id, { status: newStatus });
@@ -354,7 +355,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     toast.success(`Status updated to ${newStatus}`);
   };
 
-  const confirmNoOpportunityStatus = async ({ closing_reason_category, closing_reason_notes }) => {
+  const confirmClosingReasonStatus = async ({ closing_reason_category, closing_reason_notes }) => {
     if (!pendingStatusChange) return;
     const { oldStatus, newStatus } = pendingStatusChange;
     await base44.entities.Lead.update(lead.id, {
@@ -369,9 +370,9 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
       new_status: newStatus,
     });
     onLeadUpdate();
-    setShowNoOpportunityPrompt(false);
+    setShowClosingReasonPrompt(false);
     setPendingStatusChange(null);
-    toast.success(`Marked No Opportunity — ${closing_reason_category}`);
+    toast.success(`Marked ${newStatus} — ${closing_reason_category}`);
   };
 
   const handleClosingReasonSave = async (field, value) => {
@@ -803,17 +804,9 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                         <SelectValue placeholder="Select a reason..." />
                       </SelectTrigger>
                       <SelectContent>
-                        {lead.status === 'Sold'
-                          ? ['Strong Relationship', 'Best Value', 'Referral', 'Price', 'Timeline', 'Other'].map(r => (
-                              <SelectItem key={r} value={r}>{r}</SelectItem>
-                            ))
-                          : lead.status === 'No Opportunity'
-                          ? ['Duplicate lead','Outside of service area','Customer information missing','Customer unreachable','Service not offered','Wrong program','Test lead','Other'].map(r => (
-                              <SelectItem key={r} value={r}>{r}</SelectItem>
-                            ))
-                          : ['Quoted - Over CX budget','Quoted Virtually - Over CX budget','Quoted - Unrealistic Timeline for Completion','Quoted - Not approved for HD finance','Quoted - No response after','Quoted - Work already completed','Quoted - Hired another contractor','Quoted - Reno on hold for now','Other'].map(r => (
-                              <SelectItem key={r} value={r}>{r}</SelectItem>
-                            ))}
+                        {closingReasonsFor(lead.status).map(r => (
+                          <SelectItem key={r} value={r}>{r}</SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                     <textarea
@@ -1252,12 +1245,13 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
 
         </div>
       </DialogContent>
-      <NoOpportunityReasonDialog
-        open={showNoOpportunityPrompt}
+      <ClosingReasonDialog
+        open={showClosingReasonPrompt}
         lead={lead}
-        onConfirm={confirmNoOpportunityStatus}
+        status={pendingStatusChange?.newStatus || lead.status}
+        onConfirm={confirmClosingReasonStatus}
         onClose={() => {
-          setShowNoOpportunityPrompt(false);
+          setShowClosingReasonPrompt(false);
           setPendingStatusChange(null);
         }}
       />

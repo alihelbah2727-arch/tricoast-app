@@ -14,6 +14,7 @@ import { LEAD_TYPES, renovationTypesForLeadType } from '@/lib/leadTypeMap';
 import { useAllUsers } from '@/lib/useAllUsers';
 import { DEFAULT_RENOVATION_TYPES, SOURCES, LEAD_STATUSES, CANADIAN_REGIONS, generatePrivateLeadNumber } from '@/lib/leadFormConfig';
 import { canAssignLeads } from '@/lib/leadAssignment';
+import { closingReasonsFor, requiresClosingReason } from '@/lib/closingReasons';
 import { formatPersonName } from '@/lib/displayName';
 
 /**
@@ -36,6 +37,7 @@ export default function LeadFormFields({
   duplicateWarning = null,
   onClearWarning,
   autoAssign,
+  reasonError = false,
 }) {
   const { user: currentUser } = useAuth();
   const [privateLeadNumber, setPrivateLeadNumber] = useState('');
@@ -240,6 +242,31 @@ export default function LeadFormFields({
               </SelectContent>
             </Select>
           </div>
+          {requiresClosingReason(form.status) && (
+            <div className="col-span-2">
+              <Label>Reason *</Label>
+              <Select
+                value={form.closing_reason_category || ''}
+                onValueChange={v => setForm(p => ({ ...p, closing_reason_category: v }))}
+              >
+                <SelectTrigger className={reasonError && !form.closing_reason_category ? 'border-destructive' : ''}>
+                  <SelectValue placeholder="Select a reason..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {closingReasonsFor(form.status).map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              {reasonError && !form.closing_reason_category && (
+                <p className="text-xs text-destructive mt-1">A reason is required when the status is {form.status}.</p>
+              )}
+              <Input
+                className="mt-2"
+                value={form.closing_reason_notes || ''}
+                onChange={e => setForm(p => ({ ...p, closing_reason_notes: e.target.value }))}
+                placeholder={form.closing_reason_category === 'Other' ? 'Please specify the reason...' : 'Add notes (optional)...'}
+              />
+            </div>
+          )}
           <div>
             <Label>Site Visit Date</Label>
             <Input

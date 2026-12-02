@@ -31,6 +31,7 @@ import { SOURCES, LEAD_STATUSES, CANADIAN_REGIONS, DEFAULT_RENOVATION_TYPES, EMP
 import LeadsAnalytics from '@/components/leads/LeadsAnalytics';
 import RegionDashboard from '@/components/leads/RegionDashboard';
 import { LEAD_TYPES } from '@/lib/leadTypeMap';
+import { requiresClosingReason } from '@/lib/closingReasons';
 import { matchesLeadSourceGroup } from '@/lib/leadSourceGroups';
 import { useAllUsers } from '@/lib/useAllUsers';
 import { useLanguage } from '@/lib/LanguageContext';
@@ -69,6 +70,7 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
   const [showForm, setShowForm] = useState(false);
   const [editingLead, setEditingLead] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [reasonError, setReasonError] = useState(false);
   const [selectedLeadId, setSelectedLeadId] = useState(null);
   const [selectedLeadInitialTab, setSelectedLeadInitialTab] = useState('overview');
   const [activeView, setActiveView] = useState(forcedView || 'leads');
@@ -448,6 +450,7 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
   const openCreate = () => {
     setEditingLead(null);
     setIsPrivateLead(false);
+    setReasonError(false);
     setForm({
       ...EMPTY_FORM,
       // Pre-assign to self if sales rep
@@ -488,6 +491,8 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
       assigned_to_email: lead.assigned_to_email || '',
       assigned_to_name: lead.assigned_to_name || '',
       status: lead.status || 'New',
+      closing_reason_category: lead.closing_reason_category || '',
+      closing_reason_notes: lead.closing_reason_notes || '',
       notes: lead.notes || '',
       source: lead.source || '',
       site_visit_date: lead.site_visit_date || '',
@@ -499,11 +504,16 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
     setShowForm(true);
   };
 
-  const closeForm = () => { setShowForm(false); setEditingLead(null); setDuplicateWarning(null); };
+  const closeForm = () => { setShowForm(false); setEditingLead(null); setDuplicateWarning(null); setReasonError(false); };
 
   const handleSubmit = async () => {
     const bookingIdValue = isPrivateLead && !form.booking_id ? generatePrivateLeadNumber() : form.booking_id;
     if (!form.customer_name.trim() || !bookingIdValue || !form.email.trim() || !form.address.trim() || !form.city.trim() || !form.postal_code.trim() || (!isPrivateLead && !form.store_number) || !form.lead_type) return;
+    // Lost and No Opportunity may never be saved without a reason code.
+    if (requiresClosingReason(form.status) && !form.closing_reason_category) {
+      setReasonError(true);
+      return;
+    }
     if (editingLead) {
       updateMutation.mutate({ id: editingLead.id, data: form, previousPhone: editingLead.phone, previousAssignedEmail: editingLead.assigned_to_email });
       return;
@@ -991,6 +1001,7 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
             onClearWarning={() => setDuplicateWarning(null)}
             duplicateWarning={duplicateWarning}
             autoAssign={autoAssign}
+            reasonError={reasonError}
           />
           <DialogFooter>
             <Button variant="outline" onClick={closeForm}>Cancel</Button>
