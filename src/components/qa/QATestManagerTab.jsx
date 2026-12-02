@@ -12,6 +12,7 @@ import QAExecuteDialog from '@/components/qa/QAExecuteDialog';
 import QATestRunHistoryDialog from '@/components/qa/QATestRunHistoryDialog';
 import QASignoffDialog from '@/components/qa/QASignoffDialog';
 import QASignoffPill from '@/components/qa/QASignoffPill';
+import QASignoffNudgeButton from '@/components/qa/QASignoffNudgeButton';
 import { useQASettings } from '@/lib/useQASettings';
 
 const PAGE_SIZE = 25;
@@ -164,7 +165,7 @@ export default function QATestManagerTab() {
               <span className="hidden text-xs text-muted-foreground lg:inline">
                 {testCase.tester_name || testCase.tester_email || 'Unassigned'}
               </span>
-              <div className="flex w-full gap-2 sm:w-auto">
+              <div className="flex w-full flex-wrap gap-2 sm:w-auto">
                 <Button size="sm" variant="outline" onClick={() => setViewingHistory(testCase)}>
                   <History className="w-3.5 h-3.5 mr-1" /> History
                 </Button>
@@ -180,6 +181,7 @@ export default function QATestManagerTab() {
                 >
                   <ShieldCheck className="w-3.5 h-3.5 mr-1" /> Sign-off
                 </Button>
+                <QASignoffNudgeButton signoff={latestSignoff[testCase.id]} onSent={refresh} />
                 <Button size="sm" variant="ghost" onClick={() => setEditing(testCase)} aria-label="Edit test case">
                   <Pencil className="w-3.5 h-3.5" />
                 </Button>

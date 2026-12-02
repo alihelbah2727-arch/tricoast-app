@@ -1,7 +1,7 @@
 {
   "name": "QATestSignoff",
   "type": "object",
-  "description": "One request for an admin to sign off a QA test. A test manager submits a test case for approval, picking the admin who should review it; the request is stored here and appears in the Approvals page's QA Sign-offs tab until that admin approves or rejects it. The record carries a snapshot of the test (title, module, priority, environment, release, description, steps and expected result) so the reviewer sees exactly what was submitted even if the test case is edited later. The selected admin is emailed once when the request is submitted; a pending request is never stacked twice for the same test.",
+  "description": "One request for an admin to sign off a QA test. A test manager submits a test case for approval, picking the admin who should review it; the request is stored here and appears in the Approvals page's QA Sign-offs tab until that admin approves or rejects it. The record carries a snapshot of the test (title, module, priority, environment, release, description, steps and expected result) so the reviewer sees exactly what was submitted even if the test case is edited later. The selected admin is emailed once when the request is submitted; a pending request is never stacked twice for the same test. While the request is still pending, the test manager who submitted it can send the reviewer a reminder, and every reminder is counted on the record.",
   "properties": {
     "test_case_id": {
       "type": "string",
@@ -139,6 +139,16 @@
     "email_error": {
       "type": "string",
       "description": "Why the alert email could not be delivered, when it could not. The request itself stays saved either way."
+    },
+    "nudge_count": {
+      "type": "number",
+      "default": 0,
+      "description": "How many reminders the test manager has sent the reviewer about this pending request"
+    },
+    "last_nudge_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the last reminder was sent to the reviewer"
     }
   },
   "required": [

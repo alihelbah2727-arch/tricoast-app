@@ -139,3 +139,72 @@ export function buildSignoffEmail({ record, origin }) {
 
   return { subject: signoffSubject(record), html };
 }
+
+/** Only the test manager who submitted the request may nudge, and only while it is still open. */
+export function validateNudge({ user, signoff }) {
+  if (!signoff) return { error: 'Sign-off request not found', status: 404 };
+  if (signoff.status !== PENDING) {
+    return {
+      error: 'This sign-off has already been ' + String(signoff.status || '').toLowerCase() + '.',
+      status: 409,
+    };
+  }
+  if (normalizeEmail(user?.email) !== normalizeEmail(signoff.requested_by_email)) {
+    return { error: 'Only the test manager who requested this sign-off can send a reminder.', status: 403 };
+  }
+  if (!normalizeEmail(signoff.approver_email)) {
+    return { error: 'This sign-off has no reviewer to remind.', status: 400 };
+  }
+  return { ok: true };
+}
+
+/** How long the request has been waiting, in plain words. */
+export function waitingLabel(requestedAt, now = new Date()) {
+  const started = requestedAt ? new Date(requestedAt) : null;
+  if (!started || Number.isNaN(started.getTime())) return '—';
+  const hours = Math.floor(((now instanceof Date ? now : new Date(now)).getTime() - started.getTime()) / 3600000);
+  if (hours < 1) return 'Less than an hour';
+  if (hours < 24) return hours + (hours === 1 ? ' hour' : ' hours');
+  const days = Math.floor(hours / 24);
+  return days + (days === 1 ? ' day' : ' days');
+}
+
+export function signoffNudgeSubject(record) {
+  return (
+    'Reminder: QA sign-off still waiting' +
+    (record?.test_id ? ' [' + record.test_id + ']' : '') +
+    (record?.title ? ' ' + record.title : '')
+  );
+}
+
+/** The reminder the reviewer receives while a request is still open. */
+export function buildSignoffNudgeEmail({ record, origin, sentBy, nudgeCount = 1, now = new Date() }) {
+  const who = sentBy?.full_name || sentBy?.email || record?.requested_by_name || 'The test manager';
+  const noteHtml = record?.request_note
+    ? '<div style="background:#ffffff;border:1px solid #e5e7eb;border-radius:10px;margin-top:16px;padding:16px">' +
+      '<p style="margin:0 0 6px;font-size:12px;font-weight:700;color:#6a7181;text-transform:uppercase">Note from the test manager</p>' +
+      '<p style="margin:0;font-size:13px;line-height:1.6;white-space:pre-wrap">' +
+      escapeHtml(record.request_note) +
+      '</p></div>'
+    : '';
+
+  const html = buildQaEmailHtml({
+    heading: 'A QA test is still waiting for your sign-off',
+    subheading: (record?.test_id ? record.test_id + ' ' : '') + (record?.title || ''),
+    rows: [
+      ['Test', record?.title],
+      ['Test ID', record?.test_id || '—'],
+      ['Module', record?.module || '—'],
+      ['Priority', record?.priority || '—'],
+      ['Requested by', who + ' <' + (record?.requested_by_email || '') + '>'],
+      ['Waiting', waitingLabel(record?.requested_at, now)],
+      ['Reminder', '#' + nudgeCount],
+    ],
+    innerHtml: noteHtml,
+    linkHref: String(origin || '').replace(/\/+$/, '') + '/approvals',
+    linkLabel: 'Review in Approvals',
+    footer: 'Sent from Tri Coast OS — QA module.',
+  });
+
+  return { subject: signoffNudgeSubject(record), html };
+}
