@@ -15,6 +15,7 @@ import ServiceCatalogAuditTrail from '@/components/settings/ServiceCatalogAuditT
 import ServiceCatalogFormDialog from '@/components/settings/ServiceCatalogFormDialog';
 import ServiceCatalogList from '@/components/settings/ServiceCatalogList';
 import SubcontractorScopePricingDialog from '@/components/settings/SubcontractorScopePricingDialog';
+import MissingTradePricingReport from '@/components/settings/MissingTradePricingReport';
 
 import { REGION_TO_PRICING_REGION } from '@/lib/regionUtils';
 import { dedupeLabels } from '@/lib/dedupeLabels';
@@ -438,6 +439,8 @@ export default function ServiceCatalogSettings() {
           <Download className="w-4 h-4" /> Export CSV
         </Button>
       </div>
+
+      <MissingTradePricingReport />
 
       {/* Bulk Update Bar */}
       <div className="flex flex-wrap items-center gap-3 mb-4 p-3 bg-muted/40 rounded-lg border border-border/50">
