@@ -24,6 +24,12 @@ function timeLabel(time) {
   return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 }
 
+// A one-hour appointment slot, used as the default end time on the lead.
+function oneHourLater(time) {
+  const [h, m] = time.split(':').map(Number);
+  return `${String(((h || 0) + 1) % 24).padStart(2, '0')}:${String(m || 0).padStart(2, '0')}`;
+}
+
 export default function QuickAddDialog({ open, onClose, date, leads = [], lead = null, currentUser = null, onSaved, initialMode = 'follow_up' }) {
   const [mode, setMode] = useState(initialMode);
   const [leadId, setLeadId] = useState(lead?.id || '');
@@ -53,6 +59,17 @@ export default function QuickAddDialog({ open, onClose, date, leads = [], lead =
         payload.actor_name = currentUser.full_name || currentUser.email;
       }
       await base44.entities.LeadActivity.create(payload);
+      // A timed appointment is the booked site visit itself, so stamp it on the
+      // lead as well. Upcoming visits and the lead's Progress Dates both read
+      // these fields, and without them the booking lived only in the activity log.
+      if (time) {
+        await base44.entities.Lead.update(leadId, {
+          site_visit_date: dateStr,
+          site_visit_time_window: 'custom',
+          site_visit_start_time: time,
+          site_visit_end_time: oneHourLater(time),
+        });
+      }
       onSaved && onSaved({ mode, dateStr, time });
       close();
     } catch (e) {
