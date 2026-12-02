@@ -8,6 +8,7 @@
  */
 import { sectionGroups, sectionBandHtml, sectionRowHtml, sectionedRows } from './quoteSectionsDisplay.ts';
 import { renovationTotalsHtml } from './quoteSectionTotals.ts';
+import { bobMoultonContractDate, bobMoultonCommencementDate } from './bobMoultonContractDates.ts';
 
 export const CONSTRUCTION_ORDER = [
   'Demolition (3PC)',
@@ -784,7 +785,9 @@ export const buildAlbertaContractHTML = (quote, services, materials, signatureDa
 
   const today = new Date();
   const dateStr = today.toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' });
-  const quoteDate = quote.quote_date ? new Date(quote.quote_date).toLocaleDateString('en-CA') : dateStr;
+  // Bob Moulton jobs print the date the contract was actually sent, never the quote date.
+  const quoteDate = bobMoultonContractDate(quote) || (quote.quote_date ? new Date(quote.quote_date).toLocaleDateString('en-CA') : dateStr);
+  const commencementDate = bobMoultonCommencementDate(quote) || quote.site_visit_date || '';
 
   const address = quote.customer_address || '';
   const addressParts = address.split(',').map((p: string) => p.trim());
@@ -941,7 +944,7 @@ export const buildAlbertaContractHTML = (quote, services, materials, signatureDa
       </td>
       <td style="width:25%;vertical-align:top;border:1px solid #999;padding:6px;">
         <div style="font-weight:700;font-size:10px;border-bottom:1px solid #ccc;padding-bottom:4px;margin-bottom:6px;">COMMENCEMENT DATE</div>
-        <div style="font-size:10px;margin-bottom:12px;">${quote.site_visit_date || ''}</div>
+        <div style="font-size:10px;margin-bottom:12px;">${commencementDate}</div>
         <div style="font-weight:700;font-size:10px;border-bottom:1px solid #ccc;padding-bottom:4px;margin-bottom:6px;">COMPLETION DATE</div>
         <div style="font-size:10px;margin-bottom:12px;">&nbsp;</div>
         <div style="font-weight:700;font-size:10px;border-bottom:1px solid #ccc;padding-bottom:4px;margin-bottom:4px;">DELIVERY DATE</div>

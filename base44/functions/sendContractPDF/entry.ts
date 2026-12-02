@@ -163,8 +163,14 @@ Deno.serve(async (req) => {
     // and stamp last_sent_at so the Sent tab sorts by most-recent send date
     if (effectiveQuoteId) {
       try {
+        const sentAt = new Date();
         await base44.asServiceRole.entities.QuoteView.deleteMany({ quote_id: effectiveQuoteId });
-        await base44.asServiceRole.entities.Quote.update(effectiveQuoteId, { last_sent_at: new Date().toISOString() });
+        await base44.asServiceRole.entities.Quote.update(effectiveQuoteId, {
+          last_sent_at: sentAt.toISOString(),
+          // The date the contract actually went out (company timezone) — the date
+          // the contract prints, never its generation or signature date.
+          contract_sent_date: sentAt.toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }),
+        });
       } catch (_) {}
     }
 

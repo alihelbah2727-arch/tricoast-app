@@ -4,6 +4,7 @@ import { isQuebec, buildQuebecContractHTML } from '../../shared/quebecContract.t
 import { localizeQuoteServicesFr } from '../../shared/catalogFrench.ts';
 import { resolveContractLink } from '../../shared/quoteAccessLinks.ts';
 import { resolveQuoteSnapshot } from '../../shared/quoteSnapshot.ts';
+import { bobMoultonContractDate, bobMoultonCommencementDate } from '../../shared/bobMoultonContractDates.ts';
 
 const DOCRAPTOR_API_KEY = Deno.env.get('DOCRAPTOR_API_KEY');
 
@@ -112,6 +113,10 @@ Deno.serve(async (req) => {
     // Tile-install jobs use a dedicated Cera Stone contract with a single full
     // payment due upon signing, instead of the regional HD form.
     const isTileInstall = quote.renovation_type === 'Tile Install';
+    // Bob Moulton contracts print the date the contract was actually sent, and a
+    // commencement date seven weeks after it.
+    const bobMoultonDate = bobMoultonContractDate(quote);
+    const bobMoultonCommencement = bobMoultonCommencementDate(quote);
     const tileLogoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/a5642727c_image.png';
     const hdLogoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/1ee799ab9_image.png';
 
@@ -395,7 +400,7 @@ Deno.serve(async (req) => {
     <tr><td class="lbl">CUSTOMER NAME</td><td colspan="3">${quote.customer_name||''}</td><td class="lbl">INSTALLATION ADDRESS</td><td colspan="3">${address}</td></tr>
     <tr><td class="lbl">DAY PHONE</td><td>${quote.customer_phone||''}</td><td class="lbl">EMAIL</td><td colspan="5">${quote.customer_email||''}</td></tr>
     <tr><td class="lbl">SERVICE PROVIDER REP</td><td>${quote.sales_rep_name||''}</td><td class="lbl">COMPANY</td><td colspan="2">Tri Coast Renovations</td><td class="lbl">PHONE</td><td colspan="2">1-888-510-7366</td></tr>
-    <tr><td class="lbl">STORE</td><td colspan="7">${quote.store_name||''}${quote.store_number?' #'+quote.store_number:''}</td></tr>
+    <tr><td class="lbl">STORE</td><td colspan="7">${quote.store_name||''}${quote.store_number?' #'+quote.store_number:''}</td></tr>${bobMoultonDate ? `<tr><td class="lbl">CONTRACT DATE</td><td colspan="7">${bobMoultonDate}</td></tr>` : ''}
   </table>
   <div style="font-weight:700;font-size:10px;margin-bottom:4px;">DETAILED DESCRIPTION OF PRODUCTS PURCHASED AND SERVICES TO BE PERFORMED</div>
   <div class="desc-box">${serviceDescHtml}</div>
@@ -404,7 +409,7 @@ Deno.serve(async (req) => {
       <td style="width:45%;border:1px solid #999;padding:8px;font-size:9px;">Price quoted will be valid for a period of <strong>30 days</strong> from the proposal date of this contract.<br/><br/><em>Note: The Commencement Date and Completion Date are estimates only.</em></td>
       <td style="width:25%;border:1px solid #999;padding:6px;">
         <div style="font-weight:700;font-size:9px;border-bottom:1px solid #ccc;margin-bottom:6px;">COMMENCEMENT DATE</div>
-        <div style="margin-bottom:14px;">&nbsp;</div>
+        <div style="margin-bottom:14px;">${bobMoultonCommencement || '&nbsp;'}</div>
         <div style="font-weight:700;font-size:9px;border-bottom:1px solid #ccc;margin-bottom:6px;">COMPLETION DATE</div>
         <div>&nbsp;</div>
       </td>

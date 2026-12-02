@@ -293,6 +293,11 @@
       "format": "date-time",
       "description": "Timestamp of the most recent quote or contract send \u2014 drives Sent-tab sorting"
     },
+    "contract_sent_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the contract was actually sent to the customer, stamped by the contract send itself (company timezone) \u2014 never the document generation or signature date. Bob Moulton jobs print this date on the customer-facing contract and show it on the job record instead of the quote date, and their commencement date is set seven weeks after it."
+    },
     "customer_delivery_date": {
       "type": "string",
       "format": "date",

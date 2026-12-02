@@ -7,6 +7,7 @@ import QuoteStatusSelect from '@/components/quote/QuoteStatusSelect';
 import RepAssignPicker from '@/components/quote/RepAssignPicker';
 import SiteVisitTimeWindowDialog, { formatSiteVisitWindow } from '@/components/quote/SiteVisitTimeWindowDialog';
 import { useLanguage } from '@/lib/LanguageContext';
+import { isBobMoultonJob, bobMoultonSendDate } from '@/lib/bobMoultonContractDates';
 
 /**
  * Quote Details fields — one dense multi-column grid so the whole header block
@@ -42,6 +43,12 @@ export default function QuoteDetailsFields({
           <Label className={labelCls}>{t('builder.field.quoteDate')}</Label>
           <Input type="date" value={quote.quote_date} onChange={e => setQuote(p => ({ ...p, quote_date: e.target.value }))} readOnly={isSold && !isAdmin} disabled={isSold && !isAdmin} className={`${fieldCls} ${miss('quote_date')}`} />
         </div>
+        {isBobMoultonJob(quote) && (
+          <div>
+            <Label className={labelCls}>Contract Sent</Label>
+            <Input value={bobMoultonSendDate(quote) || 'Not sent yet'} readOnly className={`${fieldCls} bg-muted/50`} />
+          </div>
+        )}
         <div>
           <Label className={labelCls}>{t('builder.field.renovationType')}</Label>
           {isAfsAddon || (isSold && !isAdmin) ? (
