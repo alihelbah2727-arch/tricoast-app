@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { normalizeEmail } from '../../shared/qaEmail.ts';
+import { validateDecision } from '../../shared/qaSignoff.ts';
 
 /**
  * Records an admin's decision on a QA sign-off request.
@@ -39,10 +40,8 @@ export default async function (req) {
     } catch (error) {
       signoff = null;
     }
-    if (!signoff) return Response.json({ error: 'Sign-off request not found' }, { status: 404 });
-    if (signoff.status !== 'Pending') {
-      return Response.json({ error: 'This sign-off has already been ' + String(signoff.status || '').toLowerCase() + '.' }, { status: 409 });
-    }
+    const check = validateDecision({ user, signoff, decision });
+    if (!check.ok) return Response.json({ error: check.error }, { status: check.status });
 
     const updated = await svc.QATestSignoff.update(signoff.id, {
       status: decision,
