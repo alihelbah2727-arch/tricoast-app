@@ -10,6 +10,9 @@ const TRADE_LABELS = { labour: 'Labour', plumbing: 'Plumbing', electrical: 'Elec
 
 const isUnpriced = (item) => TRADES.every(t => !(Number(item[t]) > 0));
 
+// Tile installation is priced differently and is excluded from this report.
+const isTileInstall = (item) => /tile\s*install/i.test(item.renovation_type || '');
+
 const esc = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
 
 export default function MissingTradePricingReport() {
@@ -34,7 +37,7 @@ export default function MissingTradePricingReport() {
 
   const missing = useMemo(() => {
     return catalog
-      .filter(isUnpriced)
+      .filter(item => isUnpriced(item) && !isTileInstall(item))
       .sort((a, b) => {
         const keyA = `${a.region || ''}|${a.renovation_type || ''}|${a.title || ''}|${a.service_number || ''}`;
         const keyB = `${b.region || ''}|${b.renovation_type || ''}|${b.title || ''}|${b.service_number || ''}`;
@@ -82,7 +85,7 @@ export default function MissingTradePricingReport() {
           <div>
             <span className="text-xs font-semibold text-foreground">Missing Trade Pricing</span>
             <span className="text-xs text-muted-foreground ml-2">
-              {isLoading ? 'checking catalog…' : `${missing.length} of ${catalog.length} items have no Labour, Plumbing, Electrical or HVAC price`}
+              {isLoading ? 'checking catalog…' : `${missing.length} of ${catalog.length} items have no Labour, Plumbing, Electrical or HVAC price (Tile Install excluded)`}
             </span>
           </div>
         </button>
@@ -101,7 +104,7 @@ export default function MissingTradePricingReport() {
       {open && !isLoading && (
         missing.length === 0 ? (
           <div className="flex items-center gap-2 px-4 pb-4 text-xs text-emerald-700">
-            <CheckCircle2 className="w-4 h-4" /> Every catalog item has at least one trade price.
+            <CheckCircle2 className="w-4 h-4" /> Every non-tile catalog item has at least one trade price.
           </div>
         ) : (
           <div className="px-4 pb-4">
