@@ -1,0 +1,221 @@
+{
+  "name": "ConsultantDocument",
+  "type": "object",
+  "description": "One document in the shared consultant library on the Profile page. Managers and admins upload company documents (pricing sheets, contract templates, policies, training material) with a title and a category, and every signed-in consultant can browse them by category and open or download them. The file itself lives in private storage and is referenced by file_uri; a short-lived signed link is minted each time somebody opens it, so no permanent public URL exists. This app is private and its accounts are the company's own staff, which is why the consultant role may read the library.",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Document title shown in the library"
+    },
+    "description": {
+      "type": "string",
+      "description": "Optional note telling consultants what the document is for"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "Sales & Quoting",
+        "Contracts & Legal",
+        "Pricing & Catalog",
+        "Scheduling & Jobs",
+        "Materials & Purchasing",
+        "Finance & Commissions",
+        "HR & Policies",
+        "Training",
+        "Other"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "amber",
+        "green",
+        "teal",
+        "pink",
+        "red",
+        "gray",
+        "gray"
+      ],
+      "default": "Other",
+      "description": "Category the library groups this document under"
+    },
+    "file_uri": {
+      "type": "string",
+      "description": "Private storage reference to the uploaded file. A signed link is created each time the document is opened."
+    },
+    "file_name": {
+      "type": "string",
+      "description": "Original file name"
+    },
+    "file_type": {
+      "type": "string",
+      "description": "MIME type, used to pick the file icon"
+    },
+    "file_size": {
+      "type": "number",
+      "description": "File size in bytes"
+    },
+    "uploaded_by_email": {
+      "type": "string"
+    },
+    "uploaded_by_name": {
+      "type": "string"
+    },
+    "uploaded_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "title",
+    "category",
+    "file_uri"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "hr"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contractor"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "subcontractor"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    }
+  }
+}

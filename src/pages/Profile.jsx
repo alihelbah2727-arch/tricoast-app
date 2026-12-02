@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { UserCircle, Save, Loader2, Mail, CheckCircle2, RefreshCw, XCircle, Search, Lock, Eye, EyeOff, AlertTriangle, Ticket, TrendingUp, DollarSign, Target, Award, FileText, ListChecks, Upload, Trash2 } from 'lucide-react';
+import { UserCircle, Save, Loader2, Mail, CheckCircle2, RefreshCw, XCircle, Search, Lock, Eye, EyeOff, AlertTriangle, Ticket, TrendingUp, DollarSign, Target, Award, FileText, ListChecks, Upload, Trash2, FolderOpen } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -15,6 +15,7 @@ import { format } from 'date-fns';
 import { toast } from 'sonner';
 import OutlookConnectionCard from '@/components/profile/OutlookConnectionCard';
 import AccountDeletionSection from '@/components/profile/AccountDeletionSection';
+import ConsultantDocumentsLibrary from '@/components/profile/ConsultantDocumentsLibrary';
 import LanguageSelector from '@/components/LanguageSelector';
 import { useLanguage } from '@/lib/LanguageContext';
 
@@ -265,7 +266,7 @@ export default function Profile() {
 
       {/* Tabs Navigation */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-5">
           <TabsTrigger value="profile" className="gap-2">
             <UserCircle className="w-4 h-4" />
             Profile
@@ -286,6 +287,10 @@ export default function Profile() {
                 {myEscalations.length + myTickets.length}
               </Badge>
             )}
+          </TabsTrigger>
+          <TabsTrigger value="documents" className="gap-2">
+            <FolderOpen className="w-4 h-4" />
+            Documents
           </TabsTrigger>
         </TabsList>
 
@@ -544,6 +549,11 @@ export default function Profile() {
             </div>
           )}
         </Card>
+        </TabsContent>
+
+        {/* Documents Tab — shared library managers upload to, consultants read */}
+        <TabsContent value="documents" className="mt-4">
+          <ConsultantDocumentsLibrary user={user} />
         </TabsContent>
 
         {/* Tasks Tab */}
