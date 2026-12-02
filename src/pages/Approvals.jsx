@@ -24,6 +24,7 @@ import ScopeSlidePanel from '@/components/scheduling/ScopeSlidePanel';
 import POPendingApprovals from '@/components/finance/POPendingApprovals';
 import ServiceCatalogSuggestionsPanel from '@/components/settings/ServiceCatalogSuggestionsPanel';
 import QASignoffsTab from '@/components/approvals/QASignoffsTab';
+import UnapproveConfirmDialog from '@/components/approvals/UnapproveConfirmDialog';
 import { Lightbulb } from 'lucide-react';
 import { useResolveUserName } from '@/lib/useResolveUserName';
 
@@ -50,6 +51,7 @@ export default function Approvals() {
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [attachmentIdx, setAttachmentIdx] = useState(0);
   const [approvingLine, setApprovingLine] = useState(false);
+  const [unapproveLine, setUnapproveLine] = useState(null);
 
   // Kept fresh: a custom line can be submitted, approved or rejected from the quote
   // builder, another approver's session, or an automation while this page is open.
@@ -467,6 +469,30 @@ export default function Approvals() {
     }
   };
 
+  // Reverse a custom line approval: it returns to Pending with no decision on it.
+  // approval_reset_at is stamped so an open Quote Builder — and that builder's next
+  // save — treats the withdrawal as the newest decision instead of restoring the
+  // approval it still has in memory.
+  const handleUnapprove = async (line) => {
+    if (!line) return;
+    try {
+      await updateMutation.mutateAsync({
+        id: line.id,
+        data: {
+          approval_status: 'Pending',
+          approved_by: '',
+          approved_at: null,
+          approval_reset_at: new Date().toISOString(),
+        },
+      });
+      if (line.quote_id) await recomputeQuoteTotals(line.quote_id);
+      await refetchAllLines();
+      toast({ title: 'Approval removed — line item is back in the pending queue' });
+    } catch {
+      // Error toast handled by updateMutation.onError
+    }
+  };
+
   const getNetMargin = (quoteId) => {
     const quote = quotes.find(q => q.id === quoteId);
     if (!quote) return null;
@@ -740,6 +766,17 @@ export default function Approvals() {
                                       </Button>
                                     </>
                                   )}
+                                  {isAdmin && line.approval_status === 'Approved' && (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="h-7 text-xs gap-1 text-amber-600 border-amber-200 hover:bg-amber-50 whitespace-nowrap"
+                                      title="Return this line item to the pending approval queue"
+                                      onClick={() => setUnapproveLine(line)}
+                                    >
+                                      <RotateCcw className="w-3 h-3" /> Unapprove
+                                    </Button>
+                                  )}
                                   {isAdmin && (
                                     <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0" onClick={() => handleDelete(line)}>
                                       <Trash2 className="w-3 h-3" />
@@ -813,6 +850,11 @@ export default function Approvals() {
                                 <X className="w-3 h-3" /> Reject
                               </Button>
                             </>
+                          )}
+                          {isAdmin && line.approval_status === 'Approved' && (
+                            <Button size="sm" variant="outline" className="flex-1 h-8 text-xs gap-1 text-amber-600 border-amber-200 hover:bg-amber-50" onClick={() => setUnapproveLine(line)}>
+                              <RotateCcw className="w-3 h-3" /> Unapprove
+                            </Button>
                           )}
                           {isAdmin && (
                             <Button size="sm" variant="ghost" className="h-8 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => handleDelete(line)}>
@@ -1150,6 +1192,14 @@ export default function Approvals() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <UnapproveConfirmDialog
+        open={!!unapproveLine}
+        itemType="custom line approval"
+        itemLabel={unapproveLine?.line_item_name || ''}
+        onConfirm={() => handleUnapprove(unapproveLine)}
+        onCancel={() => setUnapproveLine(null)}
+      />
     </div>
   );
 }

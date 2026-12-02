@@ -7,10 +7,12 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Check, X, ExternalLink, ClipboardList } from 'lucide-react';
+import { Check, X, ExternalLink, ClipboardList, RotateCcw } from 'lucide-react';
 import { format } from 'date-fns';
 import ApprovalPill from '@/components/ApprovalPill';
 import CommentPopover from '@/components/approvals/CommentPopover';
+import UnapproveConfirmDialog from '@/components/approvals/UnapproveConfirmDialog';
+import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/lib/AuthContext';
 import { useResolveUserName } from '@/lib/useResolveUserName';
 import { formatPersonName } from '@/lib/displayName';
@@ -22,6 +24,9 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
   const resolveName = useResolveUserName();
   const [rejectDialog, setRejectDialog] = React.useState(null);
   const [rejectNote, setRejectNote] = React.useState('');
+  const [unapproveTarget, setUnapproveTarget] = React.useState(null);
+  const { toast } = useToast();
+  const isAdmin = user?.role?.toLowerCase() === 'admin';
 
   const { data: allQuotes = [], isLoading } = useQuery({
     queryKey: ['quotesForApproval', filter],
@@ -62,11 +67,32 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
 
   const updateQuote = useMutation({
     mutationFn: ({ id, data }) => base44.entities.Quote.update(id, data),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['quotesForApproval'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['quotesForApproval'] });
+      queryClient.invalidateQueries({ queryKey: ['pendingQuotesCount'] });
+      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+      queryClient.invalidateQueries({ queryKey: ['allQuotes'] });
+    },
   });
 
   const handleApprove = (quote) => {
     navigate(`/quote-preview/${quote.id}?approve=true`);
+  };
+
+  // Reverse an approval: the quote returns to the pending queue with no decision
+  // recorded on it. Its content and pricing are untouched.
+  const handleUnapproveConfirm = async (quote) => {
+    if (!quote) return;
+    const data = { approval_status: 'pending_approval', approved_by: '', approved_at: null };
+    // Keep the original request date; stamp one only when the quote never had it,
+    // so the row still lands in the pending queue in a sensible order.
+    if (!quote.approval_requested_at) data.approval_requested_at = new Date().toISOString();
+    try {
+      await updateQuote.mutateAsync({ id: quote.id, data });
+      toast({ title: 'Approval removed — quote is back in the pending queue' });
+    } catch (e) {
+      toast({ title: e?.message || 'Could not unapprove this quote', variant: 'destructive' });
+    }
   };
 
   const handleRejectConfirm = () => {
@@ -198,6 +224,18 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
                                 </Button>
                               </>
                             )}
+                            {isAdmin && q.approval_status === 'approved' && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 text-xs gap-1 text-amber-600 border-amber-200 hover:bg-amber-50 whitespace-nowrap"
+                                title="Return this quote to the pending approval queue"
+                                onClick={() => setUnapproveTarget(q)}
+                                disabled={updateQuote.isPending}
+                              >
+                                <RotateCcw className="w-3 h-3" /> Unapprove
+                              </Button>
+                            )}
 
                           </div>
                         </td>
@@ -262,6 +300,16 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
                       </Button>
                     </div>
                   )}
+                  {isAdmin && q.approval_status === 'approved' && (
+                    <div className="flex gap-2 pt-2 border-t">
+                      <Button size="sm" variant="outline" className="flex-1 h-8 text-xs gap-1 text-amber-600 border-amber-200 hover:bg-amber-50" onClick={() => setUnapproveTarget(q)}>
+                        <RotateCcw className="w-3 h-3" /> Unapprove
+                      </Button>
+                      <Button size="sm" variant="ghost" className="h-8 px-2" onClick={() => navigate(`/quote-preview/${q.id}`)}>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
+                  )}
                 </div>
               </Card>
             ))}
@@ -297,6 +345,14 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <UnapproveConfirmDialog
+        open={!!unapproveTarget}
+        itemType="quote approval"
+        itemLabel={unapproveTarget ? `${unapproveTarget.quote_number || 'This quote'}${unapproveTarget.customer_name ? ` · ${unapproveTarget.customer_name}` : ''}` : ''}
+        onConfirm={() => handleUnapproveConfirm(unapproveTarget)}
+        onCancel={() => setUnapproveTarget(null)}
+      />
     </div>
   );
 }
