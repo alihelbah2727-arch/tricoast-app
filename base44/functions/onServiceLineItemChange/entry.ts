@@ -35,7 +35,13 @@ Deno.serve(async (req) => {
     // Entity-trigger payload is passed through as `event` by the workflow step args.
     // Support both shapes (nested under `event` or top-level) for resiliency.
     const trigger = body?.event || body;
-    const eventType: string | undefined = trigger?.event_type || body?.event_type;
+    // A migrated entity-trigger automation delivers the event as
+    // { event: { type, entity_name, entity_id }, data, old_data } — the event type
+    // sits under `type`, not `event_type`. Reading only `event_type` made every
+    // run exit as a no-op, so custom items were submitted for approval and no
+    // approver was ever alerted. Both shapes are accepted here.
+    const eventType: string | undefined =
+      trigger?.event_type || body?.event_type || trigger?.type || body?.type;
     const data: any = trigger?.data || body?.data;
     const oldData: any = trigger?.old_data || body?.old_data;
 
