@@ -83,6 +83,7 @@ import QuoteBuilderLinkedJobs from '@/components/quote/QuoteBuilderLinkedJobs';
 
 import { DEFAULT_RENO_TYPES, STATUSES, VALID_STATUSES, CANADIAN_REGIONS, PAYMENT_MILESTONE_FIELDS, GENERAL_PERMIT_ITEM_TOP } from '@/lib/quoteBuilderConstants';
 import { buildLinePayloads, applySavedLineIds } from '@/lib/quoteSaveLines';
+import { useApprovalDecisionSync } from '@/lib/approvalSync';
 
 export default function QuoteBuilder({ id: idProp, afs: afsProp, addonId: addonIdProp, embedded, onExit }) {
   const params = useParams();
@@ -1040,6 +1041,8 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
   // copying, advisor, another session) instead of hiding them until a reload.
   useLateLineItems({ isNew, ready: existingServicesReady, serverRows: existingServices, loadedIds: loadedLineIds.current.services, screenRows: serviceItems, append: extra => setServiceItems_raw(prev => [...prev, ...extra.map(s => ({ ...s, _key: s.id }))]) });
   useLateLineItems({ isNew, ready: existingMaterialsRawReady, serverRows: existingMaterials, loadedIds: loadedLineIds.current.materials, screenRows: materialItems, append: extra => setMaterialItems_raw(prev => [...prev, ...extra.map(m => ({ ...m, _key: m.id }))]) });
+  // A decision made on another screen must reach this open editor (see approvalSync).
+  useApprovalDecisionSync({ isNew, loaded: () => initialServicesLoaded.current, serverRows: existingServices, setRows: setServiceItems_raw });
 
   useEffect(() => {
     if (existingReport.length > 0) {

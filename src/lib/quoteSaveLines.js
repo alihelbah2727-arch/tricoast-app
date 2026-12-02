@@ -59,6 +59,13 @@ export function applySavedLineIds(rows = [], savedRows = []) {
     if (!saved) return r;
     const next = { ...r };
     APPROVAL_FIELDS.forEach(f => { if (saved[f] !== undefined) next[f] = saved[f]; });
+    // The save kept a stored approval decision over this row's stale copy: adopt
+    // the price and wording that decision owns, so the screen matches the record.
+    if (saved._approval_reconciled) {
+      ['unit_price', 'total_price', 'line_item_name', 'description', 'assigned_scopes', 'scope_labour_prices', 'scope_description'].forEach(f => {
+        if (saved[f] !== undefined) next[f] = saved[f];
+      });
+    }
     if (saved.id !== r.id || saved.client_row_id !== r.client_row_id) {
       next.id = saved.id;
       next.client_row_id = saved.client_row_id;
