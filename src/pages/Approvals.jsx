@@ -583,6 +583,17 @@ export default function Approvals() {
               </span>
             )}
           </TabsTrigger>
+          {isAdmin && (
+            <TabsTrigger value="qa-signoffs" className="gap-2">
+              <ClipboardCheck className="w-4 h-4" />
+              QA Sign-offs
+              {pendingSignoffs.length > 0 && (
+                <span className="ml-1 bg-red-600 text-white text-xs rounded-full px-1.5 py-0.5 font-bold">
+                  {pendingSignoffs.length}
+                </span>
+              )}
+            </TabsTrigger>
+          )}
           {!isSalesManager && (
             <TabsTrigger value="scope-reviews" className="gap-2">
               <HardHat className="w-4 h-4" />
@@ -614,17 +625,6 @@ export default function Approvals() {
               </span>
             )}
           </TabsTrigger>
-          {isAdmin && (
-            <TabsTrigger value="qa-signoffs" className="gap-2">
-              <ClipboardCheck className="w-4 h-4" />
-              QA Sign-offs
-              {pendingSignoffs.length > 0 && (
-                <span className="ml-1 bg-amber-500 text-white text-xs rounded-full px-1.5 py-0.5 font-bold">
-                  {pendingSignoffs.length}
-                </span>
-              )}
-            </TabsTrigger>
-          )}
           {isAdmin && (
             <TabsTrigger value="catalog-suggestions" className="gap-2">
               <Lightbulb className="w-4 h-4" />
