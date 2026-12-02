@@ -1,0 +1,182 @@
+{
+  "name": "QATestSignoff",
+  "type": "object",
+  "description": "One request for an admin to sign off a QA test. A test manager submits a test case for approval, picking the admin who should review it; the request is stored here and appears in the Approvals page's QA Sign-offs tab until that admin approves or rejects it. The record carries a snapshot of the test (title, module, priority, environment, release, description, steps and expected result) so the reviewer sees exactly what was submitted even if the test case is edited later. The selected admin is emailed once when the request is submitted; a pending request is never stacked twice for the same test.",
+  "properties": {
+    "test_case_id": {
+      "type": "string",
+      "description": "The QATestCase being signed off"
+    },
+    "test_id": {
+      "type": "string",
+      "description": "Snapshot of the test's human-readable reference (TC-0001)"
+    },
+    "title": {
+      "type": "string",
+      "description": "Snapshot of the test title"
+    },
+    "module": {
+      "type": "string",
+      "description": "Snapshot of the module the test covers"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "Critical",
+        "High",
+        "Medium",
+        "Low"
+      ],
+      "default": "Medium",
+      "description": "Snapshot of the test priority"
+    },
+    "environment": {
+      "type": "string",
+      "enum": [
+        "Staging",
+        "Production"
+      ],
+      "default": "Staging",
+      "description": "Environment the test was submitted for"
+    },
+    "release": {
+      "type": "string",
+      "description": "Release the test was validated for"
+    },
+    "app_version": {
+      "type": "string",
+      "description": "App version stamped when the request was submitted"
+    },
+    "description": {
+      "type": "string",
+      "description": "Snapshot of what the test verifies"
+    },
+    "expected_result": {
+      "type": "string",
+      "description": "Snapshot of the overall pass condition"
+    },
+    "steps": {
+      "type": "array",
+      "default": [],
+      "description": "Snapshot of the steps the reviewer is signing off",
+      "items": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "string"
+          },
+          "expected": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "last_result": {
+      "type": "string",
+      "description": "The test's latest recorded result at submission time"
+    },
+    "last_run_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the test last ran, at submission time"
+    },
+    "requested_by_email": {
+      "type": "string",
+      "description": "Test manager who submitted the test for sign-off"
+    },
+    "requested_by_name": {
+      "type": "string"
+    },
+    "requested_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "request_note": {
+      "type": "string",
+      "description": "Optional note from the test manager to the reviewer"
+    },
+    "approver_email": {
+      "type": "string",
+      "description": "Admin selected to review and decide this sign-off"
+    },
+    "approver_name": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Pending",
+        "Approved",
+        "Rejected"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "red"
+      ],
+      "default": "Pending",
+      "description": "Pending = waiting on the selected admin; Approved / Rejected = the admin's decision"
+    },
+    "decision_notes": {
+      "type": "string",
+      "description": "The reviewer's note recorded with the decision"
+    },
+    "decided_by_email": {
+      "type": "string"
+    },
+    "decided_by_name": {
+      "type": "string"
+    },
+    "decided_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "email_sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the selected admin was emailed about this request"
+    },
+    "email_error": {
+      "type": "string",
+      "description": "Why the alert email could not be delivered, when it could not. The request itself stays saved either way."
+    }
+  },
+  "required": [
+    "test_case_id",
+    "title",
+    "approver_email",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "data.requested_by_email": "{{user.email}}"
+        },
+        {
+          "data.approver_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

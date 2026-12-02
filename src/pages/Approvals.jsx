@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { Search, Check, X, ShieldCheck, Trash2, Paperclip, ExternalLink, ChevronLeft, ChevronRight, ClipboardList, HardHat, Package, Loader2, RotateCcw } from 'lucide-react';
+import { Search, Check, X, ShieldCheck, Trash2, Paperclip, ExternalLink, ChevronLeft, ChevronRight, ClipboardList, ClipboardCheck, HardHat, Package, Loader2, RotateCcw } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
@@ -23,6 +23,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import ScopeSlidePanel from '@/components/scheduling/ScopeSlidePanel';
 import POPendingApprovals from '@/components/finance/POPendingApprovals';
 import ServiceCatalogSuggestionsPanel from '@/components/settings/ServiceCatalogSuggestionsPanel';
+import QASignoffsTab from '@/components/approvals/QASignoffsTab';
 import { Lightbulb } from 'lucide-react';
 import { useResolveUserName } from '@/lib/useResolveUserName';
 
@@ -115,6 +116,17 @@ export default function Approvals() {
     queryKey: ['po-pending-approvals-count'],
     queryFn: () => base44.entities.MaterialOrder.filter({ approval_status: 'pending_approval' }, '-approval_requested_at', 200),
     staleTime: 60000,
+  });
+
+  // QA tests a manager sent to an admin for sign-off.
+  const { data: pendingSignoffs = [], refetch: refetchPendingSignoffs } = useQuery({
+    queryKey: ['qa-signoffs-pending'],
+    queryFn: async () => {
+      const page = await base44.entities.QATestSignoff.filter({ status: 'Pending' }, { sort: '-requested_at', limit: 200 });
+      return Array.isArray(page) ? page : page?.items || [];
+    },
+    enabled: isAdmin,
+    staleTime: 30000,
   });
 
   const { data: scopeReviews = [], refetch: refetchScopeReviews, isLoading: scopeReviewsLoading } = useQuery({
@@ -603,6 +615,17 @@ export default function Approvals() {
             )}
           </TabsTrigger>
           {isAdmin && (
+            <TabsTrigger value="qa-signoffs" className="gap-2">
+              <ClipboardCheck className="w-4 h-4" />
+              QA Sign-offs
+              {pendingSignoffs.length > 0 && (
+                <span className="ml-1 bg-amber-500 text-white text-xs rounded-full px-1.5 py-0.5 font-bold">
+                  {pendingSignoffs.length}
+                </span>
+              )}
+            </TabsTrigger>
+          )}
+          {isAdmin && (
             <TabsTrigger value="catalog-suggestions" className="gap-2">
               <Lightbulb className="w-4 h-4" />
               Catalog Suggestions
@@ -808,6 +831,12 @@ export default function Approvals() {
         <TabsContent value="po-approvals">
           <POPendingApprovals filter={filter} />
         </TabsContent>
+
+        {isAdmin && (
+          <TabsContent value="qa-signoffs">
+            <QASignoffsTab onDecided={refetchPendingSignoffs} />
+          </TabsContent>
+        )}
 
         {(isAdmin || isSalesManager) && (
           <TabsContent value="reactivation-requests">

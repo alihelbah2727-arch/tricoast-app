@@ -1,15 +1,17 @@
 import React, { useMemo, useState } from 'react';
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ClipboardCheck, Plus, Play, Pencil, Search, Loader2, History } from 'lucide-react';
+import { ClipboardCheck, Plus, Play, Pencil, Search, Loader2, History, ShieldCheck } from 'lucide-react';
 import { ENVIRONMENTS, TEST_PRIORITIES, TEST_STATUSES, TEST_TYPES } from '@/lib/qaConfig';
 import { PriorityBadge, TestStatusBadge, EnvironmentBadge, EmptyState, Tag } from '@/components/qa/QAMetric';
 import QATestCaseDialog from '@/components/qa/QATestCaseDialog';
 import QAExecuteDialog from '@/components/qa/QAExecuteDialog';
 import QATestRunHistoryDialog from '@/components/qa/QATestRunHistoryDialog';
+import QASignoffDialog from '@/components/qa/QASignoffDialog';
+import QASignoffPill from '@/components/qa/QASignoffPill';
 import { useQASettings } from '@/lib/useQASettings';
 
 const PAGE_SIZE = 25;
@@ -34,6 +36,7 @@ export default function QATestManagerTab() {
   const [editing, setEditing] = useState(null);
   const [executing, setExecuting] = useState(null);
   const [viewingHistory, setViewingHistory] = useState(null);
+  const [signoffTarget, setSignoffTarget] = useState(null);
 
   const { data, isLoading, isFetchingNextPage, hasNextPage, fetchNextPage, refetch } = useInfiniteQuery({
     queryKey: ['qa-cases', filters],
@@ -48,9 +51,34 @@ export default function QATestManagerTab() {
   });
 
   const cases = useMemo(() => (data?.pages || []).flatMap((page) => page?.items || []), [data]);
+  const caseIds = useMemo(() => cases.map((row) => row.id).filter(Boolean), [cases]);
+
+  // Latest sign-off request per test, so each row shows where it stands with the admin.
+  const { data: signoffs = [], refetch: refetchSignoffs } = useQuery({
+    queryKey: ['qa-signoffs', caseIds],
+    queryFn: async () => {
+      if (!caseIds.length) return [];
+      const page = await base44.entities.QATestSignoff.filter(
+        { test_case_id: { $in: caseIds } },
+        { sort: '-requested_at', limit: 500 }
+      );
+      return Array.isArray(page) ? page : page?.items || [];
+    },
+    enabled: caseIds.length > 0,
+  });
+
+  const latestSignoff = useMemo(() => {
+    const map = {};
+    for (const signoff of signoffs) {
+      if (signoff.test_case_id && !map[signoff.test_case_id]) map[signoff.test_case_id] = signoff;
+    }
+    return map;
+  }, [signoffs]);
 
   const refresh = async () => {
     await refetch();
+    await refetchSignoffs();
+    queryClient.invalidateQueries({ queryKey: ['qa-signoffs'] });
     queryClient.invalidateQueries({ queryKey: ['qa-overview'] });
     // A recorded run lands in the Regression tab's recent-runs list, so refresh it too.
     queryClient.invalidateQueries({ queryKey: ['qa-manual-runs'] });
@@ -130,6 +158,7 @@ export default function QATestManagerTab() {
               <TestStatusBadge status={testCase.status} />
               <PriorityBadge priority={testCase.priority} />
               <EnvironmentBadge environment={testCase.environment} />
+              <QASignoffPill signoff={latestSignoff[testCase.id]} />
               <Tag label={testCase.test_type || 'Manual'} className="bg-slate-100 text-slate-600" />
               <span className="hidden text-xs text-muted-foreground lg:inline">{testCase.module}</span>
               <span className="hidden text-xs text-muted-foreground lg:inline">
@@ -141,6 +170,15 @@ export default function QATestManagerTab() {
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => setExecuting(testCase)}>
                   <Play className="w-3.5 h-3.5 mr-1" /> Run
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setSignoffTarget(testCase)}
+                  disabled={latestSignoff[testCase.id]?.status === 'Pending'}
+                  title={latestSignoff[testCase.id]?.status === 'Pending' ? 'Already awaiting sign-off' : 'Send this test to an admin for sign-off'}
+                >
+                  <ShieldCheck className="w-3.5 h-3.5 mr-1" /> Sign-off
                 </Button>
                 <Button size="sm" variant="ghost" onClick={() => setEditing(testCase)} aria-label="Edit test case">
                   <Pencil className="w-3.5 h-3.5" />
@@ -177,6 +215,12 @@ export default function QATestManagerTab() {
         open={!!viewingHistory}
         onOpenChange={(next) => { if (!next) setViewingHistory(null); }}
         testCase={viewingHistory}
+      />
+      <QASignoffDialog
+        open={!!signoffTarget}
+        onOpenChange={(next) => { if (!next) setSignoffTarget(null); }}
+        testCase={signoffTarget}
+        onSaved={refresh}
       />
     </div>
   );
