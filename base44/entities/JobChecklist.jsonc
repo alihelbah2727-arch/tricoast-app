@@ -35,6 +35,34 @@
           }
         }
       }
+    },
+    "completion_forms": {
+      "type": "array",
+      "default": [],
+      "description": "Completion forms the contractor uploaded at the end of the job checklist. Each file lives in private storage and is opened through a short-lived signed link.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Original file name"
+          },
+          "file_uri": {
+            "type": "string",
+            "description": "Private storage reference to the uploaded completion form"
+          },
+          "uploaded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "uploaded_by_name": {
+            "type": "string"
+          },
+          "uploaded_by_email": {
+            "type": "string"
+          }
+        }
+      }
     }
   },
   "required": [

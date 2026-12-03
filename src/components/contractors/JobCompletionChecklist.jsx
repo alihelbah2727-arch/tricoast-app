@@ -5,6 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { ChevronDown, ChevronUp, ClipboardList, AlertTriangle, CheckCircle2, Send, Loader2, Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
+import CompletionFormUpload from '@/components/contractors/CompletionFormUpload';
 
 const DEFAULT_STEPS = [
   { key: 'demo_complete', label: 'Demolition complete' },
@@ -327,6 +328,16 @@ export default function JobCompletionChecklist({ quoteId, quoteNumber, contracto
             contractorEmail={contractorEmail}
             contractorName={contractorName}
             quote={quote}
+          />
+
+          {/* Completion Form — uploaded at the end of the checklist */}
+          <CompletionFormUpload
+            quoteId={quoteId}
+            quoteNumber={quoteNumber}
+            contractorEmail={contractorEmail}
+            contractorName={contractorName}
+            checklist={checklist}
+            onChanged={() => queryClient.invalidateQueries({ queryKey: ['job-checklist', quoteId] })}
           />
         </div>
       )}
