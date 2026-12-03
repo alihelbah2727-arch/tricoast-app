@@ -2212,20 +2212,23 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
       {/* Compact sticky summary — totals and Save stay in reach while editing lines */}
       {!isPOOrderer && (
         <div className="hidden lg:flex sticky bottom-0 z-30 -mx-8 px-8 py-1.5 items-center justify-between gap-4 border-t bg-background/95 backdrop-blur">
-          <div className="flex items-center gap-4 text-xs">
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-muted-foreground">{label('Subtotal')}</span>
-              <span className="font-medium">{formatCurrency(totals.subtotal)}</span>
+          {/* Totals stay hidden while Client View is on, like the rest of the prices */}
+          {!hideprices && (
+            <div className="flex items-center gap-4 text-xs">
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-muted-foreground">{label('Subtotal')}</span>
+                <span className="font-medium">{formatCurrency(totals.subtotal)}</span>
+              </div>
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-muted-foreground">{label('Tax')}</span>
+                <span className="font-medium">{formatCurrency(resolveQuoteTax(quote, totals.taxAmount, totals.subtotal))}</span>
+              </div>
+              <div className="flex items-baseline gap-1.5 border-l pl-3">
+                <span className="font-semibold">{label('Total')}</span>
+                <span className="font-bold text-primary text-sm">{formatCurrency(resolveQuoteTotal(quote, totals.total))}</span>
+              </div>
             </div>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-muted-foreground">{label('Tax')}</span>
-              <span className="font-medium">{formatCurrency(resolveQuoteTax(quote, totals.taxAmount, totals.subtotal))}</span>
-            </div>
-            <div className="flex items-baseline gap-1.5 border-l pl-3">
-              <span className="font-semibold">{label('Total')}</span>
-              <span className="font-bold text-primary text-sm">{formatCurrency(resolveQuoteTotal(quote, totals.total))}</span>
-            </div>
-          </div>
+          )}
           <div className="flex items-center gap-2">
             <span className="text-[11px] text-muted-foreground">
               {hasUnsavedChanges ? t('builder.unsavedChanges') : t('builder.allSaved')}
