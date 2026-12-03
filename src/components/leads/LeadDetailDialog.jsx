@@ -1012,13 +1012,6 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                   <Textarea value={editForm.notes} onChange={e => setEditForm(p => ({ ...p, notes: e.target.value }))} rows={3} />
                 </div>
               </div>
-              <div className="flex flex-col-reverse gap-2 border-t pt-2 sm:flex-row sm:justify-end">
-                <Button variant="outline" onClick={() => { setActiveTab('overview'); }} className="h-11 w-full sm:h-9 sm:w-auto">Cancel</Button>
-                <Button onClick={handleSaveEdit} disabled={savingEdit || !editForm.customer_name?.trim()} className="h-11 w-full gap-2 sm:h-9 sm:w-auto">
-                  {savingEdit ? <Loader2 className="w-4 h-4 animate-spin" /> : <Pencil className="w-4 h-4" />}
-                  {savingEdit ? 'Saving...' : 'Save Changes'}
-                </Button>
-              </div>
             </div>
           )}
 
