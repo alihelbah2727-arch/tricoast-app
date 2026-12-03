@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { X, HardHat, ChevronDown, ChevronRight, Loader2, UserCheck } from 'lucide-react';
+import { X, HardHat, ChevronDown, ChevronRight, Loader2, UserCheck, Undo2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { getScopeDesc } from '@/lib/getScopeDesc';
 import { approvedInstallerPrice } from '@/lib/installerScopePricing';
@@ -209,7 +210,10 @@ export default function SubcontractorScopeDrawer({ quote, assignedItems = [], co
   const [lineOverrides, setLineOverrides] = useState({});
   const assignments = useMemo(() => {
     const map = {};
-    links.forEach(l => (l.line_item_ids || []).forEach(id => { map[id] = l.installer_name; }));
+    links.forEach(l => {
+      if (l.revoked) return;
+      (l.line_item_ids || []).forEach(id => { map[id] = l.installer_name; });
+    });
     return { ...map, ...lineOverrides };
   }, [links, lineOverrides]);
 
@@ -219,6 +223,30 @@ export default function SubcontractorScopeDrawer({ quote, assignedItems = [], co
       ids.forEach(id => { next[id] = installerName; });
       return next;
     });
+
+  // Undo for one trade: clear its line assignments and revoke the links it was
+  // shared with, so the trade stays unassigned when the drawer is reopened.
+  const [undoingTrade, setUndoingTrade] = useState('');
+  const unassignTrade = async (trade, tradeLineIds, tradeLinks) => {
+    setUndoingTrade(trade);
+    try {
+      const active = tradeLinks.filter(l => !l.revoked);
+      if (active.length > 0) {
+        await Promise.all(active.map(l => base44.entities.InstallerScopeLink.update(l.id, { revoked: true })));
+        await refetchLinks();
+      }
+      setLineOverrides(prev => {
+        const next = { ...prev };
+        tradeLineIds.forEach(id => { next[id] = ''; });
+        return next;
+      });
+      toast.success(`All installers unassigned from ${trade}`);
+    } catch (e) {
+      toast.error(e?.message || 'Could not unassign the installers');
+    } finally {
+      setUndoingTrade('');
+    }
+  };
 
   const myName = (contractorName || '').toLowerCase();
 
@@ -276,6 +304,8 @@ export default function SubcontractorScopeDrawer({ quote, assignedItems = [], co
               const pricing = scopePricingOptions(byTrade[g.trade]?.pricing_options);
               const tradeInstallers = installers.filter(i => !i.trade || i.trade === g.trade || g.trade === 'Labour');
               const lineIds = g.items.map(i => i.id).filter(Boolean);
+              const tradeLinks = links.filter(l => l.trade === g.trade);
+              const assignedCount = lineIds.filter(id => assignments[id]).length;
               return (
                 <TradeCard
                   key={g.trade}
@@ -287,17 +317,38 @@ export default function SubcontractorScopeDrawer({ quote, assignedItems = [], co
                   assignments={assignments}
                   onAssignLine={(id, name) => assignLines([id], name)}
                   footer={
-                    <AssignInstallerLink
-                      quote={quote}
-                      trade={g.trade}
-                      installers={tradeInstallers}
-                      pricingOptions={byTrade[g.trade]?.pricing_options || byTrade[g.trade]?.pricing_mode}
-                      links={links.filter(l => l.trade === g.trade && !l.revoked)}
-                      onCreated={refetchLinks}
-                      lineIds={lineIds}
-                      assignments={assignments}
-                      onAssignLines={assignLines}
-                    />
+                    <>
+                      {assignedCount > 0 && (
+                        <div className="border-t bg-amber-50/60 px-4 py-2 flex items-center justify-between gap-2">
+                          <span className="text-[11px] text-muted-foreground">
+                            {assignedCount} line{assignedCount !== 1 ? 's' : ''} assigned
+                          </span>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-7 gap-1 text-[11px]"
+                            disabled={undoingTrade === g.trade}
+                            onClick={() => unassignTrade(g.trade, lineIds, tradeLinks)}
+                          >
+                            {undoingTrade === g.trade
+                              ? <Loader2 className="w-3 h-3 animate-spin" />
+                              : <Undo2 className="w-3 h-3" />}
+                            Undo — unassign all
+                          </Button>
+                        </div>
+                      )}
+                      <AssignInstallerLink
+                        quote={quote}
+                        trade={g.trade}
+                        installers={tradeInstallers}
+                        pricingOptions={byTrade[g.trade]?.pricing_options || byTrade[g.trade]?.pricing_mode}
+                        links={links.filter(l => l.trade === g.trade && !l.revoked)}
+                        onCreated={refetchLinks}
+                        lineIds={lineIds}
+                        assignments={assignments}
+                        onAssignLines={assignLines}
+                      />
+                    </>
                   }
                 />
               );
