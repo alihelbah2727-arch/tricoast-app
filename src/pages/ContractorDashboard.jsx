@@ -195,6 +195,8 @@ export default function ContractorDashboard() {
       let found = all.find(s => s.name === user?.full_name);
       if (!found && user?.email) {
         found = all.find(s =>
+          // The company's own contact email is the usual subcontractor login.
+          (s.email || '').toLowerCase() === user.email.toLowerCase() ||
           s.installer_email === user.email ||
           (s.installers || []).some(i => i.email === user.email) ||
           (s.contacts || []).some(c => c.email === user.email)
