@@ -136,66 +136,11 @@ Deno.serve(async (req) => {
       }
       return Response.json({ ok: true, skipped: 'status unchanged' });
     }
+    // Individual per-line-item admin alerts are turned off. Approvers are kept
+    // informed by the pending approvals summary (the daily summary email and the
+    // 48-hour stale approval digest) instead of one alert per line item.
     if (decision.kind === 'approvers') {
-      let rule: any = null;
-      try {
-        const rules = await base44.asServiceRole.entities.NotificationRule.filter({ notification_key: 'custom_line_item_pending' });
-        rule = rules?.[0];
-      } catch (e) {
-        if (isRateLimitError(e)) return Response.json({ ok: true, skipped: 'rate_limited' });
-        // Continue with defaults below.
-      }
-      const enabledRoles = (rule && rule.enabled !== false)
-        ? (rule.enabled_roles || ['admin', 'estimator'])
-        : [];
-
-      let allUsers: any[] = [];
-      try {
-        allUsers = await base44.asServiceRole.entities.User.list('-created_date', 200);
-      } catch (e) {
-        if (isRateLimitError(e)) return Response.json({ ok: true, skipped: 'rate_limited' });
-      }
-      const targets = allUsers.filter((u) => enabledRoles.includes(u.role));
-
-      for (const u of targets) {
-        // The in-app alert and the email are separate deliveries: a rejected or
-        // rate-limited notification write must never stop the approver from getting
-        // the email, and one recipient's failure must not skip the remaining ones.
-        try {
-          await base44.asServiceRole.entities.Notification.create({
-            user_email: u.email,
-            quote_id: quoteId,
-            quote_number: quoteNumber,
-            service_line_item_id: data.id,
-            line_item_name: lineItemName,
-            type: 'pending_approval',
-            message: `Custom item "${lineItemName}" on Quote #${quoteNumber} is awaiting your approval.`,
-            read: false,
-          });
-        } catch (e) {
-          console.warn('onServiceLineItemChange: pending alert failed for', u.email, (e as Error)?.message);
-        }
-
-        try {
-          await base44.asServiceRole.integrations.Core.SendEmail({
-            to: u.email,
-            subject: `Custom Line Item Pending Approval – Quote #${quoteNumber}`,
-            body: `
-              <p>Hi ${u.full_name || 'there'},</p>
-              <p>Custom line item <strong>"${lineItemName}"</strong> on Quote <strong>#${quoteNumber}</strong> (${quote.customer_name || '—'}) has been submitted by ${actorName} and is awaiting your approval.</p>
-              <p>Renovation type: ${quote.renovation_type || '—'}</p>
-              <p>Please review and approve or reject it in the Approvals dashboard.</p>
-              <p>Thanks,<br/>The Approvals Team</p>
-            `,
-          });
-        } catch (e) {
-          if (isRateLimitError(e)) {
-            console.warn('onServiceLineItemChange: rate-limited sending pending approval email');
-            break;
-          }
-          console.warn('onServiceLineItemChange: pending approval email failed for', u.email, (e as Error)?.message);
-        }
-      }
+      return Response.json({ ok: true, skipped: 'approvers alerted via summary' });
     } else if (decision.kind === 'consultant_decision') {
       {
         // Same rule as above: the rep's alert and email are independent, so a failed
