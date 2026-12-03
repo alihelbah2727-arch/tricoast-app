@@ -26,7 +26,7 @@ export default async function (req) {
       id,
       actorEmail: user.email || '',
       actorName: user.full_name || '',
-      isAdmin: String(user.role || '').toLowerCase() === 'admin',
+      isAdmin: ['admin', 'data_admin'].includes(String(user.role || '').toLowerCase()),
       reason: reason || 'Undo Send',
     });
 

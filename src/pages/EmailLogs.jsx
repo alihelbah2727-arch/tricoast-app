@@ -422,7 +422,7 @@ function EmailLogTab() {
                             <span className="text-xs text-amber-800 flex-1">
                               Waiting to send{log.undo_expires_at ? ` — the undo window closes at ${new Date(log.undo_expires_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true })}` : ''}. Nothing has reached the recipient yet.
                             </span>
-                            {(log.sent_by_email === user?.email || user?.role === 'admin') ? (
+                            {(log.sent_by_email === user?.email || user?.role === 'admin' || user?.role === 'data_admin') ? (
                               <Button
                                 size="sm"
                                 variant="outline"
