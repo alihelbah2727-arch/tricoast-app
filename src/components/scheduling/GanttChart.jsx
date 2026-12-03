@@ -132,6 +132,26 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
   }, [scheduleTasks]);
   const rows = useMemo(() => buildRows(quotes, tasksByQuote), [quotes, tasksByQuote]);
 
+  // Installers the subcontractor assigned per trade from the Scope Documents panel,
+  // so a task's hover card can name the installer working it.
+  const { data: scopeLinks = [] } = useQuery({
+    queryKey: ['gantt-installer-scope-links', quoteIds],
+    queryFn: () => base44.entities.InstallerScopeLink
+      .filter({ quote_id: { $in: quoteIds } }, '-created_date', 300)
+      .catch(() => []),
+    enabled: quoteIds.length > 0,
+    staleTime: 60000,
+  });
+  const installerByQuote = useMemo(() => {
+    const map = {};
+    scopeLinks.forEach(link => {
+      if (!link.installer_name) return;
+      const byTrade = (map[link.quote_id] = map[link.quote_id] || {});
+      if (!byTrade[link.trade]) byTrade[link.trade] = link.installer_name; // newest link wins
+    });
+    return map;
+  }, [scopeLinks]);
+
   // Gantt-local search + filters (independent of the dashboard's list filters)
   const [query, setQuery] = useState('');
   const [activeTrades, setActiveTrades] = useState(() => new Set());
@@ -517,6 +537,7 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
                     payment2={payment2ByQuote[quote.id]}
                     poOrdered={poOrderedByQuote[quote.id]}
                     contractSigned={contractSignedByQuote[quote.id]}
+                    installerByTrade={installerByQuote[quote.id] || {}}
                   />
                 </div>
               </div>

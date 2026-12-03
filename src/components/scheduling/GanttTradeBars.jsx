@@ -46,7 +46,7 @@ export function getConflictIds(trades) {
 
 export default function GanttTradeBars({
   quote, trades, windowStart, daysVisible, getBarStyle, rawTasks, canEdit,
-  payment1, payment2, poOrdered, contractSigned, dragContractorName = '',
+  payment1, payment2, poOrdered, contractSigned, dragContractorName = '', installerByTrade = {},
 }) {
   const queryClient = useQueryClient();
   const containerRef = useRef(null);
@@ -347,6 +347,7 @@ export default function GanttTradeBars({
                   onSetBaseline={handleSetBaseline}
                   onToggleMilestone={handleToggleMilestone}
                   assignedContractor={rawTasks.find(t => t.task_id === tr.taskId)?.assigned_contractor_name}
+                  assignedInstaller={installerByTrade[tr.trade] || quote?.job_installers?.[tr.trade] || ''}
                   contractorOptions={contractorOptions}
                   onAssignContractor={handleAssignContractor}
                   onPointerDown={canDragTask(tr) ? (e) => startDrag(e, tr) : undefined}
@@ -380,6 +381,7 @@ export default function GanttTradeBars({
                   onSetBaseline={handleSetBaseline}
                   onToggleMilestone={handleToggleMilestone}
                   assignedContractor={rawTasks.find(t => t.task_id === tr.taskId)?.assigned_contractor_name}
+                  assignedInstaller={installerByTrade[tr.trade] || quote?.job_installers?.[tr.trade] || ''}
                   contractorOptions={contractorOptions}
                   onAssignContractor={handleAssignContractor}
                   onPointerDown={canDragTask(tr) ? (e) => startDrag(e, tr) : undefined}

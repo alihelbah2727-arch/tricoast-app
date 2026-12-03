@@ -1,12 +1,12 @@
 import React from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
-import { ExternalLink, MapPin, User, Wrench, Calendar, Phone, Trash2, Link2, Milestone, Pin } from 'lucide-react';
+import { ExternalLink, MapPin, User, Wrench, Calendar, Phone, Trash2, Link2, Milestone, Pin, HardHat } from 'lucide-react';
 import { format, differenceInDays } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { parseLocalDate } from '@/lib/dateUtils';
 
-export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, barStyle, barClass, tradeTag, extraBarClass = '', canEdit = false, taskName, taskEntityId, templateId, currentTaskId, taskStatus, allTasks = [], dependsOn = [], onDeleteTask, onDeleteTemplate, onUpdateStatus, onToggleDependency, onPointerDown, isMilestone = false, baselineStart, baselineEnd, onSetBaseline, onToggleMilestone, assignedContractor, contractorOptions = [], onAssignContractor, barBadge, children }) {
+export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, barStyle, barClass, tradeTag, extraBarClass = '', canEdit = false, taskName, taskEntityId, templateId, currentTaskId, taskStatus, allTasks = [], dependsOn = [], onDeleteTask, onDeleteTemplate, onUpdateStatus, onToggleDependency, onPointerDown, isMilestone = false, baselineStart, baselineEnd, onSetBaseline, onToggleMilestone, assignedContractor, assignedInstaller = '', contractorOptions = [], onAssignContractor, barBadge, children }) {
   const navigate = useNavigate();
 
   const tradeDates = quote.trade_start_dates || {};
@@ -152,7 +152,7 @@ export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, ba
             </div>
           )}
 
-          {(assignedContractor || (canEdit && taskEntityId)) && (
+          {(assignedContractor || assignedInstaller || (canEdit && taskEntityId)) && (
             <div className="pt-1 border-t">
               <p className="font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
                 <User className="w-3.5 h-3.5" /> Assigned To
@@ -186,6 +186,12 @@ export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, ba
               ) : (
                 <div className="flex items-center gap-1.5 text-muted-foreground">
                   <span className="truncate">{assignedContractor}</span>
+                </div>
+              )}
+              {assignedInstaller && (
+                <div className="flex items-center gap-1.5 text-muted-foreground mt-1">
+                  <HardHat className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">Installer: {assignedInstaller}</span>
                 </div>
               )}
             </div>
