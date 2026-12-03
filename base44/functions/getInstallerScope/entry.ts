@@ -80,6 +80,27 @@ export default async function (req) {
       ? (allServices || []).filter((s) => scopedIds.includes(s.id))
       : (allServices || []);
 
+    // Prices the subcontractor set for this trade when handing it to their
+    // installer. The job's own approved pricing is never changed: these replace
+    // it only on the installer's document.
+    const overrides = await svc.entities.InstallerScopePriceOverride
+      .filter({ quote_id: link.quote_id, trade: link.trade }, null, 500)
+      .catch(() => []);
+    const lineOverrides = {};
+    let totalOverride = null;
+    (overrides || []).forEach((o) => {
+      if (o.line_item_id) lineOverrides[o.line_item_id] = Number(o.price) || 0;
+      else totalOverride = Number(o.price) || 0;
+    });
+
+    const pricedServices = (services || []).map((s) => {
+      const line = pick(s, LINE_FIELDS);
+      if (lineOverrides[s.id] !== undefined) {
+        line.scope_labour_prices = { ...(s.scope_labour_prices || {}), [link.trade]: lineOverrides[s.id] };
+      }
+      return line;
+    });
+
     await svc.entities.InstallerScopeLink.update(link.id, {
       view_count: (link.view_count || 0) + 1,
       last_viewed_at: new Date().toISOString(),
@@ -87,13 +108,14 @@ export default async function (req) {
 
     return Response.json({
       quote: pick(quote, QUOTE_FIELDS),
-      services: (services || []).map((s) => pick(s, LINE_FIELDS)),
+      services: pricedServices,
       trade: link.trade,
       pricing_mode: link.pricing_mode || 'totals_only',
       pricing_options: link.pricing_options || null,
       installer_name: link.installer_name || '',
       subcontractor_name: link.subcontractor_name || '',
       line_item_ids: scopedIds,
+      total_override: totalOverride,
       issued_at: link.created_date || '',
     });
   } catch (error) {

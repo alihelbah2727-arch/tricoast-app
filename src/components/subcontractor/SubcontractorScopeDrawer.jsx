@@ -8,6 +8,8 @@ import { approvedInstallerPrice } from '@/lib/installerScopePricing';
 import { useTradeInstallerPricing } from '@/lib/useTradeInstallerPricing';
 import { scopePricingOptions } from '@/lib/installerPricingModes';
 import AssignInstallerLink from '@/components/subcontractor/AssignInstallerLink';
+import ScopePriceInput from '@/components/subcontractor/ScopePriceInput';
+import { toast } from 'sonner';
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
@@ -47,6 +49,10 @@ function TradeCard({
   installers = [],
   assignments = {},
   onAssignLine,
+  linePrices = {},
+  tradeTotals = {},
+  onSaveLinePrice = null,
+  onSaveTotal = null,
 }) {
   const [expanded, setExpanded] = useState(false);
   const colors = TRADE_COLORS[trade];
@@ -54,7 +60,9 @@ function TradeCard({
     const qty = item.quantity || 1;
     // Only the installer price scheduling approved for this trade, never the
     // customer's quote price.
-    const unit = approvedInstallerPrice(item, trade);
+    const unit = linePrices[item.id] !== undefined
+      ? linePrices[item.id]
+      : approvedInstallerPrice(item, trade);
     return {
       key: item.id || `${trade}-${i}`,
       id: item.id || '',
@@ -63,7 +71,9 @@ function TradeCard({
       amount: unit * qty,
     };
   });
-  const tradeTotal = rows.reduce((sum, r) => sum + r.amount, 0);
+  const tradeTotal = tradeTotals[trade] !== undefined
+    ? tradeTotals[trade]
+    : rows.reduce((sum, r) => sum + r.amount, 0);
 
   return (
     <div className={`border rounded-xl bg-white shadow-sm overflow-hidden transition-all duration-200 ${expanded ? 'shadow-md' : ''}`}>
@@ -126,9 +136,20 @@ function TradeCard({
                 <p className={`${showPrices && showLineAmounts ? 'col-span-8' : 'col-span-11'} text-xs text-foreground leading-relaxed whitespace-pre-wrap break-words`}>{r.text}</p>
                 <span className="col-span-1 text-center text-xs text-muted-foreground">{r.qty}</span>
                 {showPrices && showLineAmounts && (
-                  <span className="col-span-3 text-right text-xs font-medium text-foreground tabular-nums">
-                    {r.amount !== 0 ? money(r.amount) : '—'}
-                  </span>
+                  <div className="col-span-3 flex justify-end">
+                    {onSaveLinePrice && r.id ? (
+                      <ScopePriceInput
+                        value={r.amount}
+                        onSave={v => onSaveLinePrice(r.id, v, r.qty)}
+                        title="Change the amount this line shows your installer. Clear it to go back to the approved price."
+                        className={linePrices[r.id] !== undefined ? 'border-amber-400 text-amber-800 font-medium' : ''}
+                      />
+                    ) : (
+                      <span className="text-right text-xs font-medium text-foreground tabular-nums">
+                        {r.amount !== 0 ? money(r.amount) : '—'}
+                      </span>
+                    )}
+                  </div>
                 )}
               </div>
               {r.id && installers.length > 0 && (
@@ -150,8 +171,22 @@ function TradeCard({
           ))}
           {showPrices && (
             <div className="flex items-center justify-between pt-1.5 border-t text-xs font-semibold text-foreground">
-              <span>Approved installer price — {trade}</span>
-              <span className="tabular-nums">{money(tradeTotal)}</span>
+              <span>
+                Installer price — {trade}
+                {tradeTotals[trade] !== undefined && (
+                  <span className="ml-1.5 text-[10px] font-medium text-amber-700">(edited)</span>
+                )}
+              </span>
+              {onSaveTotal ? (
+                <ScopePriceInput
+                  value={tradeTotal}
+                  onSave={onSaveTotal}
+                  title="Change the total this trade shows your installer. Clear it to go back to the approved price."
+                  className={tradeTotals[trade] !== undefined ? 'border-amber-400 text-amber-800 font-medium' : ''}
+                />
+              ) : (
+                <span className="tabular-nums">{money(tradeTotal)}</span>
+              )}
             </div>
           )}
         </div>
@@ -203,6 +238,46 @@ export default function SubcontractorScopeDrawer({ quote, assignedItems = [], co
     queryFn: () => base44.entities.InstallerScopeLink.filter({ quote_id: quote.id }, '-created_date', 100),
     staleTime: 15000,
   });
+
+  // Prices the subcontractor set for this job's lines (and per trade total), shown
+  // to the installer in place of the approved installer price.
+  const { data: priceOverrides = [], refetch: refetchPriceOverrides } = useQuery({
+    queryKey: ['installer-scope-price-overrides', quote.id],
+    queryFn: () => base44.entities.InstallerScopePriceOverride.filter({ quote_id: quote.id }, null, 500),
+    staleTime: 15000,
+  });
+
+  const linePrices = useMemo(() => {
+    const map = {};
+    (priceOverrides || []).forEach(o => { if (o.line_item_id) map[o.line_item_id] = Number(o.price); });
+    return map;
+  }, [priceOverrides]);
+
+  const tradeTotals = useMemo(() => {
+    const map = {};
+    (priceOverrides || []).forEach(o => { if (!o.line_item_id) map[o.trade] = Number(o.price); });
+    return map;
+  }, [priceOverrides]);
+
+  // Saves the price the installer is shown. A cleared price goes back to the
+  // installer price scheduling approved.
+  const savePrice = async (trade, lineItemId, price) => {
+    try {
+      const res = await base44.functions.invoke('saveInstallerScopePrice', {
+        quoteId: quote.id,
+        trade,
+        lineItemId,
+        price,
+      });
+      if (res?.data?.success === false || res?.data?.error) {
+        throw new Error(res.data.error || 'Could not save the price');
+      }
+      await refetchPriceOverrides();
+      toast.success(price === null ? 'Price restored to the approved amount' : 'Installer price updated');
+    } catch (e) {
+      toast.error(e?.response?.data?.error || e?.message || 'Could not save the price');
+    }
+  };
 
   // Line-level installer assignment. Links already issued carry the lines they
   // cover, so an installer stays assigned when the drawer is reopened.
@@ -286,6 +361,10 @@ export default function SubcontractorScopeDrawer({ quote, assignedItems = [], co
                   installers={tradeInstallers}
                   assignments={assignments}
                   onAssignLine={(id, name) => assignLines([id], name)}
+                  linePrices={linePrices}
+                  tradeTotals={tradeTotals}
+                  onSaveLinePrice={(id, amount, qty) => savePrice(g.trade, id, amount === null ? null : amount / (qty || 1))}
+                  onSaveTotal={amount => savePrice(g.trade, '', amount)}
                   footer={
                     <AssignInstallerLink
                       quote={quote}

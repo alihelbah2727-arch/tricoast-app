@@ -61,6 +61,7 @@ export default function InstallerScopeView() {
       generalLabourItems,
       mgmtFeeEnabled: data.quote.management_fee_enabled ?? false,
       contractor: data.installer_name ? { name: data.installer_name, email: '', phone: '' } : null,
+      totalOverride: data.total_override ?? null,
     });
   }, [data]);
 

@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { normalizePricingOptions, primaryPricingMode } from '../../shared/installerPricing.ts';
+import { resolveSubcontractorForUser } from '../../shared/installerScopeAccess.ts';
 
 /**
  * Creates a shareable installer scope link.
@@ -55,14 +56,7 @@ export default async function (req) {
     // Resolve the signed-in subcontractor company. Subcontractor accounts sign in
     // with any email on the company record (primary contact, a contact, or one of
     // the installers), which is how the contractor dashboard resolves them too.
-    const email = (user.email || '').toLowerCase();
-    const subs = await svc.entities.Subcontractor.filter({ is_active: true }, null, 500).catch(() => []);
-    const sub = (subs || []).find((s) => {
-      if ((s.email || '').toLowerCase() === email) return true;
-      if ((s.installer_email || '').toLowerCase() === email) return true;
-      if ((s.contacts || []).some((c) => (c.email || '').toLowerCase() === email)) return true;
-      return (s.installers || []).some((i) => (i.email || '').toLowerCase() === email);
-    });
+    const sub = await resolveSubcontractorForUser(svc, user.email);
 
     if (role !== 'admin') {
       if (!sub) return Response.json({ error: 'No subcontractor company is linked to your account' }, { status: 403 });

@@ -1,0 +1,125 @@
+{
+  "name": "InstallerScopePriceOverride",
+  "type": "object",
+  "description": "A price the subcontractor set for one job's trade scope when handing it to their installer. One record per line item (line_item_id set) adjusts that line's amount, and one record with an empty line_item_id adjusts the trade's total. The installer's scope link and the Subcontractor Hub's Scope Documents panel show these prices in place of the installer price scheduling approved; the job's own approved trade pricing is never changed. Records are written by the saveInstallerScopePrice backend function, which checks that the caller is the subcontractor assigned to that trade (or staff).",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the Quote (job) the price applies to"
+    },
+    "trade": {
+      "type": "string",
+      "enum": [
+        "Labour",
+        "Plumbing",
+        "Electrical",
+        "HVAC"
+      ],
+      "description": "Trade scope the edited price belongs to"
+    },
+    "line_item_id": {
+      "type": "string",
+      "description": "ServiceLineItem the price applies to. Empty string means the price replaces the trade's total instead of a single line."
+    },
+    "price": {
+      "type": "number",
+      "description": "The price the installer is shown for this line (or the trade total when line_item_id is empty)"
+    },
+    "subcontractor_name": {
+      "type": "string",
+      "description": "Snapshot of the subcontractor company that set the price"
+    },
+    "updated_by_email": {
+      "type": "string",
+      "description": "Email of the user who last saved this price"
+    },
+    "updated_by_name": {
+      "type": "string"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "quote_id",
+    "trade",
+    "price"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "subcontractor"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

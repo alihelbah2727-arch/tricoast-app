@@ -51,6 +51,9 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     // pricing options include "General labour".
     includeGeneralLabour = false,
     generalLabourItems = [],
+    // A trade total the subcontractor set for their installer, replacing the
+    // sum of the approved line prices on this document only.
+    totalOverride = null,
   } = opts;
   const showLineAmountsEffective = showPrices && showLineAmounts;
   const showTotalsEffective = showPrices && showTotals; // totals can show independently of line prices
@@ -62,9 +65,12 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
   // `description` while `line_item_name` stays blank until save) still render.
   const filteredItems = items.filter(s => (s.line_item_name || s.description) && (includeHidden || !s.is_hidden_from_subcontractor));
 
-  const baseTotal = filteredItems.reduce((sum, s) => {
+  const lineTotal = filteredItems.reduce((sum, s) => {
     return sum + getTradePrice(s, trade) * (s.quantity || 1);
   }, 0);
+  const baseTotal = totalOverride !== null && totalOverride !== undefined && totalOverride !== ''
+    ? Number(totalOverride) || 0
+    : lineTotal;
 
   // The management fee this trade's document carries: 25% of the approved
   // installer price on every line flagged for it, and only when the chosen
