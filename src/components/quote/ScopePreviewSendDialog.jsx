@@ -99,10 +99,22 @@ export default function ScopePreviewSendDialog({ open, onOpenChange, trade, quot
   // Contacts section of the Subcontractor edit page (plus the legacy email field),
   // so the sender can route the scope to any of them.
   const contactEmails = contractorObj
-    ? Array.from(new Set([
-        ...(contractorObj.contacts || []).map(c => c?.email).filter(Boolean),
-        ...(contractorObj.email ? [contractorObj.email] : [])
-      ]))
+    ? (() => {
+        const seen = new Set();
+        return [
+          ...(contractorObj.contacts || []).map(c => c?.email),
+          contractorObj.email,
+        ]
+          .map(e => String(e || '').trim())
+          .filter(e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))
+          // One chip per address: the legacy email field often repeats a contact.
+          .filter(e => {
+            const key = e.toLowerCase();
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+          });
+      })()
     : [];
 
   // When the subcontractor selection changes, auto-populate all of its contact
