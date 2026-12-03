@@ -25,6 +25,7 @@ import ContractorJobDetail from '@/components/contractors/ContractorJobDetail';
 import ContractorCalendarDrawer from '@/components/contractors/ContractorCalendarDrawer';
 import GanttChart from '@/components/scheduling/GanttChart';
 import { computeArchivedSet } from '@/lib/jobArchived';
+import { isSiteCapturePhoto } from '@/lib/jobAttachments';
 import ScopeReviewAcksBanner from '@/components/shared/ScopeReviewAcksBanner';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
@@ -77,7 +78,7 @@ function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs
 
   const items = assignedItems.filter(i => i.quote_id === quote.id);
   const quoteMaterials = allMaterials.filter(m => m.quote_id === quote.id && m.material);
-  const quotePhotos = allAttachments.filter(a => a.quote_id === quote.id);
+  const quotePhotos = allAttachments.filter(a => a.quote_id === quote.id && isSiteCapturePhoto(a));
   const quoteScopeLogs = scopeLogs.filter(l => l.quote_id === quote.id);
   const noteCount = (quote.scheduling_notes ?? []).length;
   const isUploading = uploadingQuoteId === quote.id;
@@ -325,7 +326,7 @@ export default function ContractorDashboard() {
     setUploadingQuoteId(quoteId);
     for (const file of Array.from(files)) {
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      await base44.entities.QuoteAttachment.create({ quote_id: quoteId, file_name: file.name, file_url, file_type: file.type, file_size: file.size, attachment_type: 'Photo', trade: 'General' });
+      await base44.entities.QuoteAttachment.create({ quote_id: quoteId, file_name: file.name, file_url, file_type: file.type, file_size: file.size, attachment_type: 'Photo', trade: 'General', site_capture: true });
     }
     queryClient.invalidateQueries({ queryKey: ['contractorAttachments', quoteIds.join(',')] });
     setUploadingQuoteId(null);

@@ -30,6 +30,11 @@
       "default": "Other",
       "description": "Type of attachment"
     },
+    "site_capture": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the image was captured on site by the contractor/installer from the subcontractor view's Site Capture section. Site Capture lists only these images; project photos and documents attached to the quote from elsewhere stay in Project Documents & Materials."
+    },
     "hd_section": {
       "type": "string",
       "enum": [

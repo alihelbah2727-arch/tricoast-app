@@ -13,6 +13,14 @@ export const isImageFile = (file) =>
   !!file?.file_type?.startsWith('image/') ||
   /\.(jpg|jpeg|png|gif|webp|svg|heic|heif)$/i.test(file?.file_name || '');
 
+/**
+ * Site Capture is for images captured on site by the contractor, not for the
+ * photos and documents attached to the job from the Quote Builder. Those stay
+ * in Project Documents & Materials.
+ */
+export const isSiteCapturePhoto = (attachment) =>
+  !!attachment?.site_capture && isImageFile(attachment);
+
 const guessType = (name = '') => {
   if (/\.pdf$/i.test(name)) return 'application/pdf';
   if (/\.(jpg|jpeg)$/i.test(name)) return 'image/jpeg';

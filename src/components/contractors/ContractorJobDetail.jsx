@@ -15,6 +15,7 @@ import JobInvoiceSection from '@/components/contractors/JobInvoiceSection';
 import JobIssueReporter from '@/components/contractors/JobIssueReporter';
 import JobRoughMaterials from '@/components/contractors/JobRoughMaterials';
 import JobOverviewPanel from '@/components/contractors/JobOverviewPanel';
+import { isSiteCapturePhoto } from '@/lib/jobAttachments';
 import ScopeChangePanel from '@/components/shared/ScopeChangePanel';
 import ScopeReviewAckStatus from '@/components/shared/ScopeReviewAckStatus';
 export default function ContractorJobDetail({
@@ -70,7 +71,9 @@ export default function ContractorJobDetail({
     return !name || name === contractorLookupName?.toLowerCase();
   });
   const quoteMaterials = allMaterials.filter(m => m.quote_id === quote.id && m.material);
-  const quotePhotos = allAttachments.filter(a => a.quote_id === quote.id);
+  // Site Capture holds only the images captured on site — project photos and
+  // documents attached from the Quote Builder stay in Project Documents & Materials.
+  const quotePhotos = allAttachments.filter(a => a.quote_id === quote.id && isSiteCapturePhoto(a));
   const isUploading = uploadingQuoteId === quote.id;
 
   const handleMaterialReceived = async (materialId, checked) => {
@@ -178,7 +181,7 @@ export default function ContractorJobDetail({
         <div className="flex items-center justify-between mb-3">
           <CollapsibleTrigger className="flex items-center gap-2 text-left">
             <Camera className="w-4 h-4 text-slate-500" />
-            <span className="text-sm font-semibold text-slate-700">Site Photos</span>
+            <span className="text-sm font-semibold text-slate-700">Site Capture</span>
             {quotePhotos.length > 0 && <span className="text-xs text-muted-foreground">({quotePhotos.length})</span>}
             <ChevronDown className="w-4 h-4 text-slate-500 [[data-state=open]_&]:rotate-180 transition-transform" />
           </CollapsibleTrigger>
@@ -194,7 +197,7 @@ export default function ContractorJobDetail({
         </div>
         <CollapsibleContent>
         {quotePhotos.length === 0 ? (
-          <p className="text-xs text-muted-foreground">No photos uploaded yet.</p>
+          <p className="text-xs text-muted-foreground">No site photos captured yet. Use Upload Photo to capture images on site.</p>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {quotePhotos.map(photo => (

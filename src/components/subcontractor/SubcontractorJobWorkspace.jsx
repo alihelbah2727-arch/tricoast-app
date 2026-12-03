@@ -93,6 +93,7 @@ export default function SubcontractorJobWorkspace({
           file_size: file.size,
           attachment_type: 'Photo',
           trade: 'General',
+          site_capture: true,
         });
       }
       queryClient.invalidateQueries({ queryKey: ['contractorJobAttachments', qid] });
