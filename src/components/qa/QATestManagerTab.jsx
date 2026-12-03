@@ -69,9 +69,17 @@ export default function QATestManagerTab() {
   });
 
   const latestSignoff = useMemo(() => {
+    // Pick each case's newest request by its own timestamp, so the row (and the
+    // Nudge button) always acts on the request it actually displays.
+    const stamp = (row) => {
+      const time = new Date(row?.requested_at || row?.created_date || 0).getTime();
+      return Number.isNaN(time) ? 0 : time;
+    };
     const map = {};
     for (const signoff of signoffs) {
-      if (signoff.test_case_id && !map[signoff.test_case_id]) map[signoff.test_case_id] = signoff;
+      if (!signoff.test_case_id) continue;
+      const current = map[signoff.test_case_id];
+      if (!current || stamp(signoff) > stamp(current)) map[signoff.test_case_id] = signoff;
     }
     return map;
   }, [signoffs]);

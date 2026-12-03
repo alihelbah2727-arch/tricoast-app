@@ -149,7 +149,9 @@ export function validateNudge({ user, signoff }) {
       status: 409,
     };
   }
-  if (normalizeEmail(user?.email) !== normalizeEmail(signoff.requested_by_email)) {
+  // The requester can always remind their reviewer; an admin may nudge any open
+  // request (they see every sign-off and often submit under more than one login).
+  if (!isAdmin(user) && normalizeEmail(user?.email) !== normalizeEmail(signoff.requested_by_email)) {
     return { error: 'Only the test manager who requested this sign-off can send a reminder.', status: 403 };
   }
   if (!normalizeEmail(signoff.approver_email)) {

@@ -10,6 +10,7 @@ import {
   buildSignoffRecord,
   parseDecision,
   validateDecision,
+  validateNudge,
   signoffSubject,
   buildSignoffEmail,
 } from '../base44/shared/qaSignoff.ts';
@@ -320,5 +321,46 @@ describe('QA sign-off — wiring', () => {
     const managerTab = read('src/components/qa/QATestManagerTab.jsx');
     expect(managerTab).toContain('QASignoffDialog');
     expect(managerTab).toContain("disabled={latestSignoff[testCase.id]?.status === 'Pending'}");
+  });
+});
+
+describe('QA sign-off — who may send a reminder', () => {
+  const open = (over = {}) => ({
+    status: 'Pending',
+    requested_by_email: 'manager@tricoastrenos.com',
+    approver_email: 'joe@tricoastrenos.com',
+    ...over,
+  });
+
+  it('lets the test manager who submitted the request nudge', () => {
+    const check = validateNudge({
+      user: { email: 'manager@tricoastrenos.com', role: 'user' },
+      signoff: open(),
+    });
+    expect(check.ok).toBe(true);
+  });
+
+  it('lets an admin nudge an open request they did not submit', () => {
+    const check = validateNudge({
+      user: { email: 'other@tricoastrenos.com', role: 'admin' },
+      signoff: open(),
+    });
+    expect(check.ok).toBe(true);
+  });
+
+  it('still refuses a non-admin nudging somebody else request', () => {
+    const check = validateNudge({
+      user: { email: 'other@tricoastrenos.com', role: 'user' },
+      signoff: open(),
+    });
+    expect(check.status).toBe(403);
+  });
+
+  it('refuses a nudge once the request has been decided', () => {
+    const check = validateNudge({
+      user: { email: 'other@tricoastrenos.com', role: 'admin' },
+      signoff: open({ status: 'Approved' }),
+    });
+    expect(check.status).toBe(409);
   });
 });

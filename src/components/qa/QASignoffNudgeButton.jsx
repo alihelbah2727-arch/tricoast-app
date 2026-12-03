@@ -7,7 +7,7 @@ import { useAuth } from '@/lib/AuthContext';
 
 /**
  * Reminds the reviewer about a sign-off that is still pending.
- * Only shown to the test manager who submitted the request.
+ * Shown to the test manager who submitted the request, and to admins for any open request.
  */
 export default function QASignoffNudgeButton({ signoff, onSent }) {
   const { user } = useAuth();
@@ -19,7 +19,9 @@ export default function QASignoffNudgeButton({ signoff, onSent }) {
     !!signoff &&
     !!user?.email &&
     String(signoff.requested_by_email || '').toLowerCase() === String(user.email).toLowerCase();
-  if (!pending || !mine) return null;
+  // Admins can nudge any open request; everyone else only the ones they submitted.
+  const canNudge = mine || String(user?.role || '').toLowerCase() === 'admin';
+  if (!pending || !canNudge) return null;
 
   const reviewer = signoff.approver_name || signoff.approver_email || 'the admin';
 
