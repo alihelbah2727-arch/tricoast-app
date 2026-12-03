@@ -2,7 +2,7 @@
 // record an interaction without switching to the Activity Log tab.
 import React from 'react';
 import { PhoneCall, CalendarClock, MessageSquare, MessageSquareText, Mail, ArrowRight, History, ShoppingCart } from 'lucide-react';
-import { formatDistanceToNow } from 'date-fns';
+import { format } from 'date-fns';
 import { parseServerTimestamp } from '@/lib/dateUtils';
 import ActivityLogComposer from '@/components/leads/ActivityLogComposer';
 import ExpandableNote from '@/components/leads/ExpandableNote';
@@ -63,7 +63,7 @@ export default function LeadOverviewActivityCard({ lead, currentUser, activities
                   {a.notes && <ExpandableNote text={a.notes} className="text-xs text-muted-foreground" />}
                   <p className="text-[11px] text-muted-foreground/80 mt-0.5">
                     {formatPersonName(a.actor_name) || a.actor_email || 'Unknown'}
-                    {a.created_date ? ` · ${formatDistanceToNow(parseServerTimestamp(a.created_date), { addSuffix: true })}` : ''}
+                    {a.created_date ? ` · ${format(parseServerTimestamp(a.created_date), 'MMM d, yyyy h:mm a')}` : ''}
                   </p>
                 </div>
               </div>

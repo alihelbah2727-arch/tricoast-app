@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Loader2, Send, CornerUpLeft } from 'lucide-react';
 import { toast } from 'sonner';
-import { formatDistanceToNow } from 'date-fns';
+import { format } from 'date-fns';
 import { parseServerTimestamp } from '@/lib/dateUtils';
 import MentionTextarea from '@/components/quote/MentionTextarea';
 import { useAllUsers } from '@/lib/useAllUsers';
@@ -109,7 +109,7 @@ export default function ActivityReplyComposer({ activity, lead, currentUser, onR
         <span>
           Replying to <span className="font-medium text-foreground">{mentionedName}</span>
           {activity?.created_date && (
-            <span className="text-muted-foreground/70"> · {formatDistanceToNow(parseServerTimestamp(activity.created_date), { addSuffix: true })}</span>
+            <span className="text-muted-foreground/70"> · {format(parseServerTimestamp(activity.created_date), 'MMM d, yyyy h:mm a')}</span>
           )}
         </span>
       </div>

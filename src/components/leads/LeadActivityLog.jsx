@@ -5,7 +5,7 @@ import {
   Loader2, PhoneCall, Mail, MessageSquareText, CalendarClock, MessageSquare, ArrowRight,
   Calendar, CornerUpLeft, ChevronDown, ChevronRight, Search, X, ShoppingCart,
 } from 'lucide-react';
-import { format, formatDistanceToNow, isToday, isYesterday } from 'date-fns';
+import { format, isToday, isYesterday } from 'date-fns';
 import { parseServerTimestamp } from '@/lib/dateUtils';
 import ActivityReactions from '@/components/leads/ActivityReactions';
 import ActivityReplyComposer from '@/components/leads/ActivityReplyComposer';
@@ -215,8 +215,7 @@ export default function LeadActivityLog({ activities, loadingActivities, current
                             <div className="flex items-start justify-between gap-2">
                               <p className="text-sm font-medium">{a.title || ACTIVITY_LABELS[a.type]}</p>
                               <span className="text-xs text-muted-foreground shrink-0 text-right">
-                                {a.created_date ? formatDistanceToNow(parseServerTimestamp(a.created_date), { addSuffix: true }) : ''}
-                                {a.created_date && <span className="block text-[10px]">{format(parseServerTimestamp(a.created_date), 'MMM d, yyyy h:mm a')}</span>}
+                                {a.created_date ? format(parseServerTimestamp(a.created_date), 'MMM d, yyyy h:mm a') : ''}
                               </span>
                             </div>
                             {a.notes && <p className="text-xs text-muted-foreground mt-1">{a.notes}</p>}
