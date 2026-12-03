@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { X, HardHat, ChevronDown, ChevronRight, Loader2, UserCheck } from 'lucide-react';
+import { X, HardHat, ChevronDown, ChevronRight, Loader2, UserCheck, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getScopeDesc } from '@/lib/getScopeDesc';
 import { approvedInstallerPrice } from '@/lib/installerScopePricing';
@@ -9,6 +9,7 @@ import { useTradeInstallerPricing } from '@/lib/useTradeInstallerPricing';
 import { scopePricingOptions } from '@/lib/installerPricingModes';
 import AssignInstallerLink from '@/components/subcontractor/AssignInstallerLink';
 import ScopePriceInput from '@/components/subcontractor/ScopePriceInput';
+import GeneralLabourPreviewDialog from '@/components/subcontractor/GeneralLabourPreviewDialog';
 import { toast } from 'sonner';
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
@@ -297,6 +298,9 @@ export default function SubcontractorScopeDrawer({ quote, assignedItems = [], co
 
   const myName = (contractorName || '').toLowerCase();
 
+  // General Labour preview of this job.
+  const [glPreviewOpen, setGlPreviewOpen] = useState(false);
+
   // The pricing treatment scheduling chose for each trade of this job.
   const { byTrade } = useTradeInstallerPricing(quote.id);
 
@@ -334,9 +338,20 @@ export default function SubcontractorScopeDrawer({ quote, assignedItems = [], co
               </p>
             </div>
           </div>
-          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={onClose}>
-            <X className="w-4 h-4" />
-          </Button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1.5 text-xs"
+              onClick={() => setGlPreviewOpen(true)}
+              title="Preview this job's General Labour scope"
+            >
+              <Eye className="w-3.5 h-3.5" /> Preview General Labour
+            </Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={onClose}>
+              <X className="w-4 h-4" />
+            </Button>
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
@@ -384,6 +399,13 @@ export default function SubcontractorScopeDrawer({ quote, assignedItems = [], co
           )}
         </div>
       </div>
+
+      <GeneralLabourPreviewDialog
+        open={glPreviewOpen}
+        onClose={() => setGlPreviewOpen(false)}
+        quote={quote}
+        services={myServices}
+      />
     </>
   );
 }

@@ -13,21 +13,23 @@ const getDesc = (s) =>
  * service type, no trade split and no prices). Same grouping as the General
  * Labour scope document used in Scheduling.
  */
-export default function GeneralLabourScopeView({ quote }) {
+export default function GeneralLabourScopeView({ quote, services: providedServices }) {
   const { data: panelData, isLoading } = useQuery({
     queryKey: ['scope-panel-data', quote?.id],
     queryFn: async () => {
       const res = await base44.functions.invoke('getScopePanelData', { quoteId: quote.id });
       return res?.data;
     },
-    enabled: !!quote?.id,
+    // A caller that already holds the job's (filtered) services passes them in,
+    // so no extra job read is made.
+    enabled: !!quote?.id && !providedServices,
     // Shares the scope panel's cache entry, so this view reuses the job data the
     // panel just read instead of loading the whole job a second time.
     staleTime: 30_000,
   });
 
   const grouped = useMemo(() => {
-    const services = (panelData?.services || [])
+    const services = (providedServices || panelData?.services || [])
       .filter(s => s.line_item_name && !s.is_optional && (s.category || s.service_type || s.is_custom));
     const groups = {};
     services.forEach(s => {
@@ -37,9 +39,9 @@ export default function GeneralLabourScopeView({ quote }) {
     });
     const keys = [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(groups)])].filter(k => groups[k]);
     return keys.map(k => [k, groups[k]]);
-  }, [panelData]);
+  }, [panelData, providedServices]);
 
-  if (isLoading) {
+  if (isLoading && !providedServices) {
     return (
       <div className="flex justify-center py-12">
         <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
