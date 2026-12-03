@@ -3,21 +3,13 @@ import { Search, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-export const TRADE_OPTIONS = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
-
-export const RENO_TYPE_OPTIONS = [
-  '3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build',
-  'Full Kitchen Renovation', 'Tub to Shower Conversion', 'Tile Install', 'Miscellaneous Fees',
-];
-
-/** Search + trade + reno-type + start week + PM filters for the dashboard's My Work list. */
+/** Search + start week filters for the dashboard's My Work list. */
 export default function SubcontractorWorkFilters({
-  search, onSearchChange, trade, onTradeChange, reno, onRenoChange,
+  search, onSearchChange,
   startWeek, onStartWeekChange, startWeekOptions = [],
-  pm, onPmChange, pmOptions = [],
   onClear,
 }) {
-  const dirty = !!search || trade !== 'all' || reno !== 'all' || startWeek !== 'all' || pm !== 'all';
+  const dirty = !!search || startWeek !== 'all';
 
   return (
     <div className="flex flex-col sm:flex-row flex-wrap gap-2 mb-4">
@@ -30,39 +22,12 @@ export default function SubcontractorWorkFilters({
           className="pl-9 h-9 text-sm"
         />
       </div>
-      <Select value={trade} onValueChange={onTradeChange}>
-        <SelectTrigger className="w-full sm:w-36 h-9 text-sm">
-          <SelectValue placeholder="All Trades" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">All Trades</SelectItem>
-          {TRADE_OPTIONS.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-        </SelectContent>
-      </Select>
-      <Select value={reno} onValueChange={onRenoChange}>
-        <SelectTrigger className="w-full sm:w-48 h-9 text-sm">
-          <SelectValue placeholder="All Reno Types" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">All Reno Types</SelectItem>
-          {RENO_TYPE_OPTIONS.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-        </SelectContent>
-      </Select>
       <Select value={startWeek} onValueChange={onStartWeekChange}>
         <SelectTrigger className="w-full sm:w-40 h-9 text-sm">
           <SelectValue placeholder="All Start Weeks" />
         </SelectTrigger>
         <SelectContent>
           {startWeekOptions.map(w => <SelectItem key={w.value} value={w.value}>{w.label}</SelectItem>)}
-        </SelectContent>
-      </Select>
-      <Select value={pm} onValueChange={onPmChange}>
-        <SelectTrigger className="w-full sm:w-40 h-9 text-sm">
-          <SelectValue placeholder="All PMs" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">All PMs</SelectItem>
-          {pmOptions.map(name => <SelectItem key={name} value={name}>{name}</SelectItem>)}
         </SelectContent>
       </Select>
       {dirty && (

@@ -209,16 +209,9 @@ export default function SubcontractorDashboard() {
       <SubcontractorWorkFilters
         search={search}
         onSearchChange={setSearch}
-        trade={tradeFilter}
-        onTradeChange={setTradeFilter}
-        reno={renoFilter}
-        onRenoChange={setRenoFilter}
         startWeek={startWeekFilter}
         onStartWeekChange={setStartWeekFilter}
         startWeekOptions={START_WEEK_OPTIONS}
-        pm={pmFilter}
-        onPmChange={setPmFilter}
-        pmOptions={pmOptions}
         onClear={clearFilters}
       />
 
