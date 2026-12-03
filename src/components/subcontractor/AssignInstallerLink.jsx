@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { UserCheck, Copy, Mail, Loader2, X } from 'lucide-react';
+import SendInstallerScopeDialog from '@/components/subcontractor/SendInstallerScopeDialog';
 import {
   INSTALLER_SHARE_PRICING_CHOICES,
   sharePricingChoice,
@@ -30,10 +30,10 @@ export default function AssignInstallerLink({
   assignments = {},
   onAssignLines,
 }) {
-  const { user } = useAuth();
   const [busy, setBusy] = useState('');
   const [wholeInstaller, setWholeInstaller] = useState('');
   const [assignTarget, setAssignTarget] = useState('');
+  const [emailTarget, setEmailTarget] = useState(null);
   // What the installer's link shows: totals only, or no pricing at all.
   const [pricingChoice, setPricingChoice] = useState(() => sharePricingChoice(pricingOptions));
   const linkPricing = withSharePricingChoice(pricingOptions, pricingChoice);
@@ -76,50 +76,30 @@ export default function AssignInstallerLink({
 
   const linkUrl = (link) => `${window.location.origin}${link.path || `/installer-scope/${link.token}`}`;
 
-  const share = async (installerName, ids, mode) => {
+  const copyLink = async (installerName, ids) => {
     if (!installerName) return toast.error('Pick an installer first');
-    const installer = installers.find(i => i.name === installerName);
-    setBusy(`${installerName}:${mode}`);
+    setBusy(`${installerName}:copy`);
     try {
       const link = await ensureLink(installerName, ids);
-      if (mode === 'copy') {
-        const url = linkUrl(link);
-        try {
-          await navigator.clipboard.writeText(url);
-          toast.success(`Scope link for ${installerName} copied`);
-        } catch {
-          window.prompt('Copy this link', url);
-        }
-      } else {
-        const body = [
-          `Hi ${installerName},`,
-          '',
-          `You have been assigned the ${trade} scope of work for ${quote.customer_name || 'this job'}${quote.quote_number ? ` (${quote.quote_number})` : ''}${ids.length && !wholeTrade(ids) ? ` — ${ids.length} line item${ids.length !== 1 ? 's' : ''}` : ''}.`,
-          '',
-          `Open your scope here: ${linkUrl(link)}`,
-          '',
-          'The link opens without signing in.',
-          '',
-          user?.full_name || '',
-        ].join('\n');
-
-        const res = await base44.functions.invoke('sendEmail', {
-          to: installer.email,
-          subject: `${trade} scope of work — ${quote.customer_name || quote.quote_number || 'Job'}`,
-          body,
-          sent_by_email: user?.email || '',
-          from_name: user?.full_name || 'Tri Coast OS',
-        });
-        if (res?.data?.success === false || res?.data?.error) {
-          throw new Error(res.data.error || 'Could not send the email');
-        }
-        toast.success(`Scope link emailed to ${installer.email}`);
+      const url = linkUrl(link);
+      try {
+        await navigator.clipboard.writeText(url);
+        toast.success(`Scope link for ${installerName} copied`);
+      } catch {
+        window.prompt('Copy this link', url);
       }
     } catch (e) {
       toast.error(e?.response?.data?.error || e?.message || 'Could not share the scope');
     } finally {
       setBusy('');
     }
+  };
+
+  // Email opens a composer so a message can be sent along with the scope link.
+  const openEmail = (installerName, ids) => {
+    const installer = installers.find(i => i.name === installerName);
+    if (!installer?.email) return toast.error('No email on file for this installer');
+    setEmailTarget({ name: installerName, ids, email: installer.email });
   };
 
   const ShareButtons = ({ installerName, ids, email }) => (
@@ -129,7 +109,7 @@ export default function AssignInstallerLink({
         variant="outline"
         className="h-7 gap-1 text-[11px]"
         disabled={!!busy}
-        onClick={() => share(installerName, ids, 'copy')}
+        onClick={() => copyLink(installerName, ids)}
       >
         {busy === `${installerName}:copy` ? <Loader2 className="w-3 h-3 animate-spin" /> : <Copy className="w-3 h-3" />}
         Copy link
@@ -139,7 +119,7 @@ export default function AssignInstallerLink({
         variant="outline"
         className="h-7 gap-1 text-[11px]"
         disabled={!!busy || !email}
-        onClick={() => share(installerName, ids, 'email')}
+        onClick={() => openEmail(installerName, ids)}
         title={!email ? 'No email on file for this installer' : 'Email the link'}
       >
         {busy === `${installerName}:email` ? <Loader2 className="w-3 h-3 animate-spin" /> : <Mail className="w-3 h-3" />}
@@ -261,7 +241,7 @@ export default function AssignInstallerLink({
             disabled={!wholeInstaller || !!busy}
             onClick={() => {
               onAssignLines?.(lineIds, wholeInstaller);
-              share(wholeInstaller, lineIds, 'copy');
+              copyLink(wholeInstaller, lineIds);
             }}
           >
             {busy ? <Loader2 className="w-3 h-3 animate-spin" /> : <Copy className="w-3 h-3" />}
@@ -274,13 +254,26 @@ export default function AssignInstallerLink({
             disabled={!wholeInstaller || !!busy || !installers.find(i => i.name === wholeInstaller)?.email}
             onClick={() => {
               onAssignLines?.(lineIds, wholeInstaller);
-              share(wholeInstaller, lineIds, 'email');
+              openEmail(wholeInstaller, lineIds);
             }}
           >
             <Mail className="w-3 h-3" />
             Assign & email
           </Button>
         </div>
+      )}
+
+      {emailTarget && (
+        <SendInstallerScopeDialog
+          open={!!emailTarget}
+          onOpenChange={(o) => { if (!o) setEmailTarget(null); }}
+          quote={quote}
+          trade={trade}
+          installerName={emailTarget.name}
+          installerEmail={emailTarget.email}
+          scopeSummary={emailTarget.ids.length && !wholeTrade(emailTarget.ids) ? ` — ${emailTarget.ids.length} line item${emailTarget.ids.length !== 1 ? 's' : ''}` : ''}
+          getLink={() => ensureLink(emailTarget.name, emailTarget.ids)}
+        />
       )}
     </div>
   );
