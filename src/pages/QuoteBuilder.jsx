@@ -1731,14 +1731,6 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
             </Button>
           )}
 
-          {/* Save Quote — primary CTA */}
-          {!isPOOrderer && (
-            <Button data-tour="save-quote-btn" onClick={() => saveQuote()} disabled={saving} className="gap-2">
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              {saving ? t('common.saving') : t('quotes.saveQuote')}
-            </Button>
-          )}
-
           {isSold && (
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-amber-50 border border-amber-200 text-amber-700 text-sm font-medium">
               <Eye className="w-4 h-4" /> {t('quotes.soldMaterialsEditable')}
@@ -2238,7 +2230,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
             <span className="text-[11px] text-muted-foreground">
               {hasUnsavedChanges ? t('builder.unsavedChanges') : t('builder.allSaved')}
             </span>
-            <Button size="sm" className="gap-1.5" onClick={() => saveQuote()} disabled={saving}>
+            <Button data-tour="save-quote-btn" size="sm" className="gap-1.5" onClick={() => saveQuote()} disabled={saving}>
               {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
               {saving ? t('common.saving') : t('quotes.saveQuote')}
             </Button>
