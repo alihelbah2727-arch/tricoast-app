@@ -1,16 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { resolveSubcontractorForUser, isTradeAssignedTo } from '../../shared/installerScopeAccess.ts';
-
-const STAFF_ROLES = [
-  'admin',
-  'sales_manager',
-  'scheduling',
-  'project_manager',
-  'senior_project_manager',
-  'operations_manager',
-  'data_admin',
-  'contract_admin',
-];
+import { SCOPE_WRITE_STAFF_ROLES, loadScopeWriteContext } from '../../shared/installerScopeWrites.ts';
 
 /**
  * Saves (or clears) the price a subcontractor hands their installer for one line
@@ -29,7 +18,7 @@ export default async function (req) {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const role = user.role || 'user';
-    if (role !== 'subcontractor' && !STAFF_ROLES.includes(role)) {
+    if (role !== 'subcontractor' && !SCOPE_WRITE_STAFF_ROLES.includes(role)) {
       return Response.json({ error: 'Not allowed to change installer pricing' }, { status: 403 });
     }
 
@@ -43,17 +32,9 @@ export default async function (req) {
 
     const svc = base44.asServiceRole;
 
-    const quote = await svc.entities.Quote.get(quoteId).catch((e) => (e.status === 404 ? null : Promise.reject(e)));
-    if (!quote) return Response.json({ error: 'Job not found' }, { status: 404 });
-
-    // A subcontractor may only price the trades their own company was assigned.
-    if (role !== 'admin') {
-      const sub = await resolveSubcontractorForUser(svc, user.email);
-      if (!sub) return Response.json({ error: 'No subcontractor company is linked to your account' }, { status: 403 });
-      if (!isTradeAssignedTo(quote, trade, sub.name)) {
-        return Response.json({ error: `You are not the assigned subcontractor for ${trade} on this job` }, { status: 403 });
-      }
-    }
+    const context = await loadScopeWriteContext(svc, user, quoteId, trade);
+    if (context.error) return Response.json({ error: context.error }, { status: context.status });
+    const quote = context.quote;
 
     const existing = await svc.entities.InstallerScopePriceOverride.filter(
       { quote_id: quote.id, trade, line_item_id: lineItemId },

@@ -10,6 +10,7 @@ import { scopePricingOptions } from '@/lib/installerPricingModes';
 import AssignInstallerLink from '@/components/subcontractor/AssignInstallerLink';
 import ScopePriceInput from '@/components/subcontractor/ScopePriceInput';
 import GeneralLabourPreviewDialog from '@/components/subcontractor/GeneralLabourPreviewDialog';
+import InstallerPaySummary from '@/components/subcontractor/InstallerPaySummary';
 import { toast } from 'sonner';
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
@@ -54,6 +55,9 @@ function TradeCard({
   tradeTotals = {},
   onSaveLinePrice = null,
   onSaveTotal = null,
+  showInstallerPay = false,
+  payAllocations = {},
+  onSavePay = null,
 }) {
   const [expanded, setExpanded] = useState(false);
   const colors = TRADE_COLORS[trade];
@@ -75,6 +79,7 @@ function TradeCard({
   const tradeTotal = tradeTotals[trade] !== undefined
     ? tradeTotals[trade]
     : rows.reduce((sum, r) => sum + r.amount, 0);
+  const installerPay = rows.reduce((sum, r) => sum + Number(payAllocations[r.id] || 0), 0);
 
   return (
     <div className={`border rounded-xl bg-white shadow-sm overflow-hidden transition-all duration-200 ${expanded ? 'shadow-md' : ''}`}>
@@ -168,6 +173,19 @@ function TradeCard({
                   </select>
                 </div>
               )}
+              {showInstallerPay && r.id && assignments[r.id] && (
+                <div className="mt-1 flex items-center gap-1.5 pl-4">
+                  <span className="text-[11px] text-muted-foreground">
+                    Pay to {assignments[r.id]}
+                  </span>
+                  <ScopePriceInput
+                    value={payAllocations[r.id] ?? ''}
+                    onSave={v => onSavePay?.(r.id, assignments[r.id], v)}
+                    title="What this installer is paid for this line. It comes off the Labour total to give your balance."
+                    className={payAllocations[r.id] !== undefined ? 'border-emerald-400 text-emerald-800 font-medium' : ''}
+                  />
+                </div>
+              )}
             </div>
           ))}
           {showPrices && (
@@ -189,6 +207,9 @@ function TradeCard({
                 <span className="tabular-nums">{money(tradeTotal)}</span>
               )}
             </div>
+          )}
+          {showInstallerPay && (
+            <InstallerPaySummary labourTotal={tradeTotal} installerPay={installerPay} />
           )}
         </div>
       )}
@@ -260,6 +281,20 @@ export default function SubcontractorScopeDrawer({ quote, assignedItems = [], co
     return map;
   }, [priceOverrides]);
 
+  // What each installer is paid for their lines. Only used to work out the
+  // subcontractor's balance — the job's pricing is never changed by it.
+  const { data: payAllocations = [], refetch: refetchPayAllocations } = useQuery({
+    queryKey: ['installer-pay-allocations', quote.id],
+    queryFn: () => base44.entities.InstallerPayAllocation.filter({ quote_id: quote.id }, null, 500),
+    staleTime: 15000,
+  });
+
+  const payByLine = useMemo(() => {
+    const map = {};
+    (payAllocations || []).forEach(a => { if (a.line_item_id) map[a.line_item_id] = Number(a.amount); });
+    return map;
+  }, [payAllocations]);
+
   // Saves the price the installer is shown. A cleared price goes back to the
   // installer price scheduling approved.
   const savePrice = async (trade, lineItemId, price) => {
@@ -277,6 +312,27 @@ export default function SubcontractorScopeDrawer({ quote, assignedItems = [], co
       toast.success(price === null ? 'Price restored to the approved amount' : 'Installer price updated');
     } catch (e) {
       toast.error(e?.response?.data?.error || e?.message || 'Could not save the price');
+    }
+  };
+
+  // Saves what an installer is paid for one line. Clearing it removes the
+  // allocation, so that line no longer comes off the Labour total.
+  const savePay = async (trade, lineItemId, installerName, amount) => {
+    try {
+      const res = await base44.functions.invoke('saveInstallerPayAllocation', {
+        quoteId: quote.id,
+        trade,
+        lineItemId,
+        installerName,
+        amount,
+      });
+      if (res?.data?.success === false || res?.data?.error) {
+        throw new Error(res.data.error || 'Could not save the installer pay');
+      }
+      await refetchPayAllocations();
+      toast.success(amount === null ? 'Installer pay cleared' : 'Installer pay updated');
+    } catch (e) {
+      toast.error(e?.response?.data?.error || e?.message || 'Could not save the installer pay');
     }
   };
 
@@ -380,6 +436,9 @@ export default function SubcontractorScopeDrawer({ quote, assignedItems = [], co
                   tradeTotals={tradeTotals}
                   onSaveLinePrice={(id, amount, qty) => savePrice(g.trade, id, amount === null ? null : amount / (qty || 1))}
                   onSaveTotal={amount => savePrice(g.trade, '', amount)}
+                  showInstallerPay={g.trade === 'Labour'}
+                  payAllocations={payByLine}
+                  onSavePay={(lineItemId, installerName, amount) => savePay(g.trade, lineItemId, installerName, amount)}
                   footer={
                     <AssignInstallerLink
                       quote={quote}

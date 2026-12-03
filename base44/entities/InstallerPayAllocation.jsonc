@@ -1,0 +1,130 @@
+{
+  "name": "InstallerPayAllocation",
+  "type": "object",
+  "description": "How much of a job's Labour scope one installer is paid for a single assigned line. The subcontractor enters the pay beside the installer on that line in the Subcontractor Hub's Scope Documents panel, and the Labour scope subtracts the total of these allocations from the Labour total to show the subcontractor their remaining balance. The job's customer pricing and the installer-facing scope prices are never changed by these records. Records are written by the saveInstallerPayAllocation backend function, which checks that the caller is the subcontractor assigned to that trade (or staff).",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the Quote (job) the pay applies to"
+    },
+    "trade": {
+      "type": "string",
+      "enum": [
+        "Labour",
+        "Plumbing",
+        "Electrical",
+        "HVAC"
+      ],
+      "description": "Trade scope the paid line belongs to"
+    },
+    "line_item_id": {
+      "type": "string",
+      "description": "ServiceLineItem the installer is paid for"
+    },
+    "installer_name": {
+      "type": "string",
+      "description": "Installer assigned to that line and paid this amount"
+    },
+    "amount": {
+      "type": "number",
+      "description": "What the installer is paid for this line"
+    },
+    "subcontractor_name": {
+      "type": "string",
+      "description": "Snapshot of the subcontractor company that set the pay"
+    },
+    "updated_by_email": {
+      "type": "string",
+      "description": "Email of the user who last saved this allocation"
+    },
+    "updated_by_name": {
+      "type": "string"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "quote_id",
+    "trade",
+    "line_item_id",
+    "amount"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "senior_project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "operations_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "contract_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "subcontractor"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
