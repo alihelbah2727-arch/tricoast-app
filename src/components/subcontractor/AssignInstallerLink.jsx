@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import { UserCheck, Copy, Mail, Loader2 } from 'lucide-react';
+import { UserCheck, Copy, Mail, Loader2, X } from 'lucide-react';
 import {
   INSTALLER_SHARE_PRICING_CHOICES,
   sharePricingChoice,
@@ -188,8 +188,38 @@ export default function AssignInstallerLink({
             {g.ids.length} line{g.ids.length !== 1 ? 's' : ''} · {linkStatus(g.name, g.ids)}
           </span>
           <ShareButtons installerName={g.name} ids={g.ids} email={g.email} />
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-7 gap-1 text-[11px] text-muted-foreground hover:text-destructive"
+            disabled={!!busy}
+            title={`Unassign ${g.name} from all ${g.ids.length} line${g.ids.length !== 1 ? 's' : ''} of this trade`}
+            onClick={() => {
+              onAssignLines?.(g.ids, '');
+              toast.success(`${g.name} unassigned from ${g.ids.length} line${g.ids.length !== 1 ? 's' : ''}`);
+            }}
+          >
+            <X className="w-3 h-3" />
+            Unassign
+          </Button>
         </div>
       ))}
+
+      {groups.length > 1 && (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            disabled={!!busy}
+            onClick={() => {
+              onAssignLines?.(lineIds, '');
+              toast.success('All installers unassigned from this trade');
+            }}
+            className="text-[11px] font-medium text-muted-foreground hover:text-destructive underline"
+          >
+            Unassign all installers from this trade
+          </button>
+        </div>
+      )}
 
       {groups.length > 0 && unassignedIds.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
