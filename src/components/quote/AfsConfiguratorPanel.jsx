@@ -22,6 +22,7 @@ import {
 import { useAfsLabels } from '@/lib/i18n/afsFr';
 import { usePersonalMaterials } from '@/lib/usePersonalMaterials';
 import { useMaterialCatalog } from '@/lib/useMaterialCatalog';
+import { afsBaseline } from '@/lib/afsBaseline';
 
 // Design contract palette (enterprise AFS configurator)
 const C = {
@@ -256,31 +257,25 @@ const cloneRows = (items, origin = 'parent', parentNames = null) =>
     const om = it.orig_material != null ? it.orig_material : (isParent ? (it.material || '') : '');
     const os = it.orig_sku != null ? it.orig_sku : (isParent ? (it.sku || '') : '');
     const od = it.orig_description != null ? it.orig_description : (isParent ? (it.description || '') : '');
-    // Snapshot the original line total (baseline) from the source row. If the
-    // source didn't store a retail/allowance total, derive it from the source
-    // qty × effective unit price so the baseline is correct even on parent
-    // lines that never persisted a retail value. This baseline is frozen — it
-    // is NOT recalculated when the user edits the live quantity.
-    const srcQty = num(it.quantity) || 1;
+    // Baseline this change order measures its difference against: the price an
+    // earlier AFS already agreed for this line, otherwise the pre-AFS retail.
+    // Shared with its regression test in tests/afsBaseline.test.js.
+    const baseline = afsBaseline({
+      isArchiveRow,
+      isParent,
+      quantity: it.quantity,
+      unit_price: it.unit_price,
+      material_allowance: it.material_allowance,
+      retail: it.retail,
+      total_allowance: it.total_allowance,
+      price_per_unit_sold: it.price_per_unit_sold,
+    });
+    const srcQty = baseline.quantity;
     // Original quantity from the sold parent contract (for qty-only change
     // detection). For AFS Archive rows it round-trips from orig_quantity; for
     // parent rows (create mode) the parent's current qty is the original; for
     // added rows there is no original (null).
     const oq = (it.orig_quantity != null && num(it.orig_quantity) > 0) ? num(it.orig_quantity) : (isParent ? srcQty : null);
-    const effUnit = num(it.unit_price) > 0 ? num(it.unit_price) : num(it.material_allowance);
-    const baseRetail = num(it.retail) > 0 ? num(it.retail) : (effUnit > 0 ? srcQty * effUnit : 0);
-    const baseAllowance = num(it.total_allowance) > 0 ? num(it.total_allowance) : srcQty * num(it.material_allowance);
-    // A parent line that already carries a price-after-signing was repriced by an
-    // earlier AFS change order, so that agreed price — not the pre-AFS retail — is
-    // what the customer is contracted to today, and it is this change order's
-    // baseline. Without advancing the baseline, a brand-new add-on cloned the old
-    // AFS price against the original retail and re-billed the previous (already
-    // sold) change order's deltas as fresh charges. The AFS price itself is left
-    // as-is, so a freshly opened change order starts at zero difference until the
-    // rep edits a price. Archive rows keep their own frozen baseline.
-    const priorAfsTotal = (!isArchiveRow && isParent) ? num(it.price_per_unit_sold) * srcQty : 0;
-    const baselineRetail = priorAfsTotal > 0 ? priorAfsTotal : baseRetail;
-    const baselineAllowance = priorAfsTotal > 0 ? priorAfsTotal : baseAllowance;
     const base = {
       _key: it._key || it.id || `afs-${i}-${Date.now()}`,
       _origin: rowOrigin,
@@ -295,8 +290,8 @@ const cloneRows = (items, origin = 'parent', parentNames = null) =>
       qty_unit: it.qty_unit || 'Each',
       material_allowance: num(it.material_allowance) || 0,
       unit_price: num(it.unit_price) || 0,
-      retail: baselineRetail,
-      total_allowance: baselineAllowance,
+      retail: baseline.retail,
+      total_allowance: baseline.total_allowance,
       price_per_unit_sold: num(it.price_per_unit_sold) || 0,
       store: it.store || '',
     };
