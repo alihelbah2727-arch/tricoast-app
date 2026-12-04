@@ -241,7 +241,8 @@ const cloneRows = (items, origin = 'parent', parentNames = null) =>
     // parent lines have no recorded original either: a row that still carries a
     // parent material's name is a parent line, not a new item, and must keep
     // charging only its price difference.
-    const legacyParentRow = it.source === 'AFS Archive'
+    const isArchiveRow = it.source === 'AFS Archive';
+    const legacyParentRow = isArchiveRow
       && !it.orig_material && !it.orig_sku
       && parentNames && parentNames.has(String(it.material || '').trim().toLowerCase());
     const rowOrigin = it._origin || it.afs_origin
@@ -269,6 +270,17 @@ const cloneRows = (items, origin = 'parent', parentNames = null) =>
     const effUnit = num(it.unit_price) > 0 ? num(it.unit_price) : num(it.material_allowance);
     const baseRetail = num(it.retail) > 0 ? num(it.retail) : (effUnit > 0 ? srcQty * effUnit : 0);
     const baseAllowance = num(it.total_allowance) > 0 ? num(it.total_allowance) : srcQty * num(it.material_allowance);
+    // A parent line that already carries a price-after-signing was repriced by an
+    // earlier AFS change order, so that agreed price — not the pre-AFS retail — is
+    // what the customer is contracted to today, and it is this change order's
+    // baseline. Without advancing the baseline, a brand-new add-on cloned the old
+    // AFS price against the original retail and re-billed the previous (already
+    // sold) change order's deltas as fresh charges. The AFS price itself is left
+    // as-is, so a freshly opened change order starts at zero difference until the
+    // rep edits a price. Archive rows keep their own frozen baseline.
+    const priorAfsTotal = (!isArchiveRow && isParent) ? num(it.price_per_unit_sold) * srcQty : 0;
+    const baselineRetail = priorAfsTotal > 0 ? priorAfsTotal : baseRetail;
+    const baselineAllowance = priorAfsTotal > 0 ? priorAfsTotal : baseAllowance;
     const base = {
       _key: it._key || it.id || `afs-${i}-${Date.now()}`,
       _origin: rowOrigin,
@@ -283,8 +295,8 @@ const cloneRows = (items, origin = 'parent', parentNames = null) =>
       qty_unit: it.qty_unit || 'Each',
       material_allowance: num(it.material_allowance) || 0,
       unit_price: num(it.unit_price) || 0,
-      retail: baseRetail,
-      total_allowance: baseAllowance,
+      retail: baselineRetail,
+      total_allowance: baselineAllowance,
       price_per_unit_sold: num(it.price_per_unit_sold) || 0,
       store: it.store || '',
     };
