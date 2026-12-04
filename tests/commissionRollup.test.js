@@ -4,10 +4,11 @@ import { buildCommissionRollup, isAddOnQuote, resolveOwnCommission } from '@/lib
 /**
  * Commission on AFS / add-on contracts.
  *
- * A change order earns commission for the consultant on the job it was raised
- * against, so every commission view reports one figure per job. These tests pin
- * that the parent carries the add-on commission and the add-on row carries
- * none, so the totals can neither double-count nor drop a change order's money.
+ * Commission is paid on the sold contract only, so an add-on never adds to the
+ * job's commission: the add-on is paid on its own row in Commissions Payable.
+ * The roll-up still reports every add-on beside its job (count and amount) and
+ * gives the add-on row no commission here, so a change order's money is neither
+ * double-counted on the job nor dropped from the totals.
  */
 
 const job = (over = {}) => ({ id: 'p1', status: 'Sold', subtotal: 1000, ...over });
@@ -38,10 +39,11 @@ describe('a job’s own commission', () => {
   });
 });
 
-describe('rolling add-on commission onto the parent job', () => {
-  it('adds the change order commission to the parent and zeroes the add-on row', () => {
+describe('reporting add-on commission beside the parent job', () => {
+  it('leaves the job’s own commission alone and reports the change order beside it', () => {
     const rollup = buildCommissionRollup([job(), addon()]);
-    expect(rollup.amountFor(job())).toBe(135); // 90 on the job + 45 on the AFS change
+    // The job is paid on its sold contract; the change order is paid on its own row.
+    expect(rollup.amountFor(job())).toBe(90);
     expect(rollup.amountFor(addon())).toBe(0);
     expect(rollup.isRolledChild('a1')).toBe(true);
     expect(rollup.isRolledChild('p1')).toBe(false);
@@ -52,10 +54,12 @@ describe('rolling add-on commission onto the parent job', () => {
 
   it('uses an add-on’s own rate or stored amount when Finance set one', () => {
     const withRate = buildCommissionRollup([job(), addon({ commission_percent: 20 })]);
-    expect(withRate.amountFor(job())).toBe(190); // 90 + 100
+    expect(withRate.addOnAmountFor('p1')).toBe(100); // 500 at the add-on's own 20%
+    expect(withRate.amountFor(job())).toBe(90);
 
     const withStored = buildCommissionRollup([job(), addon({ commission_amount: 75 })]);
-    expect(withStored.amountFor(job())).toBe(165); // 90 + 75
+    expect(withStored.addOnAmountFor('p1')).toBe(75);
+    expect(withStored.amountFor(job())).toBe(90);
   });
 
   it('resolves a nested add-on up to the root job', () => {
@@ -63,7 +67,8 @@ describe('rolling add-on commission onto the parent job', () => {
     const rollup = buildCommissionRollup([job(), addon(), nested]);
     expect(rollup.parentIdOf.a2).toBe('p1');
     expect(rollup.addOnCountFor('p1')).toBe(2);
-    expect(rollup.amountFor(job())).toBe(153); // 90 + 45 + 18
+    expect(rollup.addOnAmountFor('p1')).toBe(63); // 45 + 18, paid on the add-on rows
+    expect(rollup.amountFor(job())).toBe(90);
     expect(rollup.amountFor(nested)).toBe(0);
   });
 
