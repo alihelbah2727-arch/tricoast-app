@@ -24,6 +24,30 @@ function fmtDate(iso) {
   }
 }
 
+/**
+ * Why this quote's customer must not be reminded again, or null when a reminder is due.
+ *
+ * Read live, immediately before the send: a view or signature that arrived since the
+ * last run still suppresses the reminder. A signed contract, a sold quote, an opened
+ * quote or contract page, and a customer reply all end the follow-up sequence.
+ */
+async function alreadyEngaged(base44, quote) {
+  if (quote.customer_signature || quote.customer_signature_date) return 'signed';
+  if (['Sold', 'Sold Paid in Full'].includes(quote.status)) return 'sold';
+
+  const views = await base44.asServiceRole.entities.QuoteView.filter({ quote_id: quote.id }, null, 1);
+  if (views && views.length > 0) return 'viewed';
+
+  const replies = await base44.asServiceRole.entities.EmailLog.filter(
+    { quote_id: quote.id, type: 'inbound', direction: 'inbound' },
+    null,
+    1
+  );
+  if (replies && replies.length > 0) return 'replied';
+
+  return null;
+}
+
 async function sendViaResend({ to, subject, html, replyTo, fromName }) {
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -45,12 +69,16 @@ async function sendViaResend({ to, subject, html, replyTo, fromName }) {
 Deno.serve(async (_req) => {
   try {
     const base44 = createClientFromRequest(_req);
+    const body = await _req.json().catch(() => ({}));
+    // dry_run reports who would be reminded without sending anything.
+    const dryRun = body?.dry_run === true;
+    const wouldSend = [];
 
     // Scheduled function — runs as service role, no user auth required
     const sent = await base44.asServiceRole.entities.Quote.filter({ status: 'Sent' }, '-last_sent_at', 500);
     const now = Date.now();
     let sentCount = 0;
-    const skipped = { noLastSent: 0, ageRange: 0, noEmail: 0, alreadySent: 0, engaged: 0, replied: 0, sendError: 0 };
+    const skipped = { noLastSent: 0, ageRange: 0, noEmail: 0, alreadySent: 0, engaged: 0, signed: 0, replied: 0, engagementCheckFailed: 0, sendError: 0 };
 
     for (const q of sent) {
       if (!q.last_sent_at) { skipped.noLastSent++; continue; }
@@ -68,21 +96,22 @@ Deno.serve(async (_req) => {
         if (already && already.length > 0) { skipped.alreadySent++; continue; }
       } catch (_) { /* proceed */ }
 
-      // Skip if the customer has already engaged (opened the quote)
+      // Hard stop: the customer already engaged — opened the quote or contract, signed,
+      // or replied — so no reminder is due. A failed lookup skips the quote instead of
+      // mailing somebody who may already have opened it.
+      let engaged;
       try {
-        const views = await base44.asServiceRole.entities.QuoteView.filter({ quote_id: q.id }, null, 1);
-        if (views && views.length > 0) { skipped.engaged++; continue; }
-      } catch (_) { /* if QuoteView lookup fails, still send the follow-up */ }
-
-      // Skip if the customer has already replied (inbound email logged against this quote)
-      try {
-        const replies = await base44.asServiceRole.entities.EmailLog.filter(
-          { quote_id: q.id, type: 'inbound', direction: 'inbound' },
-          null,
-          1
-        );
-        if (replies && replies.length > 0) { skipped.replied++; continue; }
-      } catch (_) { /* if reply lookup fails, still send the follow-up */ }
+        engaged = await alreadyEngaged(base44, q);
+      } catch (_) {
+        skipped.engagementCheckFailed++;
+        continue;
+      }
+      if (engaged) {
+        if (engaged === 'signed' || engaged === 'sold') skipped.signed++;
+        else if (engaged === 'replied') skipped.replied++;
+        else skipped.engaged++;
+        continue;
+      }
 
       const repName = q.sales_rep_name || 'Tri Coast Renovations';
       const repPhone = q.sales_rep_phone || '';
@@ -109,6 +138,8 @@ Deno.serve(async (_req) => {
     <p style="margin:2px 0;font-size:12px;color:#999;">Tri Coast Renovations &bull; 1-888-510-RENO (7366)</p>
   </div>`}
 </body></html>`;
+
+      if (dryRun) { wouldSend.push(q.quote_number || q.id); continue; }
 
       try {
         await sendViaResend({ to: q.customer_email, subject, html: bodyHtml, replyTo: buildReplyTo('quote', q.id, repEmail) || repEmail, fromName: repName });
@@ -174,7 +205,7 @@ Deno.serve(async (_req) => {
       }
     }
 
-    return Response.json({ ok: true, sent: sentCount, skipped });
+    return Response.json({ ok: true, sent: sentCount, skipped, dry_run: dryRun, would_send: wouldSend });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
