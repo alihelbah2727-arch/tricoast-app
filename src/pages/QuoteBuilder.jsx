@@ -2211,7 +2211,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
 
       {/* Compact sticky summary — totals and Save stay in reach while editing lines */}
       {!isPOOrderer && (
-        <div className="hidden lg:flex sticky bottom-0 z-30 -mx-8 px-8 py-1.5 items-center justify-between gap-4 border-t bg-background/95 backdrop-blur">
+        <div className={`hidden lg:flex sticky bottom-0 z-30 ${embedded ? '-mx-4 px-4 sm:-mx-5 sm:px-5' : '-mx-8 px-8'} py-1.5 items-center justify-between gap-4 border-t bg-background/95 backdrop-blur`}>
           {/* Totals stay hidden while Client View is on, like the rest of the prices */}
           {!hideprices && (
             <div className="flex items-center gap-4 text-xs">

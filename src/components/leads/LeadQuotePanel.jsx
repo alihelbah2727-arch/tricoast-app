@@ -110,7 +110,9 @@ export default function LeadQuotePanel({ quote: quoteProp, lead, onBack }) {
           </Button>
           <span className="text-xs text-muted-foreground">Editing {quote.quote_number}</span>
         </div>
-        <div className="overflow-hidden rounded-xl border bg-card">
+        {/* No overflow-hidden here: it would turn this card into a non-scrolling
+            scrollport and the builder's sticky Save/totals bar would never stick. */}
+        <div className="rounded-xl border bg-card">
           <Suspense fallback={<EditorSpinner />}>
             <QuoteBuilder id={quote.id} embedded onExit={handleEditorExit} />
           </Suspense>
