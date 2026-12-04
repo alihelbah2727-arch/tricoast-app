@@ -1,5 +1,6 @@
 import React from 'react';
 import CatalogPanel from '@/components/quote/catalog/CatalogPanel';
+import CatalogErrorBoundary from '@/components/quote/catalog/CatalogErrorBoundary';
 
 /**
  * Binds the catalog panel to the quote being edited: the quote's renovation
@@ -25,19 +26,21 @@ export default function QuoteCatalog({
   onAdd,
 }) {
   return (
-    <CatalogPanel
-      open={open}
-      onOpenChange={onOpenChange}
-      renovationType={renovationType || quote.renovation_type}
-      region={quote.region}
-      quoteId={quote.id || ''}
-      existingLines={existingLines || serviceItems}
-      incompatibleLines={incompatibleLines ?? (catalog?.incompatibleLines || [])}
-      readOnly={isSold && !isAdmin}
-      hidePrices={hidePrices}
-      adjustmentPct={adjustmentPct}
-      onAdd={onAdd || catalog?.addFromCatalog}
-      onRemoveIncompatible={catalog?.removeIncompatible}
-    />
+    <CatalogErrorBoundary resetKey={open} onClose={() => onOpenChange?.(false)}>
+      <CatalogPanel
+        open={open}
+        onOpenChange={onOpenChange}
+        renovationType={renovationType || quote.renovation_type}
+        region={quote.region}
+        quoteId={quote.id || ''}
+        existingLines={existingLines || serviceItems}
+        incompatibleLines={incompatibleLines ?? (catalog?.incompatibleLines || [])}
+        readOnly={isSold && !isAdmin}
+        hidePrices={hidePrices}
+        adjustmentPct={adjustmentPct}
+        onAdd={onAdd || catalog?.addFromCatalog}
+        onRemoveIncompatible={catalog?.removeIncompatible}
+      />
+    </CatalogErrorBoundary>
   );
 }
