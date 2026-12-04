@@ -285,15 +285,6 @@ export default function Layout() {
 
   const isReadOnlyActive = !!readOnlyState.active;
 
-  // Publish the fixed header's height so page-level sticky bars can pin just
-  // below it instead of sliding underneath the fixed header.
-  useEffect(() => {
-    document.documentElement.style.setProperty(
-      '--app-header-height',
-      `${headerHeight + (isReadOnlyActive ? 40 : 0)}px`
-    );
-  }, [headerHeight, isReadOnlyActive]);
-
   // When a page is opened embedded (e.g. a PO in the Purchasing job-tree iframe modal),
   // render only the page content — no top nav header, back button, or app chrome.
   const embedded = new URLSearchParams(location.search).get('embedded') === '1';
