@@ -156,6 +156,16 @@ export const PAGE_SIZE = 500;
 /** Work done per invocation, kept well inside the platform's request cap. */
 export const SLICE_BUDGET_MS = 95000;
 
+/**
+ * Attachment copying budget for one pass. Copying reads no entity data (it signs a link,
+ * downloads the file and puts it in S3), so a pass may spend most of the request's five
+ * minutes on it instead of the small slice an entity read allows.
+ */
+export const ARCHIVE_SLICE_BUDGET_MS = 220000;
+
+/** Ceiling for all work in one pass: the entity slice plus the attachment copying after it. */
+export const PASS_BUDGET_MS = 245000;
+
 /** The User entity supports neither cursor paging nor counts, so it is read once, capped. */
 export const USER_ENTITY_READ_LIMIT = 500;
 

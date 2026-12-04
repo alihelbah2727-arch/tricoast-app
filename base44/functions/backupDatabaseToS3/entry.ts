@@ -20,6 +20,8 @@ import {
   BACKUP_ENTITY_NAMES,
   PAGE_SIZE,
   SLICE_BUDGET_MS,
+  ARCHIVE_SLICE_BUDGET_MS,
+  PASS_BUDGET_MS,
   USER_ENTITY_READ_LIMIT,
   localDateIso,
   runPrefixFor,
@@ -68,10 +70,10 @@ function isThrottleError(message: string) {
 
 // ---------------------------------------------------------------- attachment archiving
 //
-// The entity export stores references, never file bytes. Once every entity is settled the
-// archive phase collects the reference lists written beside the parts, dedupes them, and
-// copies each file into this run's own folder, so a restore returns the attachments with
-// the records that point at them. Progress lives in the run record and in files/index.json,
+// The entity export stores references, never file bytes. While the export runs and until the
+// archive is finished, the archive phase collects the reference lists written beside the
+// parts, dedupes them, and copies each file into this run's own folder, so a restore returns
+// the attachments with the records that point at them. Progress lives in the run record and in files/index.json,
 // so the phase is resumed by the next slice exactly like the entity export.
 
 // Attachment references found while a slice reads records are merged into the run's queue
@@ -138,7 +140,9 @@ async function archiveOneFile(base44, config, s3, run, position: number, item: F
   };
 }
 
-async function runFileArchive(base44, config, s3, run, state, budgetMs: number) {
+// canComplete is false while the export is still running: the queue keeps growing, so a
+// pass that reaches the end of it must not declare the archive finished.
+async function runFileArchive(base44, config, s3, run, state, budgetMs: number, canComplete = true) {
   const archive = normalizeArchiveState(state);
 
   if (archive.status === 'pending') {
@@ -154,7 +158,7 @@ async function runFileArchive(base44, config, s3, run, state, budgetMs: number) 
     archive.refs_found = queue.length;
     archive.queue_key = filesQueueKey(run.prefix);
     archive.index_key = filesIndexKey(run.prefix);
-    if (!queue.length) return { ...archive, status: 'complete' };
+    if (!queue.length) return { ...archive, status: canComplete ? 'complete' : 'pending' };
     const seeded = await putObject(
       s3,
       config,
@@ -242,7 +246,7 @@ async function runFileArchive(base44, config, s3, run, state, budgetMs: number) 
     bytes: index.entries.reduce((sum: number, entry: any) => sum + (Number(entry.bytes) || 0), 0),
     failed: index.failures.length,
     last_error: '',
-    status: index.next_index >= queue.length ? 'complete' : 'archiving',
+    status: index.next_index >= queue.length && canComplete ? 'complete' : 'archiving',
   };
 }
 
@@ -406,18 +410,10 @@ async function processSlice(base44, config, runId) {
   const run = await getRunRecord(base44, runId);
   if (!run) return Response.json({ error: 'Backup run not found' }, { status: 404 });
   if (run.status !== 'exporting') return Response.json({ run, done: true });
-  // The read window protects the platform's entity read budget. Copying attachments reads no
-  // entity data, so a settled run keeps archiving outside the window instead of stalling until
-  // the next night and being replaced as stale.
-  const exportSettled = (run.entity_progress || []).every(
-    (entry: any) =>
-      entry.status === 'completed' ||
-      (entry.status === 'failed' && Number(entry.attempts || 0) >= MAX_ENTITY_ATTEMPTS)
-  );
-  if (run.trigger === 'scheduled' && !inBackupReadWindow() && !exportSettled) {
-    return Response.json({ run, done: false, paused: true, reason: 'Scheduled database reads pause outside 02:00–07:00 America/Toronto.' });
-  }
-
+  // The read window protects the platform's entity read budget, and the export loop below stops
+  // reading the moment it closes. Copying attachments reads no entity data, so the archive keeps
+  // working outside that window and while the export is still running, instead of the pass
+  // sitting idle until the next night.
   const s3 = createS3Client(config);
   const entityProgress = (run.entity_progress || []).map((entry) => ({
     ...entry,
@@ -519,19 +515,35 @@ async function processSlice(base44, config, runId) {
       entry.error = String((error && error.message) || error).slice(0, 300);
     }
 
-    const saved = await saveProgress(base44, run, entityProgress);
+    let saved = await saveProgress(base44, run, entityProgress);
     if (budgetSpent) {
-      // Record what this slice found before leaving, so the archive sees it later.
+      // Record what this slice found, then spend the rest of the pass copying attachments the
+      // earlier slices already queued: the archive is I/O bound and reads no entity data.
       await appendSliceRefs(s3, config, run, sliceRefs);
+      let archive = normalizeArchiveState(run.file_archive);
+      const passLeft = PASS_BUDGET_MS - (Date.now() - sliceStart);
+      if (archive.status !== 'complete' && passLeft > 20000) {
+        archive = await runFileArchive(
+          base44,
+          config,
+          s3,
+          run,
+          archive,
+          Math.min(passLeft - 10000, ARCHIVE_SLICE_BUDGET_MS),
+          false
+        );
+        saved = await saveProgress(base44, run, entityProgress, archive);
+      }
       return Response.json({ run: saved, done: false, budget_spent: true });
     }
   }
 
   const refsRecorded = await appendSliceRefs(s3, config, run, sliceRefs);
 
-  // Once every entity is settled the same slice starts copying attachments, inside whatever
-  // budget is left; a slice that runs out simply returns and the next one resumes from the
-  // archive index. The run only reaches 'exported' when the archive is complete.
+  // The pass now spends the rest of its five minutes copying attachments, whether or not the
+  // export has finished; a pass that runs out simply returns and the next one resumes from the
+  // archive index. The archive only reports itself complete once every entity is settled, and
+  // the run only reaches 'exported' when it is.
   const entitiesSettled = entityProgress.every(
     (entry) =>
       entry.status === 'completed' ||
@@ -545,9 +557,17 @@ async function processSlice(base44, config, runId) {
       last_error: 'Some attachment references could not be recorded, so the archive may be incomplete.',
     };
   }
-  const budgetLeft = SLICE_BUDGET_MS - (Date.now() - sliceStart);
-  if (refsRecorded && entitiesSettled && archive.status !== 'complete' && budgetLeft > 15000) {
-    archive = await runFileArchive(base44, config, s3, run, archive, Math.min(budgetLeft - 5000, 70000));
+  const passLeft = PASS_BUDGET_MS - (Date.now() - sliceStart);
+  if (refsRecorded && archive.status !== 'complete' && passLeft > 20000) {
+    archive = await runFileArchive(
+      base44,
+      config,
+      s3,
+      run,
+      archive,
+      Math.min(passLeft - 10000, ARCHIVE_SLICE_BUDGET_MS),
+      entitiesSettled
+    );
   }
 
   const saved = await saveProgress(base44, run, entityProgress, archive);
