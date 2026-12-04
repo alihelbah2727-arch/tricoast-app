@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/card';
 import { format, differenceInHours, differenceInDays, subDays, startOfDay } from 'date-fns';
 import { Clock, Eye, AlertTriangle, TrendingUp, Search, X, ArrowUp, ArrowDown, ChevronsUpDown, Flame, ExternalLink, CheckCircle2, FileSignature } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
+import fetchAllQuoteViews from '@/lib/fetchAllQuoteViews';
 import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -74,7 +75,9 @@ export default function QuoteEngagementDashboard() {
 
   const { data: quoteViews = [], isLoading: viewsLoading } = useQuery({
     queryKey: ['engagement-views'],
-    queryFn: () => base44.entities.QuoteView.list('-created_date', 1000),
+    queryFn: fetchAllQuoteViews,
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
   });
 
   const activeQuotes = useMemo(() =>
