@@ -13,6 +13,7 @@ import MeetingAvailabilityPanel from '@/components/calendar/MeetingAvailabilityP
 import { findConflicts } from '@/lib/meetingAvailability';
 import RecurrenceFields from '@/components/calendar/RecurrenceFields';
 import { buildOccurrenceDates } from '@/lib/meetingRecurrence';
+import MeetingAccessPolicy from '@/components/calendar/MeetingAccessPolicy';
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -318,6 +319,7 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange, even
                 {copied ? 'Copied' : 'Copy'}
               </Button>
             </div>
+            <MeetingAccessPolicy className="mt-2" />
           </div>
         )}
 
@@ -475,6 +477,8 @@ export default function VirtualMeetingForm({ date, onCreated, onDateChange, even
         <Label className="text-xs">Agenda / notes</Label>
         <Textarea value={description} onChange={e => setDescription(e.target.value)} rows={2} className="mt-1" placeholder="What will you cover?" />
       </div>
+
+      {!isEvent && <MeetingAccessPolicy />}
 
       <Button onClick={submit} disabled={sending} className="w-full gap-2">
         {sending

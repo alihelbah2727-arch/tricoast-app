@@ -10,6 +10,7 @@ import { describeRecurrence } from '@/lib/meetingRecurrence';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import MeetingEditForm from '@/components/calendar/MeetingEditForm';
+import MeetingAccessPolicy from '@/components/calendar/MeetingAccessPolicy';
 
 const prettyTime = (t) => {
   const m = /^(\d{1,2}):(\d{2})$/.exec((t || '').trim());
@@ -201,6 +202,7 @@ export default function MeetingDetailsDialog({ open, meeting, onClose, onUpdated
               <a href={meeting.meeting_link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-1.5">
                 <ExternalLink className="w-3 h-3" /> Join meeting
               </a>
+              <MeetingAccessPolicy className="mt-2" />
             </div>
           ) : (
             <p className="text-xs text-muted-foreground">Calendar event — no video link.</p>
