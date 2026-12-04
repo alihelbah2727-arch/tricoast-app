@@ -57,6 +57,7 @@ import SaveVersionDialog from '@/components/quote/SaveVersionDialog';
 import { uploadQuoteVersionSnapshot } from '@/lib/quoteVersionSnapshot';
 import RenovationVisualizer from '@/components/quote/RenovationVisualizer';
 import SaveTemplateDialog from '@/components/quote/SaveTemplateDialog';
+import SaveQuoteButton from '@/components/quote/SaveQuoteButton';
 import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
 import ServiceCatalogDialog from '@/components/quote/ServiceCatalogDialog';
 import ApprovalsPanel from '@/components/quote/ApprovalsPanel';
@@ -1535,8 +1536,12 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
         </div>
       )}
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      {/* Header — pinned under the fixed app header on desktop so the Save
+          action stays in reach while scrolling the builder. */}
+      <div
+        className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 lg:sticky lg:z-30 lg:-mx-8 lg:px-8 lg:py-2 lg:bg-background/95 lg:backdrop-blur lg:border-b"
+        style={{ top: 'var(--app-header-height, 56px)' }}
+      >
         <div className="flex items-center gap-2">
           <Button variant="outline" size="icon" onClick={() => safeNavigate('/quotes')} title={t('quotes.backToQuotes')} className="shrink-0 h-8 w-8">
             <ArrowLeft className="w-4 h-4" />
@@ -1583,6 +1588,9 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
           </div>
         </div>
         <div className="flex gap-1.5 items-center flex-wrap [&_button]:h-8 [&_button]:px-2.5 [&_button]:text-xs [&_button]:gap-1.5">
+
+          {/* Save — same handler as the sticky summary bar, kept in the pinned top bar */}
+          {!isPOOrderer && <SaveQuoteButton saving={saving} label={saving ? t('common.saving') : t('quotes.saveQuote')} onClick={() => saveQuote()} />}
 
           {/* Client View toggle */}
           <div className="flex items-center gap-2 border rounded-lg px-2.5 py-1 bg-muted/50">
@@ -2233,10 +2241,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
             <span className="text-[11px] text-muted-foreground">
               {hasUnsavedChanges ? t('builder.unsavedChanges') : t('builder.allSaved')}
             </span>
-            <Button data-tour="save-quote-btn" size="sm" className="gap-1.5" onClick={() => saveQuote()} disabled={saving}>
-              {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-              {saving ? t('common.saving') : t('quotes.saveQuote')}
-            </Button>
+            <SaveQuoteButton tourId="save-quote-btn" saving={saving} label={saving ? t('common.saving') : t('quotes.saveQuote')} onClick={() => saveQuote()} />
           </div>
         </div>
       )}
