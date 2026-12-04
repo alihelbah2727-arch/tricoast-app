@@ -91,6 +91,8 @@ export interface FileArchiveState {
   status: 'pending' | 'archiving' | 'complete' | 'failed';
   refs_found: number;
   archived: number;
+  /** Of the archived files, how many an earlier run already held and were copied bucket-side. */
+  reused: number;
   bytes: number;
   failed: number;
   queue_key: string;
@@ -107,6 +109,7 @@ export function normalizeArchiveState(state: any): FileArchiveState {
     status,
     refs_found: Number(source.refs_found || 0),
     archived: Number(source.archived || 0),
+    reused: Number(source.reused || 0),
     bytes: Number(source.bytes || 0),
     failed: Number(source.failed || 0),
     queue_key: String(source.queue_key || ''),

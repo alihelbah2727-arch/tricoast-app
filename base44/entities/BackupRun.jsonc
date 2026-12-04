@@ -117,7 +117,7 @@
     "file_archive": {
       "type": "object",
       "default": null,
-      "description": "Progress of the attachment archiving phase: which stage it is in, how many distinct file references were found in the exported records, how many were copied into the bucket and their total size, how many could not be copied, and the S3 keys of its queue and index documents.",
+      "description": "Progress of the attachment archiving phase: which stage it is in, how many distinct file references were found in the exported records, how many were copied into the bucket and their total size, how many of those a previous run already held (reused) and how many could not be copied, and the S3 keys of its queue and index documents.",
       "properties": {
         "status": {
           "type": "string",
@@ -137,6 +137,11 @@
         "archived": {
           "type": "number",
           "default": 0
+        },
+        "reused": {
+          "type": "number",
+          "default": 0,
+          "description": "Of the archived files, how many a previous run had already archived under the same file reference. Those are copied inside the bucket in one request instead of being downloaded and uploaded again, so no bytes pass through the backup function for them."
         },
         "bytes": {
           "type": "number",

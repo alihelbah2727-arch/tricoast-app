@@ -94,6 +94,9 @@ export default function BackupStatusPanel({ run, running, phase, onStart }) {
                       ) +
                       '%)'
                     : ''}
+                  {run.file_archive?.reused
+                    ? ' · ' + run.file_archive.reused.toLocaleString() + ' reused'
+                    : ''}
                   {run.archived_file_bytes ? ' · ' + formatBytes(run.archived_file_bytes) : ''}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">

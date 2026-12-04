@@ -36,6 +36,7 @@ import {
   putBinaryObject,
   getObjectAsString,
   listObjects,
+  copyObject,
 } from '../../shared/s3BackupClient.ts';
 import {
   MAX_ARCHIVED_FILE_BYTES,
@@ -73,7 +74,9 @@ function isThrottleError(message: string) {
 // The entity export stores references, never file bytes. While the export runs and until the
 // archive is finished, the archive phase collects the reference lists written beside the
 // parts, dedupes them, and copies each file into this run's own folder, so a restore returns
-// the attachments with the records that point at them. Progress lives in the run record and in files/index.json,
+// the attachments with the records that point at them. A file the previous run already holds
+// under the same reference is copied inside the bucket, so an unchanged attachment costs one
+// S3 request instead of a download and an upload. Progress lives in the run record and in files/index.json,
 // so the phase is resumed by the next slice exactly like the entity export.
 
 // Attachment references found while a slice reads records are merged into the run's queue
@@ -104,7 +107,71 @@ async function appendSliceRefs(s3: any, config: any, run: any, refs: Map<string,
   return written.ok;
 }
 
-async function archiveOneFile(base44, config, s3, run, position: number, item: FileRef) {
+/**
+ * The attachments a previous run already holds, keyed by file reference. A reference is the
+ * platform's content address (the stored name carries the content hash), so the same reference
+ * always means the same bytes: those files are copied inside the bucket in a single request
+ * instead of being downloaded and uploaded again. A source object that has since expired is
+ * simply copied afresh, so retention can never leave a hole.
+ */
+async function loadReusableFiles(base44, config, s3, run) {
+  const reusable = new Map<string, { key: string; bytes: number }>();
+  let source = null;
+  try {
+    const recent = await base44.asServiceRole.entities.BackupRun.list('-created_date', 6);
+    source = (Array.isArray(recent) ? recent : []).find(
+      (entry) =>
+        entry &&
+        entry.id !== run.id &&
+        entry.prefix &&
+        entry.prefix !== run.prefix &&
+        entry.status !== 'failed' &&
+        entry.file_archive &&
+        entry.file_archive.status === 'complete'
+    );
+  } catch (error) {
+    return reusable;
+  }
+  if (!source) return reusable;
+
+  const read = await getObjectAsString(s3, config, filesIndexKey(source.prefix));
+  if (!read.ok) return reusable;
+  try {
+    const parsed = JSON.parse(read.text);
+    for (const entry of parsed.entries || []) {
+      if (!entry || !entry.ref || !entry.key || !(Number(entry.bytes) > 0)) continue;
+      if (!reusable.has(entry.ref)) {
+        reusable.set(entry.ref, { key: entry.key, bytes: Number(entry.bytes) });
+      }
+    }
+  } catch (error) {
+    return new Map();
+  }
+  return reusable;
+}
+
+async function archiveOneFile(base44, config, s3, run, position: number, item: FileRef, reusable) {
+  const key = archivedFileKey(run.prefix, position, item.name);
+  const known = reusable ? reusable.get(item.ref) : null;
+  if (known && known.key !== key) {
+    // Already archived by an earlier run: one server-side copy, no download and no upload.
+    const copied = await copyObject(s3, config, known.key, key);
+    if (copied.ok) {
+      return {
+        entry: {
+          ref: item.ref,
+          kind: item.kind,
+          name: item.name,
+          key,
+          bytes: known.bytes,
+          archived_at: nowIso(),
+          reused_from: known.key,
+        },
+      };
+    }
+    // The earlier object is gone (its run expired), so the bytes are copied again below.
+  }
+
   let sourceUrl = item.ref;
   if (item.kind === 'private') {
     const signed = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({
@@ -126,7 +193,6 @@ async function archiveOneFile(base44, config, s3, run, position: number, item: F
     return { skipped: true, reason: 'larger than the archive limit (' + buffer.byteLength + ' bytes)' };
   }
 
-  const key = archivedFileKey(run.prefix, position, item.name);
   const upload = await putBinaryObject(
     s3,
     config,
@@ -199,10 +265,14 @@ async function runFileArchive(base44, config, s3, run, state, budgetMs: number, 
 
   const started = Date.now();
   let moved = false;
+  // Read once per pass: which of the queued files an earlier run already holds.
+  const reusable = await loadReusableFiles(base44, config, s3, run);
   while (index.next_index < queue.length && Date.now() - started < budgetMs) {
     const batch = queue.slice(index.next_index, index.next_index + FILE_BATCH_SIZE);
     const results = await Promise.allSettled(
-      batch.map((item, offset) => archiveOneFile(base44, config, s3, run, index.next_index + offset, item))
+      batch.map((item, offset) =>
+        archiveOneFile(base44, config, s3, run, index.next_index + offset, item, reusable)
+      )
     );
     results.forEach((result, offset) => {
       const item = batch[offset];
@@ -244,6 +314,7 @@ async function runFileArchive(base44, config, s3, run, state, budgetMs: number, 
     ...archive,
     archived: index.entries.length,
     bytes: index.entries.reduce((sum: number, entry: any) => sum + (Number(entry.bytes) || 0), 0),
+    reused: index.entries.filter((entry: any) => entry.reused_from).length,
     failed: index.failures.length,
     last_error: '',
     status: index.next_index >= queue.length && canComplete ? 'complete' : 'archiving',
@@ -390,6 +461,7 @@ async function startRun(base44, config, user, trigger = 'manual') {
       status: 'pending',
       refs_found: 0,
       archived: 0,
+      reused: 0,
       bytes: 0,
       failed: 0,
       queue_key: '',
@@ -760,6 +832,7 @@ async function finalizeRun(base44, config, runId) {
       status: archive.status,
       references_found: archive.refs_found,
       archived: archivedEntries.length,
+      reused: archivedEntries.filter((entry: any) => entry.reused_from).length,
       failed: archiveFailures.length,
       bytes: archivedBytes,
       verified_objects: archivedVerified,
@@ -770,7 +843,7 @@ async function finalizeRun(base44, config, runId) {
       index_key: archive.index_key || null,
       failures: archiveFailures.slice(0, 50),
       note:
-        'A record points at a file in platform storage; the archive copies those bytes into this run folder so a restore returns the attachments with the records that use them. A file over the per-file size limit is listed in failures instead of being copied.',
+        'A record points at a file in platform storage; the archive copies those bytes into this run folder so a restore returns the attachments with the records that use them. A file the previous run already archived under the same reference is copied inside the bucket (reused) instead of being downloaded and uploaded again, and an entry carrying reused_from records the object it came from. A file over the per-file size limit is listed in failures instead of being copied.',
     },
     verification: {
       method: 'S3 ListObjectsV2 - every uploaded object matched by key against its recorded byte size and ETag',
