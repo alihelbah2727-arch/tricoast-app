@@ -14,8 +14,11 @@ export default function CommissionMarkPaidButton({
   disabled = false,
   onMarkPaid,
 }) {
-  if (commissionShare <= 0) return null;
-  const fullyPaid = commissionPaid >= commissionShare - 0.005;
+  // Only render for a real, positive share: an unknown share used to fall
+  // through here and "Mark Paid" then wrote a $0 payout.
+  const share = Number(commissionShare);
+  if (!Number.isFinite(share) || share <= 0) return null;
+  const fullyPaid = Number(commissionPaid || 0) >= share - 0.005;
 
   return (
     <button
@@ -23,7 +26,13 @@ export default function CommissionMarkPaidButton({
       disabled={saving || disabled}
       onClick={(e) => {
         e.stopPropagation();
-        onMarkPaid(fullyPaid ? 0 : commissionShare);
+        if (fullyPaid) {
+          // Clearing a recorded payout is destructive — never do it on a stray click.
+          if (!window.confirm('Clear the recorded commission payout for this installment?')) return;
+          onMarkPaid(0);
+          return;
+        }
+        onMarkPaid(share);
       }}
       className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold border transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
         fullyPaid

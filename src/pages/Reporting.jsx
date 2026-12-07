@@ -138,7 +138,10 @@ export default function Reporting() {
 
   const { data: reports = [], isLoading: loadingReports } = useQuery({
     queryKey: ['allReports'],
-    queryFn: () => base44.entities.QuoteReport.list('-updated_date', 2000),
+    // Every report must be loaded: the Commissions panel reads the job's report
+    // from this list, and a job whose report fell outside the cap was shown with
+    // no payment data — a payout entered there was written to a throwaway row.
+    queryFn: () => base44.entities.QuoteReport.list('-updated_date', 5000),
     enabled: isAuthorized,
     staleTime: 120000,
   });

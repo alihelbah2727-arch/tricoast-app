@@ -48,7 +48,14 @@ Deno.serve(async (req) => {
   if (reports && reports.length > 0) {
     // Pick the report with the most data (verification flags, dates, amounts).
     // This prevents a stale empty duplicate from being chosen over the real one.
+    // A row that carries a recorded consultant payout or a billed invoice is
+    // finance's data: it is always the one kept, and it is never deleted below.
+    const holdsFinanceData = (r) => [1, 2, 3].some((n) =>
+      (Number(r[`commission_paid_${n}`]) || 0) > 0 ||
+      !!r[`commission_billed_${n}`] ||
+      !!r[`commission_invoice_url_${n}`]);
     const scoreData = (r) =>
+      (holdsFinanceData(r) ? 100 : 0) +
       (r.payment_1_verified ? 10 : 0) + (r.payment_2_verified ? 10 : 0) + (r.payment_3_verified ? 10 : 0) +
       (r.payment_1_date ? 5 : 0) + (r.payment_2_date ? 5 : 0) + (r.payment_3_date ? 5 : 0) +
       (r.payment_1_amount ? 1 : 0) + (r.payment_2_amount ? 1 : 0) + (r.payment_3_amount ? 1 : 0);
@@ -72,7 +79,7 @@ Deno.serve(async (req) => {
 
     // Delete any duplicate reports for this quote, keeping only the chosen one
     for (const dup of reports) {
-      if (dup.id !== report.id) {
+      if (dup.id !== report.id && !holdsFinanceData(dup)) {
         await base44.asServiceRole.entities.QuoteReport.delete(dup.id);
       }
     }

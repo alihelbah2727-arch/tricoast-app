@@ -47,6 +47,9 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
   // the first click flips the row immediately instead of waiting for the
   // (heavy) quote list to reload.
   const [overrideByQuote, setOverrideByQuote] = useState({});
+  // Payout amounts saved from this panel, applied locally first so the cell keeps
+  // showing what finance just entered even while the heavy reports refetch runs.
+  const [payoutOverride, setPayoutOverride] = useState({});
 
   // Active vs archived split for the working breakdown. A job moves to the
   // archive once it is marked "Sold Paid in Full" — the same status that drives
@@ -123,9 +126,16 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
       return;
     }
     const key = `${quote.id}|${field}`;
+    // A missing / garbled amount must never be written as a $0 payout — that is
+    // what silently erased the commission finance had just recorded.
+    const numeric = Number(value);
+    if (!Number.isFinite(numeric)) {
+      toast({ variant: 'destructive', title: 'Enter a valid amount', description: 'The commission payout was left unchanged.' });
+      return;
+    }
     setSavingPayoutKey(key);
     try {
-      const cleaned = Math.round((value || 0) * 100) / 100;
+      const cleaned = Math.round(Math.max(0, numeric) * 100) / 100;
       // Sync the job-level consultant_paid flag from the new per-installment
       // totals (single source of truth = commission_paid_1/2/3 on the report).
       const synthReport = {};
@@ -143,13 +153,16 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
         quoteFields.consultant_paid_date = fullyPaid ? new Date().toISOString().split('T')[0] : null;
         quoteFields.consultant_paid_by = fullyPaid ? user?.email : null;
       }
-      await base44.functions.invoke('updateFinancialFields', {
+      const res = await base44.functions.invoke('updateFinancialFields', {
         quote_id: quote.id,
         report_id: quote.reportId || undefined,
         report_fields: { [field]: cleaned },
         quote_fields: quoteFields,
       });
+      if (res?.data?.error) throw new Error(res.data.error);
 
+      // Show the saved payout straight away; the refetch below confirms it.
+      setPayoutOverride(prev => ({ ...prev, [key]: cleaned }));
       invalidateReporting();
       toast({ title: 'Consultant payout saved' });
     } catch (e) {
@@ -311,7 +324,7 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
           date: report[m.dateKey] || null,
           verified: report[m.verifiedKey] || false,
           commissionShare: Math.round(commissionShare * 100) / 100,
-          commissionPaid: report[m.commissionPaidKey] || 0,
+          commissionPaid: payoutOverride[`${q.id}|${m.commissionPaidKey}`] ?? (report[m.commissionPaidKey] || 0),
           billed: report[m.billedKey] || false,
           billedDate: report[m.billedDateKey] || null,
           invoiceUrl: report[m.invoiceUrlKey] || '',
@@ -383,7 +396,7 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {}, dedu
     });
 
     return Object.values(map).sort((a, b) => b.totalCommission - a.totalCommission);
-  }, [preFiltered, reportMap, overrideByQuote, rollup, quoteById]);
+  }, [preFiltered, reportMap, overrideByQuote, payoutOverride, rollup, quoteById]);
 
   const filtered = useMemo(() => {
     return repData

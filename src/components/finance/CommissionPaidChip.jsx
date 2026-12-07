@@ -15,8 +15,15 @@ export default function CommissionPaidChip({ amount = 0, onSave, saving, disable
 
   const commit = () => {
     if (disabled) return;
+    // An empty (or unreadable) box means "no change". It used to be saved as $0,
+    // which erased the commission finance had already recorded for that
+    // installment. Setting a payout back to zero is explicit: type 0, or Unmark.
     const n = parseFloat(val);
-    const cleaned = isNaN(n) ? 0 : Math.round(n * 100) / 100;
+    if (String(val ?? '').trim() === '' || !Number.isFinite(n)) {
+      setVal(amount ? String(amount) : '');
+      return;
+    }
+    const cleaned = Math.round(n * 100) / 100;
     if (cleaned !== (amount || 0)) onSave(cleaned);
   };
 

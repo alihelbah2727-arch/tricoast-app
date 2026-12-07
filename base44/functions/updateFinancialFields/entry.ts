@@ -131,15 +131,33 @@ export default async function (req) {
     if (Object.keys(cleanQuote).length) {
       await base44.entities.Quote.update(quote_id, cleanQuote);
     }
+
+    let usedReportId = report_id || null;
     if (Object.keys(cleanReport).length) {
-      if (report_id) {
-        await base44.entities.QuoteReport.update(report_id, cleanReport);
+      // Always write onto the quote's existing report. Creating a second, partial
+      // report row (what happened whenever the caller had no report id) left the
+      // payout on a row the Commissions panel never reads, and the payment
+      // auto-populate later deleted it as a duplicate — finance's entry vanished.
+      if (!usedReportId) {
+        const rows = await base44.asServiceRole.entities.QuoteReport.filter({ quote_id });
+        const score = (r: any) => {
+          const payouts = (Number(r.commission_paid_1) || 0) + (Number(r.commission_paid_2) || 0) + (Number(r.commission_paid_3) || 0);
+          return (payouts > 0 ? 1000 : 0)
+            + (r.payment_1_verified ? 10 : 0) + (r.payment_2_verified ? 10 : 0) + (r.payment_3_verified ? 10 : 0)
+            + (r.payment_1_amount ? 1 : 0) + (r.payment_2_amount ? 1 : 0) + (r.payment_3_amount ? 1 : 0);
+        };
+        const best = [...(rows || [])].sort((a, b) => score(b) - score(a))[0];
+        usedReportId = best?.id || null;
+      }
+      if (usedReportId) {
+        await base44.entities.QuoteReport.update(usedReportId, cleanReport);
       } else {
-        await base44.entities.QuoteReport.create({ quote_id, ...cleanReport });
+        const created = await base44.entities.QuoteReport.create({ quote_id, ...cleanReport });
+        usedReportId = created?.id || null;
       }
     }
 
-    return Response.json({ ok: true });
+    return Response.json({ ok: true, report_id: usedReportId });
   } catch (error) {
     return Response.json({ error: error.message || 'Unknown error' }, { status: 500 });
   }
