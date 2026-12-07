@@ -216,7 +216,7 @@ export default function AICallingSettings() {
         <div className="rounded-md bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800 flex gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <div>
-            Webhook URL: <code className="font-mono">https://tricoast-os.base44.app/functions/receiveVapiCallWebhook</code>.
+            Webhook URL: <code className="font-mono">https://tricoast-os.com/functions/receiveVapiCallWebhook</code>.
             Set VAPI_API_KEY, VAPI_ASSISTANT_ID, VAPI_PHONE_NUMBER_ID, VAPI_WEBHOOK_SECRET, APP_BASE_URL in the Secrets dashboard.
           </div>
         </div>

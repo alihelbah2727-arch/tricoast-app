@@ -105,7 +105,7 @@ export default async function(req: Request): Promise<Response> {
 
     const actorName = actor_name || actor_email || 'A teammate';
     const customerName = lead.customer_name || 'a lead';
-    const leadUrl = `https://tricoast-os.base44.app/leads?leadId=${lead_id}`;
+    const leadUrl = `https://tricoast-os.com/leads?leadId=${lead_id}`;
     const activityLabel = is_reply
       ? 'replied to an activity'
       : 'logged a new activity';

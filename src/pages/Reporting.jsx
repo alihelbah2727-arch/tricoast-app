@@ -3,6 +3,7 @@ import { format, subDays } from 'date-fns';
 import DateRangeFilter, { getDateBounds } from '@/components/shared/DateRangeFilter';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { fetchAllRecords } from '@/lib/kpiFetch';
 import { useAuth } from '@/lib/AuthContext';
 import { useKpiSoldQuotes } from '@/lib/useKpiQuotes';
 import { scopeQuotes, kpiSoldDate } from '@/lib/kpiDefinitions';
@@ -136,7 +137,7 @@ export default function Reporting() {
 
   const { data: reports = [], isLoading: loadingReports } = useQuery({
     queryKey: ['allReports'],
-    queryFn: () => base44.entities.QuoteReport.list('-updated_date', 2000),
+    queryFn: async () => (await fetchAllRecords('QuoteReport')).items, // L27: every schedule, not the 2,000 most recently changed
     enabled: isAuthorized,
     staleTime: 120000,
   });

@@ -44,7 +44,7 @@ export default async function(req: Request): Promise<Response> {
         </table>
       </div>
       <div style="text-align:center;margin:20px 28px;">
-        <a href="https://tricoast-os.base44.app/project-manager" style="background:#ea580c;color:white;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:700;font-size:15px;display:inline-block;">
+        <a href="https://tricoast-os.com/project-manager" style="background:#ea580c;color:white;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:700;font-size:15px;display:inline-block;">
           View My Jobs →
         </a>
       </div>

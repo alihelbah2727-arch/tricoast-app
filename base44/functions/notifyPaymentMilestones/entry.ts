@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { Resend } from 'npm:resend@4.0.0';
 import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
 import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
+import { readAll } from '../../shared/readAll.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -12,14 +13,14 @@ Deno.serve(async (req) => {
     const todayStr = today.toISOString().split('T')[0];
 
     // Fetch all sold quotes and their reports
-    const quotes = await base44.asServiceRole.entities.Quote.list('-created_date', 2000);
-    const soldQuotes = quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
+    // L27: every sold quote, not only the newest 2,000 quotes (older jobs never got notices)
+    const soldQuotes = [...(await readAll(base44.asServiceRole.entities.Quote, { status: 'Sold' })).items, ...(await readAll(base44.asServiceRole.entities.Quote, { status: 'Sold Paid in Full' })).items];
 
     if (soldQuotes.length === 0) {
       return Response.json({ success: true, notified: 0 });
     }
 
-    const reports = await base44.asServiceRole.entities.QuoteReport.list('-created_date', 2000);
+    const { items: reports } = await readAll(base44.asServiceRole.entities.QuoteReport, {}); // L27: all schedules
     const reportMap = {};
     reports.forEach(r => { reportMap[r.quote_id] = r; });
 

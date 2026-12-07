@@ -67,7 +67,7 @@ export default async function (req: Request): Promise<Response> {
       ]);
       const recipients = [...(admins || []), ...(managers || [])];
       const seen = new Set<string>();
-      const origin = req.headers.get('origin') || 'https://tricoast-os.base44.app';
+      const origin = req.headers.get('origin') || 'https://tricoast-os.com';
       const approvalsUrl = `${origin}/approvals`;
       const requester = request.requested_by_name || request.requested_by_email;
       const money = Number(request.quote_total || 0).toLocaleString('en-CA', { style: 'currency', currency: 'CAD' });

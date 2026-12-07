@@ -46,7 +46,7 @@ export default async function(req: Request): Promise<Response> {
             <tr><td style="padding:8px 12px;color:#6b7280;font-weight:600;">Region</td><td style="padding:8px 12px;">${suggestion.region || '—'}</td></tr>
             ${suggestion.quote_number ? `<tr style="background:#f9fafb;"><td style="padding:8px 12px;color:#6b7280;font-weight:600;">From Quote</td><td style="padding:8px 12px;">${suggestion.quote_number}</td></tr>` : ''}
           </table>
-          <p style="margin:20px 0 0;font-size:13px;color:#6b7280;"><a href="https://tricoast-os.base44.app/approvals" style="color:#ea580c;font-weight:600;text-decoration:none;">Go to Approvals → Catalog Suggestions →</a></p>
+          <p style="margin:20px 0 0;font-size:13px;color:#6b7280;"><a href="https://tricoast-os.com/approvals" style="color:#ea580c;font-weight:600;text-decoration:none;">Go to Approvals → Catalog Suggestions →</a></p>
         </div>
         <div style="background:#f8f9fa;padding:12px 28px;border-radius:0 0 8px 8px;border:1px solid #e5e7eb;border-top:none;font-size:11px;color:#9ca3af;text-align:center;">
           Tri Coast Renovations • Automated Notification

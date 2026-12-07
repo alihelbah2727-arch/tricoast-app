@@ -2,8 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { retryWithBackoff } from '../../shared/retryWithBackoff.ts';
 import {
   summarizeContractChanges,
-  valueDrift,
-} from '../../shared/contractLock.ts';
+  valueDrift, pickLock } from '../../shared/contractLock.ts';
 
 // Signed-in callers allowed to ask for enforcement (the quote workflow calls
 // this without a user context; the app calls it from the finance/admin surfaces).
@@ -37,7 +36,7 @@ export default async function (req) {
     ]);
     if (!quote) return Response.json({ enforced: false, reason: 'quote_not_found' });
 
-    const lock = locks && locks[0];
+    const lock = pickLock(locks, quote); // L20: the lock the quote points to
     if (!lock) return Response.json({ enforced: false, reason: 'not_locked' });
 
     const drift = valueDrift(quote, lock);

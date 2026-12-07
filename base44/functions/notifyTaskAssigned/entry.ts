@@ -1,7 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { resolveAssigneeEmails, formatDateShort } from '../../shared/taskAssigneeEmail.ts';
 
-const APP_URL = 'https://tricoast-os.base44.app';
+const APP_URL = 'https://tricoast-os.com';
 
 export default async function (req) {
   try {

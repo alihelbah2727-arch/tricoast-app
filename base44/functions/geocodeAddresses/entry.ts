@@ -49,7 +49,7 @@ export default async function(req: Request): Promise<Response> {
         try {
           const url = `${NOMINATIM_URL}?format=json&limit=1&q=${encodeURIComponent(variant)}`;
           const resp = await fetch(url, {
-            headers: { 'User-Agent': 'TriCoast-OS/1.0 (tricoast-os.base44.app)' },
+            headers: { 'User-Agent': 'TriCoast-OS/1.0 (tricoast-os.com)' },
           });
           if (resp.ok) {
             const data: any = await resp.json();

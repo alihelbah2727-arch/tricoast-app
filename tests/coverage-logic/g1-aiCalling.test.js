@@ -262,7 +262,7 @@ describe('buildVapiCallPayload', () => {
     expect(p.assistantId).toBe('asst-1');
     expect(p.customer).toEqual({ number: '+14165550101', name: 'Pat Example' });
     expect(p.metadata).toEqual({ lead_id: 'L1', queue_id: 'Q9' });
-    expect(p.assistantOverrides.serverUrl).toBe('https://tricoast-os.base44.app/functions/receiveVapiCallWebhook?secret=s%20e%2Fcret');
+    expect(p.assistantOverrides.serverUrl).toBe('https://tricoast-os.com/functions/receiveVapiCallWebhook?secret=s%20e%2Fcret');
     expect(p.assistantOverrides.firstMessage).toBe(
       'Hi Pat, this is Alex with TriCoast Renovations, following up about your Bathroom Renovation project. '
       + "I'm calling about the renovation inquiry you submitted through Home Depot. Is now a good time to talk for just a couple of minutes?");
@@ -287,7 +287,7 @@ describe('buildVapiCallPayload', () => {
     const p = await buildVapiCallPayload(base({ lead: { is_private: true, customer_name: '', project_type: '', renovation_type: '' }, consultant: null }));
     expect(p.assistantOverrides.firstMessage).toBe(
       "Hi there, this is Alex with TriCoast Renovations. I'm calling about your recent renovation inquiry. Is now a good time to talk for just a couple of minutes?");
-    expect(p.assistantOverrides.serverUrl).toBe('https://tricoast-os.base44.app/functions/receiveVapiCallWebhook');
+    expect(p.assistantOverrides.serverUrl).toBe('https://tricoast-os.com/functions/receiveVapiCallWebhook');
     expect(p.customer.name).toBeUndefined();
     // systemPrompt shape: blocks appended to the prompt text (policy only; no consultant, no notes).
     expect(p.assistantOverrides.model.systemPrompt.startsWith('SP\n\nBUSINESS POLICY')).toBe(true);

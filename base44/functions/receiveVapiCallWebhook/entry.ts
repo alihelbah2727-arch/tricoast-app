@@ -31,7 +31,7 @@ function normalizeTranscript(t: any): string {
  * idempotently (keyed on vapi_call_id + event type), and invokes
  * processLeadCallOutcome for end-of-summary events.
  *
- * Endpoint: https://tricoast-os.base44.app/functions/receiveVapiCallWebhook
+ * Endpoint: https://tricoast-os.com/functions/receiveVapiCallWebhook
  */
 Deno.serve(async (req) => {
   try {

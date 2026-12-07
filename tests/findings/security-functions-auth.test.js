@@ -74,7 +74,8 @@ describe('S10 backend function caller checks (static)', () => {
     };
     // If this changes, update the numbers — serviceAccessWithNoCallerCheck
     // should only ever go down.
-    expect(summary).toEqual({ functions: 286, usingServiceAccess: 255, serviceAccessWithNoCallerCheck: 91, noCallerCheckAtAll: 98 });
+    // lab-fix-trial: 255 -> 254 only because generateLeadNumber's service read moved to shared/leadNumber.ts (its login check is unchanged)
+    expect(summary).toEqual({ functions: 286, usingServiceAccess: 254, serviceAccessWithNoCallerCheck: 91, noCallerCheckAtAll: 98 });
   });
 
   // When fixed, change it.fails to it

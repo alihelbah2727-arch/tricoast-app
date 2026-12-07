@@ -264,6 +264,20 @@ export function buildLockRecord({
 }
 
 /**
+ * L20: the lock that counts for a quote is the one the quote points to
+ * (Quote.contract_value_lock_id); without a pointer, the oldest. Never "whatever the
+ * database lists first", which can differ between reads when a quote has extra copies.
+ */
+// deno-lint-ignore no-explicit-any
+export function pickLock(locks: any[], quote?: any) {
+  const list = (locks || []).filter(Boolean);
+  if (!list.length) return null;
+  const pointed = quote?.contract_value_lock_id && list.find((l: any) => l.id === quote.contract_value_lock_id);
+  if (pointed) return pointed;
+  return list.slice().sort((a: any, b: any) => String(a.created_date || '').localeCompare(String(b.created_date || '')) || String(a.id).localeCompare(String(b.id)))[0];
+}
+
+/**
  * C03: two runs can both see "no lock yet" and both create one. Right after creating,
  * re-read the quote's locks and keep exactly one: the oldest (created first; ties by id,
  * so every run picks the same one). A run whose own new lock lost deletes it.

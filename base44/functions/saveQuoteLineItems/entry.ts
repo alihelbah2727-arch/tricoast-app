@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { retryWithBackoff } from '../../shared/retryWithBackoff.ts';
-import { pricedScopeChanged } from '../../shared/contractLock.ts';
+import { pricedScopeChanged, pickLock } from '../../shared/contractLock.ts';
 
 export default async function(req) {
   try {
@@ -75,7 +75,7 @@ export default async function(req) {
     // other non-priced edits still save normally.
     if (parent.contract_value_locked) {
       const lockRows = await retryWithBackoff(() => base44.asServiceRole.entities.ContractValueLock.filter({ quote_id: quoteId }));
-      const lock = (lockRows && lockRows[0]) || null;
+      const lock = pickLock(lockRows, parent); // L20: the lock the quote points to
       const hasSnapshot = !!lock && ((lock.scope?.service_lines?.length || 0) > 0 || (lock.scope?.material_lines?.length || 0) > 0);
       const baseline = hasSnapshot ? lock.scope : { service_lines: oldServices, material_lines: oldMaterials };
       if (pricedScopeChanged(baseline, services, materials)) {

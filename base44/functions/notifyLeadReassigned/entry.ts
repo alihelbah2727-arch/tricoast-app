@@ -130,7 +130,7 @@ Deno.serve(async (req) => {
 </table>
 
 <p style="margin-top: 16px;">Please follow up with this customer as soon as possible.</p>
-<p><a href="https://tricoast-os.base44.app/leads?leadId=${lead.id}" style="display: inline-block; margin-top: 8px; padding: 10px 20px; background-color: #ea580c; color: white; text-decoration: none; border-radius: 6px; font-weight: bold;">View Lead in Tri Coast OS →</a></p>
+<p><a href="https://tricoast-os.com/leads?leadId=${lead.id}" style="display: inline-block; margin-top: 8px; padding: 10px 20px; background-color: #ea580c; color: white; text-decoration: none; border-radius: 6px; font-weight: bold;">View Lead in Tri Coast OS →</a></p>
 <p>— Tri Coast OS</p>
     `.trim();
 

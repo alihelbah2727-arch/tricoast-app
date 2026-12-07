@@ -3,6 +3,7 @@ import { autoAssignRep } from '../../shared/autoAssignRep.ts';
 import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
 import { getTriCoastLogoImg } from '../../shared/triCoastLogo.ts';
 import { getLeadAssignmentWatchers } from '../../shared/leadAssignmentWatchers.ts';
+import { nextLeadNumber } from '../../shared/leadNumber.ts';
 import { findDuplicateClient } from '../../shared/duplicateClientMatch.ts';
 import { customerMatchEmail } from '../../shared/genericEmail.ts';
 import { deriveLeadTypes } from '../../shared/leadTypeMapper.ts';
@@ -576,6 +577,9 @@ Deno.serve(async (req) => {
         let duplicateReason: string | null = null;
         let parentLeadId: string | null = null;
         try {
+          // Newest 500 leads only (about two weeks today). This window is also what lets an older
+          // customer count as a returning "Repeat Customer" below instead of a duplicate client.
+          // OWNER DECISION NEEDED (L27): replace the count with an explicit date window.
           const recentForDup = await base44.asServiceRole.entities.Lead.list('-created_date', 500);
           const cand = {
             customer_name: extracted.customer_name, email: extracted.email, phone: extracted.phone,
@@ -595,9 +599,8 @@ Deno.serve(async (req) => {
         // Generate lead number
         let leadNumber = null;
         try {
-          const genRes = await base44.asServiceRole.functions.invoke('generateLeadNumber', {});
-          // invoke() answers with a response envelope — the number lives on .data.
-          leadNumber = genRes?.data?.lead_number || genRes?.lead_number || null;
+          // L19 / D11: numbered with service access (generateLeadNumber needs a logged-in user).
+          leadNumber = await nextLeadNumber(base44);
         } catch (e) {
           console.log('Could not generate lead number:', e.message);
         }
@@ -804,7 +807,7 @@ ${isRepeatCustomer ? `<p style="border-left: 4px solid #ea580c; padding: 12px 16
 </table>
 
 <p style="margin-top: 16px;">Please follow up with this customer as soon as possible.</p>
-<p><a href="https://tricoast-os.base44.app/leads?leadId=${newLead.id}" style="display: inline-block; margin-top: 8px; padding: 10px 20px; background-color: #ea580c; color: white; text-decoration: none; border-radius: 6px; font-weight: bold;">View Lead in Tri Coast OS →</a></p>
+<p><a href="https://tricoast-os.com/leads?leadId=${newLead.id}" style="display: inline-block; margin-top: 8px; padding: 10px 20px; background-color: #ea580c; color: white; text-decoration: none; border-radius: 6px; font-weight: bold;">View Lead in Tri Coast OS →</a></p>
 <p>— Tri Coast OS</p>
               `.trim(),
             });

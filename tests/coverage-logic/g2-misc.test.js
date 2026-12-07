@@ -253,10 +253,10 @@ describe('retryWithBackoff', () => {
 
 describe('userSignature', () => {
   it('buildPublicQuoteUrl with and without a version token', () => {
-    expect(PUBLIC_APP_BASE).toBe('https://tricoast-os.base44.app');
-    expect(buildPublicQuoteUrl('q1')).toBe('https://tricoast-os.base44.app/public-quote/q1');
-    expect(buildPublicQuoteUrl('q1', 'v2tok')).toBe('https://tricoast-os.base44.app/public-quote/q1/v2tok');
-    expect(buildPublicQuoteUrl('q1', null)).toBe('https://tricoast-os.base44.app/public-quote/q1');
+    expect(PUBLIC_APP_BASE).toBe('https://tricoast-os.com');
+    expect(buildPublicQuoteUrl('q1')).toBe('https://tricoast-os.com/public-quote/q1');
+    expect(buildPublicQuoteUrl('q1', 'v2tok')).toBe('https://tricoast-os.com/public-quote/q1/v2tok');
+    expect(buildPublicQuoteUrl('q1', null)).toBe('https://tricoast-os.com/public-quote/q1');
   });
 
   it('nothing saved and no QR -> empty string', async () => {

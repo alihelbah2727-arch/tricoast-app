@@ -78,7 +78,7 @@ Deno.serve(async (req) => {
             <strong>Customer:</strong> ${customerName}
           </p>
           <p>You can now <strong>bill for the job</strong> from your Commission Tracker.</p>
-          <p style="margin-top:16px;"><a href="https://tricoast-os.base44.app/sales" style="color:#E8632C; text-decoration:none;">Go to Tri Coast OS →</a></p>
+          <p style="margin-top:16px;"><a href="https://tricoast-os.com/sales" style="color:#E8632C; text-decoration:none;">Go to Tri Coast OS →</a></p>
           <p style="margin-top:24px;">— Tri Coast Renovations</p>
         </div>`,
       }));

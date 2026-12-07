@@ -216,7 +216,7 @@ function buildEmail({ pmName, quoteNumber, customerName, materials, neededBy, no
       <tr style="background:#1B2A4A;color:white;"><td style="padding:8px 12px;font-weight:600;">Material</td><td style="padding:8px 12px;font-weight:600;">Quantity</td></tr>
       ${materialRowsHtml}
     </table>
-    <p style="margin:20px 0 0;font-size:13px;color:#6b7280;"><a href="https://tricoast-os.base44.app/material-orders" style="color:#ea580c;font-weight:600;text-decoration:none;">Go to Material Orders →</a></p>
+    <p style="margin:20px 0 0;font-size:13px;color:#6b7280;"><a href="https://tricoast-os.com/material-orders" style="color:#ea580c;font-weight:600;text-decoration:none;">Go to Material Orders →</a></p>
   </div>
   <div style="background:#f8f9fa;padding:12px 28px;border-radius:0 0 8px 8px;border:1px solid #e5e7eb;border-top:none;font-size:11px;color:#9ca3af;text-align:center;">Tri Coast Renovations • Automated Notification</div>
 </div>`;

@@ -1,7 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { normalizeEmail, escapeHtml, buildQaEmailHtml } from '../../shared/qaEmail.ts';
 
-const DEFAULT_ORIGIN = 'https://tricoast-os.base44.app';
+const DEFAULT_ORIGIN = 'https://tricoast-os.com';
 
 // Recipients who are notified whenever a new QA test case is created.
 const DEFAULT_RECIPIENTS = [

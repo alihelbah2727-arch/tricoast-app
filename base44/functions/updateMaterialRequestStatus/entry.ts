@@ -110,7 +110,7 @@ function buildEmail({ pmName, materialName, quantity, qtyUnit, quoteNumber, cust
       <tr><td style="padding:8px 12px;color:#6b7280;font-weight:600;">Updated By</td><td style="padding:8px 12px;">${actorName}</td></tr>
     </table>
     ${notes ? `<p style="margin:0 0 14px;font-size:13px;color:#6b7280;"><strong>Your note:</strong> ${notes}</p>` : ''}
-    <p style="margin:16px 0 0;font-size:13px;color:#6b7280;"><a href="https://tricoast-os.base44.app/project-manager" style="color:#ea580c;font-weight:600;text-decoration:none;">View your jobs →</a></p>
+    <p style="margin:16px 0 0;font-size:13px;color:#6b7280;"><a href="https://tricoast-os.com/project-manager" style="color:#ea580c;font-weight:600;text-decoration:none;">View your jobs →</a></p>
   </div>
   <div style="background:#f8f9fa;padding:10px 26px;border-radius:0 0 8px 8px;border:1px solid #e5e7eb;border-top:none;font-size:11px;color:#9ca3af;text-align:center;">Tri Coast Renovations • Automated Notification</div>
 </div>`;

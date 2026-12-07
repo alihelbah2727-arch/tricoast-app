@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { fetchAllRecords } from '@/lib/kpiFetch';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -35,12 +36,13 @@ export default function OverduePayments() {
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['overdue-quotes'],
-    queryFn: () => base44.entities.Quote.list('-created_date', 1000),
+    // L27: every quote, not the newest 1,000 (older overdue jobs were missing)
+    queryFn: async () => (await fetchAllRecords('Quote')).items,
   });
 
   const { data: reports = [], isLoading: loadingReports } = useQuery({
     queryKey: ['overdue-reports'],
-    queryFn: () => base44.entities.QuoteReport.list('-updated_date', 2000),
+    queryFn: async () => (await fetchAllRecords('QuoteReport')).items, // L27: every schedule, not the 2,000 most recently changed
   });
 
   const today = useMemo(() => {

@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { readAll } from '../../shared/readAll.ts';
 
 const GRAPH_BASE = "https://graph.microsoft.com/v1.0";
 
@@ -76,7 +77,7 @@ Deno.serve(async (req) => {
     // Fetch quotes and reports in parallel
     const [quotes, reports] = await Promise.all([
       base44.asServiceRole.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] } }, '-created_date', 500),
-      base44.asServiceRole.entities.QuoteReport.list('-created_date', 500),
+      readAll(base44.asServiceRole.entities.QuoteReport, {}).then((r) => r.items), // L27: every schedule, so older sold quotes are not exported without theirs
     ]);
 
     const reportByQuoteId = {};

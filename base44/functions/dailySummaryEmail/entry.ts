@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
 import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
+import { readAll } from '../../shared/readAll.ts';
 
 Deno.serve(async (req) => {
     try {
@@ -32,7 +33,7 @@ Deno.serve(async (req) => {
         const soldQuotes = await base44.asServiceRole.entities.Quote.filter({});
         const filteredSold = soldQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
 
-        const reports = await base44.asServiceRole.entities.QuoteReport.list('-created_date', 1000);
+        const { items: reports } = await readAll(base44.asServiceRole.entities.QuoteReport, {}); // L27: all schedules, not the newest 1,000
         const reportMap = {};
         reports.forEach(r => { reportMap[r.quote_id] = r; });
 

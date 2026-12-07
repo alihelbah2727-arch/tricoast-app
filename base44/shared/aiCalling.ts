@@ -226,12 +226,11 @@ export async function buildVapiCallPayload(opts: {
   // end-of-call events back to our webhook regardless of dashboard defaults.
   // Without this, calls stay "ringing" forever because no completion event
   // ever reaches receiveVapiCallWebhook.
-  // Always use the canonical published app domain for webhook delivery: the
-  // webhook function is guaranteed served there, and a misconfigured or
-  // unreachable custom domain (which APP_BASE_URL may point at) would silently
-  // break all call-completion events. APP_BASE_URL is intentionally ignored
-  // for the webhook target.
-  const baseUrl = "https://tricoast-os.base44.app";
+  // L17: the old tricoast-os.base44.app address answers 404 "App not found" since the
+  // app moved to tricoast-os.com (checked Dec 6, 2026), so every call result was lost.
+  // The webhook is served on tricoast-os.com. APP_BASE_URL is intentionally ignored
+  // for the webhook target, so a wrong setting cannot break call results.
+  const baseUrl = "https://tricoast-os.com";
   const webhookSecret = secrets.get("VAPI_WEBHOOK_SECRET") || "";
   // Vapi's /call endpoint rejects a top-level `serverSecret`, so the secret
   // travels in the webhook URL as a query param — verifyVapiWebhook checks it.

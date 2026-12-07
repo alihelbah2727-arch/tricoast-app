@@ -117,7 +117,7 @@ export default function QASettingsDialog({ open, onOpenChange, settings, record,
             </div>
             <div>
               <Label htmlFor="qa-set-prod">Production URL</Label>
-              <Input id="qa-set-prod" value={form.production_url || ''} onChange={(e) => set('production_url', e.target.value)} placeholder="https://tricoast-os.base44.app" />
+              <Input id="qa-set-prod" value={form.production_url || ''} onChange={(e) => set('production_url', e.target.value)} placeholder="https://tricoast-os.com" />
             </div>
           </div>
 

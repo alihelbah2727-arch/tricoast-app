@@ -47,7 +47,7 @@ export function parseAddress(item: any): ParsedAddress {
 
 export async function searchNominatim(q: string, limit = 6): Promise<any[]> {
   const url = `${NOMINATIM_URL}?format=json&limit=${limit}&addressdetails=1&countrycodes=ca&q=${encodeURIComponent(q)}`;
-  const resp = await fetch(url, { headers: { 'User-Agent': 'TriCoast-OS/1.0 (tricoast-os.base44.app)' } });
+  const resp = await fetch(url, { headers: { 'User-Agent': 'TriCoast-OS/1.0 (tricoast-os.com)' } });
   if (!resp.ok) return [];
   const data: any = await resp.json();
   return Array.isArray(data) ? data : [];

@@ -78,7 +78,7 @@ function buildEmail(name, counts, total, monthName) {
     <thead><tr style="background:#1B2A4A;color:#fff;"><th style="padding:6px 10px;text-align:left;">Status</th><th style="padding:6px 10px;text-align:right;">Count</th></tr></thead>
     <tbody>${rows}</tbody>
   </table>
-  <p><a href="https://tricoast-os.base44.app/leads" style="display:inline-block;padding:10px 20px;background:#F26522;color:#fff;text-decoration:none;border-radius:6px;font-weight:700;">Open Lead Flow</a></p>
+  <p><a href="https://tricoast-os.com/leads" style="display:inline-block;padding:10px 20px;background:#F26522;color:#fff;text-decoration:none;border-radius:6px;font-weight:700;">Open Lead Flow</a></p>
   <p style="margin-top:24px;color:#666;font-size:12px;">This is an automated monthly reminder from Tri Coast OS.</p>
 </body></html>`;
 }

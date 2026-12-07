@@ -459,10 +459,12 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
   // recalculation of today's line items. Post-sale money arrives as approved
   // child contracts (add-ons / change orders) and credits, tracked beside it.
   const { data: contractLock = null } = useQuery({
-    queryKey: ['contractValueLock', id],
+    queryKey: ['contractValueLock', id, quote?.contract_value_lock_id || null],
     queryFn: async () => {
       const rows = await base44.entities.ContractValueLock.filter({ quote_id: id });
-      return rows[0] || null;
+      // L20: the lock the quote points to (same rule as shared/contractLock.ts pickLock), else the oldest
+      const pointed = quote?.contract_value_lock_id && rows.find((r) => r.id === quote.contract_value_lock_id);
+      return pointed || rows.slice().sort((a, b) => String(a.created_date || '').localeCompare(String(b.created_date || '')) || String(a.id).localeCompare(String(b.id)))[0] || null;
     },
     enabled: !isNew && !!id && id !== 'new',
   });

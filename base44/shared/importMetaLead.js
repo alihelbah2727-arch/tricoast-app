@@ -1,4 +1,5 @@
 import { getLeadAssignmentWatchers } from './leadAssignmentWatchers.ts';
+import { nextLeadNumber } from './leadNumber.ts';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => (
   { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
@@ -73,8 +74,8 @@ export async function importMetaLead(req, { key, client, assign }) {
     const assignment = await assign(base44, {
       renovation_type: renovation, region, address, city, postal_code: postal,
     });
-    const result = await base44.asServiceRole.functions.invoke('generateLeadNumber', {});
-    const leadNumber = result?.data?.lead_number || result?.lead_number || '';
+    // L19 / D11: numbered with service access (generateLeadNumber needs a logged-in user).
+    const leadNumber = await nextLeadNumber(base44);
     const metadata = {};
     for (const field of ['form_id','ad_id','campaign_id','campaign_name','submitted_at']) {
       const value = str(field, 300);

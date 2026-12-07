@@ -2,7 +2,7 @@
 // unguessable token and their Accept / Decline response; the same token is reused
 // every time the meeting is re-sent, so responses survive a reschedule.
 
-const FALLBACK_APP_URL = 'https://tricoast-os.base44.app';
+const FALLBACK_APP_URL = 'https://tricoast-os.com';
 
 export function appBaseUrl(): string {
   const configured = (Deno.env.get('APP_BASE_URL') || '').trim();

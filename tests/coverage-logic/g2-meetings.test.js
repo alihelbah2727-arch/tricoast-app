@@ -201,11 +201,11 @@ describe('meetingRsvp', () => {
     expect(appBaseUrl()).toBe('https://x.example.test');
     deactivate();
     setup({ env: { APP_BASE_URL: 'x.example.test' } });
-    expect(appBaseUrl()).toBe('https://tricoast-os.base44.app');
+    expect(appBaseUrl()).toBe('https://tricoast-os.com');
     expect(rsvpLinks('T')).toEqual({
-      page: 'https://tricoast-os.base44.app/rsvp/T',
-      accept: 'https://tricoast-os.base44.app/rsvp/T?r=accept',
-      decline: 'https://tricoast-os.base44.app/rsvp/T?r=decline',
+      page: 'https://tricoast-os.com/rsvp/T',
+      accept: 'https://tricoast-os.com/rsvp/T?r=accept',
+      decline: 'https://tricoast-os.com/rsvp/T?r=decline',
     });
   });
 

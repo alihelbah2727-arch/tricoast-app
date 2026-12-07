@@ -88,7 +88,7 @@ export async function geocodeAddress(base44: any, address: string): Promise<{ la
       const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(variant)}`;
       const controller = new AbortController();
       const t = setTimeout(() => controller.abort(), 5000);
-      const resp = await fetch(url, { signal: controller.signal, headers: { "User-Agent": "TriCoast-OS/1.0 (tricoast-os.base44.app)" } });
+      const resp = await fetch(url, { signal: controller.signal, headers: { "User-Agent": "TriCoast-OS/1.0 (tricoast-os.com)" } });
       clearTimeout(t);
       if (resp.ok) {
         const data: any = await resp.json();

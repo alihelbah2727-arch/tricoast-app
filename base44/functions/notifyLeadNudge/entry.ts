@@ -114,7 +114,7 @@ export default async function(req: Request): Promise<Response> {
   ${lead.store_number ? `<tr><td style="padding: 6px 12px; background: #f3f4f6; font-weight: bold;">Store</td><td style="padding: 6px 12px; border-bottom: 1px solid #e5e7eb;">#${esc(lead.store_number)}</td></tr>` : ''}
 </table>
 
-<p style="margin-top: 16px;"><a href="https://tricoast-os.base44.app/leads" style="display: inline-block; margin-top: 8px; padding: 10px 20px; background-color: #ea580c; color: white; text-decoration: none; border-radius: 6px; font-weight: bold;">View Lead in Tri Coast OS →</a></p>
+<p style="margin-top: 16px;"><a href="https://tricoast-os.com/leads" style="display: inline-block; margin-top: 8px; padding: 10px 20px; background-color: #ea580c; color: white; text-decoration: none; border-radius: 6px; font-weight: bold;">View Lead in Tri Coast OS →</a></p>
 <p>— Tri Coast OS</p>
       `.trim();
 

@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { nextLeadNumber } from '../../shared/leadNumber.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -8,22 +9,9 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Fetch all leads to find the highest lead_number
-    const leads = await base44.asServiceRole.entities.Lead.list('-created_date', 10000);
-    
-    // Extract numeric lead numbers and find the max
-    let maxNumber = 1000; // Start at 1000, so first lead will be 1001
-    leads.forEach(lead => {
-      if (lead.lead_number) {
-        const num = parseInt(lead.lead_number, 10);
-        if (!isNaN(num) && num > maxNumber) {
-          maxNumber = num;
-        }
-      }
-    });
-
-    const nextNumber = maxNumber + 1;
-    return Response.json({ lead_number: nextNumber.toString() });
+    // Highest lead number on record + 1, read from all leads (shared/leadNumber.ts).
+    // Intakes with no logged-in user call nextLeadNumber directly (L19 / D11).
+    return Response.json({ lead_number: await nextLeadNumber(base44) });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }

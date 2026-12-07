@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { fetchAllRecords } from '@/lib/kpiFetch';
 import { useAuth } from '@/lib/AuthContext';
 import { Plus, UserCheck, AlertTriangle, Upload, Hammer, FileText, Filter, FileDown } from 'lucide-react';
 import LeadsTable from '@/components/leads/LeadsTable';
@@ -138,21 +139,21 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
   // Fetch all quotes (to display on lead cards)
   const { data: allQuotes = [] } = useQuery({
     queryKey: ['quotes-for-leads'],
-    queryFn: () => base44.entities.Quote.list('-created_date', 500),
+    queryFn: async () => (await fetchAllRecords('Quote')).items, // L27: every quote, so older leads' cards show their quotes
     enabled: !!currentUser,
   });
 
   // Fetch all reports (for progress tracking)
   const { data: allReports = [] } = useQuery({
     queryKey: ['reports-for-leads'],
-    queryFn: () => base44.entities.QuoteReport.list('-created_date', 500),
+    queryFn: async () => (await fetchAllRecords('QuoteReport')).items, // L27: every schedule (progress on lead cards)
     enabled: !!currentUser,
   });
 
   // Fetch all material orders (for progress tracking)
   const { data: allMaterialOrders = [] } = useQuery({
     queryKey: ['material-orders-for-leads'],
-    queryFn: () => base44.entities.MaterialOrder.list('-created_date', 500),
+    queryFn: async () => (await fetchAllRecords('MaterialOrder')).items, // L27: every material order
     enabled: !!currentUser,
   });
 
@@ -185,7 +186,8 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
   // Fetch lead activity logs (to flag nonactioned leads — no activity in 48h+)
   const { data: allLeadActivities = [] } = useQuery({
     queryKey: ['lead-activities-for-flag', currentUser?.email],
-    queryFn: () => base44.entities.LeadActivity.list('-created_date', 500),
+    // L27: the 48-hour flag only needs recent activity: read all of the last 7 days instead of the newest 500
+    queryFn: async () => (await fetchAllRecords('LeadActivity', { created_date: { $gte: new Date(Date.now() - 7 * 86400000).toISOString() } })).items,
     enabled: !!currentUser,
   });
 

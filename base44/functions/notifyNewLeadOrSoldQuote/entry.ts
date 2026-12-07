@@ -59,8 +59,8 @@ Deno.serve(async (req) => {
             ...ccEmails.filter((e: string) => e !== assignedToEmail && e !== notifyEmail && !watchers.includes(e.toLowerCase())),
           ]));
           const leadLink = data.id
-            ? `https://tricoast-os.base44.app/leads?leadId=${data.id}`
-            : 'https://tricoast-os.base44.app/leads';
+            ? `https://tricoast-os.com/leads?leadId=${data.id}`
+            : 'https://tricoast-os.com/leads';
           const repHtml = `<!DOCTYPE html>
 <html>
 <head><meta charset="UTF-8"/></head>

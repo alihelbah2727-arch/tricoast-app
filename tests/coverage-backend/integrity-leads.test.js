@@ -198,16 +198,18 @@ describe('hdLeadIntake', () => {
     expect(env.records('Lead')[0].customer_id).toBe('c1');
   });
 
-  // Fixed on lab-fix-trial (L01): the intake reads the number from invoke()'s .data
-  it('FIXED D11: an HD API lead gets the number generateLeadNumber returned (not blank)', async () => {
-    const { env, fn } = await setup('hdLeadIntake', env0());
+  // Fixed on lab-fix-trial (L19 / D11): the intake numbers the lead itself (shared/leadNumber.ts):
+  // highest lead number on record + 1, with no login needed.
+  it('FIXED D11: an HD API lead gets the next lead number (not blank)', async () => {
+    const { env, fn } = await setup('hdLeadIntake', env0({ data: { ...env0().data, Lead: [{ id: 'old', lead_number: '2000' }] } }));
     const res = await fn.call(payload(), auth);
-    expect(env.records('Lead')[0].lead_number).toBe('2001');
+    const lead = env.records('Lead').find((l) => l.id !== 'old');
+    expect(lead.lead_number).toBe('2001');
     expect(res.json.lead_number).toBe('2001');
   });
 
-  // When fixed, change it.fails to it
-  it.fails('KNOWN BUG D11: with the real generateLeadNumber (needs a login), an HD lead still gets a number', async () => {
+  // Fixed on lab-fix-trial: the intake no longer depends on generateLeadNumber's login check
+  it('FIXED D11: with the real generateLeadNumber (needs a login), an HD lead still gets a number', async () => {
     const { env, fn } = await setup('hdLeadIntake', env0({ functions: { generateLeadNumber: 'real' } }));
     await fn.call(payload(), auth);
     expect(env.records('Lead')[0].lead_number).toMatch(/^\d+$/);
@@ -340,10 +342,10 @@ describe('hdLeadCreate (XML)', () => {
     expect(env.records('Lead')).toHaveLength(1);
   });
 
-  // Fixed on lab-fix-trial (L01): the intake reads the number from invoke()'s .data
-  it('FIXED D11: an XML HD lead gets the number generateLeadNumber returned (not blank)', async () => {
-    const { env, fn } = await setup('hdLeadCreate', env0());
+  // Fixed on lab-fix-trial (L19 / D11): the intake numbers the lead itself (shared/leadNumber.ts)
+  it('FIXED D11: an XML HD lead gets the next lead number (not blank)', async () => {
+    const { env, fn } = await setup('hdLeadCreate', env0({ data: { ...env0().data, Lead: [{ id: 'old', lead_number: '3000' }] } }));
     await send(fn, xml());
-    expect(env.records('Lead')[0].lead_number).toBe('3001');
+    expect(env.records('Lead').find((l) => l.id !== 'old').lead_number).toBe('3001');
   });
 });

@@ -2,8 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { retryWithBackoff } from '../../shared/retryWithBackoff.ts';
 import {
   applyCorrection,
-  frozenValuePatch,
-} from '../../shared/contractLock.ts';
+  frozenValuePatch, pickLock } from '../../shared/contractLock.ts';
 
 // An authorized correction is an owner-level action on a signed contract.
 const CORRECTION_ROLES = ['admin', 'finance', 'contract_admin'];
@@ -37,8 +36,11 @@ export default async function (req) {
       return Response.json({ error: 'Corrected value required' }, { status: 400 });
     }
 
-    const locks = await retryWithBackoff(() => base44.asServiceRole.entities.ContractValueLock.filter({ quote_id }));
-    const lock = locks && locks[0];
+    const [locks, lockQuote] = await Promise.all([
+      retryWithBackoff(() => base44.asServiceRole.entities.ContractValueLock.filter({ quote_id })),
+      retryWithBackoff(() => base44.asServiceRole.entities.Quote.get(quote_id)).catch(() => null),
+    ]);
+    const lock = pickLock(locks, lockQuote); // L20: the lock the quote points to, not the first listed
     if (!lock) return Response.json({ error: 'This contract is not locked — nothing to correct' }, { status: 404 });
 
     const corrected = applyCorrection(lock, {

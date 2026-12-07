@@ -1,7 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { normalizeEmail, pageItems, escapeHtml } from '../../shared/qaEmail.ts';
 
-const DEFAULT_ORIGIN = 'https://tricoast-os.base44.app';
+const DEFAULT_ORIGIN = 'https://tricoast-os.com';
 
 async function resolveItManagers(base44) {
   const svc = base44.asServiceRole.entities;

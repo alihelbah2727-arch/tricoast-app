@@ -95,7 +95,7 @@ describe('parseOutlookLeadEmail', () => {
     expect(res.json.results).toEqual([expect.objectContaining({ messageId: 'm1', created: true, customer_name: 'Pat Example' })]);
     const [lead] = env.records('Lead');
     expect(lead).toMatchObject({
-      lead_number: '4001', customer_name: 'Pat Example', email: 'pat@example.test', phone: '555-0100',
+      lead_number: '1001', // numbered by shared/leadNumber.ts (no leads yet: 1001), not the mocked generateLeadNumber customer_name: 'Pat Example', email: 'pat@example.test', phone: '555-0100',
       booking_id: '701747282', store_number: '7001', region: 'Ontario',
       lead_type: 'Bathroom', renovation_type: '3PC Bathroom', project_type: 'Bathroom Renovation Services',
       status: 'New', source: 'Home Depot', assigned_to_email: 'rep@example.test', assigned_to_name: 'Test Rep',

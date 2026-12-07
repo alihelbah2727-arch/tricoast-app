@@ -92,7 +92,7 @@ describe('startLeadQualificationCall', () => {
     expect(p.customer).toEqual({ number: '+15555550100', name: 'Pat Example' });
     expect(p.metadata).toEqual({ lead_id: 'lead1', queue_id: 'aq1' });
     const o = p.assistantOverrides;
-    expect(o.serverUrl).toBe('https://tricoast-os.base44.app/functions/receiveVapiCallWebhook?secret=hook%20s3cret');
+    expect(o.serverUrl).toBe('https://tricoast-os.com/functions/receiveVapiCallWebhook?secret=hook%20s3cret'); // L17: the old base44.app address is dead
     expect(o.firstMessage).toBe('Hi Pat, this is Alex with TriCoast Renovations, following up about your Bathroom Renovation project. I\'m calling about the renovation inquiry you submitted through Home Depot. Is now a good time to talk for just a couple of minutes?');
     expect(o.variableValues).toMatchObject({
       customer_first_name: 'Pat', customer_last_name: 'Example', store: '7001', renovation: 'Bathroom Renovation',

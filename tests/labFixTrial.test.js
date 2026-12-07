@@ -55,3 +55,54 @@ describe('M05: material order total follows its lines', () => {
     expect(b.tables.MaterialOrder[0].total_amount).toBe(6000);
   });
 });
+
+import { readAll } from '../base44/shared/readAll.ts';
+import { maxLeadNumber, nextLeadNumber } from '../base44/shared/leadNumber.ts';
+import { pickLock } from '../base44/shared/contractLock.ts';
+
+// filter(query, sort, limit, skip) over an in-memory list, newest first
+const pagedEntity = (rows) => ({ filter: async (_q, _sort, limit, skip = 0) => rows.slice(skip, skip + limit) });
+
+describe('L27: readAll reads every record, not the newest N', () => {
+  it('walks all pages', async () => {
+    const rows = Array.from({ length: 1234 }, (_, i) => ({ id: `r${i}` }));
+    const { items, truncated } = await readAll(pagedEntity(rows), {}, { pageSize: 500 });
+    expect(items).toHaveLength(1234);
+    expect(truncated).toBe(false);
+  });
+  it('says so when it hits the safety ceiling', async () => {
+    const rows = Array.from({ length: 30 }, (_, i) => ({ id: `r${i}` }));
+    const { items, truncated } = await readAll(pagedEntity(rows), {}, { pageSize: 10, max: 25 });
+    expect(items).toHaveLength(25);
+    expect(truncated).toBe(true);
+  });
+});
+
+describe('L19 / D11: lead numbers', () => {
+  it('next number = highest numeric lead number + 1; blanks and text are ignored; first is 1001', () => {
+    expect(maxLeadNumber([])).toBe(1000);
+    expect(maxLeadNumber([{ lead_number: '1005' }, { lead_number: '' }, { lead_number: 'abc' }, {}, { lead_number: '1010' }])).toBe(1010);
+  });
+  it('reads all leads, so an older high number beyond the newest 10,000 still counts', async () => {
+    const leads = Array.from({ length: 10500 }, (_, i) => ({ id: `l${i}`, lead_number: String(1001 + (i % 50)) }));
+    leads[10400].lead_number = '701999999'; // an old lead past the newest 10,000
+    const base44 = { asServiceRole: { entities: { Lead: pagedEntity(leads) } } };
+    expect(await nextLeadNumber(base44)).toBe('702000000');
+  });
+});
+
+describe('L20: the lock that counts is the one the quote points to', () => {
+  const locks = [
+    { id: 'first-listed', created_date: '2026-12-06T00:56:29.300Z' },
+    { id: 'pointed', created_date: '2026-12-06T00:56:29.400Z' },
+    { id: 'oldest', created_date: '2026-12-06T00:56:29.100Z' },
+  ];
+  it('uses the quote pointer when it matches a lock', () => {
+    expect(pickLock(locks, { contract_value_lock_id: 'pointed' }).id).toBe('pointed');
+  });
+  it('falls back to the oldest lock, not the first listed', () => {
+    expect(pickLock(locks, {}).id).toBe('oldest');
+    expect(pickLock(locks, { contract_value_lock_id: 'gone' }).id).toBe('oldest');
+  });
+  it('no locks: null', () => { expect(pickLock([], {})).toBe(null); });
+});

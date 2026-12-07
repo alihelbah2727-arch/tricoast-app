@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { readAll } from '../../shared/readAll.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -64,7 +65,7 @@ Deno.serve(async (req) => {
     }
 
     // Get existing imported quotes to avoid duplicates
-    const existingQuotes = await base44.asServiceRole.entities.Quote.list('-created_date', 2000);
+    const { items: existingQuotes } = await readAll(base44.asServiceRole.entities.Quote, {}, { fields: ['id', 'sharepoint_id'] }); // L27: all quotes, not the newest 2,000
     const existingSharePointIds = new Set(
       existingQuotes.filter(q => q.sharepoint_id).map(q => q.sharepoint_id)
     );

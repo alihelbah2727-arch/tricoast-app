@@ -16,7 +16,7 @@
  */
 import { toDataURL as qrToDataURL } from 'npm:qrcode@1.5.3';
 
-export const PUBLIC_APP_BASE = 'https://tricoast-os.base44.app';
+export const PUBLIC_APP_BASE = 'https://tricoast-os.com';
 
 export function buildPublicQuoteUrl(quoteId: string, versionToken?: string | null): string {
   const base = `${PUBLIC_APP_BASE}/public-quote/${quoteId}`;

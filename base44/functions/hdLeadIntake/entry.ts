@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { isLeadTypeAllowed, deriveCanonicalLeadType } from '../../shared/leadTypeIntake.ts';
 import { customerMatchEmail } from '../../shared/genericEmail.ts';
+import { nextLeadNumber } from '../../shared/leadNumber.ts';
 
 // Province name normalizer — maps abbreviations and common variations
 const PROVINCE_MAP: Record<string, string> = {
@@ -322,9 +323,9 @@ Deno.serve(async (req) => {
     // ─── GENERATE LEAD NUMBER ─────────────────────────────────────────────
     let leadNumber = '';
     try {
-      const numRes = await base44.asServiceRole.functions.invoke('generateLeadNumber', {});
-      // L01: functions.invoke wraps the answer in .data (as parseOutlookLeadEmail and importMetaLead read it)
-      leadNumber = numRes?.data?.lead_number || numRes?.lead_number || '';
+      // L19 / D11: numbered here with service access; generateLeadNumber needs a logged-in user,
+      // and this intake has none, so invoking it left the lead without a number.
+      leadNumber = await nextLeadNumber(base44);
     } catch (e) {
       console.error('[hdLeadIntake] Lead number gen error:', e);
     }
