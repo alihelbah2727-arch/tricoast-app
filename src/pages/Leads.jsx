@@ -35,6 +35,7 @@ import { requiresClosingReason } from '@/lib/closingReasons';
 import { matchesLeadSourceGroup } from '@/lib/leadSourceGroups';
 import { useAllUsers } from '@/lib/useAllUsers';
 import { useLanguage } from '@/lib/LanguageContext';
+import useFrenchDomTranslation from '@/lib/i18n/useFrenchDomTranslation';
 
 const STATUS_COLORS = {
   New: 'bg-blue-50 text-blue-700',
@@ -47,7 +48,10 @@ const STATUS_COLORS = {
 };
 
 export default function Leads({ hideSearch = false, externalSearch, externalStatus, externalSourceGroup, forcedView }) {
-  const { label } = useLanguage();
+  const { label, t } = useLanguage();
+  // The list, its filters and the activity cards write their labels in the
+  // markup; this applies the reviewed French wording to what is rendered.
+  useFrenchDomTranslation();
   // Persist search + filters to sessionStorage so navigating away and coming
   // back (browser back / in-app navigation) restores the same view.
   const FILTER_KEY = 'leadsFilters';
@@ -792,11 +796,11 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
         <div>
           <h1 className="text-2xl font-bold text-foreground">Leads</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            {filtered.length} {canSeeAllLeads ? 'total' : 'assigned'} leads
+            {t(canSeeAllLeads ? 'leads.countTotal' : 'leads.countAssigned', { n: filtered.length })}
           </p>
           {filtered.length > 0 && filtered[0].lead_number && (
             <p className="text-xs text-muted-foreground mt-1">
-              Lead numbers: #{filtered[0].lead_number} - #{filtered[filtered.length - 1].lead_number}
+              {t('leads.numberRange', { from: filtered[0].lead_number, to: filtered[filtered.length - 1].lead_number })}
             </p>
           )}
         </div>
