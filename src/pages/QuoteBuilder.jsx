@@ -31,6 +31,7 @@ import MaterialLines from '@/components/quote/MaterialLines';
 import { prepareSectionSave, sectionOf } from '@/lib/quoteSections';
 import { syncQuoteSections } from '@/lib/quoteSectionSync';
 import useQuoteSections from '@/hooks/useQuoteSections';
+import { buildTemplateServiceLines, buildTemplateMaterialLines } from '@/lib/quoteTemplateLines';
 import CalculationsPanel from '@/components/quote/CalculationsPanel';
 import CommissionPanel from '@/components/quote/CommissionPanel';
 import ReportingPanel from '@/components/quote/ReportingPanel';
@@ -1400,41 +1401,22 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
     }
   };
 
-  const handleLoadTemplate = (template) => {
-    // Load service lines from template — ensure total_price is computed
-    // Apply the rep's user-specific price adjustment % once to each template service price.
-    // Tub to Shower templates keep their prices unchanged (no adjustment applied).
-    const adjPct = salesRepUser?.service_price_adjustment_pct || 0;
-    const stamp = Date.now();
-    const newServices = template.service_lines?.map((line, idx) => {
-      const adjustedPrice = Math.round(adjustedUnitPrice(line.unit_price ?? 0, adjPct, template.renovation_type) * 100) / 100;
-      return {
-        ...line,
-        _key: `template-${stamp}-${idx}`,
-        // A template only ever lands in the section the consultant is working in.
-        section_id: activeRenoSectionId,
-        section_name: activeRenoLabel,
-        category: line.category || 'Custom',
-        service_type: line.service_type || line.category || 'Custom',
-        is_optional: line.is_optional ?? false,
-        unit_price: adjustedPrice,
-        quantity: line.quantity ?? 1,
-        total_price: adjustedPrice * (line.quantity ?? 1),
-        scope_labour_prices: line.scope_labour_prices || { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0 },
-      };
-    }) || [];
+  const handleLoadTemplate = async (template) => {
+    // Every service is checked against the service catalog as it lands on the
+    // quote (lib/quoteTemplateLines), so the template's lines carry the catalog's
+    // trade scope pricing. The rep's price adjustment applies once; Tub to Shower
+    // templates keep their prices unchanged.
+    const newServices = await buildTemplateServiceLines(template, {
+      quote,
+      adjustmentPct: salesRepUser?.service_price_adjustment_pct || 0,
+      sectionId: activeRenoSectionId,
+      sectionLabel: activeRenoLabel,
+    });
 
-    // Load material lines from template — ensure unit_price and material_allowance are preserved
-    const newMaterials = template.material_lines?.map((line, idx) => ({
-      ...line,
-      _key: `template-${stamp}-m${idx}`,
-      section_id: activeRenoSectionId,
-      section_name: activeRenoLabel,
-      source: line.source || 'Stock',
-      unit_price: line.unit_price ?? 0,
-      quantity: line.quantity ?? 1,
-      material_allowance: line.material_allowance ?? 0,
-    })) || [];
+    const newMaterials = buildTemplateMaterialLines(template, {
+      sectionId: activeRenoSectionId,
+      sectionLabel: activeRenoLabel,
+    });
 
     // Template settings (renovation type, fees) only apply when this is the
     // first template on the quote — loading a second template must not rewrite

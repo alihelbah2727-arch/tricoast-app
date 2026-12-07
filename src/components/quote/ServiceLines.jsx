@@ -19,6 +19,7 @@ import { buildCatalogFrenchMap, isFrenchQuote, localizeServiceDescriptionsFr } f
 import ServiceTypePicker from '@/components/quote/ServiceTypePicker';
 import LineItemPicker from '@/components/quote/LineItemPicker';
 import { useLanguage } from '@/lib/LanguageContext';
+import { hasScopePricing, scopeFieldsFromCatalog } from '@/lib/catalogScopePricing';
 
 function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, isPOOrderer, hidePrices, salesRepPriceAdjustment = 0, readOnly = false, canBypassApproval = false, showPriceAdjBadge = false, quoteId, quoteNumber, descriptionPreferences = {}, onOpenCatalog, currentUserEmail = '' }) {
   // "Home Renos" resolves to the Full Kitchen Renovation catalog (no Services rows
@@ -176,6 +177,35 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
       return changed ? next : prev;
     });
   }, [safeCatalog, readOnly, salesRepPriceAdjustment]);
+
+  // Repair lines that carry a catalog price but no scope prices at all — a line
+  // loaded from a quote template (templates only stored the unit price), copied
+  // from another quote or merged. The catalog row behind the line supplies its
+  // trade prices and the trades they belong to, so the line reaches the scope
+  // documents it should already have been on. A custom line, or a line that
+  // already carries a scope price, is left exactly as it is.
+  useEffect(() => {
+    if (!safeCatalog.length || readOnly) return;
+    setServiceItems(prev => {
+      let changed = false;
+      const next = prev.map(row => {
+        if (row.is_custom || !row.line_item_name) return row;
+        if (hasScopePricing(row.scope_labour_prices)) return row;
+        const cat = resolveCatalogItem(row.line_item_name, row.service_type)
+          || resolveCatalogItem(row.line_item_name, '');
+        const scope = scopeFieldsFromCatalog(cat);
+        if (!scope) return row;
+        changed = true;
+        return {
+          ...row,
+          scope_labour_prices: scope.scope_labour_prices,
+          assigned_scopes: row.assigned_scopes?.length > 0 ? row.assigned_scopes : scope.assigned_scopes,
+          service_number: row.service_number || scope.service_number,
+        };
+      });
+      return changed ? next : prev;
+    });
+  }, [safeCatalog, readOnly]);
 
   // A Quebec quote's service descriptions switch to the reviewed French
   // wording. Only catalog text is swapped — a description the rep has rewritten
@@ -391,9 +421,12 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
       }
 
       // Picking a line item fills the row from its catalog entry: category,
-      // number, wording and the rep-adjusted unit price.
+      // number, wording and the rep-adjusted unit price. The row's own service
+      // section is tried first, then the name alone, so a line whose stored
+      // section no longer matches its catalog entry still resolves.
       if (field === 'line_item_name') {
-        const catalogItem = resolveCatalogItem(value, updated[idx].service_type);
+        const catalogItem = resolveCatalogItem(value, updated[idx].service_type)
+          || resolveCatalogItem(value, '');
         if (catalogItem) {
           const autoServiceType = catalogItem.service_type || updated[idx].service_type;
           updated[idx].service_type = autoServiceType;
@@ -416,6 +449,12 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
             Electrical: catalogItem.electrical || 0,
             HVAC: catalogItem.hvac || 0,
           };
+          // The trades the catalog prices this service under, so the line lands in
+          // the same scope documents as its catalog entry. Trades already assigned
+          // to the line are kept.
+          if (!(updated[idx].assigned_scopes?.length > 0)) {
+            updated[idx].assigned_scopes = scopeFieldsFromCatalog(catalogItem)?.assigned_scopes || [];
+          }
         }
       }
 

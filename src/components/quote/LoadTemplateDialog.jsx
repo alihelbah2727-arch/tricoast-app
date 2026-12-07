@@ -57,9 +57,11 @@ export default function LoadTemplateDialog({ isOpen, onClose, renovationType, on
     );
   }, [templates, search]);
 
-  const handleLoad = (template) => {
+  const handleLoad = async (template) => {
     try {
-      onLoad(template);
+      // The load checks every service against the service catalog before the
+      // lines land on the quote, so it is awaited before the dialog closes.
+      await onLoad(template);
       toast.success(`Loaded template: ${template.name}`);
       onClose();
     } catch (error) {

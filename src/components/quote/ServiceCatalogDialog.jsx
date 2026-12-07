@@ -11,6 +11,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Plus, Search, Wrench, Hammer, Wind, Zap } from 'lucide-react';
+import { SCOPE_TRADES } from '@/lib/catalogScopePricing';
 
 const SERVICE_ICONS = {
   Plumbing: Wrench,
@@ -118,6 +119,14 @@ export default function ServiceCatalogDialog({ open, onOpenChange, onAddService,
         Electrical: service.electrical || 0,
         HVAC: service.hvac || 0,
       },
+      // The trades the catalog prices this service under, so the line reaches
+      // the trade scope documents it belongs to.
+      assigned_scopes: SCOPE_TRADES.filter(trade => ({
+        Labour: service.labour,
+        Plumbing: service.plumbing,
+        Electrical: service.electrical,
+        HVAC: service.hvac,
+      }[trade] > 0)),
     });
     onOpenChange(false);
   };

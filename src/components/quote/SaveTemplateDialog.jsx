@@ -32,6 +32,9 @@ export default function SaveTemplateDialog({ isOpen, onClose, quote, serviceLine
         name: name.trim(),
         renovation_type: quote.renovation_type,
         description: description.trim(),
+        // The scope pricing and catalog identity travel with the template, so a
+        // loaded line reaches the same trade scope documents as the quote it was
+        // saved from (a template used to store only the unit price).
         service_lines: serviceLines.map(line => ({
           category: line.category,
           service_type: line.service_type || line.category,
@@ -39,7 +42,10 @@ export default function SaveTemplateDialog({ isOpen, onClose, quote, serviceLine
           description: line.description,
           unit_price: line.unit_price,
           quantity: line.quantity,
-          is_optional: line.is_optional
+          is_optional: line.is_optional,
+          service_number: line.service_number || '',
+          scope_labour_prices: line.scope_labour_prices || {},
+          assigned_scopes: line.assigned_scopes || [],
         })),
         material_lines: materialLines.map(line => ({
           material: line.material,
