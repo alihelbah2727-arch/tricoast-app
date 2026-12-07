@@ -11,6 +11,7 @@ import ApprovalPill from '@/components/ApprovalPill';
 import { ClipboardList, RefreshCw, ArrowUpRight } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
+import { useLanguage } from '@/lib/LanguageContext';
 
 // Quote-level approval statuses are stored in a different shape than the line
 // item statuses, so both are normalised to the pill labels.
@@ -24,6 +25,7 @@ const fmtDate = (value) => {
 };
 
 export default function MyApprovalsPanel({ user }) {
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [filter, setFilter] = useState('All');
 
@@ -103,7 +105,7 @@ export default function MyApprovalsPanel({ user }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold flex items-center gap-2">
-            <ClipboardList className="w-4 h-4 text-primary" /> My Approvals
+            <ClipboardList className="w-4 h-4 text-primary" /> {t('quotes.myApprovals')}
           </h2>
           <p className="text-sm text-muted-foreground mt-0.5">
             Everything you sent for approval, with the reviewer's decision.

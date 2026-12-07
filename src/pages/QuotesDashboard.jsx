@@ -810,7 +810,7 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
               onClick={() => setShowMyApprovals(v => !v)}
               className={`gap-2 ${showMyApprovals ? 'border-primary text-primary bg-primary/5' : ''}`}
             >
-              <ClipboardList className="w-4 h-4" /> {showMyApprovals ? t('quotes.title') : 'My Approvals'}
+              <ClipboardList className="w-4 h-4" /> {showMyApprovals ? t('quotes.title') : t('quotes.myApprovals')}
             </Button>
           )}
           {!isDataAdmin && !isSalesRep && !isConsultant && (

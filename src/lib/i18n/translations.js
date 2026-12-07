@@ -115,6 +115,7 @@ export const translations = {
 
     // ── Quotation workflow ───────────────────────────────────────────────
     'quotes.title': 'Quotes',
+    'quotes.myApprovals': 'My Approvals',
     'quotes.quote': 'Quote',
     'quotes.newQuote': 'New Quote',
     'quotes.mergeQuotes': 'Merge Quotes',
@@ -691,6 +692,7 @@ export const translations = {
 
     // ── Flux de soumission ───────────────────────────────────────────────
     'quotes.title': 'Soumissions',
+    'quotes.myApprovals': 'Mes Approvals',
     'quotes.quote': 'Soumission',
     'quotes.newQuote': 'Nouvelle soumission',
     'quotes.mergeQuotes': 'Fusionner des soumissions',
