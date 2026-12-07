@@ -99,7 +99,7 @@ export default async function (req) {
       retryWithBackoff(() => base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: { $in: ids } }, { limit: 2000 })),
       retryWithBackoff(() => base44.asServiceRole.entities.Quote.filter({ parent_quote_id: { $in: ids } }, { limit: 500 })),
       // C03: a quote can already have a lock record while its "locked" flag is missing; never add a second one
-      retryWithBackoff(() => base44.asServiceRole.entities.ContractValueLock.filter({ quote_id: { $in: ids } }, { limit: 2000 })),
+      retryWithBackoff(() => base44.asServiceRole.entities.ContractValueLock.filter({ quote_id: { $in: ids } }, { limit: 2000 })).then((r) => (Array.isArray(r) ? r : r?.items || [])), // a list, or a page { items } in newer SDKs
     ]);
     const group = (rows, key) => (rows || []).reduce((acc, r) => {
       (acc[r[key]] = acc[r[key]] || []).push(r);
