@@ -18,7 +18,12 @@ export default function CommissionMarkPaidButton({
   // through here and "Mark Paid" then wrote a $0 payout.
   const share = Number(commissionShare);
   if (!Number.isFinite(share) || share <= 0) return null;
-  const fullyPaid = Number(commissionPaid || 0) >= share - 0.005;
+  const paid = Number(commissionPaid || 0);
+  const fullyPaid = paid >= share - 0.005;
+  // The figure finance recorded always wins: while a partial amount is on the
+  // installment, "Mark Paid" is not offered at all, so it can never replace
+  // what they entered with the full commission share.
+  if (paid > 0 && !fullyPaid) return null;
 
   return (
     <button

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { CheckCircle2, Clock, AlertCircle, ExternalLink, Upload, Link2 } from 'lucide-react';
 import { formatCurrency } from '@/lib/reportingCurrency';
 import { Button } from '@/components/ui/button';
@@ -83,6 +83,11 @@ function InvoiceDetail({ m }) {
 
 export function MilestoneCommissionCell({ milestone: m, saving, disabled, onUpdate, colSpan = 1, label, showInvoice = false }) {
   const paid = m.commissionPaid || 0;
+  // While finance is typing a figure into the box, the one-click action is
+  // hidden: clicking it used to submit the full commission share on top of the
+  // amount they had just entered, so their figure was overwritten.
+  const [draft, setDraft] = useState('');
+  const isTypingAmount = String(draft ?? '').trim() !== '';
   return (
     <td colSpan={colSpan} className="px-3 py-3 text-center">
       <div className="flex flex-col items-center gap-1">
@@ -103,15 +108,18 @@ export function MilestoneCommissionCell({ milestone: m, saving, disabled, onUpda
           amount={paid}
           saving={saving}
           disabled={disabled}
+          onDraftChange={setDraft}
           onSave={(v) => onUpdate(v)}
         />
-        <CommissionMarkPaidButton
-          commissionShare={m.commissionShare}
-          commissionPaid={paid}
-          saving={saving}
-          disabled={disabled}
-          onMarkPaid={(v) => onUpdate(v)}
-        />
+        {!isTypingAmount && (
+          <CommissionMarkPaidButton
+            commissionShare={m.commissionShare}
+            commissionPaid={paid}
+            saving={saving}
+            disabled={disabled}
+            onMarkPaid={(v) => onUpdate(v)}
+          />
+        )}
         {showInvoice && (
           <div className="mt-1 pt-1 w-full border-t border-border/60">
             <InvoiceDetail m={m} />
