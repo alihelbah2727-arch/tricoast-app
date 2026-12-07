@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
 import { lookupPrice, coercePrice } from '../../shared/homeDepotPriceLookup.ts';
 import { deriveConfidence, validateRoughMaterialsList } from '../../shared/roughMaterialConfidence.ts';
+import { refreshOrderTotal } from '../../shared/materialOrderTotal.ts';
 
 // Scope-change delta generator. Triggered by the "Regenerate Rough Materials on
 // Scope Change" workflow when an after-sale scope change sets
@@ -270,6 +271,7 @@ Deno.serve(async (req) => {
         for (let i = 0; i < lineItems.length; i += 25) {
           await base44.asServiceRole.entities.MaterialLineItem.bulkCreate(lineItems.slice(i, i + 25));
         }
+        await refreshOrderTotal(base44, order.id); // M05: keep the saved total in step with the lines
         orderLinked = true;
       }
     } catch (e) {

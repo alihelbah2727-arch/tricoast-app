@@ -246,7 +246,8 @@ Deno.serve(async (req) => {
     let leadNumber = '';
     try {
       const numRes = await base44.asServiceRole.functions.invoke('generateLeadNumber', {});
-      leadNumber = numRes?.lead_number || '';
+      // L01: functions.invoke wraps the answer in .data (as parseOutlookLeadEmail and importMetaLead read it)
+      leadNumber = numRes?.data?.lead_number || numRes?.lead_number || '';
     } catch (e) { console.error(`[${INTERFACE}] Lead number gen error:`, e); }
 
     // ── CREATE LEAD ──────────────────────────────────────────────────────────

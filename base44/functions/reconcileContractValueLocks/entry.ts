@@ -5,6 +5,7 @@ import {
   eligibleForLock,
   lockFlags,
   LOCKED_STATUSES,
+  settleNewLock,
 } from '../../shared/contractLock.ts';
 
 /**
@@ -55,8 +56,9 @@ export default async function (req) {
         lockedTrigger: 'reconciled',
         now,
       });
-      const lock = await base44.asServiceRole.entities.ContractValueLock.create(record);
-      await base44.asServiceRole.entities.Quote.update(quote.id, lockFlags(lock.id, 'reconciled', now));
+      const created = await base44.asServiceRole.entities.ContractValueLock.create(record);
+      const lock = await settleNewLock(base44, quote.id, created); // C03
+      if (lock.id === created.id) await base44.asServiceRole.entities.Quote.update(quote.id, lockFlags(lock.id, 'reconciled', now));
       return Response.json({
         locked: true,
         quote_number: quote.quote_number,

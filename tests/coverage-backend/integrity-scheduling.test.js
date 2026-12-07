@@ -45,7 +45,9 @@ describe('saveRoughMaterials', () => {
     expect(roughItems.map((r) => [r.sort_order, r.unit_price, r.confidence])).toEqual([[0, 35.44, 'high'], [1, 12, 'low']]);
 
     const [order] = env.records('MaterialOrder');
-    expect(order).toMatchObject({ order_number: 'TC-500', quote_id: 'q1', status: 'Incomplete', total_amount: 0 });
+    // M05 fix: the order's saved total now follows its lines (was left at 0)
+    expect(order).toMatchObject({ order_number: 'TC-500', quote_id: 'q1', status: 'Incomplete' });
+    expect(order.total_amount).toBe(Math.round(env.records('MaterialLineItem').filter((l) => l.material_order_id === order.id).reduce((a, l) => a + l.total_allowance, 0) * 100) / 100);
     expect(res.json.material_order_id).toBe(order.id);
     const lines = env.records('MaterialLineItem');
     expect(lines[0]).toMatchObject({

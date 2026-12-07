@@ -5,6 +5,7 @@ import {
   eligibleForLock,
   isContractLocked,
   lockFlags,
+  settleNewLock,
 } from '../../shared/contractLock.ts';
 
 // Roles allowed to freeze a contract value by hand from the app.
@@ -82,7 +83,9 @@ export default async function (req) {
       now,
     });
 
-    const lock = await base44.asServiceRole.entities.ContractValueLock.create(record);
+    const created = await base44.asServiceRole.entities.ContractValueLock.create(record);
+    const lock = await settleNewLock(base44, quoteId, created); // C03: one lock per quote, even if two runs raced
+    if (lock.id !== created.id) return Response.json({ locked: false, reason: 'Already locked', lock_id: lock.id });
     await base44.asServiceRole.entities.Quote.update(quoteId, lockFlags(lock.id, eligibility.trigger, now));
 
     try {

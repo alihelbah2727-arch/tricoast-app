@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
-import { buildLockRecord, lockFlags } from '../../shared/contractLock.ts';
+import { buildLockRecord, lockFlags, settleNewLock } from '../../shared/contractLock.ts';
 import { retryWithBackoff } from '../../shared/retryWithBackoff.ts';
 
 Deno.serve(async (req) => {
@@ -76,8 +76,9 @@ Deno.serve(async (req) => {
           lockedTrigger: 'signed',
           now,
         });
-        const valueLock = await base44.asServiceRole.entities.ContractValueLock.create(record);
-        await base44.asServiceRole.entities.Quote.update(targetQuoteId, lockFlags(valueLock.id, 'signed', now));
+        const created = await base44.asServiceRole.entities.ContractValueLock.create(record);
+        const valueLock = await settleNewLock(base44, targetQuoteId, created); // C03
+        if (valueLock.id === created.id) await base44.asServiceRole.entities.Quote.update(targetQuoteId, lockFlags(valueLock.id, 'signed', now));
       }
     } catch (lockErr) {
       // A signing must never fail because of the snapshot — the Sold-status lock

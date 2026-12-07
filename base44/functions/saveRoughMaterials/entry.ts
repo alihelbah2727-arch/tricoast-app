@@ -3,6 +3,7 @@ import { lookupPrice, coercePrice } from '../../shared/homeDepotPriceLookup.ts';
 import { deriveConfidence, validateRoughMaterialsList } from '../../shared/roughMaterialConfidence.ts';
 import { sortByTemplateOrder } from '../../shared/roughTemplateOrder.ts';
 import { notifyPmRoughMaterialsSaved } from '../../shared/pmRoughMaterialsNotify.ts';
+import { refreshOrderTotal } from '../../shared/materialOrderTotal.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -210,6 +211,9 @@ Deno.serve(async (req) => {
       }
 
       console.log(`Saved ${lineItems.length} Rough MaterialLineItems to MaterialOrder ${materialOrder.id}`);
+      // M05: the order was created at $0; save the real total of its lines so the Purchasing Hub
+      // and the $5,000 approval see it (same rule as the Edit PO page).
+      await refreshOrderTotal(base44, materialOrder.id);
       materialOrderId = materialOrder.id;
     }
 

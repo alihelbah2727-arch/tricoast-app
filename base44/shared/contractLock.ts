@@ -263,6 +263,23 @@ export function buildLockRecord({
   };
 }
 
+/**
+ * C03: two runs can both see "no lock yet" and both create one. Right after creating,
+ * re-read the quote's locks and keep exactly one: the oldest (created first; ties by id,
+ * so every run picks the same one). A run whose own new lock lost deletes it.
+ * Returns the lock that stays, to be written on the quote.
+ */
+// deno-lint-ignore no-explicit-any
+export async function settleNewLock(base44: any, quoteId: string, mine: any) {
+  const all = (await base44.asServiceRole.entities.ContractValueLock.filter({ quote_id: quoteId })) || [];
+  if (!all.some((l: any) => l.id === mine.id)) all.push(mine);
+  const keep = all.slice().sort((a: any, b: any) => String(a.created_date || '').localeCompare(String(b.created_date || '')) || String(a.id).localeCompare(String(b.id)))[0];
+  if (keep.id !== mine.id) {
+    try { await base44.asServiceRole.entities.ContractValueLock.delete(mine.id); } catch (_) { /* the other run may already have removed it */ }
+  }
+  return keep;
+}
+
 /** Quote flags written alongside a lock. */
 export function lockFlags(lockId, trigger, at) {
   return {

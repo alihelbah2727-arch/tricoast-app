@@ -198,8 +198,8 @@ describe('hdLeadIntake', () => {
     expect(env.records('Lead')[0].customer_id).toBe('c1');
   });
 
-  // When fixed, change it.fails to it
-  it.fails('KNOWN BUG D11: an HD API lead gets the number generateLeadNumber returned (not blank)', async () => {
+  // Fixed on lab-fix-trial (L01): the intake reads the number from invoke()'s .data
+  it('FIXED D11: an HD API lead gets the number generateLeadNumber returned (not blank)', async () => {
     const { env, fn } = await setup('hdLeadIntake', env0());
     const res = await fn.call(payload(), auth);
     expect(env.records('Lead')[0].lead_number).toBe('2001');
@@ -340,8 +340,8 @@ describe('hdLeadCreate (XML)', () => {
     expect(env.records('Lead')).toHaveLength(1);
   });
 
-  // When fixed, change it.fails to it
-  it.fails('KNOWN BUG D11: an XML HD lead gets the number generateLeadNumber returned (not blank)', async () => {
+  // Fixed on lab-fix-trial (L01): the intake reads the number from invoke()'s .data
+  it('FIXED D11: an XML HD lead gets the number generateLeadNumber returned (not blank)', async () => {
     const { env, fn } = await setup('hdLeadCreate', env0());
     await send(fn, xml());
     expect(env.records('Lead')[0].lead_number).toBe('3001');
