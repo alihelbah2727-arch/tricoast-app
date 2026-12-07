@@ -38,7 +38,7 @@ import ReportingPanel from '@/components/quote/ReportingPanel';
 import AttachmentsPanel from '@/components/quote/AttachmentsPanel';
 import SalesRepQuoteSummary from '@/components/quote/SalesRepQuoteSummary';
 import StatusPill from '@/components/StatusPill';
-import { generateQuoteNumber, calculateQuoteTotals, getCommission, getCommissionForQuote, REGION_TAX_RATES, CONSTRUCTION_ORDER, generateQuoteHTML, effectiveRenoType, resolveQuoteTotal, resolveQuoteTax, adjustedUnitPrice, formatCurrency } from '@/lib/quoteUtils';
+import { generateQuoteNumber, calculateQuoteTotals, getCommission, getCommissionForQuote, REGION_TAX_RATES, CONSTRUCTION_ORDER, generateQuoteHTML, effectiveRenoType, resolveQuoteTotal, resolveQuoteTax, formatCurrency } from '@/lib/quoteUtils';
 import { pickMergedTotals } from '@/lib/mergedQuoteTotals';
 import { isCommissionLocked } from '@/lib/commissionPaidStatus';
 import { useAuth } from '@/lib/AuthContext';
