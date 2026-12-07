@@ -7,6 +7,7 @@ import {
   LayoutDashboard, MessageSquare, Headphones, UserCircle, CalendarDays,
   Hammer,
 } from 'lucide-react';
+import { useLanguage } from '@/lib/LanguageContext';
 
 function KpiCard({ label, value, sub, icon: Icon, color, to }) {
   const accent = color || 'bg-slate-100 text-slate-600';
@@ -50,6 +51,7 @@ function QuickLink({ label, description, icon: Icon, to, color }) {
 }
 
 export default function PMDashboard({ user }) {
+  const { t } = useLanguage();
   const { data: myJobs = [] } = useQuery({
     queryKey: ['pm-dashboard-my-jobs', user?.email],
     queryFn: () =>
@@ -92,7 +94,7 @@ export default function PMDashboard({ user }) {
           <KpiCard
             label="My Active Jobs"
             value={myJobs.length}
-            sub={`${activeJobs.length} with a start date`}
+            sub={t('dash.pm.withStartDate', { n: activeJobs.length })}
             icon={CheckCircle2}
             color="bg-emerald-100 text-emerald-700"
             to="/project-manager"

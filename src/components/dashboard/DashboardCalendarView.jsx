@@ -1,10 +1,14 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { format, isToday, isTomorrow, differenceInCalendarDays } from 'date-fns';
+import { fr } from 'date-fns/locale';
 import { parseLocalDate } from '@/lib/dateUtils';
 import { Hammer, MapPin } from 'lucide-react';
+import { useLanguage } from '@/lib/LanguageContext';
 
 export default function DashboardCalendarView({ soldQuotes = [], leads = [] }) {
+  const { isFrench } = useLanguage();
+  const dateLocale = isFrench ? fr : undefined;
   const events = useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -42,7 +46,8 @@ export default function DashboardCalendarView({ soldQuotes = [], leads = [] }) {
     if (isToday(dt)) return 'Today';
     if (isTomorrow(dt)) return 'Tomorrow';
     const diff = differenceInCalendarDays(dt, new Date());
-    return diff <= 6 ? format(dt, 'EEEE') : format(dt, 'EEE, MMM d');
+    if (diff <= 6) return format(dt, 'EEEE', { locale: dateLocale });
+    return format(dt, isFrench ? 'EEE d MMM' : 'EEE, MMM d', { locale: dateLocale });
   };
 
   return (
@@ -68,7 +73,7 @@ export default function DashboardCalendarView({ soldQuotes = [], leads = [] }) {
                       <p className="truncate text-[13px] font-semibold text-[#17243a]">{e.label}</p>
                       <p className="text-[12px] text-[#5b6577]">{e.type} · {e.sub}</p>
                     </div>
-                    <span className="shrink-0 text-[12px] text-[#8a8f99]">{format(parseLocalDate(e.date), 'MMM d')}</span>
+                    <span className="shrink-0 text-[12px] text-[#8a8f99]">{format(parseLocalDate(e.date), isFrench ? 'd MMM' : 'MMM d', { locale: dateLocale })}</span>
                   </Link>
                 ))}
               </div>

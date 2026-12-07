@@ -1,17 +1,21 @@
 import React, { useMemo } from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { format, subMonths, startOfMonth } from 'date-fns';
+import { fr } from 'date-fns/locale';
 import { TrendingUp } from 'lucide-react';
+import { useLanguage } from '@/lib/LanguageContext';
 
 // Mirrors RevenueTrendChart but tracks lead volume (new + sold) instead of revenue.
 // Built for the data_admin role, whose dashboard is lead-centric and revenue-blind.
 export default function LeadTrendChart({ leads = [] }) {
+  const { t, isFrench } = useLanguage();
+  const dateLocale = isFrench ? fr : undefined;
   const { data, totalNew, totalSold } = useMemo(() => {
     const months = [];
     const now = new Date();
     for (let i = 5; i >= 0; i--) {
       const d = startOfMonth(subMonths(now, i));
-      months.push({ key: format(d, 'yyyy-MM'), label: format(d, 'MMM'), newLeads: 0, soldLeads: 0 });
+      months.push({ key: format(d, 'yyyy-MM'), label: format(d, 'MMM', { locale: dateLocale }), newLeads: 0, soldLeads: 0 });
     }
     const idx = {};
     months.forEach(m => { idx[m.key] = m; });
@@ -34,15 +38,15 @@ export default function LeadTrendChart({ leads = [] }) {
       totalNew: months.reduce((s, m) => s + m.newLeads, 0),
       totalSold: months.reduce((s, m) => s + m.soldLeads, 0),
     };
-  }, [leads]);
+  }, [leads, dateLocale]);
 
   return (
     <div className="exec-panel flex h-full flex-col border-t-[3px] border-t-[#17243a] p-6 sm:p-7">
       <div className="mb-3 flex items-start justify-between gap-4">
         <div>
           <p className="exec-label text-[#5b6577]">Lead Intake Trend</p>
-          <p className="exec-head mt-3 text-[34px] leading-none tracking-tight text-[#17243a]">{totalNew} new leads</p>
-          <p className="mt-2 text-[13px] text-[#5b6577]">{totalSold} sold · last 6 months</p>
+          <p className="exec-head mt-3 text-[34px] leading-none tracking-tight text-[#17243a]">{t('dash.chart.newLeadsCount', { n: totalNew })}</p>
+          <p className="mt-2 text-[13px] text-[#5b6577]">{t('dash.chart.soldLast6', { n: totalSold })}</p>
         </div>
         <span className="shrink-0 text-[#d95c2b]"><TrendingUp className="h-5 w-5" /></span>
       </div>

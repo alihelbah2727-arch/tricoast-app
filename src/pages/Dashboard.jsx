@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useLanguage } from '@/lib/LanguageContext';
+import useFrenchDomTranslation from '@/lib/i18n/useFrenchDomTranslation';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   UserCheck, CalendarClock, PackageSearch, DollarSign, Users,
@@ -89,6 +90,9 @@ const parseLocalDate = (v) => {
 export default function Dashboard() {
   const { user } = useAuth();
   const { t } = useLanguage();
+  // The dashboard's cards write their labels in the markup, so the reviewed
+  // French wording is applied to the rendered text (display only).
+  useFrenchDomTranslation();
   const navigate = useNavigate();
   const [soldDrilldownOpen, setSoldDrilldownOpen] = useState(false);
   const [approvalsDrilldownOpen, setApprovalsDrilldownOpen] = useState(false);

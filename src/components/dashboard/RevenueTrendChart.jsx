@@ -1,16 +1,20 @@
 import React, { useMemo } from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { format, subMonths, startOfMonth } from 'date-fns';
+import { fr } from 'date-fns/locale';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { DollarSign } from 'lucide-react';
+import { useLanguage } from '@/lib/LanguageContext';
 
 export default function RevenueTrendChart({ soldQuotes = [] }) {
+  const { t, isFrench } = useLanguage();
+  const dateLocale = isFrench ? fr : undefined;
   const { data, totalRevenue, totalJobs } = useMemo(() => {
     const months = [];
     const now = new Date();
     for (let i = 5; i >= 0; i--) {
       const d = startOfMonth(subMonths(now, i));
-      months.push({ key: format(d, 'yyyy-MM'), label: format(d, 'MMM'), revenue: 0, jobs: 0 });
+      months.push({ key: format(d, 'yyyy-MM'), label: format(d, 'MMM', { locale: dateLocale }), revenue: 0, jobs: 0 });
     }
     const idx = {};
     months.forEach(m => { idx[m.key] = m; });
@@ -26,7 +30,7 @@ export default function RevenueTrendChart({ soldQuotes = [] }) {
     const totalRevenue = months.reduce((s, m) => s + m.revenue, 0);
     const totalJobs = months.reduce((s, m) => s + m.jobs, 0);
     return { data: months, totalRevenue, totalJobs };
-  }, [soldQuotes]);
+  }, [soldQuotes, dateLocale]);
 
   return (
     <div className="exec-panel flex h-full flex-col border-t-[3px] border-t-[#17243a] p-6 sm:p-7">
@@ -34,7 +38,7 @@ export default function RevenueTrendChart({ soldQuotes = [] }) {
         <div>
           <p className="exec-label text-[#5b6577]">Revenue Trend</p>
           <p className="exec-head mt-3 text-[34px] leading-none tracking-tight text-[#17243a]">{formatCurrency(totalRevenue)}</p>
-          <p className="mt-2 text-[13px] text-[#5b6577]">{totalJobs} sold · last 6 months</p>
+          <p className="mt-2 text-[13px] text-[#5b6577]">{t('dash.chart.soldLast6', { n: totalJobs })}</p>
         </div>
         <span className="shrink-0 text-[#d95c2b]"><DollarSign className="h-5 w-5" /></span>
       </div>

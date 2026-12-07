@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { DollarSign, PackageSearch, FileText, ShieldCheck, BadgeCheck, BarChart2, Clock, AlertTriangle, Percent, Wallet } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { useAuth } from '@/lib/AuthContext';
+import { useLanguage } from '@/lib/LanguageContext';
 
 function StatCard({ label, value, sub, icon: Icon, color, to, onClick }) {
   const strVal = String(value);
@@ -29,6 +30,7 @@ function StatCard({ label, value, sub, icon: Icon, color, to, onClick }) {
 
 export default function FinanceAtAGlance({ soldQuotes, quoteReports, materialOrders, recentSold, financePaymentTotals }) {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const isContractAdmin = user?.role === 'contract_admin';
   const metrics = useMemo(() => {
     // Total sold revenue
@@ -114,7 +116,7 @@ export default function FinanceAtAGlance({ soldQuotes, quoteReports, materialOrd
         <StatCard
           label="Sold Revenue"
           value={formatCurrency(metrics.totalRevenue)}
-          sub={`${soldQuotes.length} sold jobs`}
+          sub={t('dash.sub.soldJobs', { n: soldQuotes.length })}
           icon={DollarSign}
           color="bg-emerald-100 text-emerald-700"
           to="/finance"
@@ -122,7 +124,7 @@ export default function FinanceAtAGlance({ soldQuotes, quoteReports, materialOrd
         <StatCard
           label="Outstanding Payments"
           value={formatCurrency(metrics.outstandingPayments)}
-          sub={`${metrics.unverifiedPaymentCount} jobs unverified`}
+          sub={t('dash.sub.jobsUnverified', { n: metrics.unverifiedPaymentCount })}
           icon={Clock}
           color={metrics.outstandingPayments > 0 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}
           to="/payment-alerts"
@@ -130,7 +132,7 @@ export default function FinanceAtAGlance({ soldQuotes, quoteReports, materialOrd
         <StatCard
           label="Commissions Payable"
           value={formatCurrency(metrics.commissionsPayable)}
-          sub={`${metrics.unpaidCommissionsCount} unpaid consultants`}
+          sub={t('dash.sub.unpaidConsultants', { n: metrics.unpaidCommissionsCount })}
           icon={BadgeCheck}
           color={metrics.commissionsPayable > 0 ? 'bg-purple-100 text-purple-700' : 'bg-slate-100 text-slate-600'}
           to="/finance"
@@ -154,7 +156,7 @@ export default function FinanceAtAGlance({ soldQuotes, quoteReports, materialOrd
         <StatCard
           label="Avg Margin"
           value={`${metrics.avgMarginPct}%`}
-          sub={`${metrics.soldCount} sold jobs`}
+          sub={t('dash.sub.soldJobs', { n: metrics.soldCount })}
           icon={Percent}
           color="bg-indigo-100 text-indigo-700"
           to={isContractAdmin ? undefined : '/reporting'}
@@ -162,7 +164,7 @@ export default function FinanceAtAGlance({ soldQuotes, quoteReports, materialOrd
         <StatCard
           label="Total PO Value"
           value={formatCurrency(metrics.totalPOValue)}
-          sub={`${(materialOrders || []).length} purchase orders`}
+          sub={t('dash.sub.purchaseOrders', { n: (materialOrders || []).length })}
           icon={DollarSign}
           color="bg-teal-100 text-teal-600"
           to="/finance"

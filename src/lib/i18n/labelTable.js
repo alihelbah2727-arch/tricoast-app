@@ -16,6 +16,7 @@
  */
 
 import { FR_QUOTE_LABELS } from '@/lib/i18n/frQuoteBuilder';
+import { FR_DASHBOARD_LABELS } from '@/lib/i18n/frDashboard';
 
 export const FR_LABELS = {
   // ── Quote document labels (preview, scope, contract) ────────────────────
@@ -475,7 +476,7 @@ export const FR_LABELS = {
 export function labelFr(value) {
   if (value == null) return value;
   const text = String(value).trim();
-  return FR_LABELS[text] ?? FR_QUOTE_LABELS[text] ?? value;
+  return FR_LABELS[text] ?? FR_QUOTE_LABELS[text] ?? FR_DASHBOARD_LABELS[text] ?? value;
 }
 
 /**
@@ -500,6 +501,7 @@ export function hasLabelFr(value) {
   const text = String(value).trim();
   return (
     Object.prototype.hasOwnProperty.call(FR_LABELS, text) ||
-    Object.prototype.hasOwnProperty.call(FR_QUOTE_LABELS, text)
+    Object.prototype.hasOwnProperty.call(FR_QUOTE_LABELS, text) ||
+    Object.prototype.hasOwnProperty.call(FR_DASHBOARD_LABELS, text)
   );
 }

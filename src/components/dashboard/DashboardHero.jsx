@@ -1,39 +1,45 @@
 import React from 'react';
 import { format } from 'date-fns';
+import { fr } from 'date-fns/locale';
 import { BellRing } from 'lucide-react';
 import DateRangeFilter from '@/components/shared/DateRangeFilter';
 import { firstNameOf } from '@/lib/displayName';
+import { useLanguage } from '@/lib/LanguageContext';
 
 const HERO_IMAGE = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/c66ca7fc9_generated_317fc7bb.jpg';
 
+// Labels are looked up by key so the hero follows the interface language
+// (French inside Quebec, English everywhere else).
 const VIEWS = [
-  { id: 'today', label: 'Today' },
-  { id: 'calendar', label: 'Calendar' },
+  { id: 'today', labelKey: 'dash.hero.today' },
+  { id: 'calendar', labelKey: 'dash.hero.calendar' },
 ];
 
-const INSPIRATIONS = [
-  'Every great renovation starts with a single conversation.',
-  'Today is a perfect day to turn a customer\'s vision into reality.',
-  'Small progress today builds tomorrow\'s pipeline.',
-  'Kind words open doors — go make someone\'s day.',
-  'Discipline is doing the boring follow-up so the dream can happen.',
-  'A clean quote today is a signed contract tomorrow.',
-  'Lead with empathy, close with confidence.',
-  'Excellence is the next 5 minutes. Show up for them.',
-  'Be the rep your customers tell their friends about.',
-  'Progress beats perfection — take the next step.',
+const INSPIRATION_KEYS = [
+  'dash.hero.inspiration.0',
+  'dash.hero.inspiration.1',
+  'dash.hero.inspiration.2',
+  'dash.hero.inspiration.3',
+  'dash.hero.inspiration.4',
+  'dash.hero.inspiration.5',
+  'dash.hero.inspiration.6',
+  'dash.hero.inspiration.7',
+  'dash.hero.inspiration.8',
+  'dash.hero.inspiration.9',
 ];
 
 export default function DashboardHero({ user, showFilter, dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, managerRegion, view = 'today', setView, pendingCount = 0, notificationsCount = 0, onNotificationClick }) {
-  const inspiration = INSPIRATIONS[new Date().getDate() % INSPIRATIONS.length];
+  const { t, isFrench } = useLanguage();
+  const dateLocale = isFrench ? fr : undefined;
+  const inspiration = t(INSPIRATION_KEYS[new Date().getDate() % INSPIRATION_KEYS.length]);
   const totalAlerts = pendingCount + notificationsCount;
-  const activeView = VIEWS.find(v => v.id === view)?.label || 'Today';
-  const firstName = firstNameOf(user?.full_name) || 'there';
+  const activeView = t(VIEWS.find(v => v.id === view)?.labelKey || 'dash.hero.today');
+  const firstName = firstNameOf(user?.full_name) || t('dash.hero.there');
   const greeting = (() => {
     const h = new Date().getHours();
-    if (h < 12) return 'Good morning';
-    if (h < 17) return 'Good afternoon';
-    return 'Good evening';
+    if (h < 12) return t('dash.hero.greetingMorning');
+    if (h < 17) return t('dash.hero.greetingAfternoon');
+    return t('dash.hero.greetingEvening');
   })();
 
   return (
@@ -43,14 +49,14 @@ export default function DashboardHero({ user, showFilter, dateRange, setDateRang
       <div className="exec-rise relative flex min-h-[360px] flex-col justify-between gap-8 p-6 text-[#f7f4ed] sm:p-10 lg:min-h-[420px] lg:p-12">
         <div>
           <span className="exec-label text-[#f7f4ed]/80">
-            {activeView} · {format(new Date(), 'EEEE, MMMM d, yyyy')}
+            {activeView} · {format(new Date(), isFrench ? 'EEEE d MMMM yyyy' : 'EEEE, MMMM d, yyyy', { locale: dateLocale })}
           </span>
           <h1 className="exec-head mt-5 max-w-[900px] text-[38px] leading-[0.95] tracking-[-0.01em] sm:text-[54px] lg:text-[72px]">
             {greeting}, {firstName}
           </h1>
           <p className="mt-5 max-w-xl text-[13px] italic leading-relaxed text-[#f7f4ed]/75">✨ {inspiration}</p>
           {managerRegion && (
-            <span className="exec-label mt-4 inline-block border border-[#f7f4ed]/40 px-2.5 py-1 text-[#f7f4ed]">{managerRegion} Region</span>
+            <span className="exec-label mt-4 inline-block border border-[#f7f4ed]/40 px-2.5 py-1 text-[#f7f4ed]">{managerRegion} {t('dash.hero.region')}</span>
           )}
         </div>
 
@@ -63,7 +69,7 @@ export default function DashboardHero({ user, showFilter, dateRange, setDateRang
                 onClick={() => setView?.(v.id)}
                 className={`exec-btn ${view === v.id ? 'exec-btn-on' : ''}`}
               >
-                {v.label}
+                {t(v.labelKey)}
               </button>
             ))}
           </div>
@@ -72,13 +78,13 @@ export default function DashboardHero({ user, showFilter, dateRange, setDateRang
             <button
               type="button"
               onClick={onNotificationClick}
-              title={`${pendingCount} pending approval(s) · ${notificationsCount} unread mention(s)`}
+              title={t('dash.hero.pendingTitle', { pending: pendingCount, mentions: notificationsCount })}
               className="exec-btn flex items-center gap-2 lg:ml-auto"
             >
               <BellRing className="h-4 w-4" />
               <span>{totalAlerts}</span>
-              {pendingCount > 0 && <span className="hidden md:inline">· {pendingCount} approvals</span>}
-              {notificationsCount > 0 && <span className="hidden md:inline">· {notificationsCount} mentions</span>}
+              {pendingCount > 0 && <span className="hidden md:inline">· {pendingCount} {t('dash.hero.approvals')}</span>}
+              {notificationsCount > 0 && <span className="hidden md:inline">· {notificationsCount} {t('dash.hero.mentions')}</span>}
             </button>
           ) : null}
 

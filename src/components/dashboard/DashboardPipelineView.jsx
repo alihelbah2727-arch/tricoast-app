@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Activity, FileText, DollarSign, ShieldCheck } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { formatPersonName } from '@/lib/displayName';
+import { useLanguage } from '@/lib/LanguageContext';
 
 const STATUS_COLORS = {
   New: 'bg-[#f7f4ed] text-[#5b6577]',
@@ -28,6 +29,7 @@ function MiniStat({ icon: Icon, label, value, sub, accent }) {
 }
 
 export default function DashboardPipelineView({ quotes = [], projectedRevenue = 0, pipelineValue = null, pipelineCount = null, pendingApprovals = 0 }) {
+  const { t } = useLanguage();
   const sorted = [...quotes].sort(
     (a, b) => new Date(b.updated_date || b.created_date || b.date || 0) - new Date(a.updated_date || a.created_date || a.date || 0)
   );
@@ -40,7 +42,7 @@ export default function DashboardPipelineView({ quotes = [], projectedRevenue = 
           icon={DollarSign}
           label="Pipeline (Sold)"
           value={pipelineValue == null ? '—' : formatCurrency(pipelineValue)}
-          sub={pipelineCount != null ? `${pipelineCount} jobs in progress` : undefined}
+          sub={pipelineCount != null ? t('dash.pipeline.jobsInProgress', { n: pipelineCount }) : undefined}
           accent="bg-emerald-100 text-emerald-700"
         />
         <MiniStat icon={Activity} label="Projected Revenue" value={formatCurrency(projectedRevenue)} accent="bg-violet-100 text-violet-700" />
