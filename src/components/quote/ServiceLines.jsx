@@ -20,7 +20,7 @@ import ServiceTypePicker from '@/components/quote/ServiceTypePicker';
 import LineItemPicker from '@/components/quote/LineItemPicker';
 import { useLanguage } from '@/lib/LanguageContext';
 
-function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, isPOOrderer, hidePrices, salesRepPriceAdjustment = 0, readOnly = false, canBypassApproval = false, showPriceAdjBadge = false, quoteId, quoteNumber, descriptionPreferences = {}, onOpenCatalog }) {
+function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, isPOOrderer, hidePrices, salesRepPriceAdjustment = 0, readOnly = false, canBypassApproval = false, showPriceAdjBadge = false, quoteId, quoteNumber, descriptionPreferences = {}, onOpenCatalog, currentUserEmail = '' }) {
   // "Home Renos" resolves to the Full Kitchen Renovation catalog (no Services rows
   // are tagged "Home Renos" — they're tagged kitchen). Keep every other type as-is.
   const effectiveReno = effectiveRenoType(renovationType);
@@ -346,6 +346,28 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
     }]);
   };
 
+  // Approving here records the decision exactly as the Approvals page does:
+  // status, approver and decision time together. The decision time is what lets
+  // the save tell a later deliberate edit (scope prices, wording, price) apart
+  // from a stale editor copy, so approving without it made every following edit
+  // look stale and get reverted to the values stored at approval.
+  const stampApproval = (row) => {
+    if (!canBypassApproval) return row;
+    row.approval_status = 'Approved';
+    row.approved_by = currentUserEmail || row.approved_by || '';
+    row.approved_at = new Date().toISOString();
+    row.approved_unit_price = row.unit_price || 0;
+    return row;
+  };
+
+  const approveRow = (idx) => {
+    setServiceItems(prev => {
+      const updated = [...prev];
+      updated[idx] = stampApproval({ ...updated[idx] });
+      return updated;
+    });
+  };
+
   const updateRow = (idx, field, value) => {
     setServiceItems(prev => {
       const updated = [...prev];
@@ -363,6 +385,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
         updated[idx].is_custom = isNowCustom;
         if (!(isNowCustom && updated[idx].approval_status === 'Approved')) {
           updated[idx].approval_status = isNowCustom ? (canBypassApproval ? 'Approved' : 'Pending') : 'N/A';
+          if (isNowCustom) stampApproval(updated[idx]);
         }
         updated[idx].sort_order = CONSTRUCTION_ORDER.indexOf(value) + 1;
       }
@@ -591,6 +614,9 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
             is_custom: true,
             is_optional: false,
             approval_status: canBypassApproval ? 'Approved' : 'Pending',
+            approved_by: canBypassApproval ? currentUserEmail : undefined,
+            approved_at: canBypassApproval ? new Date().toISOString() : undefined,
+            approved_unit_price: canBypassApproval ? 0 : undefined,
             sort_order: 4,
             quote_id: '',
             scope_labour_prices: { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0 },
@@ -846,7 +872,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                           <Button variant="outline" size="sm" className="h-7 text-xs border-amber-300 text-amber-700 hover:bg-amber-50" onClick={() => updateRow(idx, 'approval_status', 'Pending')}>Send for Approval</Button>
                         )}
                         {canBypassApproval && item.approval_status === 'Pending' && (
-                          <Button variant="outline" size="sm" className="h-7 text-xs border-emerald-300 text-emerald-700 hover:bg-emerald-50" onClick={() => updateRow(idx, 'approval_status', 'Approved')}>{label('Mark as Approved')}</Button>
+                          <Button variant="outline" size="sm" className="h-7 text-xs border-emerald-300 text-emerald-700 hover:bg-emerald-50" onClick={() => approveRow(idx)}>{label('Mark as Approved')}</Button>
                         )}
                       </div>
                     )}
@@ -902,6 +928,9 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
             is_custom: true,
             is_optional: false,
             approval_status: canBypassApproval ? 'Approved' : 'Pending',
+            approved_by: canBypassApproval ? currentUserEmail : undefined,
+            approved_at: canBypassApproval ? new Date().toISOString() : undefined,
+            approved_unit_price: canBypassApproval ? 0 : undefined,
             sort_order: 4,
             quote_id: '',
             scope_labour_prices: { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0 },
@@ -1103,7 +1132,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                                 <Button variant="outline" size="sm" className="h-7 text-xs border-amber-300 text-amber-700 hover:bg-amber-50" onClick={() => updateRow(idx, 'approval_status', 'Pending')}>Send for Approval</Button>
                               )}
                               {canBypassApproval && item.approval_status === 'Pending' && (
-                                <Button variant="outline" size="sm" className="h-7 text-xs border-emerald-300 text-emerald-700 hover:bg-emerald-50" onClick={() => updateRow(idx, 'approval_status', 'Approved')}>{label('Mark as Approved')}</Button>
+                                <Button variant="outline" size="sm" className="h-7 text-xs border-emerald-300 text-emerald-700 hover:bg-emerald-50" onClick={() => approveRow(idx)}>{label('Mark as Approved')}</Button>
                               )}
                             </div>
                           )}

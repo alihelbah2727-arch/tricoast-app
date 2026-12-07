@@ -302,6 +302,12 @@ export default async function(req) {
       const incomingDecidedAt = incoming.approved_at ? Date.parse(incoming.approved_at) : 0;
       const resetAt = incoming.approval_reset_at ? Date.parse(incoming.approval_reset_at) : 0;
       if (resetAt && resetAt >= decidedAt) return incoming;
+      // A decision stored without a timestamp (approved straight from the Quote
+      // Builder, which recorded the status alone) can't be told apart from a
+      // stale copy — and treating the editor's row as stale silently reverted the
+      // approver's own scope pricing and wording on the next save. With no
+      // decision time to compare against, the payload the approver just saved wins.
+      if (!decidedAt) return incoming;
       // A copy carrying the stored decision's own timestamp was loaded AFTER that
       // decision, so its edits (a re-price, a rewording) are deliberate.
       if (incomingStatus && incomingStatus !== 'Pending' && incomingDecidedAt && incomingDecidedAt >= decidedAt) {
