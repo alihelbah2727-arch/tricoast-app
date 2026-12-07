@@ -11,6 +11,8 @@ import { toast } from 'sonner';
 import InlineDiscussionCell from '@/components/quote/InlineDiscussionCell';
 import QuoteEngagementBadge from '@/components/quote/QuoteEngagementBadge';
 import { formatPersonName } from '@/lib/displayName';
+import { useLanguage } from '@/lib/LanguageContext';
+import { localizeQuoteNote } from '@/lib/i18n/quoteNoteFr';
 
 const QUOTE_STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
 
@@ -46,6 +48,7 @@ export default function QuoteRow({
   onOpenQuote,
   engagement = null,
 }) {
+  const { isFrench } = useLanguage();
   // AFS add-on quotes open straight into the AFS configurator.
   const isAfs = getAddOnType(q) === 'afs';
   const quoteUrl = `/quote/${q.id}${isAfs ? '?afs=1' : ''}`;
@@ -173,7 +176,7 @@ export default function QuoteRow({
       )}
       <td className="px-2 py-3">
         {q.notes ? (
-          <p className="text-xs text-muted-foreground line-clamp-2 whitespace-pre-wrap">{q.notes}</p>
+          <p className="text-xs text-muted-foreground line-clamp-2 whitespace-pre-wrap">{localizeQuoteNote(q.notes, isFrench)}</p>
         ) : (
           <span className="text-xs text-muted-foreground/40 italic">—</span>
         )}

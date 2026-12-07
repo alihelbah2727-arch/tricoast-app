@@ -11,6 +11,7 @@ import QuoteLineItemsSectioned from '@/components/sales/QuoteLineItemsSectioned'
 import { fetchCompleteRecords } from '@/lib/kpiFetch';
 import { formatPersonName } from '@/lib/displayName';
 import { useLanguage } from '@/lib/LanguageContext';
+import { localizeQuoteNote } from '@/lib/i18n/quoteNoteFr';
 
 // Lazy-load the full Quote Builder and Quote Preview so the summary-only path
 // (and the standalone /quotes page that never opens this modal) doesn't pay
@@ -56,7 +57,7 @@ function EmbeddedPreview({ quoteId, onExitToSummary }) {
 export default function QuotePreviewModal({ quoteId, onClose }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const { label, formatDate } = useLanguage();
+  const { label, formatDate, isFrench } = useLanguage();
   const [editorMode, setEditorMode] = useState(false);
   const [previewMode, setPreviewMode] = useState(false);
   const [afsLaunch, setAfsLaunch] = useState(false);
@@ -240,7 +241,7 @@ export default function QuotePreviewModal({ quoteId, onClose }) {
                 {quote.notes && (
                   <div>
                     <h4 className="text-sm font-bold text-foreground mb-1">{label('Notes')}</h4>
-                    <p className="text-sm text-muted-foreground whitespace-pre-wrap">{quote.notes}</p>
+                    <p className="text-sm text-muted-foreground whitespace-pre-wrap">{localizeQuoteNote(quote.notes, isFrench)}</p>
                   </div>
                 )}
               </div>
