@@ -103,14 +103,14 @@ export function MilestoneCommissionCell({ milestone: m, saving, disabled, onUpda
           amount={paid}
           saving={saving}
           disabled={disabled}
-          onSave={(v) => onUpdate(m.commissionPaidKey, v)}
+          onSave={(v) => onUpdate(v)}
         />
         <CommissionMarkPaidButton
           commissionShare={m.commissionShare}
           commissionPaid={paid}
           saving={saving}
           disabled={disabled}
-          onMarkPaid={(v) => onUpdate(m.commissionPaidKey, v)}
+          onMarkPaid={(v) => onUpdate(v)}
         />
         {showInvoice && (
           <div className="mt-1 pt-1 w-full border-t border-border/60">
