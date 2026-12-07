@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
 import { Upload, FileText, CheckCircle2, AlertTriangle, XCircle, Loader2, Download } from 'lucide-react';
+import { fetchNextLeadNumber } from '@/lib/leadNumberClient';
 
 // Expected CSV columns (case-insensitive, flexible names)
 const COLUMN_MAP = {
@@ -154,6 +155,9 @@ export default function BulkImportDialog({ open, onClose, existingLeads, salesRe
     // Build a working set of existing leads + leads created during this import for duplicate/parent detection
     const workingLeads = [...existingLeads];
 
+    // L19: one number fetched up front, then counted up per created lead (as leadBulkImport does)
+    let nextNumber = parseInt((await fetchNextLeadNumber(base44)) || '0', 10) || 0;
+
     for (const lead of preview.mapped) {
       if (!lead.customer_name.trim()) { skipped++; continue; }
 
@@ -192,6 +196,7 @@ export default function BulkImportDialog({ open, onClose, existingLeads, salesRe
         assigned_to_email: assignment.assigned_to_email,
         assigned_to_name: assignment.assigned_to_name,
         parent_lead_id: parentLead ? parentLead.id : undefined,
+        ...(nextNumber && !lead.lead_number ? { lead_number: String(nextNumber++) } : {}),
       };
 
       const newLead = await base44.entities.Lead.create(payload);

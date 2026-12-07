@@ -76,7 +76,8 @@ Deno.serve(async (req) => {
 
     // Fetch quotes and reports in parallel
     const [quotes, reports] = await Promise.all([
-      base44.asServiceRole.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] } }, '-created_date', 500),
+      // L27: every sold quote, not only the newest 500 (the export runs in one pass, so older sold jobs were never exported)
+      readAll(base44.asServiceRole.entities.Quote, { status: { $in: ['Sold', 'Sold Paid in Full'] } }).then((r) => r.items),
       readAll(base44.asServiceRole.entities.QuoteReport, {}).then((r) => r.items), // L27: every schedule, so older sold quotes are not exported without theirs
     ]);
 

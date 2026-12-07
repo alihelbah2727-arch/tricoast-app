@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { canWriteLeadAssignment, isSalesConsultant, withoutLeadAssignment, claimLeadForSelf } from '@/lib/leadAssignment';
+import { fetchNextLeadNumber } from '@/lib/leadNumberClient';
 
 export default function Customers() {
   const [search, setSearch] = useState('');
@@ -71,6 +72,9 @@ export default function Customers() {
         assigned_to_email: currentUser?.email || '',
         assigned_to_name: currentUser?.full_name || '',
       };
+      // L19: number the lead when it is created (it used to be saved with none)
+      const leadNumber = await fetchNextLeadNumber(base44);
+      if (leadNumber) leadPayload.lead_number = leadNumber;
       // Only the roles the Lead entity allows may send the assignment fields;
       // everyone else saves without them (a consultant then claims the lead).
       const canAssign = canWriteLeadAssignment(currentUser);

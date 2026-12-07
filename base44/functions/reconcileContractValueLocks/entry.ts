@@ -5,6 +5,7 @@ import {
   eligibleForLock,
   lockFlags,
   LOCKED_STATUSES,
+  pickLock,
   settleNewLock,
 } from '../../shared/contractLock.ts';
 
@@ -34,8 +35,9 @@ export default async function (req) {
       const quote = await retryWithBackoff(() => base44.asServiceRole.entities.Quote.get(body.quote_id));
       if (!quote) return Response.json({ error: 'Quote not found' }, { status: 404 });
       const existing = await retryWithBackoff(() => base44.asServiceRole.entities.ContractValueLock.filter({ quote_id: quote.id }));
-      if (existing && existing[0]) {
-        return Response.json({ locked: false, reason: 'already_locked', lock_id: existing[0].id });
+      const current = pickLock(existing, quote); // L20: the lock that counts, not the first listed
+      if (current) {
+        return Response.json({ locked: false, reason: 'already_locked', lock_id: current.id });
       }
       const eligibility = eligibleForLock(quote);
       if (!eligibility.eligible) {
@@ -58,7 +60,11 @@ export default async function (req) {
       });
       const created = await base44.asServiceRole.entities.ContractValueLock.create(record);
       const lock = await settleNewLock(base44, quote.id, created); // C03
-      if (lock.id === created.id) await base44.asServiceRole.entities.Quote.update(quote.id, lockFlags(lock.id, 'reconciled', now));
+      if (lock.id !== created.id) {
+        // Another run locked it first: report the lock that was kept, not this deleted one.
+        return Response.json({ locked: false, reason: 'already_locked', lock_id: lock.id });
+      }
+      await base44.asServiceRole.entities.Quote.update(quote.id, lockFlags(lock.id, 'reconciled', now));
       return Response.json({
         locked: true,
         quote_number: quote.quote_number,
@@ -88,10 +94,12 @@ export default async function (req) {
 
     // One read per entity for the whole batch instead of a read per quote.
     const ids = targets.map((q) => q.id);
-    const [allServices, allMaterials, allChildren] = await Promise.all([
+    const [allServices, allMaterials, allChildren, priorLocks] = await Promise.all([
       retryWithBackoff(() => base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id: { $in: ids } }, { limit: 2000 })),
       retryWithBackoff(() => base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: { $in: ids } }, { limit: 2000 })),
       retryWithBackoff(() => base44.asServiceRole.entities.Quote.filter({ parent_quote_id: { $in: ids } }, { limit: 500 })),
+      // C03: a quote can already have a lock record while its "locked" flag is missing; never add a second one
+      retryWithBackoff(() => base44.asServiceRole.entities.ContractValueLock.filter({ quote_id: { $in: ids } }, { limit: 2000 })),
     ]);
     const group = (rows, key) => (rows || []).reduce((acc, r) => {
       (acc[r[key]] = acc[r[key]] || []).push(r);
@@ -101,10 +109,21 @@ export default async function (req) {
     const serviceMap = group(allServices, 'quote_id');
     const materialMap = group(allMaterials, 'quote_id');
     const childMap = group(allChildren, 'parent_quote_id');
+    const lockMap = group(priorLocks, 'quote_id');
+
+    // Quotes that already have a lock only get their flags pointed back at it (as lockContractValue does).
+    const repointed = [];
+    for (const quote of targets) {
+      const current = pickLock(lockMap[quote.id], quote);
+      if (current) repointed.push({ id: quote.id, ...lockFlags(current.id, current.locked_trigger || 'reconciled', current.locked_at || now) });
+    }
+    if (repointed.length) await base44.asServiceRole.entities.Quote.bulkUpdate(repointed);
+    const hasLock = new Set(repointed.map((r) => r.id));
 
     const records = [];
     const meta = [];
     for (const quote of targets) {
+      if (hasLock.has(quote.id)) continue;
       const eligibility = eligibleForLock(quote);
       if (!eligibility.eligible) continue;
       const record = buildLockRecord({
@@ -124,10 +143,12 @@ export default async function (req) {
     let lockedCount = 0;
     if (records.length) {
       const created = await base44.asServiceRole.entities.ContractValueLock.bulkCreate(records);
-      const quotePatch = (created || []).map((lock) => ({
-        id: lock.quote_id,
-        ...lockFlags(lock.id, 'reconciled', now),
-      }));
+      // C03: a lock made by another run in the meantime wins; ours is removed and the quote is not re-pointed
+      const quotePatch = [];
+      for (const mine of created || []) {
+        const kept = await settleNewLock(base44, mine.quote_id, mine);
+        if (kept.id === mine.id) quotePatch.push({ id: mine.quote_id, ...lockFlags(mine.id, 'reconciled', now) });
+      }
       if (quotePatch.length) await base44.asServiceRole.entities.Quote.bulkUpdate(quotePatch);
       lockedCount = quotePatch.length;
 
@@ -154,6 +175,7 @@ export default async function (req) {
     return Response.json({
       processed: targets.length,
       locked: lockedCount,
+      repointed: repointed.length, // already had a lock record; only the quote's lock flags were restored
       remaining: (remainingSold || 0) + (remainingSigned || 0),
       review: meta.filter((m) => m.status === 'mismatch_review'),
       reconciled: meta.filter((m) => m.status !== 'mismatch_review'),

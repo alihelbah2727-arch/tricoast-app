@@ -548,6 +548,9 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
       booking_id: bookingIdValue,
       source: isPrivateLead ? 'Private Lead' : form.source,
       parent_lead_id: parentLead ? parentLead.id : undefined,
+      // L19: save the number generated above (it used to be fetched and then dropped, so new
+      // leads had none until someone opened and saved them in the edit dialog)
+      ...(leadNumber ? { lead_number: String(leadNumber) } : {}),
     });
   };
 

@@ -5,6 +5,7 @@ import {
   eligibleForLock,
   isContractLocked,
   lockFlags,
+  pickLock,
   settleNewLock,
 } from '../../shared/contractLock.ts';
 
@@ -38,7 +39,7 @@ export default async function (req) {
     ]);
     if (!quote) return Response.json({ locked: false, reason: 'quote_not_found' });
 
-    const existing = locks && locks[0];
+    const existing = pickLock(locks, quote); // L20: the lock the quote points to, else the oldest
     if (existing) {
       // Idempotent: a repeat Sold/sign event, a reopen or a re-run never replaces
       // the snapshot — only the quote's lock flags are re-asserted if missing.
@@ -85,7 +86,11 @@ export default async function (req) {
 
     const created = await base44.asServiceRole.entities.ContractValueLock.create(record);
     const lock = await settleNewLock(base44, quoteId, created); // C03: one lock per quote, even if two runs raced
-    if (lock.id !== created.id) return Response.json({ locked: false, reason: 'Already locked', lock_id: lock.id });
+    // Another run locked the quote first: the quote IS locked (same answer as a repeat event),
+    // so the Contract Value panel refreshes instead of showing an error.
+    if (lock.id !== created.id) {
+      return Response.json({ locked: true, already_locked: true, lock_id: lock.id, total: lock.original?.total ?? null, reconciliation_status: lock.reconciliation_status });
+    }
     await base44.asServiceRole.entities.Quote.update(quoteId, lockFlags(lock.id, eligibility.trigger, now));
 
     try {

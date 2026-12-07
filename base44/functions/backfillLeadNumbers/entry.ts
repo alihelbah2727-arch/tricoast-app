@@ -1,4 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { readAll } from '../../shared/readAll.ts';
+import { maxLeadNumber } from '../../shared/leadNumber.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -12,19 +14,12 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
     }
 
-    // Fetch all leads
-    const leads = await base44.asServiceRole.entities.Lead.list('-created_date', 10000);
-    
-    // Find the highest existing lead_number
-    let maxNumber = 1000;
-    leads.forEach(lead => {
-      if (lead.lead_number) {
-        const num = parseInt(lead.lead_number, 10);
-        if (!isNaN(num) && num > maxNumber) {
-          maxNumber = num;
-        }
-      }
-    });
+    // Fetch all leads (L19: every lead, not only the newest 10,000), only the fields needed
+    const { items: leads, truncated } = await readAll(base44.asServiceRole.entities.Lead, {}, { fields: ['id', 'lead_number', 'created_date'] });
+    if (truncated) return Response.json({ error: 'Too many leads to read safely in one run; nothing was changed.' }, { status: 409 });
+
+    // Find the highest existing lead_number (same rule as every other place that numbers leads)
+    let maxNumber = maxLeadNumber(leads);
 
     // Filter leads without lead_number and assign sequentially
     const leadsToUpdate = leads.filter(lead => !lead.lead_number);

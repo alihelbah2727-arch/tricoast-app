@@ -13,6 +13,7 @@ import LeadFormFields from '@/components/leads/LeadFormFields';
 import { EMPTY_FORM } from '@/lib/leadFormConfig';
 import { customerMatchEmail } from '@/lib/genericEmail';
 import { canWriteLeadAssignment, isSalesConsultant, withoutLeadAssignment, claimLeadForSelf } from '@/lib/leadAssignment';
+import { fetchNextLeadNumber } from '@/lib/leadNumberClient';
 
 // Any message that means "the app could not get its data right now" is shown as
 // the friendly busy notice instead of the technical wording behind it — a rate
@@ -201,6 +202,9 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
         date_lead_captured: new Date().toISOString().split('T')[0],
         parent_lead_id: parentLead ? parentLead.id : undefined,
       };
+      // L19: number the lead when it is created (it used to be saved with none)
+      const leadNumber = await fetchNextLeadNumber(base44);
+      if (leadNumber) leadPayload.lead_number = leadNumber;
       // Only the roles the Lead entity allows may send the assignment fields;
       // everyone else saves without them (a consultant then claims the lead).
       const canAssign = canWriteLeadAssignment(user);

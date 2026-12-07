@@ -10,11 +10,24 @@ export const READ_MAX = 20000;
 export async function readAll(entity: any, query: Record<string, unknown> = {}, { sort = '-created_date', pageSize = READ_PAGE, max = READ_MAX, fields }: { sort?: string; pageSize?: number; max?: number; fields?: string[] } = {}) {
   // deno-lint-ignore no-explicit-any
   const items: any[] = [];
+  const seen = new Set();
+  // Paging by position (skip) over a sort that can tie (records created in the same instant)
+  // may return a record on two pages; it is kept once. A record deleted mid-read can still
+  // shift one record past a page boundary: callers that must not miss anything should re-check.
+  if (fields && !fields.includes('id')) fields = ['id', ...fields];
   for (let skip = 0; ; skip += pageSize) {
     const page = fields ? await entity.filter(query, sort, pageSize, skip, fields) : await entity.filter(query, sort, pageSize, skip);
     const batch = Array.isArray(page) ? page : (page?.items || []);
-    items.push(...batch);
-    if (items.length >= max) return { items: items.slice(0, max), truncated: true };
+    for (const r of batch) {
+      const key = r?.id ?? r;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      items.push(r);
+    }
+    if (items.length >= max) {
+      console.warn(`readAll: stopped at the safety limit of ${max} records; the result is incomplete`);
+      return { items: items.slice(0, max), truncated: true };
+    }
     if (batch.length < pageSize) return { items, truncated: false };
   }
 }

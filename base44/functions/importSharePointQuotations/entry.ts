@@ -65,7 +65,9 @@ Deno.serve(async (req) => {
     }
 
     // Get existing imported quotes to avoid duplicates
-    const { items: existingQuotes } = await readAll(base44.asServiceRole.entities.Quote, {}, { fields: ['id', 'sharepoint_id'] }); // L27: all quotes, not the newest 2,000
+    const { items: existingQuotes, truncated } = await readAll(base44.asServiceRole.entities.Quote, {}, { fields: ['id', 'sharepoint_id'] }); // L27: all quotes, not the newest 2,000
+    // The duplicate guard needs every quote: with an incomplete list it would import copies
+    if (truncated) return Response.json({ error: 'Too many quotes to check for duplicates safely; nothing was imported.' }, { status: 409 });
     const existingSharePointIds = new Set(
       existingQuotes.filter(q => q.sharepoint_id).map(q => q.sharepoint_id)
     );
