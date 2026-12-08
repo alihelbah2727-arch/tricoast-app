@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -20,6 +20,8 @@ import { requiresClosingReason } from '@/lib/closingReasons';
 // limit, or the read guard giving up after it waited out that limit.
 const BUSY_ERROR_PATTERN = /rate limit|limit exceeded|traffic volume|recovery window|429/i;
 
+const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 const emptyNewLeadForm = (user) => ({
   ...EMPTY_FORM,
   region: user?.region || '',
@@ -36,6 +38,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
   const queryClient = useQueryClient();
   const [mode, setMode] = useState(null); // 'existing' | 'new'
   const [leadSearch, setLeadSearch] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
   const [selectedLead, setSelectedLead] = useState(null);
   const [siteVisitDate, setSiteVisitDate] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -53,30 +56,46 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
     return `PL-${num}`;
   };
 
-  const { data: leads = [], isLoading: leadsLoading } = useQuery({
+  // Debounce the search box so a typed name becomes one server-side search.
+  useEffect(() => {
+    const t = setTimeout(() => setSearchTerm(leadSearch.trim()), 250);
+    return () => clearTimeout(t);
+  }, [leadSearch]);
+
+  // Recent leads, used only by the new-lead flow's duplicate / parent lookup.
+  const { data: leads = [] } = useQuery({
     queryKey: ['leads-for-quote-dialog', user?.email, user?.role],
-    queryFn: () => {
-      const q = {};
-      if (user?.role === 'user') q.assigned_to_email = user.email;
-      return base44.entities.Lead.filter(q, '-created_date', 200);
-    },
-    enabled: open && (mode === 'existing' || mode === 'new'),
+    queryFn: () => base44.entities.Lead.filter({}, '-created_date', 200),
+    enabled: open && mode === 'new',
   });
 
-  const filteredLeads = leads.filter(l => {
-    if (!leadSearch) return true;
-    const s = leadSearch.toLowerCase();
-    return (
-      l.customer_name?.toLowerCase().includes(s) ||
-      l.phone?.includes(s) ||
-      l.email?.toLowerCase().includes(s) ||
-      l.address?.toLowerCase().includes(s)
-    );
+  // Existing-lead search: filtered server-side across every lead the signed-in
+  // user is allowed to see, so a lead shown on the Leads page is always findable
+  // here — not only the newest 200 records.
+  const { data: leadResults = [], isLoading: leadsLoading } = useQuery({
+    queryKey: ['leads-for-quote-search', user?.email, searchTerm],
+    queryFn: () => {
+      const query = {};
+      if (searchTerm) {
+        const rx = { $regex: escapeRegex(searchTerm), $options: 'i' };
+        query.$or = [
+          { customer_name: rx },
+          { email: rx },
+          { address: rx },
+          { booking_id: rx },
+          { lead_number: rx },
+          { phone: { $regex: escapeRegex(searchTerm) } },
+        ];
+      }
+      return base44.entities.Lead.filter(query, '-created_date', 50);
+    },
+    enabled: open && mode === 'existing',
   });
 
   const reset = () => {
     setMode(null);
     setLeadSearch('');
+    setSearchTerm('');
     setSelectedLead(null);
     setSiteVisitDate('');
     setError('');
@@ -304,9 +323,9 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
             <div className="max-h-52 overflow-y-auto border rounded-lg divide-y">
               {leadsLoading ? (
                 <div className="flex justify-center py-6"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
-              ) : filteredLeads.length === 0 ? (
+              ) : leadResults.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-6">No leads found</p>
-              ) : filteredLeads.slice(0, 20).map(lead => (
+              ) : leadResults.map(lead => (
                 <button
                   key={lead.id}
                   onClick={() => { setSelectedLead(lead); setSiteVisitDate(lead.site_visit_date || ''); setExistingLocation({ city: '', postal_code: '' }); }}
