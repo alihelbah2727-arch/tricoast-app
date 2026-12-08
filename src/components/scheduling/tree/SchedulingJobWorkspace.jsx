@@ -205,7 +205,7 @@ function JobDetail({ job, allQuotes, materialEtaByQuote, paymentUrgency, p1Verif
 }
 
 function SchedulingJobWorkspace({
-  job, view, setView, filteredQuotes, reportMap, payment1ByQuote, payment2ByQuote, poOrderedByQuote, contractSignedByQuote,
+  job, view, setView, filteredQuotes, hubQuotes = [], reportMap, payment1ByQuote, payment2ByQuote, poOrderedByQuote, contractSignedByQuote,
   materialEtaByQuote, paymentUrgencyByQuote, payment1VerifiedByQuote, quoteReports, materialLineItems, materialOrders,
   onOpenScope, onSendScopes, onSchedule, onOpenFullDrawer, onSendGeneralLabour,
   onScopeOpenDefault, onScheduleOpenDefault, onFilterNeedsAction, schedulerLabelByQuoteId,
@@ -237,6 +237,7 @@ function SchedulingJobWorkspace({
         <>
           <DailyActivityOverview
             quotes={filteredQuotes}
+            hubQuotes={hubQuotes}
             quoteReports={quoteReports}
             materialLineItems={materialLineItems}
             payment1VerifiedByQuote={payment1VerifiedByQuote}

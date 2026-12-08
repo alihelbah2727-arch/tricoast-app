@@ -1244,6 +1244,7 @@ export default function SchedulingTreeHub() {
                 job={selectedJob}
                 view={workspaceView} setView={setWorkspaceView}
                 filteredQuotes={filteredQuotes}
+                hubQuotes={briefingQuotes}
                 reportMap={reportMap}
                 payment1ByQuote={payment1ByQuote} payment2ByQuote={payment2ByQuote}
                 poOrderedByQuote={poOrderedByQuote} contractSignedByQuote={contractSignedByQuote}

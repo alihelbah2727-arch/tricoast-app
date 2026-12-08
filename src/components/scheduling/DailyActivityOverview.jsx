@@ -121,7 +121,7 @@ function buildDailyActivity({ quotes, quoteReports, materialLineItems, leadByQuo
 /**
  * Builds a "pending for today" list — critical items that still need action.
  */
-function buildPendingItems({ quotes, payment1VerifiedByQuote, materialEtaByQuote, leadByQuoteId, reportByQuoteId = {} }) {
+function buildPendingItems({ quotes, hubQuotes = [], payment1VerifiedByQuote, materialEtaByQuote, leadByQuoteId, reportByQuoteId = {} }) {
   const pending = [];
 
   quotes.forEach(q => {
@@ -161,7 +161,27 @@ function buildPendingItems({ quotes, payment1VerifiedByQuote, materialEtaByQuote
     }
   });
 
-  return pending.map(p => tagItem(p, quotes));
+  // Scheduling Hub action queue — sold jobs the hub still lists as needing action
+  // (not yet marked actioned). Counted across the whole hub, not just the job on
+  // screen, so "All caught up" never shows while a scheduling action is open.
+  hubQuotes.forEach(q => {
+    if (q.parent_quote_id || q.scheduling_notified || q.manually_archived || q.is_deleted) return;
+    if (q.status !== 'Sold' && q.status !== 'Sold Paid in Full') return;
+    const lead = q.lead_id ? leadByQuoteId[q.lead_id] : null;
+    pending.push({
+      id: `action-${q.id}`,
+      icon: AlertTriangle,
+      color: 'text-amber-600',
+      bg: 'bg-amber-50',
+      label: `Needs action — ${q.customer_name}`,
+      sub: jobRef(q, lead),
+      linkTo: `/quote/${q.id}`,
+    });
+  });
+
+  // Hub action rows can be jobs outside the job on screen, so tag against both.
+  const tagSource = hubQuotes.length ? [...quotes, ...hubQuotes] : quotes;
+  return pending.map(p => tagItem(p, tagSource));
 }
 
 function CallCustomerDialog({ quote, onClose, onConfirm, saving }) {
@@ -209,7 +229,7 @@ function CallCustomerDialog({ quote, onClose, onConfirm, saving }) {
   );
 }
 
-export default function DailyActivityOverview({ quotes: allQuotes, quoteReports, materialLineItems, payment1VerifiedByQuote, materialEtaByQuote, schedulerLabelByQuoteId = {}, onScopeOpen, onScheduleOpen, onFilterNeedsAction, focusQuoteId = null }) {
+export default function DailyActivityOverview({ quotes: allQuotes, hubQuotes = [], quoteReports, materialLineItems, payment1VerifiedByQuote, materialEtaByQuote, schedulerLabelByQuoteId = {}, onScopeOpen, onScheduleOpen, onFilterNeedsAction, focusQuoteId = null }) {
   // Expanded by default so the day's pending actions are visible immediately;
   // the header still collapses it when the job detail is needed.
   const [open, setOpen] = useState(true);
@@ -291,7 +311,11 @@ export default function DailyActivityOverview({ quotes: allQuotes, quoteReports,
   };
 
   const activity = buildDailyActivity({ quotes, quoteReports, materialLineItems, leadByQuoteId });
-  const rawPending = buildPendingItems({ quotes: quotes.filter(q => !calledIds.has(q.id)), payment1VerifiedByQuote, materialEtaByQuote, leadByQuoteId, reportByQuoteId });
+  const rawPending = buildPendingItems({
+    quotes: quotes.filter(q => !calledIds.has(q.id)),
+    hubQuotes: hubQuotes.filter(q => !calledIds.has(q.id)),
+    payment1VerifiedByQuote, materialEtaByQuote, leadByQuoteId, reportByQuoteId,
+  });
 
   // Cap at 10 parent rows so the list stays compact; nested add-on rows ride along with their parent.
   const cappedPending = (() => {
@@ -307,7 +331,7 @@ export default function DailyActivityOverview({ quotes: allQuotes, quoteReports,
   const pending = cappedPending.map(item => {
     if (item.id.startsWith('action-')) {
       const quoteId = item.id.replace('action-', '');
-      const q = quotes.find(q => q.id === quoteId);
+      const q = quotes.find(x => x.id === quoteId) || hubQuotes.find(x => x.id === quoteId);
       return { ...item, actions: [
         { label: 'Mark Actioned', icon: CheckCircle2, loading: markingActioned === quoteId, onClick: () => markActioned(quoteId), className: 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' },
         { label: 'Open', icon: ArrowRight, onClick: () => onScopeOpen?.(q), className: 'bg-muted hover:bg-muted/80 text-foreground' },
@@ -393,7 +417,7 @@ export default function DailyActivityOverview({ quotes: allQuotes, quoteReports,
           <div className="px-2 py-2 max-h-44 overflow-y-auto">
             {tab === 'pending' && (
               pending.length === 0
-                ? <p className="text-xs text-muted-foreground text-center py-6">🎉 All caught up — no pending actions!</p>
+                ? <p className="text-xs text-muted-foreground text-center py-6">🎉 All caught up — no pending scheduling actions!</p>
                 : <OverviewItemList items={pending} schedulerLabelByQuoteId={schedulerLabelByQuoteId} />
             )}
             {tab === 'activity' && (
