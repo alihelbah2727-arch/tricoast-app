@@ -112,6 +112,7 @@ export const translations = {
     'nav.quotes': 'Quotes',
     'nav.leads': 'Leads',
     'nav.profile': 'Profile',
+    'nav.resources': 'Resources',
 
     // ── Quotation workflow ───────────────────────────────────────────────
     'quotes.title': 'Quotes',
@@ -692,6 +693,7 @@ export const translations = {
     'nav.quotes': 'Soumissions',
     'nav.leads': 'Prospects',
     'nav.profile': 'Profil',
+    'nav.resources': 'Ressources',
 
     // ── Flux de soumission ───────────────────────────────────────────────
     'quotes.title': 'Soumissions',

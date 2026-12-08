@@ -239,7 +239,7 @@ export default function ConsultantDocumentsLibrary({ user }) {
               <FolderOpen className="w-5 h-5 text-primary" />
             </div>
             <div>
-              <h2 className="font-semibold">Company Documents</h2>
+              <h2 className="font-semibold">Resources</h2>
               <p className="text-sm text-muted-foreground">
                 {documents.length} document{documents.length === 1 ? '' : 's'} in {folderCount} folder{folderCount === 1 ? '' : 's'}
               </p>

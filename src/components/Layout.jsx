@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useNavigationGuard } from '@/lib/NavigationGuardContext';
-import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, UserX, Sun, Moon,   Workflow, MessageSquare, ClipboardList, Database, FlaskConical, HardHat } from 'lucide-react';
+import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, UserX, Sun, Moon,   Workflow, MessageSquare, ClipboardList, Database, FlaskConical, HardHat, FolderOpen } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -54,6 +54,7 @@ function NavLink({ path, className, onClick, children }) {
 const NAV_GROUPS = [
   { type: 'link', path: '/', label: 'Dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
   { type: 'link', path: '/messages', label: 'Messages', labelKey: 'nav.messages', icon: MessageSquare },
+  { type: 'link', path: '/resources', label: 'Resources', labelKey: 'nav.resources', icon: FolderOpen, resourcesAccess: true },
   { type: 'link', path: '/master-calendar', label: 'Calendar', labelKey: 'nav.calendar', icon: CalendarDays, masterCalendar: true },
   { type: 'link', path: '/sales', label: 'Sales', labelKey: 'nav.sales', icon: UserCheck },
   { type: 'link', path: '/reporting', label: 'Reporting', labelKey: 'nav.reporting', icon: BarChart2, reportingAccess: true },
@@ -199,6 +200,9 @@ export default function Layout() {
     // QA is internal-tooling: available to every staff role, never to the
     // external contractor/subcontractor logins.
     if (item.qaAccess) return !isContractor && !isSubcontractor;
+    // Company Resources (the shared document library) was reachable from every
+    // profile before it became its own page, so every role keeps it.
+    if (item.resourcesAccess) return true;
     // Central Reporting is built on admin/finance access — other roles would
     // open it to empty reports, so it stays with those two.
     // Reporting is open to admins and finance, plus a sales manager who has
