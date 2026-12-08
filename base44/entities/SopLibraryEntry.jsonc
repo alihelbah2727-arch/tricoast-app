@@ -1,0 +1,107 @@
+{
+  "name": "SopLibraryEntry",
+  "type": "object",
+  "description": "One SOP from the app's existing SOP modules that a manager has published into Resources for a single app role. The SOP text itself is never copied here: sop_key points at the SOP module in the app's SOP library, and the page renders that module live, so a module edit reaches Resources automatically. A record exists only when that SOP has been published, and its role decides who may read it: a user reads the entries whose role is exactly their own signed-in role, so staff never see another role's procedures. Only admins may publish, re-assign or remove an entry, and only admins can read the whole library (they need to see every assignment to manage it).",
+  "properties": {
+    "sop_key": {
+      "type": "string",
+      "description": "Key of the SOP module this entry publishes (e.g. module-quotes). Identifies the module whose content the page renders; the SOP text is not stored on the record."
+    },
+    "title": {
+      "type": "string",
+      "description": "SOP title shown in the Resources list, snapshotted from the module when it was published"
+    },
+    "category": {
+      "type": "string",
+      "description": "Grouping label for the SOP (Sales, Scheduling, Purchasing, Finance, ...)"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "admin",
+        "user",
+        "sales_manager",
+        "scheduling",
+        "po_orderer",
+        "contractor",
+        "subcontractor",
+        "finance",
+        "data_admin",
+        "project_manager",
+        "senior_project_manager",
+        "operations_manager",
+        "contract_admin"
+      ],
+      "enumColors": [
+        "red",
+        "blue",
+        "purple",
+        "yellow",
+        "green",
+        "gray",
+        "gray",
+        "pink",
+        "blue",
+        "purple",
+        "purple",
+        "purple",
+        "gray"
+      ],
+      "description": "The one app role this SOP is published for. A user sees the SOP only when this exactly equals their signed-in role, so 'user' means the Consultant role."
+    },
+    "notes": {
+      "type": "string",
+      "description": "Optional short note telling the role when this SOP applies"
+    },
+    "sort_order": {
+      "type": "number",
+      "default": 0,
+      "description": "Position of this SOP in the role's list"
+    },
+    "updated_by_email": {
+      "type": "string"
+    },
+    "updated_by_name": {
+      "type": "string"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the assignment was last published or changed"
+    }
+  },
+  "required": [
+    "sop_key",
+    "title",
+    "role"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.role": "{{user.role}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
