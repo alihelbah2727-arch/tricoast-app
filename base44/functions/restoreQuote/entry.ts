@@ -27,7 +27,7 @@ export default async function (req: Request): Promise<Response> {
     try {
       await base44.asServiceRole.entities.QuoteActivityLog.create({
         quote_id: quoteId,
-        activity_type: 'status_change',
+        action: 'status_changed',
         description: `Quote restored from Deleted Archive by ${user.email}. ${result.restored} quote(s) in tree.`,
         actor_email: user.email,
         actor_name: user.full_name,

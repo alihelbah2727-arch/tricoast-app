@@ -117,7 +117,7 @@ Deno.serve(async (req) => {
     try {
       await base44.entities.QuoteActivityLog.create({
         quote_id,
-        activity_type: 'status_change',
+        action: 'status_changed',
         description: `Quote cancelled by ${user.email}. Reason: ${cancellation_reason || 'Not provided'}. POs auto-cancelled: ${autoCancelledPOs}. POs flagged for void/credit: ${voidWorkflowPOs}.`,
         actor_email: user.email,
         actor_name: user.full_name,
