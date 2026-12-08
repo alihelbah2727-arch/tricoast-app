@@ -47,13 +47,22 @@ export class RealtimeSyncManager {
     // that started BEFORE the change is still in flight, or because the window
     // is still open — is HELD in _owedPrefixes and replayed by _drainOwed as
     // soon as it can run, so a change that lands mid-fetch still reaches screen.
-    this._coalesceMs = 2500;
+    this._coalesceMs = 8000;
     this._lastPrefixAt = new Map();
+
+    // Per-minute refresh budget. A burst of edits (a quote's line items, an AFS
+    // change order, a purchase order) streams change after change, and refetching
+    // a screen for each of them is what pushes one person over the platform's
+    // per-caller read ceiling — and a refused read leaves the screen empty. Past
+    // this many refetches in a rolling minute a refresh is skipped instead; the
+    // polling sweep still converges every stale screen within a minute.
+    this._refreshBudgetPerMinute = 120;
+    this._refreshTimes = [];
     this._owedPrefixes = new Map();
     this._owedTimer = null;
     this._owedDrainMs = 400;
     this._owedMaxDrains = 40; // ≈16s of holding, then the polling sweep takes over
-    this.stats = { flushes: 0, invalidated: 0, coalesced: 0, deferred: 0, skippedFresh: 0, skippedIdle: 0, owedAbandoned: 0 };
+    this.stats = { flushes: 0, invalidated: 0, coalesced: 0, deferred: 0, skippedFresh: 0, skippedIdle: 0, owedAbandoned: 0, budgetSkipped: 0 };
 
     // Visibility + polling.
     this._lastVisibleAt = Date.now();
@@ -180,7 +189,22 @@ export class RealtimeSyncManager {
   }
 
   /** Marks the prefix refreshed and asks React Query to refetch it. */
-  _refresh(key, prefix, now) {
+  _refresh(key, prefix, now, eventAt = now) {
+    // Only a mounted query whose data predates the change needs the read.
+    const owed = this._activeQueries(prefix)
+      .filter((q) => (q.state?.dataUpdatedAt || 0) < eventAt);
+    if (owed.length === 0) {
+      this.stats.skippedFresh += 1;
+      this._lastPrefixAt.set(key, now);
+      return;
+    }
+    const cutoff = now - 60_000;
+    while (this._refreshTimes.length && this._refreshTimes[0] < cutoff) this._refreshTimes.shift();
+    if (this._refreshTimes.length >= this._refreshBudgetPerMinute) {
+      this.stats.budgetSkipped += 1;
+      return;
+    }
+    this._refreshTimes.push(now);
     this._lastPrefixAt.set(key, now);
     this.stats.invalidated += 1;
     try {
@@ -226,7 +250,7 @@ export class RealtimeSyncManager {
       this._oweRefresh(key, prefix, eventAt, this._owedDrainMs);
       return;
     }
-    this._refresh(key, prefix, now);
+    this._refresh(key, prefix, now, eventAt);
   }
 
   /** Holds one prefix's refresh until it can actually run. */
@@ -268,7 +292,7 @@ export class RealtimeSyncManager {
         }
         return;
       }
-      this._refresh(key, entry.prefix, now);
+      this._refresh(key, entry.prefix, now, entry.eventAt);
     });
 
     if (this._owedPrefixes.size > 0 && !this._owedTimer) {

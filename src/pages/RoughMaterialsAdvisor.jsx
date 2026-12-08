@@ -50,10 +50,10 @@ export default function RoughMaterialsAdvisor() {
 
   const { data: savedReports = [] } = useQuery({
     queryKey: ['roughMaterialLists'],
+
     queryFn: () => base44.entities.RoughMaterialList.list('-created_date', 50),
-    refetchInterval: 30000,
-    refetchIntervalInBackground: false,
-    // Always re-read saved lists on open so PM Hub changes show up immediately
+    // No timer: a run invalidates this list when it completes, so the saved
+    // lists are re-read on open and on a real change instead of every 30s.
     staleTime: 0,
     refetchOnMount: 'always',
   });
