@@ -1,94 +1,179 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { FolderOpen, Upload, Download, Trash2, Loader2, FileText, Search, Plus, X } from 'lucide-react';
-import { format } from 'date-fns';
+import { FolderOpen, FolderPlus, FileText, Plus, Search, X } from 'lucide-react';
 import { toast } from 'sonner';
+import FolderBreadcrumb from './documents/FolderBreadcrumb';
+import FolderTile from './documents/FolderTile';
+import DocumentTile from './documents/DocumentTile';
+import NewFolderDialog from './documents/NewFolderDialog';
+import MoveDocumentDialog from './documents/MoveDocumentDialog';
+import DocumentUploadForm from './documents/DocumentUploadForm';
+import { childFolders, folderPath, folderStats, subtreeFolderIds } from './documents/folderTree';
 
-export const DOCUMENT_CATEGORIES = [
-  'Sales & Quoting',
-  'Contracts & Legal',
-  'Pricing & Catalog',
-  'Scheduling & Jobs',
-  'Materials & Purchasing',
-  'Finance & Commissions',
-  'HR & Policies',
-  'Training',
-  'Other',
-];
+export { DOCUMENT_CATEGORIES } from '@/lib/documentCategories';
 
-// Who may add or remove library documents. Consultants (role 'user') only read.
+// Who may organise the library (folders, uploads, moves, deletes). Consultants only browse.
 const MANAGER_ROLES = ['admin', 'sales_manager', 'operations_manager', 'data_admin'];
-
-function formatSize(bytes) {
-  if (!bytes) return '';
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
 
 export default function ConsultantDocumentsLibrary({ user }) {
   const queryClient = useQueryClient();
   const canManage = MANAGER_ROLES.includes(user?.role);
-
-  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [currentFolderId, setCurrentFolderId] = useState('');
   const [search, setSearch] = useState('');
   const [showUpload, setShowUpload] = useState(false);
-  const [file, setFile] = useState(null);
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [category, setCategory] = useState(DOCUMENT_CATEGORIES[0]);
-  const [uploading, setUploading] = useState(false);
+  const [folderDialog, setFolderDialog] = useState(null); // { mode: 'create' | 'rename', folder }
+  const [movingDoc, setMovingDoc] = useState(null);
   const [busyId, setBusyId] = useState(null);
 
-  const { data: documents = [], isLoading } = useQuery({
+  const { data: folders = [], isLoading: foldersLoading } = useQuery({
+    queryKey: ['consultant-document-folders'],
+    queryFn: () => base44.entities.ConsultantDocumentFolder.list('name', 500),
+  });
+  const { data: documents = [], isLoading: docsLoading } = useQuery({
     queryKey: ['consultant-documents'],
     queryFn: () => base44.entities.ConsultantDocument.list('-created_date', 500),
   });
 
-  const filtered = useMemo(() => {
-    const s = search.trim().toLowerCase();
-    return documents.filter((d) => {
-      if (categoryFilter !== 'all' && d.category !== categoryFilter) return false;
-      if (!s) return true;
-      return (
-        (d.title || '').toLowerCase().includes(s) ||
-        (d.description || '').toLowerCase().includes(s) ||
-        (d.file_name || '').toLowerCase().includes(s)
-      );
-    });
-  }, [documents, categoryFilter, search]);
-
-  // Group by category, keeping the library's category order and hiding empty ones.
-  const grouped = useMemo(() => {
-    return DOCUMENT_CATEGORIES
-      .map((cat) => [cat, filtered.filter((d) => (d.category || 'Other') === cat)])
-      .filter(([, items]) => items.length > 0);
-  }, [filtered]);
-
-  const resetForm = () => {
-    setFile(null);
-    setTitle('');
-    setDescription('');
-    setCategory(DOCUMENT_CATEGORIES[0]);
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: ['consultant-documents'] });
+    queryClient.invalidateQueries({ queryKey: ['consultant-document-folders'] });
   };
 
-  const handleUpload = async () => {
-    if (!file) { toast.error('Choose a file to upload'); return; }
-    if (!title.trim()) { toast.error('Enter a document title'); return; }
-    setUploading(true);
+  // Documents saved before the folder tree existed carry no folder. The first
+  // manager to open the library files each of them into a folder named after
+  // their category, so nothing is lost or hidden.
+  const migratedRef = useRef(false);
+  useEffect(() => {
+    if (!canManage || migratedRef.current || foldersLoading || docsLoading) return;
+    const legacy = documents.filter((d) => !d.folder_id);
+    if (legacy.length === 0) { migratedRef.current = true; return; }
+    migratedRef.current = true;
+    (async () => {
+      const rootFolders = childFolders(folders, '');
+      const byName = new Map(rootFolders.map((f) => [(f.name || '').toLowerCase(), f]));
+      const groups = new Map();
+      legacy.forEach((d) => {
+        const cat = d.category || 'Other';
+        if (!groups.has(cat)) groups.set(cat, []);
+        groups.get(cat).push(d);
+      });
+      const updates = [];
+      for (const [cat, docs] of groups) {
+        let folder = byName.get(cat.toLowerCase());
+        if (!folder) {
+          folder = await base44.entities.ConsultantDocumentFolder.create({
+            name: cat,
+            parent_id: '',
+            created_by_email: user?.email || '',
+            created_by_name: user?.display_name || user?.full_name || user?.email || '',
+          });
+          byName.set(cat.toLowerCase(), folder);
+        }
+        docs.forEach((d) => updates.push({ id: d.id, folder_id: folder.id }));
+      }
+      for (let i = 0; i < updates.length; i += 200) {
+        await base44.entities.ConsultantDocument.bulkUpdate(updates.slice(i, i + 200));
+      }
+      invalidate();
+    })().catch(() => {
+      migratedRef.current = false;
+      toast.error('Could not file existing documents into folders');
+    });
+  }, [canManage, foldersLoading, docsLoading, folders, documents, user, queryClient]);
+
+  const path = useMemo(() => folderPath(folders, currentFolderId), [folders, currentFolderId]);
+  const currentFolder = path[path.length - 1] || null;
+  const subfolders = useMemo(() => childFolders(folders, currentFolderId), [folders, currentFolderId]);
+  const currentDocs = useMemo(
+    () => documents.filter((d) => (d.folder_id || '') === (currentFolderId || '')),
+    [documents, currentFolderId]
+  );
+
+  const searchTerm = search.trim().toLowerCase();
+  const searchResults = useMemo(() => {
+    if (!searchTerm) return [];
+    const ids = new Set(subtreeFolderIds(folders, currentFolderId));
+    return documents.filter((d) => {
+      if (!ids.has(d.folder_id || '')) return false;
+      return (
+        (d.title || '').toLowerCase().includes(searchTerm) ||
+        (d.description || '').toLowerCase().includes(searchTerm) ||
+        (d.file_name || '').toLowerCase().includes(searchTerm)
+      );
+    });
+  }, [documents, folders, currentFolderId, searchTerm]);
+
+  // The open folder can disappear (deleted in another tab) — fall back to the top level.
+  useEffect(() => {
+    if (currentFolderId && !foldersLoading && !folders.some((f) => f.id === currentFolderId)) {
+      setCurrentFolderId('');
+    }
+  }, [currentFolderId, folders, foldersLoading]);
+
+  const folderLocationLabel = (folderId) => {
+    const parts = folderPath(folders, folderId).map((f) => f.name);
+    return parts.length > 0 ? parts.join(' / ') : 'Top level';
+  };
+
+  const handleCreateFolder = async (name) => {
+    try {
+      await base44.entities.ConsultantDocumentFolder.create({
+        name,
+        parent_id: currentFolderId || '',
+        created_by_email: user?.email || '',
+        created_by_name: user?.display_name || user?.full_name || user?.email || '',
+      });
+      invalidate();
+      toast.success('Folder created');
+      return true;
+    } catch (err) {
+      toast.error(err.message || 'Could not create folder');
+      return false;
+    }
+  };
+
+  const handleRenameFolder = async (name) => {
+    try {
+      await base44.entities.ConsultantDocumentFolder.update(folderDialog.folder.id, { name });
+      invalidate();
+      toast.success('Folder renamed');
+      return true;
+    } catch (err) {
+      toast.error(err.message || 'Could not rename folder');
+      return false;
+    }
+  };
+
+  const handleDeleteFolder = async (folder) => {
+    const stats = folderStats(folders, documents, folder.id);
+    if (stats.documents > 0 || stats.folders > 0) {
+      toast.error('This folder still holds documents or subfolders. Empty it first.');
+      return;
+    }
+    if (!window.confirm(`Delete the folder "${folder.name}"?`)) return;
+    try {
+      await base44.entities.ConsultantDocumentFolder.delete(folder.id);
+      invalidate();
+      toast.success('Folder deleted');
+    } catch (err) {
+      toast.error(err.message || 'Could not delete folder');
+    }
+  };
+
+  const handleUpload = async ({ file, title, description, category }) => {
+    if (!file) { toast.error('Choose a file to upload'); return false; }
+    if (!title.trim()) { toast.error('Enter a document title'); return false; }
     try {
       const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
       await base44.entities.ConsultantDocument.create({
         title: title.trim(),
         description: description.trim(),
         category,
+        folder_id: currentFolderId || '',
         file_uri,
         file_name: file.name,
         file_type: file.type,
@@ -97,14 +182,12 @@ export default function ConsultantDocumentsLibrary({ user }) {
         uploaded_by_name: user?.display_name || user?.full_name || user?.email || '',
         uploaded_at: new Date().toISOString(),
       });
-      queryClient.invalidateQueries({ queryKey: ['consultant-documents'] });
-      resetForm();
-      setShowUpload(false);
+      invalidate();
       toast.success('Document added to the library');
+      return true;
     } catch (err) {
       toast.error(err.message || 'Upload failed');
-    } finally {
-      setUploading(false);
+      return false;
     }
   };
 
@@ -125,7 +208,7 @@ export default function ConsultantDocumentsLibrary({ user }) {
     setBusyId(doc.id);
     try {
       await base44.entities.ConsultantDocument.delete(doc.id);
-      queryClient.invalidateQueries({ queryKey: ['consultant-documents'] });
+      invalidate();
       toast.success('Document removed');
     } catch (err) {
       toast.error(err.message || 'Could not remove document');
@@ -133,6 +216,19 @@ export default function ConsultantDocumentsLibrary({ user }) {
       setBusyId(null);
     }
   };
+
+  const handleMove = async (targetFolderId) => {
+    try {
+      await base44.entities.ConsultantDocument.update(movingDoc.id, { folder_id: targetFolderId });
+      invalidate();
+      toast.success('Document moved');
+    } catch (err) {
+      toast.error(err.message || 'Could not move document');
+    }
+  };
+
+  const isLoading = foldersLoading || docsLoading;
+  const folderCount = folders.length;
 
   return (
     <div className="space-y-4">
@@ -145,124 +241,146 @@ export default function ConsultantDocumentsLibrary({ user }) {
             <div>
               <h2 className="font-semibold">Company Documents</h2>
               <p className="text-sm text-muted-foreground">
-                {documents.length} document{documents.length === 1 ? '' : 's'} shared with consultants
+                {documents.length} document{documents.length === 1 ? '' : 's'} in {folderCount} folder{folderCount === 1 ? '' : 's'}
               </p>
             </div>
           </div>
           {canManage && (
-            <Button size="sm" className="gap-2" onClick={() => setShowUpload((v) => !v)}>
-              {showUpload ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-              {showUpload ? 'Cancel' : 'Add Document'}
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" className="gap-2" onClick={() => setFolderDialog({ mode: 'create' })}>
+                <FolderPlus className="w-4 h-4" />
+                New Folder
+              </Button>
+              <Button size="sm" className="gap-2" onClick={() => setShowUpload((v) => !v)}>
+                {showUpload ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                {showUpload ? 'Cancel' : 'Add Document'}
+              </Button>
+            </div>
           )}
         </div>
 
         {canManage && showUpload && (
-          <div className="mt-4 pt-4 border-t space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1.5 block">Title</Label>
-                <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. 2026 Price Book" />
-              </div>
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1.5 block">Category</Label>
-                <Select value={category} onValueChange={setCategory}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {DOCUMENT_CATEGORIES.map((c) => (
-                      <SelectItem key={c} value={c}>{c}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div>
-              <Label className="text-xs text-muted-foreground mb-1.5 block">Note for consultants (optional)</Label>
-              <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} placeholder="What this document is for…" />
-            </div>
-            <label className="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-muted-foreground/30 rounded-lg p-5 cursor-pointer hover:bg-muted/40">
-              <Upload className="w-5 h-5 text-muted-foreground" />
-              <span className="text-xs text-muted-foreground text-center">
-                {file ? file.name : 'Click to choose a file (PDF, Word, Excel, image)'}
-              </span>
-              <input type="file" className="hidden" onChange={(e) => setFile(e.target.files?.[0] || null)} />
-            </label>
-            <Button onClick={handleUpload} disabled={uploading} className="gap-2">
-              {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-              {uploading ? 'Uploading…' : 'Upload Document'}
-            </Button>
-          </div>
+          <DocumentUploadForm
+            folderName={currentFolder?.name || 'Top level'}
+            onUpload={handleUpload}
+          />
         )}
       </Card>
 
-      <div className="flex flex-col sm:flex-row gap-2">
-        <div className="relative flex-1">
-          <Search className="absolute left-2.5 top-2.5 w-4 h-4 text-muted-foreground" />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search documents…" className="pl-8 h-9 text-sm" />
+      <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+        <div className="flex-1 min-w-0">
+          <FolderBreadcrumb path={path} onNavigate={(id) => { setSearch(''); setCurrentFolderId(id); }} />
         </div>
-        <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-          <SelectTrigger className="sm:w-56 h-9 text-sm"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All categories</SelectItem>
-            {DOCUMENT_CATEGORIES.map((c) => (
-              <SelectItem key={c} value={c}>{c}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="relative sm:w-64">
+          <Search className="absolute left-2.5 top-2.5 w-4 h-4 text-muted-foreground" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={currentFolder ? `Search in ${currentFolder.name}…` : 'Search all documents…'}
+            className="pl-8 h-9 text-sm"
+          />
+        </div>
       </div>
 
       {isLoading ? (
         <div className="flex justify-center py-12">
           <div className="w-7 h-7 border-4 border-muted border-t-primary rounded-full animate-spin" />
         </div>
-      ) : grouped.length === 0 ? (
-        <Card className="p-10 text-center">
-          <FileText className="w-10 h-10 text-muted-foreground/40 mx-auto mb-3" />
-          <p className="text-sm text-muted-foreground">
-            {documents.length === 0 ? 'No documents have been shared yet.' : 'No documents match your search.'}
+      ) : searchTerm ? (
+        <div className="space-y-2">
+          <p className="text-xs text-muted-foreground">
+            {searchResults.length} match{searchResults.length === 1 ? '' : 'es'} in {currentFolder ? currentFolder.name : 'the library'}
           </p>
-        </Card>
+          {searchResults.length === 0 ? (
+            <Card className="p-10 text-center">
+              <FileText className="w-10 h-10 text-muted-foreground/40 mx-auto mb-3" />
+              <p className="text-sm text-muted-foreground">No documents match your search.</p>
+            </Card>
+          ) : (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {searchResults.map((doc) => (
+                <DocumentTile
+                  key={doc.id}
+                  doc={doc}
+                  canManage={canManage}
+                  busy={busyId === doc.id}
+                  locationLabel={folderLocationLabel(doc.folder_id)}
+                  onOpen={() => handleOpen(doc)}
+                  onMove={() => setMovingDoc(doc)}
+                  onDelete={() => handleDelete(doc)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
       ) : (
         <div className="space-y-5">
-          {grouped.map(([cat, items]) => (
-            <div key={cat}>
-              <div className="flex items-center gap-2 mb-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{cat}</h3>
-                <span className="text-xs text-muted-foreground">({items.length})</span>
-              </div>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {items.map((doc) => (
-                  <Card key={doc.id} className="p-3 flex items-start gap-3">
-                    <div className="p-2 rounded-lg bg-muted shrink-0">
-                      <FileText className="w-4 h-4 text-muted-foreground" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium truncate">{doc.title}</p>
-                      {doc.description && <p className="text-xs text-muted-foreground line-clamp-2">{doc.description}</p>}
-                      <p className="text-[11px] text-muted-foreground mt-1 truncate">
-                        {doc.uploaded_at ? format(new Date(doc.uploaded_at), 'MMM d, yyyy') : doc.created_date ? format(new Date(doc.created_date), 'MMM d, yyyy') : ''}
-                        {doc.file_size ? ` · ${formatSize(doc.file_size)}` : ''}
-                        {doc.uploaded_by_name ? ` · ${doc.uploaded_by_name}` : ''}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <Button variant="outline" size="sm" className="h-7 gap-1 text-xs" disabled={busyId === doc.id} onClick={() => handleOpen(doc)}>
-                        {busyId === doc.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />}
-                        Open
-                      </Button>
-                      {canManage && (
-                        <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-destructive hover:text-destructive hover:bg-destructive/10" disabled={busyId === doc.id} onClick={() => handleDelete(doc)}>
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </Button>
-                      )}
-                    </div>
-                  </Card>
-                ))}
-              </div>
+          {subfolders.length > 0 && (
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {subfolders.map((folder) => {
+                const stats = folderStats(folders, documents, folder.id);
+                return (
+                  <FolderTile
+                    key={folder.id}
+                    folder={folder}
+                    documentCount={stats.documents}
+                    subfolderCount={stats.folders}
+                    canManage={canManage}
+                    onOpen={() => { setSearch(''); setCurrentFolderId(folder.id); }}
+                    onRename={() => setFolderDialog({ mode: 'rename', folder })}
+                    onDelete={() => handleDeleteFolder(folder)}
+                  />
+                );
+              })}
             </div>
-          ))}
+          )}
+
+          {currentDocs.length > 0 && (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {currentDocs.map((doc) => (
+                <DocumentTile
+                  key={doc.id}
+                  doc={doc}
+                  canManage={canManage}
+                  busy={busyId === doc.id}
+                  onOpen={() => handleOpen(doc)}
+                  onMove={() => setMovingDoc(doc)}
+                  onDelete={() => handleDelete(doc)}
+                />
+              ))}
+            </div>
+          )}
+
+          {subfolders.length === 0 && currentDocs.length === 0 && (
+            <Card className="p-10 text-center">
+              <FileText className="w-10 h-10 text-muted-foreground/40 mx-auto mb-3" />
+              <p className="text-sm text-muted-foreground">
+                {documents.length === 0
+                  ? 'No documents have been shared yet.'
+                  : `This folder is empty${canManage ? ' — add a document or a subfolder to get started.' : '.'}`}
+              </p>
+            </Card>
+          )}
         </div>
       )}
+
+      <NewFolderDialog
+        open={!!folderDialog}
+        onOpenChange={(open) => { if (!open) setFolderDialog(null); }}
+        title={folderDialog?.mode === 'rename' ? 'Rename folder' : 'New folder'}
+        submitLabel={folderDialog?.mode === 'rename' ? 'Save' : 'Create folder'}
+        initialName={folderDialog?.folder?.name || ''}
+        parentLabel={folderDialog?.mode === 'create' ? (currentFolder?.name || 'the top level') : null}
+        onSubmit={folderDialog?.mode === 'rename' ? handleRenameFolder : handleCreateFolder}
+      />
+
+      <MoveDocumentDialog
+        open={!!movingDoc}
+        onOpenChange={(open) => { if (!open) setMovingDoc(null); }}
+        document={movingDoc}
+        folders={folders}
+        onMove={handleMove}
+      />
     </div>
   );
 }

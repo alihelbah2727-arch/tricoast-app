@@ -1,7 +1,7 @@
 {
   "name": "ConsultantDocument",
   "type": "object",
-  "description": "One document in the shared consultant library on the Profile page. Managers and admins upload company documents (pricing sheets, contract templates, policies, training material) with a title and a category, and every signed-in consultant can browse them by category and open or download them. The file itself lives in private storage and is referenced by file_uri; a short-lived signed link is minted each time somebody opens it, so no permanent public URL exists. This app is private and its accounts are the company's own staff, which is why the consultant role may read the library.",
+  "description": "One document in the shared consultant library on the Profile page. Managers and admins upload company documents (pricing sheets, contract templates, policies, training material) into a folder of the library's folder tree, and every signed-in consultant can browse the folders and open or download them. The file itself lives in private storage and is referenced by file_uri; a short-lived signed link is minted each time somebody opens it, so no permanent public URL exists. Documents saved before the library became a folder tree have no folder_id and are moved into a folder named after their category the first time a manager opens the library. This app is private and its accounts are the company's own staff, which is why the consultant role may read the library.",
   "properties": {
     "title": {
       "type": "string",
@@ -10,6 +10,10 @@
     "description": {
       "type": "string",
       "description": "Optional note telling consultants what the document is for"
+    },
+    "folder_id": {
+      "type": "string",
+      "description": "ID of the ConsultantDocumentFolder this document sits in. Empty or absent means the document has not been filed yet and still needs placing into the folder tree."
     },
     "category": {
       "type": "string",
@@ -36,7 +40,7 @@
         "gray"
       ],
       "default": "Other",
-      "description": "Category the library groups this document under"
+      "description": "Category kept as document metadata (the library itself is organised by folders)"
     },
     "file_uri": {
       "type": "string",
