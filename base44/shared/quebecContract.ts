@@ -3,6 +3,7 @@
 // by the in-app preview/signing page, the PDF generator and email attachments.
 
 import { renovationTotalsHtml } from './quoteSectionTotals.ts';
+import { serviceQtyPrefix } from './serviceQuantity.ts';
 
 export const isQuebec = (region?: string): boolean => {
   if (!region) return false;
@@ -60,7 +61,7 @@ export function buildQuebecContractHTML(
     const d = getDesc(s);
     const name = esc(s.line_item_name);
     const body = d && d !== s.line_item_name ? ' – ' + esc(d).replace(/\n/g, '<br/>') : '';
-    return `<tr><td>${name}${body}</td></tr>`;
+    return `<tr><td>${serviceQtyPrefix(s)}${name}${body}</td></tr>`;
   }).join('');
 
   const materialRows = validMaterials.map((m) => {

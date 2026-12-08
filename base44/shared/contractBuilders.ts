@@ -9,6 +9,7 @@
 import { sectionGroups, sectionBandHtml, sectionRowHtml, sectionedRows } from './quoteSectionsDisplay.ts';
 import { renovationTotalsHtml } from './quoteSectionTotals.ts';
 import { bobMoultonContractDate, bobMoultonCommencementDate } from './bobMoultonContractDates.ts';
+import { serviceQtyPrefix } from './serviceQuantity.ts';
 
 export const CONSTRUCTION_ORDER = [
   'Demolition (3PC)',
@@ -496,7 +497,7 @@ export const buildContractHTML = (quote, services, materials, signatureData: any
             ${subGrouped[scope].map((s: any) => {
               const d = getDesc(s);
               const formattedDesc = formatDescForHTML(d);
-              return `<li style="margin-bottom:3px; font-size:11px; color:#333;">${formattedDesc}</li>`;
+              return `<li style="margin-bottom:3px; font-size:11px; color:#333;">${serviceQtyPrefix(s)}${formattedDesc}</li>`;
             }).join('')}
           </ul>
         `).join('');
@@ -515,7 +516,7 @@ export const buildContractHTML = (quote, services, materials, signatureData: any
         <ul style="margin:0 0 10px 0; padding-left:18px; list-style-type: disc;">
           ${byScope[scope].map((s: any) => {
             const d = getDesc(s);
-            return `<li style="margin-bottom:3px; font-size:11px; color:#333;">${formatDescForHTML(d) || s.line_item_name}</li>`;
+            return `<li style="margin-bottom:3px; font-size:11px; color:#333;">${serviceQtyPrefix(s)}${formatDescForHTML(d) || s.line_item_name}</li>`;
           }).join('')}
         </ul>
       `).join('');
@@ -821,7 +822,7 @@ export const buildAlbertaContractHTML = (quote, services, materials, signatureDa
       byScope[key].push(s);
     });
     return Object.keys(byScope).map((scope) =>
-      `<div style="font-weight:700;font-size:11px;margin:8px 0 3px 0;text-transform:uppercase;">${scope}</div><ul style="margin:0 0 8px 0;padding-left:18px;list-style-type:disc;">${byScope[scope].map((s: any) => `<li style="margin-bottom:2px;font-size:10px;">${formatDescForHTML(getDesc(s)) || s.line_item_name}</li>`).join('')}</ul>`
+      `<div style="font-weight:700;font-size:11px;margin:8px 0 3px 0;text-transform:uppercase;">${scope}</div><ul style="margin:0 0 8px 0;padding-left:18px;list-style-type:disc;">${byScope[scope].map((s: any) => `<li style="margin-bottom:2px;font-size:10px;">${serviceQtyPrefix(s)}${formatDescForHTML(getDesc(s)) || s.line_item_name}</li>`).join('')}</ul>`
     ).join('');
   };
   const albertaSections = sectionGroups(validServices);
@@ -1177,7 +1178,7 @@ export const buildBCContractHTML = (quote, services, materials, signatureData: a
     (s: any) => {
       const d = getDesc(s);
       const label = d && d !== s.line_item_name ? formatDescForHTML(d) : s.line_item_name;
-      return `<tr><td style="border:1px solid #999;padding:4px 6px;font-size:10px;">${label}</td><td style="border:1px solid #999;padding:4px 6px;text-align:right;font-size:10px;width:110px;">${formatCurrency(s.total_price || (s.unit_price || 0) * (s.quantity || 1))}</td></tr>`;
+      return `<tr><td style="border:1px solid #999;padding:4px 6px;font-size:10px;">${serviceQtyPrefix(s)}${label}</td><td style="border:1px solid #999;padding:4px 6px;text-align:right;font-size:10px;width:110px;">${formatCurrency(s.total_price || (s.unit_price || 0) * (s.quantity || 1))}</td></tr>`;
     },
     (label: string) => sectionRowHtml(label, 2)
   );
@@ -1447,7 +1448,7 @@ export const buildPrivateContractHTML = (quote, services, materials, signatureDa
   const serviceLine = (s: any) => {
     const d = getDesc(s);
     const itemLines = d.split('\n').map((l: string) => l.replace(/^[-•]\s*/, '').trim()).filter(Boolean);
-    return `• ${s.line_item_name}${itemLines.length ? ': ' + itemLines.join('; ') : ''}`;
+    return `• ${serviceQtyPrefix(s)}${s.line_item_name}${itemLines.length ? ': ' + itemLines.join('; ') : ''}`;
   };
   const materialLine = (m: any) => {
     const qty = m.quantity || 1;

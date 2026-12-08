@@ -3,6 +3,7 @@
 // (the backend PDF generator uses that one) — keep the two in sync.
 
 import { sectionedRows } from '@/lib/quoteSectionsDisplay';
+import { serviceQtyPrefix } from '@/lib/serviceQuantity';
 import { renovationTotalsHtml } from '@/lib/quoteSectionTotals';
 
 export const isQuebec = (region) => {
@@ -59,7 +60,7 @@ export function buildQuebecContractHTML(quote, services, materials, signatureDat
     const d = getDesc(s);
     const name = esc(s.line_item_name);
     const body = d && d !== s.line_item_name ? ' – ' + esc(d).replace(/\n/g, '<br/>') : '';
-    return `<tr><td colspan="2">${name}${body}</td></tr>`;
+    return `<tr><td colspan="2">${serviceQtyPrefix(s)}${name}${body}</td></tr>`;
   };
 
   const materialRow = (m) => {

@@ -4,6 +4,7 @@ import { afsSortChangeRows, afsRowColor, isAfsRemovalRow, stripAfterSigning, afs
 import { sectionGroups, sectionBandHtml, sectionRowHtml, sectionedRows } from '@/lib/quoteSectionsDisplay';
 import { renovationTotalsHtml } from '@/lib/quoteSectionTotals';
 import { bobMoultonContractDate, bobMoultonCommencementDate } from '@/lib/bobMoultonContractDates';
+import { serviceQtyPrefix } from '@/lib/serviceQuantity';
 
 const getTaxLabel = (region) => isBC(region) ? 'GST' : (isAlberta(region) ? 'GST' : 'HST');
 const isAlberta = (region) => region === 'Calgary' || region === 'Edmonton';
@@ -488,7 +489,7 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
             ${subGrouped[scope].map(s => {
               const d = getDesc(s);
               const formattedDesc = formatDescForHTML(d);
-              return `<li style="margin-bottom:3px; font-size:11px; color:#333;">${formattedDesc}</li>`;
+              return `<li style="margin-bottom:3px; font-size:11px; color:#333;">${serviceQtyPrefix(s)}${formattedDesc}</li>`;
             }).join('')}
           </ul>
         `).join('');
@@ -509,7 +510,7 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
         <ul style="margin:0 0 10px 0; padding-left:18px; list-style-type: disc;">
           ${byTrade[scope].map(s => {
             const d = getDesc(s);
-            return `<li style="margin-bottom:3px; font-size:11px; color:#333;">${formatDescForHTML(d) || s.line_item_name}</li>`;
+            return `<li style="margin-bottom:3px; font-size:11px; color:#333;">${serviceQtyPrefix(s)}${formatDescForHTML(d) || s.line_item_name}</li>`;
           }).join('')}
         </ul>
       `).join('');
@@ -832,7 +833,7 @@ export const buildAlbertaContractHTML = (quote, services, materials, signatureDa
       });
       const innerHtml = [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(subGrouped)])]
         .filter(key => subGrouped[key])
-        .map(scope => `<div style="font-weight:700;font-size:11px;margin:8px 0 3px 0;text-transform:uppercase;">${scope}</div><ul style="margin:0 0 8px 0;padding-left:18px;list-style-type:disc;">${subGrouped[scope].map(s => `<li style="margin-bottom:2px;font-size:10px;">${formatDescForHTML(getDesc(s)) || s.line_item_name}</li>`).join('')}</ul>`)
+        .map(scope => `<div style="font-weight:700;font-size:11px;margin:8px 0 3px 0;text-transform:uppercase;">${scope}</div><ul style="margin:0 0 8px 0;padding-left:18px;list-style-type:disc;">${subGrouped[scope].map(s => `<li style="margin-bottom:2px;font-size:10px;">${serviceQtyPrefix(s)}${formatDescForHTML(getDesc(s)) || s.line_item_name}</li>`).join('')}</ul>`)
         .join('');
       return `<div style="font-weight:800;font-size:12px;margin:12px 0 4px 0;padding:4px 8px;background:#f0f0f0;border-left:4px solid #F26522;">${renoType.toUpperCase()}</div>${innerHtml}`;
     }).join('');
@@ -845,7 +846,7 @@ export const buildAlbertaContractHTML = (quote, services, materials, signatureDa
         if (!byTrade[key]) byTrade[key] = [];
         byTrade[key].push(s);
       });
-      return Object.keys(byTrade).map(scope => `<div style="font-weight:700;font-size:11px;margin:8px 0 3px 0;text-transform:uppercase;">${scope}</div><ul style="margin:0 0 8px 0;padding-left:18px;list-style-type:disc;">${byTrade[scope].map(s => `<li style="margin-bottom:2px;font-size:10px;">${formatDescForHTML(getDesc(s)) || s.line_item_name}</li>`).join('')}</ul>`).join('');
+      return Object.keys(byTrade).map(scope => `<div style="font-weight:700;font-size:11px;margin:8px 0 3px 0;text-transform:uppercase;">${scope}</div><ul style="margin:0 0 8px 0;padding-left:18px;list-style-type:disc;">${byTrade[scope].map(s => `<li style="margin-bottom:2px;font-size:10px;">${serviceQtyPrefix(s)}${formatDescForHTML(getDesc(s)) || s.line_item_name}</li>`).join('')}</ul>`).join('');
     };
     const secGroups = sectionGroups(validServices);
     serviceDescHtml = secGroups.length
@@ -1260,14 +1261,14 @@ export const buildBCContractHTML = (quote, services, materials, signatureData = 
       items.map(s => {
         const d = getDesc(s);
         const label = d && d !== s.line_item_name ? formatDescForHTML(d) : s.line_item_name;
-        return `<tr><td style="border:1px solid #999;padding:4px 6px;font-size:10px;">${label}</td></tr>`;
+        return `<tr><td style="border:1px solid #999;padding:4px 6px;font-size:10px;">${serviceQtyPrefix(s)}${label}</td></tr>`;
       }).join('')
     ).join('');
   } else {
     const scopeRowHtml = (s) => {
       const d = getDesc(s);
       const label = d && d !== s.line_item_name ? formatDescForHTML(d) : s.line_item_name;
-      return `<tr><td style="border:1px solid #999;padding:4px 6px;font-size:10px;">${label}</td></tr>`;
+      return `<tr><td style="border:1px solid #999;padding:4px 6px;font-size:10px;">${serviceQtyPrefix(s)}${label}</td></tr>`;
     };
     scopeRowsHtml = sectionedRows(validServices, scopeRowHtml, (label) => sectionRowHtml(label, 1));
   }
@@ -1582,7 +1583,7 @@ if (hasMergedSources) {
     services.forEach(s => {
       const d = getDesc(s);
       const itemLines = d.split('\n').map(l => l.replace(/^[-•]\s*/, '').trim()).filter(Boolean);
-      lines.push(`• ${itemLines.join('; ') || s.line_item_name}`);
+      lines.push(`• ${serviceQtyPrefix(s)}${itemLines.join('; ') || s.line_item_name}`);
     });
     materials.forEach(m => {
       const qty = m.quantity || 1;
@@ -1594,7 +1595,7 @@ if (hasMergedSources) {
   const serviceLine = (s) => {
     const d = getDesc(s);
     const itemLines = d.split('\n').map(l => l.replace(/^[-•]\s*/, '').trim()).filter(Boolean);
-    return `• ${itemLines.join('; ') || s.line_item_name}`;
+    return `• ${serviceQtyPrefix(s)}${itemLines.join('; ') || s.line_item_name}`;
   };
   const materialLine = (m) => `• ${m.material}${m.sku ? ` (${m.sku})` : ''}${m.description ? ' — ' + m.description : ''}`;
   // A quote with more than one renovation section names each section's work.

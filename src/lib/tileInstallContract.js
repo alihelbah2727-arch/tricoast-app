@@ -2,6 +2,7 @@ import { formatCurrency, CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { buildMergedGroups } from '@/lib/mergedQuoteGroups';
 import { sectionGroups, sectionBandHtml, sectionRowHtml, sectionedRows } from '@/lib/quoteSectionsDisplay';
 import { renovationTotalsHtml } from '@/lib/quoteSectionTotals';
+import { serviceQtyPrefix } from '@/lib/serviceQuantity';
 
 // Cera Stone Ltd. logo — used on tile-install contracts and previews instead
 // of the Tri Coast / Home Depot logo.
@@ -69,7 +70,7 @@ export function buildTileInstallContractHTML(quote, services, materials, signatu
         .map(scope => `
           <div style="font-weight:700; font-size:12px; margin:8px 0 3px 0; text-transform:uppercase;">${scope}</div>
           <ul style="margin:0 0 8px 0; padding-left:18px; list-style-type: disc;">
-            ${subGrouped[scope].map(s => `<li style="margin-bottom:3px; font-size:11px; color:#333;">${formatDescForHTML(getDesc(s)) || s.line_item_name}</li>`).join('')}
+            ${subGrouped[scope].map(s => `<li style="margin-bottom:3px; font-size:11px; color:#333;">${serviceQtyPrefix(s)}${formatDescForHTML(getDesc(s)) || s.line_item_name}</li>`).join('')}
           </ul>
         `).join('');
       return `<div style="font-weight:800; font-size:13px; margin:14px 0 6px 0; padding:6px 10px; background:#f0f0f0; border-left:4px solid #F26522;">${renoType.toUpperCase()}</div>${innerHtml}`;
@@ -86,7 +87,7 @@ export function buildTileInstallContractHTML(quote, services, materials, signatu
       return Object.keys(byTrade).map(scope => `
         <div style="font-weight:700; font-size:12px; margin:10px 0 4px 0; text-transform:uppercase;">${scope}</div>
         <ul style="margin:0 0 10px 0; padding-left:18px; list-style-type: disc;">
-          ${byTrade[scope].map(s => `<li style="margin-bottom:3px; font-size:11px; color:#333;">${formatDescForHTML(getDesc(s)) || s.line_item_name}</li>`).join('')}
+          ${byTrade[scope].map(s => `<li style="margin-bottom:3px; font-size:11px; color:#333;">${serviceQtyPrefix(s)}${formatDescForHTML(getDesc(s)) || s.line_item_name}</li>`).join('')}
         </ul>
       `).join('');
     };
