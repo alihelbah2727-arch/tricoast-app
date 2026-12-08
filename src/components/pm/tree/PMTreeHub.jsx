@@ -100,8 +100,17 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
 
   // Add-on / AFS links — add-on quotes fold under their parent job, mirroring the
   // Purchasing hub. Children inherit the parent's stage/positioning when folded.
-  const childQuotesByParent = useMemo(() => buildChildQuotesByParent(soldQuotes), [soldQuotes]);
-  const quotesById = useMemo(() => quotesByIdMap(soldQuotes), [soldQuotes]);
+  // AFS change orders are linked to their parent job whatever their own status is:
+  // a change order still pending approval has to stay visible on the job it was
+  // raised against, so they are linked independently of the sold-only tree filter.
+  const afsQuotesAll = useMemo(() => quotes.filter(q => isAfsQuote(q)), [quotes]);
+  const linkedQuotes = useMemo(() => {
+    const ids = new Set(soldQuotes.map(q => q.id));
+    return [...soldQuotes, ...afsQuotesAll.filter(q => !ids.has(q.id))];
+  }, [soldQuotes, afsQuotesAll]);
+
+  const childQuotesByParent = useMemo(() => buildChildQuotesByParent(linkedQuotes), [linkedQuotes]);
+  const quotesById = useMemo(() => quotesByIdMap(linkedQuotes), [linkedQuotes]);
 
   // Scope toggle (mirrors the old PM filter buttons).
   const [scope, setScope] = useState('my_jobs'); // 'my_jobs' | 'my_jobs_all' | 'all_sold'
@@ -115,8 +124,8 @@ export default function PMTreeHub({ quotes, quoteReports, materialLineItems, rou
 
   // Jobs carrying an AFS change order — each one is a post-sale scope change.
   const afsChangeParentIds = useMemo(
-    () => new Set(soldQuotes.filter(q => isAfsQuote(q)).map(q => q.parent_quote_id).filter(Boolean)),
-    [soldQuotes]
+    () => new Set(afsQuotesAll.map(q => q.parent_quote_id).filter(Boolean)),
+    [afsQuotesAll]
   );
 
   // Per-job summaries

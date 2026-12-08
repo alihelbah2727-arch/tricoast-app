@@ -4,6 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
 import JobScopeAttachmentsContent from '@/components/scheduling/JobScopeAttachmentsContent';
 import PMAfsChangesPanel from './PMAfsChangesPanel';
+import PMAfsQuoteList from './PMAfsQuoteList';
 import { isAfsQuote } from '@/lib/jobAfsRollup';
 
 const COMBINED = 'combined';
@@ -64,9 +65,14 @@ export default function PMScopeAddOnViewer({ quote, childQuotes = [] }) {
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto">
+        {afsQuotes.length > 0 && (
+          <div className="mb-3">
+            <PMAfsQuoteList afsQuotes={afsQuotes} />
+          </div>
+        )}
         {isCombined && afsQuotes.length > 0 && (
           <div className="mb-3">
-            <PMAfsChangesPanel afsQuotes={afsQuotes} sections={['scope']} title="AFS Scope Changes" />
+            <PMAfsChangesPanel afsQuotes={afsQuotes} sections={['scope', 'materials']} title="AFS Changes" />
           </div>
         )}
         <JobScopeAttachmentsContent key={isCombined ? quote?.id : selected.id} quote={isCombined ? quote : selected} generalLabour />

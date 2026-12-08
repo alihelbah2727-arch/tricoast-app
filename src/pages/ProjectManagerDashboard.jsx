@@ -22,6 +22,18 @@ export default function ProjectManagerDashboard() {
     staleTime: 120000,
   });
 
+  // AFS change orders belong to their sold job whatever their own status is — a
+  // change order still pending approval is part of the job — so they are loaded
+  // separately (the main query only returns sold / merged / cancelled quotes).
+  const { data: afsQuotes = [], isLoading: afsLoading } = useQuery({
+    queryKey: ['pm-dashboard-afs-quotes'],
+    queryFn: async () => {
+      const rows = await base44.entities.Quote.filter({ parent_quote_id: { $exists: true } }, '-updated_date', 2000);
+      return (rows || []).filter(isAfsQuote);
+    },
+    staleTime: 120000,
+  });
+
   const { data: quoteReports = [], isLoading: reportsLoading } = useQuery({
     queryKey: ['pm-dashboard-reports'],
     queryFn: () => base44.entities.QuoteReport.list(null, 3000),
@@ -40,15 +52,26 @@ export default function ProjectManagerDashboard() {
     staleTime: 120000,
   });
 
-  const loading = quotesLoading || reportsLoading || materialsLoading || roughListsLoading;
+  const loading = quotesLoading || reportsLoading || materialsLoading || roughListsLoading || afsLoading;
+
+  // Sold quotes plus every AFS change order raised on them, in any status.
+  const allQuotes = useMemo(() => {
+    const byId = new Map();
+    quotes.forEach(q => byId.set(q.id, q));
+    afsQuotes.forEach(q => { if (!byId.has(q.id)) byId.set(q.id, q); });
+    return [...byId.values()];
+  }, [quotes, afsQuotes]);
 
   // Only P1-verified jobs are surfaced in the Project Manager Dashboard.
   const p1Quotes = useMemo(
     () => {
-      const map = computeP1VerifiedMap(quotes, quoteReports);
-      return quotes.filter(q => map[q.id] === true);
+      const map = computeP1VerifiedMap(allQuotes, quoteReports);
+      const verifiedIds = new Set(allQuotes.filter(q => map[q.id] === true).map(q => q.id));
+      // An AFS change order is part of its parent job, so it shows whenever that
+      // job does — a pending change order has no P1 verification of its own.
+      return allQuotes.filter(q => map[q.id] === true || (isAfsQuote(q) && verifiedIds.has(q.parent_quote_id)));
     },
-    [quotes, quoteReports]
+    [allQuotes, quoteReports]
   );
 
   return (
