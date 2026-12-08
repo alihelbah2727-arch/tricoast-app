@@ -4,6 +4,7 @@ import {
   AFS_NEUTRAL_COLOR,
   AFS_REMOVAL_COLOR,
   afsRowColor,
+  afsServiceRowTitle,
   afsSortChangeRows,
   isAfsAdditionRow,
   isAfsRemovalRow,
@@ -115,5 +116,32 @@ describe('parsing an AFS change description', () => {
     });
     expect(splitAfsLineDescription({})).toEqual({ mainDesc: '', matDesc: '', sku: '' });
     expect(splitAfsLineDescription(undefined)).toEqual({ mainDesc: '', matDesc: '', sku: '' });
+  });
+});
+
+describe('service change line wording', () => {
+  it('prints the description instead of the catalog line-item name', () => {
+    expect(
+      afsServiceRowTitle({
+        line_item_name: 'Added service - Vanity install',
+        description: 'Supply and install 36 in. vanity with quartz top',
+      })
+    ).toBe('Supply and install 36 in. vanity with quartz top');
+  });
+
+  it('drops the material-description tail from a service line', () => {
+    expect(
+      afsServiceRowTitle({ line_item_name: 'Added service - Tile', description: 'Tile labour || porcelain' })
+    ).toBe('Tile labour');
+  });
+
+  it('falls back to the line-item name only when the description is empty', () => {
+    expect(afsServiceRowTitle({ line_item_name: 'Added service - Vanity install', description: '' })).toBe(
+      'Added service - Vanity install'
+    );
+    expect(afsServiceRowTitle({ line_item_name: 'Added service - Vanity install', description: '   ' })).toBe(
+      'Added service - Vanity install'
+    );
+    expect(afsServiceRowTitle({ line_item_name: 'Vanity install' })).toBe('Vanity install');
   });
 });

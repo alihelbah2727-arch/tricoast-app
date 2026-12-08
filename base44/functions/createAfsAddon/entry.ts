@@ -509,12 +509,16 @@ export default async function(req) {
           });
           continue;
         }
+        // The AFS contract prints a change line's description as its wording;
+        // the catalog line-item name is only the fallback when no description
+        // was entered. Writing the name into the description made every added
+        // service show its line-item name on the contract.
         adjustmentLines.push({
           quote_id: addonId,
           category: 'AFS Service Adjustment',
           service_type: 'AFS Service Adjustment',
           line_item_name: isAdded ? `Added service — ${it.line_item_name}` : `Service adjustment — ${it.line_item_name}`,
-          description: isAdded ? `Added service — ${it.line_item_name}` : `Service adjustment — ${it.line_item_name}`,
+          description: String(it.description || '').trim() || it.line_item_name || '',
           quantity: 1,
           unit_price: diff,
           total_price: diff,
