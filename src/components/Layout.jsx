@@ -54,7 +54,6 @@ function NavLink({ path, className, onClick, children }) {
 const NAV_GROUPS = [
   { type: 'link', path: '/', label: 'Dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
   { type: 'link', path: '/messages', label: 'Messages', labelKey: 'nav.messages', icon: MessageSquare },
-  { type: 'link', path: '/resources', label: 'Resources', labelKey: 'nav.resources', icon: FolderOpen, resourcesAccess: true },
   { type: 'link', path: '/master-calendar', label: 'Calendar', labelKey: 'nav.calendar', icon: CalendarDays, masterCalendar: true },
   { type: 'link', path: '/sales', label: 'Sales', labelKey: 'nav.sales', icon: UserCheck },
   { type: 'link', path: '/reporting', label: 'Reporting', labelKey: 'nav.reporting', icon: BarChart2, reportingAccess: true },
@@ -78,6 +77,7 @@ const NAV_GROUPS = [
   { type: 'link', path: '/email-logs', label: 'Email Logs', labelKey: 'nav.emailLogs', icon: Mail, hideFromAdmin: true, hideFromContractor: true },
   { type: 'link', path: '/support', label: 'Support', labelKey: 'nav.support', icon: Headphones, hideFromAdmin: true },
   { type: 'link', path: '/profile', label: 'My Profile', labelKey: 'nav.profile', icon: UserCircle },
+  { type: 'link', path: '/resources', label: 'Resources', labelKey: 'nav.resources', icon: FolderOpen, resourcesAccess: true },
   {
     type: 'dropdown', label: 'Admin', labelKey: 'nav.admin', icon: Settings, adminOnly: true,
     items: [
