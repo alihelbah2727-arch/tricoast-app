@@ -3,6 +3,7 @@ import { sendAddonPoAlert } from '../../shared/poOrdererAlert.ts';
 import { retryWithBackoff } from '../../shared/retryWithBackoff.ts';
 import { notifyAfsChange } from '../../shared/afsAlerts.ts';
 import { reconcileAfsMissingSku } from '../../shared/afsMissingSkuReconcile.ts';
+import { canBypassCustomApproval } from '../../shared/customLineItemApproval.ts';
 
 // Roles that may create/update an AFS add-on. Mirrors the Quote entity's
 // update RLS for the sales/finance/contract-management roles that genuinely
@@ -10,7 +11,6 @@ import { reconcileAfsMissingSku } from '../../shared/afsMissingSkuReconcile.ts';
 // already permits to edit the parent quote, while operational roles
 // (scheduling, po_orderer, subcontractor) remain blocked from price changes.
 const AFS_AUTH_ROLES = ['admin', 'sales_manager', 'data_admin', 'finance', 'contract_admin'];
-const AFS_BYPASS_ROLES = ['admin', 'sales_manager', 'data_admin', 'finance', 'contract_admin'];
 
 // Reads get more patience than the default backoff: the budget they trip is an
 // app-wide per-minute window, so a short wait often is not enough for it to clear.
@@ -43,17 +43,23 @@ export default async function(req) {
     const authorized = user.email === parent.sales_rep_email || AFS_AUTH_ROLES.includes(user.role);
     if (!authorized) return Response.json({ error: 'Not authorized for this quote' }, { status: 403 });
 
-    // Whether the acting user may bypass custom-line-item approval. Mirrors
-    // the Quote Builder rule: authorized roles bypass, otherwise the user's
-    // profile flag (can_bypass_custom_approval) decides. Custom AFS service
-    // items from a non-bypassing user are saved as 'Pending' so the existing
-    // ServiceLineItem-create automation notifies admins for approval.
-    let canBypassApproval = AFS_BYPASS_ROLES.includes(user.role);
+    // Whether the acting user may bypass custom-line-item approval. Mirrors the
+    // Quote Builder rule exactly: admins, or a user whose profile carries
+    // can_bypass_custom_approval. The AFS edit roles must NOT bypass: AFS change
+    // orders are edited mostly by sales managers, finance and contract admins, so
+    // treating those roles as bypassers auto-approved every custom item placed on
+    // an AFS record and none of them ever reached the Approvals queue. Custom AFS
+    // service items from anyone else are saved as 'Pending' so they show up in
+    // Approvals (and block sending the AFS contract until decided).
+    let canBypassApproval = canBypassCustomApproval({ role: user.role });
     if (!canBypassApproval) {
       try {
         const actorUsers = await readWithRetry(() => base44.asServiceRole.entities.User.filter({ email: user.email }));
         const actorUser = actorUsers && actorUsers[0];
-        canBypassApproval = !!actorUser?.can_bypass_custom_approval;
+        canBypassApproval = canBypassCustomApproval({
+          role: user.role,
+          canBypassFlag: actorUser?.can_bypass_custom_approval,
+        });
       } catch (e) { /* default to requiring approval */ }
     }
 
@@ -488,6 +494,10 @@ export default async function(req) {
           // Pending for approval.
           const prev = priorApprovals.get(approvalKey(customName, it.description || '', isAdded ? afsTotal : diff));
           const carriedApproval = prev?.approval_status === 'Approved';
+          // An unchanged line that is still awaiting a decision stays Pending, so
+          // a routine re-save of the change order neither drops the request from
+          // the Approvals queue nor quietly approves it on the rep's behalf.
+          const carriedPending = !carriedApproval && prev?.approval_status === 'Pending';
           // Queued for the batched write below: creating the row by returning here
           // ended the whole request early, so the add-on's totals were never written
           // and the platform reported the save as a failure.
@@ -503,7 +513,7 @@ export default async function(req) {
             approved_unit_price: isAdded ? perUnit : afsTotal,
             is_custom: true,
             is_optional: false,
-            approval_status: carriedApproval ? 'Approved' : (canBypassApproval ? 'Approved' : 'Pending'),
+            approval_status: carriedApproval ? 'Approved' : carriedPending ? 'Pending' : (canBypassApproval ? 'Approved' : 'Pending'),
             approved_by: carriedApproval ? (prev.approved_by || '') : undefined,
             approved_at: carriedApproval ? (prev.approved_at || '') : undefined,
           });

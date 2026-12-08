@@ -6,6 +6,7 @@ import {
   parseLineItemEvent,
   diffTrackedFields,
   decideApprovalAlert,
+  canBypassCustomApproval,
 } from '../base44/shared/customLineItemApproval.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -206,6 +207,36 @@ describe('diffTrackedFields', () => {
 
   it('returns nothing without an old record (create events)', () => {
     expect(diffTrackedFields(item(), null)).toEqual([]);
+  });
+});
+
+describe('who may bypass custom-line approval', () => {
+  it('lets an admin bypass', () => {
+    expect(canBypassCustomApproval({ role: 'admin' })).toBe(true);
+  });
+
+  it('lets a user whose profile carries the flag bypass', () => {
+    expect(canBypassCustomApproval({ role: 'user', canBypassFlag: true })).toBe(true);
+  });
+
+  // The regression: AFS change orders are edited mostly by these roles, so
+  // treating them as bypassers auto-approved every custom item placed on an AFS
+  // record and none of them ever reached Approvals.
+  it.each(['sales_manager', 'finance', 'contract_admin', 'data_admin', 'user', 'scheduling', 'po_orderer'])(
+    'does not let %s bypass by role alone',
+    (role) => {
+      expect(canBypassCustomApproval({ role })).toBe(false);
+      expect(canBypassCustomApproval({ role, canBypassFlag: false })).toBe(false);
+    },
+  );
+
+  it('the AFS save routes custom items through the shared rule', () => {
+    const src = read('base44/functions/createAfsAddon/entry.ts');
+    expect(src).toContain('canBypassCustomApproval(');
+    // No role list may grant a bypass on the AFS path.
+    expect(src).not.toMatch(/AFS_BYPASS_ROLES/);
+    // A non-bypassing save still queues the custom line for approval.
+    expect(src).toContain("canBypassApproval ? 'Approved' : 'Pending'");
   });
 });
 

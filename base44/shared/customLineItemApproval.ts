@@ -24,6 +24,27 @@ export const FIELD_LABELS: Record<string, string> = {
   service_type: 'Service Type', is_optional: 'Optional', is_hidden_from_subcontractor: 'Hidden from Sub',
 };
 
+/**
+ * Whether this actor may skip custom-line-item approval.
+ *
+ * The single rule for every path that writes a custom line — the Quote Builder
+ * and the AFS change-order save (createAfsAddon) both use it, so a custom item
+ * is queued for approval wherever it is placed: only an admin, or a user whose
+ * profile carries can_bypass_custom_approval, skips the queue.
+ *
+ * Editing roles must never bypass. AFS change orders are edited mostly by sales
+ * managers, finance and contract admins; treating those roles as bypassers
+ * auto-approved every custom item placed on an AFS record (is_custom=true with
+ * approval_status 'Approved' and no approver), so none of them ever reached the
+ * Approvals queue and the AFS contract could be sent without a review.
+ */
+export function canBypassCustomApproval(opts: {
+  role?: string | null;
+  canBypassFlag?: boolean | null;
+}): boolean {
+  return opts.role === 'admin' || opts.canBypassFlag === true;
+}
+
 export interface LineItemEvent {
   eventType: string | null;
   data: any;
