@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { format } from 'date-fns';
+import { toast } from 'sonner';
 import EscalationQuoteSummary from '@/components/escalations/EscalationQuoteSummary';
 import JobIssuesPanel from '@/components/escalations/JobIssuesPanel';
 import EscalationFormDialog, { STATUSES } from '@/components/escalations/EscalationFormDialog';
@@ -132,19 +133,35 @@ export default function EscalationsPanel({ embedded = false }) {
     mutationFn: (data) => editing
       ? base44.entities.Escalation.update(editing.id, data)
       : base44.entities.Escalation.create(data),
-    onSuccess: () => {
+    onSuccess: (saved) => {
+      const wasEditing = !!editing;
       queryClient.invalidateQueries({ queryKey: ['escalations'] });
       setShowForm(false);
       setEditing(null);
       setForm(EMPTY_FORM);
       setLeadSearch('');
       setQuoteSearch('');
+      if (wasEditing) {
+        toast.success('Escalation updated');
+        return;
+      }
+      // A new escalation must be visible straight away, so clear any list filter
+      // that would hide it and open it in place.
+      setSearch('');
+      setStatusFilter('All');
+      setActiveTab('escalations');
+      if (saved?.id) setExpandedId(saved.id);
+      toast.success('Escalation created');
+    },
+    onError: (error) => {
+      toast.error(error?.message || 'Could not save the escalation. Please try again.');
     },
   });
 
   const openCreate = () => {
     setEditing(null);
-    setForm(EMPTY_FORM);
+    // Stamp today's date at open time, not when the app loaded.
+    setForm({ ...EMPTY_FORM, date_raised: new Date().toISOString().split('T')[0] });
     setLeadSearch('');
     setQuoteSearch('');
     setShowForm(true);

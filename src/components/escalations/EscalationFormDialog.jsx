@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { FileText, MapPin, ChevronsUpDown, Loader2 } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { FileText, MapPin, ChevronsUpDown, ChevronDown, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -22,6 +22,17 @@ export default function EscalationFormDialog({
   onSave, saving,
 }) {
   const [leadOpen, setLeadOpen] = useState(false);
+  // Adding opens with the optional fields tucked away so the form stays short;
+  // editing opens them so any detail already recorded is visible.
+  const [showMore, setShowMore] = useState(!!editing);
+  useEffect(() => { setShowMore(!!editing); }, [editing, open]);
+
+  const handleLeadOpenChange = (next) => {
+    setLeadOpen(next);
+    // Dismissing the lead picker without choosing must not leave the typed
+    // search text sitting in the field as if a lead had been selected.
+    if (!next && !form.linked_lead_id) setLeadSearch('');
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -38,7 +49,7 @@ export default function EscalationFormDialog({
           {/* Link to Lead — combo box over every lead, searched on the server */}
           <div>
             <Label className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> Link to Lead</Label>
-            <Popover open={leadOpen} onOpenChange={setLeadOpen}>
+            <Popover open={leadOpen} onOpenChange={handleLeadOpenChange}>
               <div className="relative">
                 <PopoverTrigger asChild>
                   <Button
@@ -175,6 +186,15 @@ export default function EscalationFormDialog({
             <Label>Description</Label>
             <Textarea value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} placeholder="Detailed description of the issue..." rows={3} />
           </div>
+          <button
+            type="button"
+            onClick={() => setShowMore(v => !v)}
+            className="flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+          >
+            <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showMore ? 'rotate-180' : ''}`} />
+            {showMore ? 'Hide additional details' : 'Additional details (optional)'}
+          </button>
+          {showMore && <>
           <div>
             <Label>Investigation</Label>
             <Textarea value={form.investigation} onChange={e => setForm(p => ({ ...p, investigation: e.target.value }))} placeholder="Investigation findings or steps taken..." rows={3} />
@@ -203,6 +223,7 @@ export default function EscalationFormDialog({
             <Label>Resolution</Label>
             <Textarea value={form.resolution} onChange={e => setForm(p => ({ ...p, resolution: e.target.value }))} placeholder="Resolution summary..." rows={3} />
           </div>
+          </>}
           {(form.status === 'Resolved' || form.status === 'Closed') && (
             <>
               <div>
@@ -216,6 +237,9 @@ export default function EscalationFormDialog({
             </>
           )}
         </div>
+        {(!form.title || !form.customer_name) && (
+          <p className="text-xs text-muted-foreground">Title and customer name are required.</p>
+        )}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button onClick={onSave} disabled={!form.title || !form.customer_name || saving}>
