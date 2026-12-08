@@ -13,10 +13,13 @@ export function showsServiceQuantity(row: any): boolean {
   return !FLOOR_AND_WALL.test(`${row.service_type || ''} ${row.category || ''}`);
 }
 
-/** "2 × " for a service line, or "" when its quantity is not shown. */
+/**
+ * "2 × " for a service line, or "" when its quantity is not shown. A single unit
+ * prints no prefix, so an ordinary one-off line reads exactly as before.
+ */
 export function serviceQtyPrefix(row: any): string {
   const qty = Number(row?.quantity);
-  if (!Number.isFinite(qty) || qty <= 0) return '';
+  if (!Number.isFinite(qty) || qty <= 1) return '';
   if (!showsServiceQuantity(row)) return '';
   return `${qty} × `;
 }
