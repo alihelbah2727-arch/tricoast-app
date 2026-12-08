@@ -9,7 +9,7 @@ import {
   matchesStartWeek, hasSchedulingConflict, hasUnassignedTrades, getJobStartDate,
 } from '@/lib/schedulingCascade';
 
-function DailyBriefingOverview({ quotes, quoteReports, materialLineItems, materialOrders, onOpenScope, onScopeChanged, scopeFilterActive }) {
+function DailyBriefingOverview({ quotes, quoteReports, materialLineItems, materialOrders, onOpenScope, onScopeChanged, scopeFilterActive, onNeedsAction, needsActionFilterActive }) {
   const [sheet, setSheet] = useState(null);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -166,13 +166,17 @@ function DailyBriefingOverview({ quotes, quoteReports, materialLineItems, materi
             <p className="text-[10px] text-muted-foreground mt-0.5">Total sold jobs</p>
           </div>
 
-          <div className="px-2.5 py-2 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Needs Action', 'needsAction', 'quote')}>
+          <div
+            className={`px-2.5 py-2 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow ${needsActionFilterActive ? 'ring-2 ring-amber-500 ring-offset-1' : ''}`}
+            onClick={() => (onNeedsAction ? onNeedsAction() : openSheet('Needs Action', 'needsAction', 'quote'))}
+            title="Filter the job tree to jobs that need action"
+          >
             <div className="flex items-center gap-1.5 mb-0.5">
               <Clock className="w-4 h-4 text-amber-600" />
               <span className="text-xs font-medium text-muted-foreground">Needs Action</span>
             </div>
             <p className={`text-lg font-bold ${stats.needsAction > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>{stats.needsAction}</p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">Sold, not yet ready to schedule</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">{needsActionFilterActive ? 'Filtering the job tree — click to clear' : 'Sold, not yet ready to schedule'}</p>
           </div>
 
           <div className="px-2.5 py-2 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-shadow" onClick={() => openSheet('Ready to Schedule', 'readyToSchedule', 'quote')}>

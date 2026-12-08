@@ -623,7 +623,11 @@ export default function SchedulingTreeHub() {
   const handleSendGeneralLabour = useCallback((q) => setGeneralLabourSendQuote(q), []);
   const handleScopeOpenDefault = useCallback((q) => { setScopePanelAutoSchedule(false); setScopePanelAutoPreviewTrade(null); setScopePanelQuote(q); }, []);
   const handleScheduleOpenDefault = useCallback((q) => { setScopePanelAutoSchedule(true); setScopePanelAutoPreviewTrade(null); setScopePanelQuote(q); }, []);
-  const handleFilterNeedsAction = useCallback(() => setActiveQuickView('needs_action'), []);
+  // Needs Action KPI in the briefing filters the job tree instead of opening a panel.
+  const handleFilterNeedsAction = useCallback(() => {
+    setActiveMetric(null);
+    setActiveQuickView(v => (v === 'needs_action' ? null : 'needs_action'));
+  }, []);
   const openNeedsAction = useCallback((job) => setNeedsActionJobId(job.quote.id), []);
   // Scope Changed KPI in the briefing filters the job tree instead of opening a panel.
   const handleFilterScopeChanged = useCallback(() => {
@@ -687,7 +691,8 @@ export default function SchedulingTreeHub() {
       }
     }
 
-    if (activeQuickView === 'needs_action') result = result.filter(j => !j.readyForStart);
+    // Needs Action mirrors the briefing KPI: sold jobs scheduling has not actioned yet.
+    if (activeQuickView === 'needs_action') result = result.filter(j => !j.quote.scheduling_notified);
     if (activeQuickView === 'ready_to_schedule') result = result.filter(j => j.schedStatus === 'Ready to Schedule');
     if (activeQuickView === 'conflicts') result = result.filter(j => j.exceptions > 0);
     if (activeQuickView === 'unassigned_trades') result = result.filter(j => j.unassignedTrades > 0);
@@ -1046,6 +1051,8 @@ export default function SchedulingTreeHub() {
             onOpenScope={handleBriefingOpenScope}
             onScopeChanged={handleFilterScopeChanged}
             scopeFilterActive={activeQuickView === 'scope_changed'}
+            onNeedsAction={handleFilterNeedsAction}
+            needsActionFilterActive={activeQuickView === 'needs_action'}
           />
         </div>
       )}
