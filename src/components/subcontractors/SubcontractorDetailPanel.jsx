@@ -112,6 +112,15 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
   const embeddedOnly = embeddedInstallers.filter(i => !entityNames.has(i.name?.toLowerCase()));
   const installers = [...entityInstallers, ...embeddedOnly];
 
+  // Only installers typed onto the company itself belong in its embedded list. An installer
+  // with its own record keeps its full details (vendor link, active/restricted flags, dates)
+  // there, so saving the merged roster back would drop those fields.
+  const embeddedForSave = () => {
+    const raw = (freshSub || subcontractor).installers || [];
+    const names = new Set(entityInstallers.map(i => i.name?.toLowerCase()));
+    return raw.filter(i => !names.has(i.name?.toLowerCase()));
+  };
+
   // Installer search: match name, trade, email, phone, badge number, or badge status label
   const badgeStatusText = (inst) => {
     const badges = inst.home_depot_badges || [];
@@ -155,7 +164,7 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
   const handleAdd = () => {
     const fullName = `${newForm.first_name} ${newForm.last_name}`.trim();
     if (!fullName) return;
-    updateMutation.mutate({ installers: [...installers, { ...newForm, name: fullName }] }, {
+    updateMutation.mutate({ installers: [...embeddedForSave(), { ...newForm, name: fullName }] }, {
       onSuccess: () => { toast.success('Installer added'); setAdding(false); setNewForm({ first_name: '', last_name: '', name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '', home_depot_badges: [] }); }
     });
   };
@@ -190,7 +199,8 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
       });
     } else {
       // Embedded installer — save to subcontractor array
-      const updated = installers.map((inst, i) => i === editing ? { ...newForm, name: fullName } : inst);
+      const targetName = inst?.name?.toLowerCase();
+      const updated = embeddedForSave().map(ei => (ei.name?.toLowerCase() === targetName ? { ...newForm, name: fullName } : ei));
       updateMutation.mutate({ installers: updated }, { onSuccess: resetForm });
     }
   };
@@ -208,7 +218,7 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
         toast.error('Failed to remove installer');
       }
     } else {
-      const embeddedUpdated = (freshSub || subcontractor).installers?.filter(ei => ei.name !== inst.name) || [];
+      const embeddedUpdated = embeddedForSave().filter(ei => ei.name !== inst.name);
       updateMutation.mutate({ installers: embeddedUpdated }, {
         onSuccess: () => toast.success('Installer removed'),
       });
@@ -227,7 +237,7 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
       await Promise.all(entityOnes.map(inst => base44.entities.Installer.delete(inst.id)));
       if (embeddedOnes.length > 0) {
         const embeddedNames = new Set(embeddedOnes.map(i => i.name));
-        const embeddedUpdated = (freshSub || subcontractor).installers?.filter(ei => !embeddedNames.has(ei.name)) || [];
+        const embeddedUpdated = embeddedForSave().filter(ei => !embeddedNames.has(ei.name));
         await new Promise((res, rej) => updateMutation.mutate({ installers: embeddedUpdated }, { onSuccess: res, onError: rej }));
       }
       queryClient.invalidateQueries({ queryKey: ['installers', subcontractor.id] });

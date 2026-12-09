@@ -146,7 +146,9 @@ export default function BulkBadgeUploadDialog({ open, onClose, subcontractor, in
     if (embeddedUpdates.length > 0 && subcontractor?.id) {
       try {
         const patchByName = new Map(embeddedUpdates.map(e => [e.name, e.patch]));
-        const embeddedInstallers = (subcontractor.installers || []).map(inst => {
+        // Only installers without their own record belong in the company's embedded list; a
+        // full installer record saved here would lose the fields the company list has no room for.
+        const embeddedInstallers = (subcontractor.installers || []).filter(inst => !inst.id).map(inst => {
           const patch = patchByName.get(inst.name);
           return patch ? { ...inst, ...patch } : inst;
         });
