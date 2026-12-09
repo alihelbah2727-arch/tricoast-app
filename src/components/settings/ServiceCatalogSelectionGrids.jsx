@@ -21,13 +21,12 @@ const constructionRank = (label) => {
 // into text fields (line item, descriptions, prices) no longer re-renders the
 // full Service Type / Renovation Type / Regions option lists.
 // Service Type options grouped under their Renovation Type headings. Multi-select:
-// each service type is a checkbox, so a single line item can be added under
-// multiple services across multiple renovation types at once. Selecting a
-// service auto-selects its renovation type so the combo is always valid.
+// each checkbox is one (service type, renovation type) pair, so ticking a service
+// only adds it under the renovation type it was ticked under — a service that
+// several renovation types share is not ticked in the others.
 export const ServiceTypeGroupedGrid = memo(function ServiceTypeGroupedGrid({
   renovationToServiceTypes,
-  selectedTitles,
-  selectedRenoTypes,
+  selections = [],
   onToggleService,
   customValue,
   onCustomChange,
@@ -45,8 +44,7 @@ export const ServiceTypeGroupedGrid = memo(function ServiceTypeGroupedGrid({
     });
   }, [renovationToServiceTypes]);
 
-  const titles = selectedTitles || [];
-  const renoTypes = selectedRenoTypes || [];
+  const isSelected = (title, rt) => selections.some(s => s.title === title && s.renovation_type === rt);
 
   return (
     <div className="col-span-2">
@@ -73,7 +71,7 @@ export const ServiceTypeGroupedGrid = memo(function ServiceTypeGroupedGrid({
                     <input
                       type="checkbox"
                       className="rounded"
-                      checked={titles.includes(t)}
+                      checked={isSelected(t, rt)}
                       disabled={lockedTitles.includes(t)}
                       onChange={() => onToggleService(t, rt)}
                     />
