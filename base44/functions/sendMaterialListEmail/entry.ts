@@ -4,9 +4,20 @@ import { escapeHtml, htmlToPdfBase64 } from '../../shared/pdfEmail.ts';
 import { buildSenderCc } from '../../shared/ccHelpers.ts';
 import { getUserSignatureHtml } from '../../shared/userSignature.ts';
 import { sendSms, buildMaterialListSmsBody } from '../../shared/sendSms.ts';
-import { normalizeEmailList } from '../../shared/normalizeEmail.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
+
+// Recipients are typed or pasted by consultants, so a stray bracket, quote or a
+// pasted "Name <address>" wrapper is common. Clean each address before it reaches
+// the mail provider: one malformed address makes the provider reject the whole send.
+function cleanRecipient(value) {
+  let addr = String(value || '').trim();
+  const wrapped = addr.match(/<([^<>]+)>/);
+  if (wrapped) addr = wrapped[1];
+  return addr.replace(/^[<"'\s]+|[>"'\s]+$/g, '').toLowerCase();
+}
+
+const EMAIL_PATTERN = /^[^\s@,;<>"']+@[^\s@,;<>"']+\.[^\s@,;<>"']+$/;
 
 export default async function(req) {
   try {
@@ -18,6 +29,14 @@ export default async function(req) {
 
     if (!quoteId || !toEmail) {
       return Response.json({ error: 'Missing quoteId or toEmail' }, { status: 400 });
+    }
+
+    const recipients = [...new Set([toEmail, ...extraEmails].map(cleanRecipient).filter(Boolean))];
+    const invalidRecipients = recipients.filter((email) => !EMAIL_PATTERN.test(email));
+    if (recipients.length === 0 || invalidRecipients.length > 0) {
+      return Response.json({
+        error: `${invalidRecipients.length ? `"${invalidRecipients.join(', ')}" is` : 'The customer email is'} not a valid email address. Correct the email on the quote, then send again.`,
+      }, { status: 400 });
     }
 
     const quotes = await base44.asServiceRole.entities.Quote.filter({ id: quoteId });
@@ -139,7 +158,6 @@ export default async function(req) {
 
     const pdfBase64 = await htmlToPdfBase64(pdfHtml);
 
-    const recipients = normalizeEmailList([toEmail, ...extraEmails]);
     const signatureHtml = await getUserSignatureHtml(base44, user.email, message);
     const subject = `Material List – ${quote.quote_number || quoteId}`;
 
