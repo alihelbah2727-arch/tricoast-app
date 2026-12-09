@@ -27,22 +27,29 @@ const HD_LOGO = (
 // The signature is stored inside the quote's text field, which only holds a small
 // amount of text. A raw phone photo of a signature is several megabytes, so the
 // save was rejected and the customer's signing failed. Every signature is
-// re-rendered onto a small white canvas and sent as a compact JPEG instead.
+// re-rendered onto a small white canvas and stepped down in size until the encoded
+// image comfortably fits that field. A picture the browser cannot read (a phone HEIC
+// photo, for example) is reported to the customer instead of being sent full size.
+const MAX_SIGNATURE_CHARS = 60000; // ~45 KB, comfortably inside the quote's text field
 const shrinkSignature = (source) => new Promise((resolve) => {
   const img = new Image();
   img.onload = () => {
-    const maxWidth = 640;
-    const scale = img.width > maxWidth ? maxWidth / img.width : 1;
-    const width = Math.max(1, Math.round(img.width * scale));
-    const height = Math.max(1, Math.round(img.height * scale));
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, width, height);
-    ctx.drawImage(img, 0, 0, width, height);
-    resolve(canvas.toDataURL('image/jpeg', 0.8));
+    const steps = [[640, 0.8], [560, 0.7], [480, 0.6], [420, 0.5], [360, 0.4], [300, 0.35]];
+    for (const [maxWidth, quality] of steps) {
+      const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+      const width = Math.max(1, Math.round(img.width * scale));
+      const height = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(img, 0, 0, width, height);
+      const encoded = canvas.toDataURL('image/jpeg', quality);
+      if (encoded.length <= MAX_SIGNATURE_CHARS) { resolve(encoded); return; }
+    }
+    resolve(null);
   };
   img.onerror = () => resolve(null);
   img.src = source;
@@ -322,7 +329,13 @@ export default function SignContract() {
       }
 
       // Shrink before sending so the signature always fits the quote's text field.
-      const signatureData = rawSignature ? (await shrinkSignature(rawSignature)) || rawSignature : null;
+      // If the picture cannot be read at all, the customer is asked to draw or type
+      // instead — the original full-size image must never be sent.
+      const signatureData = rawSignature ? await shrinkSignature(rawSignature) : null;
+      if (rawSignature && !signatureData) {
+        setError('We could not read that signature image. Please draw your signature or type your name instead.');
+        return;
+      }
 
       const result = await base44.functions.invoke('submitCustomerSignature', {
         quote_id: id,
