@@ -126,12 +126,10 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
   // General Labour preview shows.
   const generalLabourGroups = (() => {
     if (!includeGeneralLabour) return [];
-    // On the Labour document the trade's own lines are already listed above, so
-    // the General Labour section carries only the work they do not cover.
-    const shownIds = new Set(filteredItems.map(s => s.id).filter(Boolean));
+    // The full General Labour scope of work — the same list the General Labour
+    // preview shows, on every trade's document including Labour.
     const list = (generalLabourItems || [])
-      .filter(s => (s.line_item_name || s.description) && (includeHidden || !s.is_hidden_from_subcontractor))
-      .filter(s => !(trade === 'Labour' && s.id && shownIds.has(s.id)));
+      .filter(s => (s.line_item_name || s.description) && (includeHidden || !s.is_hidden_from_subcontractor));
     const groups = {};
     list.forEach(s => {
       const key = s.service_type || s.category || 'Custom';

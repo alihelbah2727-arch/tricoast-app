@@ -47,8 +47,6 @@ const LINE_FIELDS = [
 
 /** The General Labour scope of work is shown price-free, so only its wording is returned. */
 const GL_FIELDS = [
-  // The id lets the document drop any line it has already listed for the trade.
-  'id',
   'line_item_name',
   'description',
   'labour_description',
