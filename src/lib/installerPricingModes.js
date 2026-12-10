@@ -130,6 +130,6 @@ export function scopePricingOptions(value) {
     showTotals: !noPricing && totalsTreatment,
     showMgmtFeeOnly: !noPricing && has('mgmt_only') && !has('totals_mgmt') && !has('totals_only'),
     hideMgmtFeeFromItems: noPricing || !has('totals_mgmt'),
-    includeGeneralLabour: !noPricing && has('general_labour'),
+    includeGeneralLabour: has('general_labour'),
   };
 }

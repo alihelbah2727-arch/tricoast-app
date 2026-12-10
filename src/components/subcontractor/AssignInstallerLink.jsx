@@ -56,13 +56,13 @@ export default function AssignInstallerLink({
     const base = normalizePricingOptions(withSharePricingChoice(pricingOptions, pricingChoice))
       .filter(k => k !== 'general_labour' && k !== 'line_amounts');
     if (!hideLinePricing && !noPricing) base.push('line_amounts');
-    if (addGeneralLabour && !noPricing) base.push('general_labour');
+    if (addGeneralLabour) base.push('general_labour');
     return base;
   }, [pricingOptions, pricingChoice, hideLinePricing, addGeneralLabour, noPricing]);
 
   // General Labour rides on the same link, so its lines travel with the trade's.
   const linkLineIds = (ids) => (
-    addGeneralLabour && !noPricing && generalLabourLineIds.length
+    addGeneralLabour && generalLabourLineIds.length
       ? [...new Set([...ids, ...generalLabourLineIds])]
       : ids
   );
@@ -240,12 +240,10 @@ export default function AssignInstallerLink({
           type="button"
           title={trade === 'Labour'
             ? 'This is the Labour scope already'
-            : noPricing
-              ? 'Pricing must be shown to include the General Labour scope'
-              : 'Adds the General Labour scope to the installer document'}
-          disabled={noPricing || trade === 'Labour'}
+            : 'Adds the General Labour scope to the installer document'}
+          disabled={trade === 'Labour'}
           onClick={() => setAddGeneralLabour(v => !v)}
-          className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-medium transition-colors ${noPricing || trade === 'Labour'
+          className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-medium transition-colors ${trade === 'Labour'
             ? 'border-input bg-muted/30 text-muted-foreground/50 cursor-not-allowed'
             : addGeneralLabour
               ? 'border-teal-600 bg-teal-600 text-white'
