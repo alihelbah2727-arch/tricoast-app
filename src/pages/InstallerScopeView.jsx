@@ -62,6 +62,8 @@ export default function InstallerScopeView() {
       mgmtFeeEnabled: data.quote.management_fee_enabled ?? false,
       contractor: data.installer_name ? { name: data.installer_name, email: '', phone: '' } : null,
       totalOverride: data.total_override ?? null,
+      // An installer's pay document totals what they are paid — no customer tax.
+      showTax: !data.installer_pay_applied,
     });
   }, [data]);
 
