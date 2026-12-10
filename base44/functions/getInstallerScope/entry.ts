@@ -99,11 +99,12 @@ export default async function (req) {
     const allocations = await svc.entities.InstallerPayAllocation
       .filter({ quote_id: link.quote_id }, null, 500)
       .catch(() => []);
-    const installerKey = (link.installer_name || '').trim().toLowerCase();
+    const normalizeName = (value: unknown) => String(value || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const installerKey = normalizeName(link.installer_name);
     const payByTrade = {};
     (allocations || []).forEach((a) => {
       if (!a.line_item_id || !a.trade) return;
-      if ((a.installer_name || '').trim().toLowerCase() !== installerKey) return;
+      if (normalizeName(a.installer_name) !== installerKey) return;
       if (!payByTrade[a.trade]) payByTrade[a.trade] = {};
       payByTrade[a.trade][a.line_item_id] = Number(a.amount) || 0;
     });
