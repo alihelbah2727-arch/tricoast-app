@@ -29,6 +29,7 @@ export default function AssignInstallerLink({
   lineIds = [],
   assignments = {},
   onAssignLines,
+  onUnassign,
 }) {
   const [busy, setBusy] = useState('');
   const [wholeInstaller, setWholeInstaller] = useState('');
@@ -44,6 +45,23 @@ export default function AssignInstallerLink({
     .filter(g => g.ids.length > 0);
 
   const wholeTrade = (ids) => sameSet(ids, lineIds);
+
+  // Unassigning takes the installer's pay for those lines with it, so the
+  // removal happens on the server before the row disappears.
+  const unassign = async (ids, installerName) => {
+    setBusy(`${installerName || 'all'}:unassign`);
+    try {
+      if (onUnassign) await onUnassign(ids, installerName);
+      else onAssignLines?.(ids, installerName);
+      toast.success(installerName
+        ? `${installerName} unassigned from ${ids.length} line${ids.length !== 1 ? 's' : ''}`
+        : 'All installers unassigned from this trade');
+    } catch (e) {
+      toast.error(e?.response?.data?.error || e?.message || 'Could not unassign the installer');
+    } finally {
+      setBusy('');
+    }
+  };
 
   // Reuse the link already issued to this installer for these lines instead of
   // reissuing one every time it is copied or emailed.
@@ -174,12 +192,9 @@ export default function AssignInstallerLink({
             className="h-7 gap-1 text-[11px] text-muted-foreground hover:text-destructive"
             disabled={!!busy}
             title={`Unassign ${g.name} from all ${g.ids.length} line${g.ids.length !== 1 ? 's' : ''} of this trade`}
-            onClick={() => {
-              onAssignLines?.(g.ids, '');
-              toast.success(`${g.name} unassigned from ${g.ids.length} line${g.ids.length !== 1 ? 's' : ''}`);
-            }}
+            onClick={() => unassign(g.ids, g.name)}
           >
-            <X className="w-3 h-3" />
+            {busy === `${g.name}:unassign` ? <Loader2 className="w-3 h-3 animate-spin" /> : <X className="w-3 h-3" />}
             Unassign
           </Button>
         </div>
@@ -190,10 +205,7 @@ export default function AssignInstallerLink({
           <button
             type="button"
             disabled={!!busy}
-            onClick={() => {
-              onAssignLines?.(lineIds, '');
-              toast.success('All installers unassigned from this trade');
-            }}
+            onClick={() => unassign(lineIds, '')}
             className="text-[11px] font-medium text-muted-foreground hover:text-destructive underline"
           >
             Unassign all installers from this trade

@@ -352,6 +352,32 @@ export default function SubcontractorScopeDrawer({ quote, assignedItems = [], co
       return next;
     });
 
+  // Unassigning a line takes the installer's pay for it with it, so the
+  // removal runs on the server before the line leaves the assignment.
+  const unassignInstaller = async (trade, allLineIds, ids, installerName) => {
+    const res = await base44.functions.invoke('unassignInstaller', {
+      quoteId: quote.id,
+      trade,
+      installerName: installerName || '',
+      lineItemIds: ids,
+      tradeLineIds: allLineIds,
+    });
+    if (res?.data?.success === false || res?.data?.error) {
+      throw new Error(res.data.error || 'Could not unassign the installer');
+    }
+    assignLines(ids, '');
+    await Promise.all([refetchLinks(), refetchPayAllocations()]);
+  };
+
+  const handleAssignLine = (trade, allLineIds, id, name) => {
+    if (name) {
+      assignLines([id], name);
+      return;
+    }
+    unassignInstaller(trade, allLineIds, [id], assignments[id] || '')
+      .catch(e => toast.error(e?.response?.data?.error || e?.message || 'Could not unassign the installer'));
+  };
+
   const myName = (contractorName || '').toLowerCase();
 
   // General Labour preview of this job.
@@ -431,7 +457,7 @@ export default function SubcontractorScopeDrawer({ quote, assignedItems = [], co
                   showLineAmounts={pricing.showLineAmounts}
                   installers={tradeInstallers}
                   assignments={assignments}
-                  onAssignLine={(id, name) => assignLines([id], name)}
+                  onAssignLine={(id, name) => handleAssignLine(g.trade, lineIds, id, name)}
                   linePrices={linePrices}
                   tradeTotals={tradeTotals}
                   onSaveLinePrice={(id, amount, qty) => savePrice(g.trade, id, amount === null ? null : amount / (qty || 1))}
@@ -450,6 +476,7 @@ export default function SubcontractorScopeDrawer({ quote, assignedItems = [], co
                       lineIds={lineIds}
                       assignments={assignments}
                       onAssignLines={assignLines}
+                      onUnassign={(ids, name) => unassignInstaller(g.trade, lineIds, ids, name)}
                     />
                   }
                 />
