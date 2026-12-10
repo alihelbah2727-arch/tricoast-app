@@ -10,56 +10,11 @@ import { SOPChecklist, SOPWorkflowDiagram, SOPVideoTutorial, SOPDownloadableTemp
 import SOPv6Changelog from '@/components/sop/SOPv6Changelog';
 import { SOPModuleQuoteBuilder, SOPModuleScheduling, SOPModulePurchasing, SOPModuleVOC, SOPModuleAI, SOPModuleHR, SOPModuleFinanceHub, SOPProjectManager } from '@/components/sop/SOPModules';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Section, SubSection, Table, Alert } from '@/components/systemdocs/DocPrimitives';
+import DocumentsInventorySection from '@/components/systemdocs/DocumentsInventorySection';
 
-const Section = ({ title, children, id }) => (
-  <div id={id} className="mb-10 sop-section">
-    <h2 className="text-xl font-bold text-slate-800 border-b-2 border-orange-500 pb-2 mb-4">{title}</h2>
-    {children}
-  </div>
-);
-
-const SubSection = ({ title, children }) => (
-  <div className="mb-6">
-    <h3 className="text-base font-semibold text-slate-700 mb-2">{title}</h3>
-    {children}
-  </div>
-);
-
-const Table = ({ headers, rows }) => (
-  <div className="overflow-x-auto mb-4">
-    <table className="w-full text-xs border-collapse border border-slate-200">
-      <thead>
-        <tr className="bg-slate-700 text-white">
-          {headers.map((h, i) => (
-            <th key={i} className="border border-slate-600 px-3 py-2 text-left font-semibold whitespace-nowrap">{h}</th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row, i) => (
-          <tr key={i} className={i % 2 === 0 ? 'bg-white' : 'bg-slate-50'}>
-            {row.map((cell, j) => (
-              <td key={j} className="border border-slate-200 px-3 py-2 text-slate-700 align-top">{cell}</td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
-);
-
-const Alert = ({ type, children }) => {
-  const styles = {
-    warning: 'bg-amber-50 border-amber-400 text-amber-800',
-    error: 'bg-red-50 border-red-400 text-red-800',
-    info: 'bg-blue-50 border-blue-400 text-blue-800',
-    success: 'bg-green-50 border-green-400 text-green-800',
-    new: 'bg-purple-50 border-purple-400 text-purple-800',
-  };
-  return (
-    <div className={`border-l-4 p-3 rounded mb-3 text-sm ${styles[type] || styles.info}`}>{children}</div>
-  );
-};
+// Documentation layout primitives (Section, SubSection, Table, Alert) live in
+// @/components/systemdocs/DocPrimitives so section components can share them.
 
 const TOC_ITEMS = [
   { id: 'changelog', label: '🆕 v8.0 Change Log' },
@@ -89,6 +44,7 @@ const TOC_ITEMS = [
   { id: 'onboarding', label: 'Onboarding & Training' },
   { id: 'troubleshooting', label: 'Troubleshooting Guide' },
   { id: 'testing-checklist', label: 'Testing Checklist' },
+  { id: 'documents-inventory', label: '📄 Documents & PDF Inventory' },
   { id: 'undocumented-flags', label: '🔍 Undocumented Features' },
 ];
 
@@ -109,7 +65,7 @@ export default function SystemDocumentation() {
     return userRole === sectionRole;
   };
 
-  const adminOnlyIds = ['changelog', 'exec-summary', 'roles-overview', 'automations-inventory', 'notifications-matrix', 'email-channels', 'workflow-diagrams', 'broken-flags', 'onboarding', 'troubleshooting', 'testing-checklist'];
+  const adminOnlyIds = ['changelog', 'exec-summary', 'roles-overview', 'automations-inventory', 'notifications-matrix', 'email-channels', 'workflow-diagrams', 'broken-flags', 'onboarding', 'troubleshooting', 'testing-checklist', 'documents-inventory'];
 
   const adminOnlyModuleIds = ['module-quotes', 'module-voc', 'module-ai', 'module-hr', 'undocumented-flags'];
 
@@ -1574,6 +1530,9 @@ Quote status → "Ready for Scheduling"
             </SubSection>
           </Section>
         )}
+
+        {/* ─── DOCUMENTS & PDF INVENTORY ─── */}
+        {isAdmin && <DocumentsInventorySection />}
 
         {/* Footer */}
         <div className="border-t border-slate-200 pt-6 mt-8 text-xs text-slate-400 text-center">
