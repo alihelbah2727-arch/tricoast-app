@@ -47,6 +47,8 @@ const LINE_FIELDS = [
 
 /** The General Labour scope of work is shown price-free, so only its wording is returned. */
 const GL_FIELDS = [
+  // The id lets the document drop any line it has already listed for the trade.
+  'id',
   'line_item_name',
   'description',
   'labour_description',
@@ -164,7 +166,7 @@ export default async function (req) {
     // "General labour" option is on: the whole job's scope, not only the lines
     // this installer is assigned.
     const pricingOptions = Array.isArray(link.pricing_options) ? link.pricing_options : [];
-    const generalLabourServices = link.trade !== 'Labour' && pricingOptions.includes('general_labour')
+    const generalLabourServices = pricingOptions.includes('general_labour')
       ? (allServices || [])
         .filter((s) => s.line_item_name && !s.is_optional && !s.is_hidden_from_subcontractor
           && (s.category || s.service_type || s.is_custom))

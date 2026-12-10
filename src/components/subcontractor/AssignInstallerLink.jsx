@@ -238,16 +238,11 @@ export default function AssignInstallerLink({
         </button>
         <button
           type="button"
-          title={trade === 'Labour'
-            ? 'This is the Labour scope already'
-            : 'Adds the General Labour scope to the installer document'}
-          disabled={trade === 'Labour'}
+          title="Adds the General Labour scope of work to the installer document"
           onClick={() => setAddGeneralLabour(v => !v)}
-          className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-medium transition-colors ${trade === 'Labour'
-            ? 'border-input bg-muted/30 text-muted-foreground/50 cursor-not-allowed'
-            : addGeneralLabour
-              ? 'border-teal-600 bg-teal-600 text-white'
-              : 'border-input bg-white text-muted-foreground hover:bg-muted/40'}`}
+          className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-medium transition-colors ${addGeneralLabour
+            ? 'border-teal-600 bg-teal-600 text-white'
+            : 'border-input bg-white text-muted-foreground hover:bg-muted/40'}`}
         >
           <Plus className="w-3 h-3" />
           Add General Labour
