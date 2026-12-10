@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { filterRecipientsByNotificationRule } from '../../shared/notificationRuleFilter.ts';
 import { filterRecipientsByQuoteDistrict } from '../../shared/districtRecipients.ts';
+import { isSoldJob } from '../../shared/scopeChangeNotification.ts';
 
 // Suppress repeat notifications within this window so chunked note-typing
 // (autosave fires every few seconds) and bulk photo uploads don't spam
@@ -114,8 +115,7 @@ export default async function(req) {
     // Scope-change emails only go out for sold jobs. The flag above is still
     // set so scheduling dashboards surface the change on any job, but nothing
     // is emailed (or notified in-app) until the job is Sold.
-    const SOLD_STATUSES = ['Sold', 'Sold Paid in Full'];
-    if (!SOLD_STATUSES.includes(quote.status)) {
+    if (!isSoldJob(quote.status)) {
       return Response.json({
         success: true,
         message: `Flag set; no scope-change email — job status is ${quote.status || 'unknown'}, not Sold.`,
