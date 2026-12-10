@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 import { scopePricingOptions, pricingOptionsLabel } from '@/lib/installerPricingModes';
-import { tradeItemsFor, generalLabourScopeItems } from '@/lib/installerScopeItems';
+import { tradeItemsFor, generalLabourScopeOfWork } from '@/lib/installerScopeItems';
 import { applyInstallerScopePricing } from '@/lib/installerScopePricing';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -58,7 +58,9 @@ export default function InstallerScopePreviewDialog({
     });
     return buildTradeScopeHtml(quote, items, trade, {
       ...pricing,
-      generalLabourItems: pricing.includeGeneralLabour ? generalLabourScopeItems(lines, trade) : [],
+      // The job's whole General Labour scope of work, not just this installer's
+      // assigned lines.
+      generalLabourItems: pricing.includeGeneralLabour ? generalLabourScopeOfWork(serviceLines) : [],
       mgmtFeeEnabled: quote.management_fee_enabled ?? false,
       contractor: installerName ? { name: installerName, email: '', phone: '' } : null,
       // Installer documents are always priced line by line.

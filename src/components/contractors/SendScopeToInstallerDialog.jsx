@@ -10,7 +10,7 @@ import { Send, Eye, ArrowLeft, Printer, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 import { scopePricingOptions, pricingOptionsLabel } from '@/lib/installerPricingModes';
-import { tradeItemsFor, generalLabourScopeItems } from '@/lib/installerScopeItems';
+import { tradeItemsFor, generalLabourScopeOfWork } from '@/lib/installerScopeItems';
 import { applyInstallerPayToItems } from '@/lib/installerScopePricing';
 import { useQuery } from '@tanstack/react-query';
 
@@ -49,7 +49,7 @@ export default function SendScopeToInstallerDialog({
     const items = applyInstallerPayToItems(tradeItemsFor(serviceLines, trade), trade, payAllocations, installerName);
     return buildTradeScopeHtml(quote, items, trade, {
       ...pricing,
-      generalLabourItems: pricing.includeGeneralLabour ? generalLabourScopeItems(serviceLines, trade) : [],
+      generalLabourItems: pricing.includeGeneralLabour ? generalLabourScopeOfWork(serviceLines) : [],
       mgmtFeeEnabled: quote.management_fee_enabled ?? false,
       contractor: installerName ? { name: installerName, email: '', phone: '' } : null,
     });

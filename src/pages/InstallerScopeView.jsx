@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 import { scopePricingOptions } from '@/lib/installerPricingModes';
-import { tradeItemsFor, generalLabourScopeItems } from '@/lib/installerScopeItems';
+import { tradeItemsFor } from '@/lib/installerScopeItems';
 import { Button } from '@/components/ui/button';
 import { Loader2, Download, ExternalLink, ShieldAlert } from 'lucide-react';
 
@@ -54,7 +54,7 @@ export default function InstallerScopeView() {
     // "General labour" adds the General Labour scope to a trade document; the
     // Labour scope already is the General Labour scope.
     const generalLabourItems = pricing.includeGeneralLabour
-      ? generalLabourScopeItems(data.services, data.trade)
+      ? (data.general_labour_services || [])
       : [];
     return buildTradeScopeHtml(data.quote, items, data.trade, {
       ...pricing,

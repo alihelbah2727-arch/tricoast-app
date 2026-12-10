@@ -45,6 +45,19 @@ const LINE_FIELDS = [
   'category',
 ];
 
+/** The General Labour scope of work is shown price-free, so only its wording is returned. */
+const GL_FIELDS = [
+  'line_item_name',
+  'description',
+  'labour_description',
+  'plumbing_description',
+  'electrical_description',
+  'hvac_description',
+  'service_type',
+  'category',
+  'is_custom',
+];
+
 /** The same trade routing the scope documents use, so "the whole trade" is measurable. */
 function inTrade(s, trade) {
   const cat = s.service_type || s.category || '';
@@ -147,6 +160,17 @@ export default async function (req) {
       return line;
     });
 
+    // The job's own General Labour scope of work, sent with the link when the
+    // "General labour" option is on: the whole job's scope, not only the lines
+    // this installer is assigned.
+    const pricingOptions = Array.isArray(link.pricing_options) ? link.pricing_options : [];
+    const generalLabourServices = link.trade !== 'Labour' && pricingOptions.includes('general_labour')
+      ? (allServices || [])
+        .filter((s) => s.line_item_name && !s.is_optional && !s.is_hidden_from_subcontractor
+          && (s.category || s.service_type || s.is_custom))
+        .map((s) => pick(s, GL_FIELDS))
+      : [];
+
     await svc.entities.InstallerScopeLink.update(link.id, {
       view_count: (link.view_count || 0) + 1,
       last_viewed_at: new Date().toISOString(),
@@ -155,6 +179,7 @@ export default async function (req) {
     return Response.json({
       quote: pick(quote, QUOTE_FIELDS),
       services: pricedServices,
+      general_labour_services: generalLabourServices,
       trade: link.trade,
       pricing_mode: link.pricing_mode || 'totals_only',
       pricing_options: link.pricing_options || null,

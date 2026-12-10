@@ -3,6 +3,7 @@ import { getScopeDesc } from '@/lib/getScopeDesc';
 import { formatQuoteAddress } from '@/lib/formatQuoteAddress';
 import { buildPermitNoticeHtml, requiresPermit } from '@/lib/permitItems';
 import { approvedInstallerPrice } from '@/lib/installerScopePricing';
+import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 
 const TRADE_COLORS = {
   Labour:     '#1B2A4A',
@@ -120,13 +121,34 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
 
   // A permit item anywhere in this trade's scope raises the alert Scheduling must
   // see before booking the work.
-  const generalLabourList = includeGeneralLabour && trade !== 'Labour'
-    ? (generalLabourItems || []).filter(s => (s.line_item_name || s.description) && (includeHidden || !s.is_hidden_from_subcontractor))
-    : [];
+  // The General Labour scope added to a trade document is the job's own scope of
+  // work, grouped by service type and shown without prices — the same list the
+  // General Labour preview shows.
+  const generalLabourGroups = (() => {
+    if (!includeGeneralLabour || trade === 'Labour') return [];
+    const list = (generalLabourItems || []).filter(s => (s.line_item_name || s.description) && (includeHidden || !s.is_hidden_from_subcontractor));
+    const groups = {};
+    list.forEach(s => {
+      const key = s.service_type || s.category || 'Custom';
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(s);
+    });
+    return [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(groups)])]
+      .filter(k => groups[k])
+      .map(k => [k, groups[k]]);
+  })();
+  const generalLabourList = generalLabourGroups.flatMap(([, list]) => list);
   const permitNoticeHtml = buildPermitNoticeHtml([...filteredItems, ...generalLabourList], trade);
 
-  const generalLabourRows = generalLabourList.length > 0
-    ? renderItemRows(generalLabourList, 'Labour')
+  const glDesc = (s) => s.description || s.labour_description || s.plumbing_description
+    || s.electrical_description || s.hvac_description || s.line_item_name || '';
+
+  const generalLabourRows = generalLabourGroups.length > 0
+    ? generalLabourGroups.map(([type, list]) => `
+      <div class="gl-group">
+        <div class="gl-group-title">${type}</div>
+        <ul class="gl-list">${list.map(s => `<li>${glDesc(s)}</li>`).join('')}</ul>
+      </div>`).join('')
     : '';
 
   const contractorHtml = contractor ? `
@@ -194,6 +216,12 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     .item-price-main { font-weight:600; color:#1B2A4A; font-size:12px; }
     .item-price-credit { color:#B91C1C; }
     .item-price-sub { font-size:10px; color:#888; }
+    .gl-wrapper { border:1px solid #e5e7eb; border-radius:8px; padding:14px 16px; margin-bottom:16px; }
+    .gl-group { margin-bottom:12px; }
+    .gl-group:last-child { margin-bottom:0; }
+    .gl-group-title { font-size:12px; font-weight:700; color:#1B2A4A; margin-bottom:4px; }
+    .gl-list { margin:0 0 0 18px; }
+    .gl-list li { font-size:11px; color:#333; line-height:1.55; margin-bottom:2px; }
     .item-permit { display:inline-block; margin-top:5px; font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; color:#B91C1C; background:#FEF2F2; border:1px solid #FCA5A5; border-radius:4px; padding:1px 6px; }
     .permit-alert { border:2px solid #B91C1C; background:#FEF2F2; border-radius:8px; padding:14px 16px; margin-bottom:22px; page-break-inside:avoid; }
     .permit-alert-head { font-size:12px; font-weight:800; color:#B91C1C; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px; }
@@ -249,7 +277,7 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
 
   ${generalLabourRows ? `
   <div class="scope-title" style="margin-top:22px;">General Labour Scope</div>
-  <div class="items-wrapper">
+  <div class="gl-wrapper">
     ${generalLabourRows}
   </div>` : ''}
 
