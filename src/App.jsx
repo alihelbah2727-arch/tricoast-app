@@ -47,6 +47,7 @@ const PublicQuoteView = lazy(() => import('@/pages/PublicQuoteView'));
 const ContractorReport = lazy(() => import('@/pages/ContractorReport.jsx'));
 const OverduePayments = lazy(() => import('@/pages/OverduePayments'));
 const PaymentSummary = lazy(() => import('@/pages/PaymentSummary'));
+const PaymentMismatchReport = lazy(() => import('@/pages/PaymentMismatchReport'));
 const FinancialOperations = lazy(() => import('@/pages/FinancialOperations'));
 const SchedulingDashboard = lazy(() => import('@/pages/SchedulingDashboard'));
 const SchedulingTemplates = lazy(() => import('@/pages/SchedulingTemplates'));
@@ -153,6 +154,7 @@ const AuthenticatedApp = () => {
         <Route path="/contractor-report" element={<ContractorReport />} />
         <Route path="/overdue-payments" element={<OverduePayments />} />
         <Route path="/payment-summary" element={<PaymentSummary />} />
+        <Route path="/payment-mismatch-report" element={<PaymentMismatchReport />} />
         <Route path="/financial-operations" element={<FinancialOperations />} />
         <Route path="/scheduling" element={<SchedulingDashboard />} />
         <Route path="/scheduling-templates" element={<SchedulingTemplates />} />

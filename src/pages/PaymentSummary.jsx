@@ -675,6 +675,15 @@ export default function PaymentSummary() {
               search,
             }}
           />
+          <Button
+            variant="outline"
+            className="h-9 shrink-0 gap-1.5"
+            onClick={() => navigate('/payment-mismatch-report')}
+            title="Payments that do not match their quote price"
+          >
+            <AlertTriangle className="h-4 w-4" />
+            <span className="hidden sm:inline">Price Mismatches</span>
+          </Button>
         </div>
         <div className="flex flex-col sm:flex-row gap-3">
           <Select value={filterStatus} onValueChange={setFilterStatus}>
