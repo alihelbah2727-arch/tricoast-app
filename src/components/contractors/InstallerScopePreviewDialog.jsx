@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 import { scopePricingOptions, pricingOptionsLabel } from '@/lib/installerPricingModes';
 import { tradeItemsFor, generalLabourScopeItems } from '@/lib/installerScopeItems';
+import { applyInstallerPayToItems } from '@/lib/installerScopePricing';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Printer, Loader2 } from 'lucide-react';
@@ -27,10 +28,20 @@ export default function InstallerScopePreviewDialog({
     staleTime: 60000,
   });
 
+  // What the subcontractor set this installer's pay at on each line — the
+  // document shows those amounts, never the trade's whole payout.
+  const { data: payAllocations = [] } = useQuery({
+    queryKey: ['installer-pay-allocations', quote?.id, trade, installerName],
+    queryFn: () => base44.entities.InstallerPayAllocation.filter({ quote_id: quote.id, trade }, null, 500),
+    enabled: !!open && !!quote?.id && !!trade,
+    staleTime: 15000,
+  });
+
   const html = useMemo(() => {
     if (!open || !quote || isLoading) return '';
     const pricing = scopePricingOptions(options);
-    return buildTradeScopeHtml(quote, tradeItemsFor(serviceLines, trade), trade, {
+    const items = applyInstallerPayToItems(tradeItemsFor(serviceLines, trade), trade, payAllocations, installerName);
+    return buildTradeScopeHtml(quote, items, trade, {
       ...pricing,
       generalLabourItems: scopePricingOptions(options).includeGeneralLabour
         ? generalLabourScopeItems(serviceLines, trade)
@@ -38,7 +49,7 @@ export default function InstallerScopePreviewDialog({
       mgmtFeeEnabled: quote.management_fee_enabled ?? false,
       contractor: installerName ? { name: installerName, email: '', phone: '' } : null,
     });
-  }, [open, quote, trade, options, installerName, serviceLines, isLoading]);
+  }, [open, quote, trade, options, installerName, serviceLines, isLoading, payAllocations]);
 
   const handlePrint = () => {
     const win = window.open('', '_blank');

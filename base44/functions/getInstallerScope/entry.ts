@@ -97,10 +97,11 @@ export default async function (req) {
       .filter({ quote_id: link.quote_id, trade: link.trade }, null, 500)
       .catch(() => []);
     const lineOverrides = {};
-    let totalOverride = null;
     (overrides || []).forEach((o) => {
+      // A trade-wide total is the subcontractor's own figure for the whole
+      // scope and is never printed on an installer's document: an installer
+      // sees only the prices set for their lines.
       if (o.line_item_id) lineOverrides[o.line_item_id] = Number(o.price) || 0;
-      else totalOverride = Number(o.price) || 0;
     });
 
     // The amount the subcontractor set aside for THIS installer on each line.
@@ -120,6 +121,10 @@ export default async function (req) {
       payByLine[a.line_item_id] = Number(a.amount) || 0;
     });
 
+    // Once the subcontractor has set this installer's pay, the document prices
+    // every line from that pay alone: a line with nothing set for this
+    // installer is not their money, so it carries no amount.
+    const hasPay = Object.keys(payByLine).length > 0;
     const pricedServices = (services || []).map((s) => {
       const line = pick(s, LINE_FIELDS);
       const qty = Number(s.quantity) || 1;
@@ -129,18 +134,11 @@ export default async function (req) {
         line.scope_labour_prices = { ...(s.scope_labour_prices || {}), [link.trade]: payByLine[s.id] / qty };
       } else if (lineOverrides[s.id] !== undefined) {
         line.scope_labour_prices = { ...(s.scope_labour_prices || {}), [link.trade]: lineOverrides[s.id] };
+      } else if (hasPay) {
+        line.scope_labour_prices = { ...(s.scope_labour_prices || {}), [link.trade]: 0 };
       }
       return line;
     });
-
-    // A trade-wide total the subcontractor set belongs only on a document that
-    // covers the whole trade and carries no per-installer pay: an installer's
-    // share is never shown the trade's full payout.
-    const tradeIds = (allServices || [])
-      .filter((s) => !s.is_hidden_from_subcontractor && inTrade(s, link.trade))
-      .map((s) => s.id);
-    const coversWholeTrade = !scopedIds.length || tradeIds.every((id) => scopedIds.includes(id));
-    if (Object.keys(payByLine).length > 0 || !coversWholeTrade) totalOverride = null;
 
     await svc.entities.InstallerScopeLink.update(link.id, {
       view_count: (link.view_count || 0) + 1,
@@ -156,7 +154,9 @@ export default async function (req) {
       installer_name: link.installer_name || '',
       subcontractor_name: link.subcontractor_name || '',
       line_item_ids: scopedIds,
-      total_override: totalOverride,
+      // Installer documents are always priced line by line — never from the
+      // subcontractor's trade-wide total.
+      total_override: null,
       issued_at: link.created_date || '',
     });
   } catch (error) {

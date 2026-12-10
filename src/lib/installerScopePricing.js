@@ -16,3 +16,37 @@ export function approvedInstallerPrice(item, trade) {
   if (afsOriginal !== undefined) return Number(afsOriginal) || 0;
   return 0;
 }
+
+/**
+ * Prices a trade document from the pay the subcontractor set for one installer.
+ *
+ * When that installer has pay set on any line of the trade, the document is
+ * built from those amounts only: a line with nothing set for them is not their
+ * money, so it carries no amount. Without any pay set, the trade's approved
+ * installer prices stay in place.
+ *
+ * The line amount is a line total, so it is divided by the quantity because the
+ * document renders unit price × quantity.
+ */
+export function applyInstallerPayToItems(items, trade, allocations = [], installerName = '') {
+  const key = (v) => String(v || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const installerKey = key(installerName);
+  if (!installerKey) return items || [];
+
+  const pay = {};
+  (allocations || []).forEach((a) => {
+    if (!a.line_item_id) return;
+    if (key(a.installer_name) !== installerKey) return;
+    pay[a.line_item_id] = Number(a.amount) || 0;
+  });
+  if (!Object.keys(pay).length) return items || [];
+
+  return (items || []).map((s) => {
+    const qty = Number(s.quantity) || 1;
+    const amount = pay[s.id];
+    return {
+      ...s,
+      scope_labour_prices: { ...(s.scope_labour_prices || {}), [trade]: amount === undefined ? 0 : amount / qty },
+    };
+  });
+}

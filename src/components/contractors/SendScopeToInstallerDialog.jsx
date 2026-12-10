@@ -11,6 +11,8 @@ import { toast } from 'sonner';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 import { scopePricingOptions, pricingOptionsLabel } from '@/lib/installerPricingModes';
 import { tradeItemsFor, generalLabourScopeItems } from '@/lib/installerScopeItems';
+import { applyInstallerPayToItems } from '@/lib/installerScopePricing';
+import { useQuery } from '@tanstack/react-query';
 
 export default function SendScopeToInstallerDialog({
   open,
@@ -31,11 +33,21 @@ export default function SendScopeToInstallerDialog({
 
   const installerContact = installerOptions.find(i => i.name === installerName);
 
+  // What the subcontractor set this installer's pay at on each line. The
+  // emailed document carries those amounts, never the trade's whole payout.
+  const { data: payAllocations = [] } = useQuery({
+    queryKey: ['installer-pay-allocations', quote?.id, trade, installerName],
+    queryFn: () => base44.entities.InstallerPayAllocation.filter({ quote_id: quote.id, trade }, null, 500),
+    enabled: !!open && !!quote?.id && !!trade,
+    staleTime: 15000,
+  });
+
   // The document carries exactly the pricing options shown on the trade card,
   // so what the installer receives matches the preview.
   const buildHtml = () => {
     const pricing = scopePricingOptions(options);
-    return buildTradeScopeHtml(quote, tradeItemsFor(serviceLines, trade), trade, {
+    const items = applyInstallerPayToItems(tradeItemsFor(serviceLines, trade), trade, payAllocations, installerName);
+    return buildTradeScopeHtml(quote, items, trade, {
       ...pricing,
       generalLabourItems: pricing.includeGeneralLabour ? generalLabourScopeItems(serviceLines, trade) : [],
       mgmtFeeEnabled: quote.management_fee_enabled ?? false,
