@@ -79,6 +79,7 @@ export default function LineItemPicker({ value, items = [], onChange, mobile = f
                 <CommandItem
                   key={option.name}
                   value={option.name}
+                  keywords={[option.label]}
                   onSelect={() => {
                     onChange(option.name, { service_type: option.serviceType });
                     handleOpenChange(false);
@@ -86,7 +87,10 @@ export default function LineItemPicker({ value, items = [], onChange, mobile = f
                   className="text-xs"
                 >
                   <Check className={cn('mr-1.5 h-3 w-3 shrink-0', value === option.name ? 'opacity-100' : 'opacity-0')} />
-                  <span className="truncate flex-1">{option.name}</span>
+                  {/* The wording shown is the display label (French on a Quebec
+                      quote); the option keeps the stored catalog name as its
+                      value, so selecting it changes nothing downstream. */}
+                  <span className="truncate flex-1">{option.label}</span>
                 </CommandItem>
               ))}
             </CommandGroup>

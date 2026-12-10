@@ -778,7 +778,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                 <div className="w-28 shrink-0">
                   {item.is_custom || readOnly
                     ? <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
-                    : <ServiceTypePicker value={canonicalFor(item.service_type) || ''} options={availableServiceTypes} onChange={(v) => updateRow(idx, 'service_type', v)} />}
+                    : <ServiceTypePicker value={canonicalFor(item.service_type) || ''} options={availableServiceTypes} labelFor={frText} onChange={(v) => updateRow(idx, 'service_type', v)} />}
                 </div>
                 <div className="flex-1 min-w-0">
                   <LineItemWordingHover item={showFr ? { ...item, line_item_name: frText(item.line_item_name) } : item}>
@@ -814,7 +814,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                       <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Service</label>
                       {item.is_custom || readOnly
                         ? <div className="h-11 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
-                        : <ServiceTypePicker mobile value={canonicalFor(item.service_type) || ''} options={availableServiceTypes} onChange={(v) => updateRow(idx, 'service_type', v)} />}
+                        : <ServiceTypePicker mobile value={canonicalFor(item.service_type) || ''} options={availableServiceTypes} labelFor={frText} onChange={(v) => updateRow(idx, 'service_type', v)} />}
                     </div>
                     <div>
                       <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Line Item</label>
@@ -1066,7 +1066,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                       <div className="w-28 shrink-0">
                         {item.is_custom || readOnly
                           ? <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
-                          : <ServiceTypePicker value={canonicalFor(item.service_type) || ''} options={availableServiceTypes} onChange={(v) => updateRow(idx, 'service_type', v)} />}
+                          : <ServiceTypePicker value={canonicalFor(item.service_type) || ''} options={availableServiceTypes} labelFor={frText} onChange={(v) => updateRow(idx, 'service_type', v)} />}
                       </div>
                       <div className="flex-1 min-w-0">
                         <LineItemWordingHover item={showFr ? { ...item, line_item_name: frText(item.line_item_name) } : item}>
@@ -1095,7 +1095,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                             <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Service</label>
                             {item.is_custom || readOnly
                               ? <div className="h-11 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
-                              : <ServiceTypePicker mobile value={canonicalFor(item.service_type) || ''} options={availableServiceTypes} onChange={(v) => updateRow(idx, 'service_type', v)} />}
+                              : <ServiceTypePicker mobile value={canonicalFor(item.service_type) || ''} options={availableServiceTypes} labelFor={frText} onChange={(v) => updateRow(idx, 'service_type', v)} />}
                           </div>
                           <div>
                             <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Line Item</label>

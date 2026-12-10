@@ -6,7 +6,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
  * are the renovation-scoped catalog types plus every type already used on the
  * quote, so a saved row never loses its label.
  */
-export default function ServiceTypePicker({ value, options = [], onChange, mobile = false }) {
+export default function ServiceTypePicker({ value, options = [], onChange, mobile = false, labelFor = null }) {
+  // Display-only wording (a Quebec quote reads its catalog types in French); the
+  // option value stays the stored catalog type so pricing and matching are untouched.
+  const display = (type) => (labelFor ? labelFor(type) : type);
   return (
     <Select value={value || ''} onValueChange={onChange}>
       <SelectTrigger className={mobile ? 'h-11 text-xs' : 'h-7 text-xs'} aria-label="Service">
@@ -14,7 +17,7 @@ export default function ServiceTypePicker({ value, options = [], onChange, mobil
       </SelectTrigger>
       <SelectContent>
         {options.map((type) => (
-          <SelectItem key={type} value={type}>{type}</SelectItem>
+          <SelectItem key={type} value={type}>{display(type)}</SelectItem>
         ))}
       </SelectContent>
     </Select>
