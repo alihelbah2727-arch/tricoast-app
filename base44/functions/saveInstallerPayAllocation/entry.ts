@@ -3,9 +3,10 @@ import { SCOPE_WRITE_STAFF_ROLES, loadScopeWriteContext } from '../../shared/ins
 
 /**
  * Saves (or clears) what one installer is paid for a single line of a job's
- * trade scope. The pay lives in InstallerPayAllocation and is only used to work
- * out the subcontractor's remaining balance on that trade — it never changes the
- * job's customer pricing or the prices the installer's scope link shows.
+ * trade scope. The pay lives in InstallerPayAllocation, gives the subcontractor
+ * their remaining balance on that trade, and is the amount that installer's own
+ * scope link shows in place of the trade's installer price. It never changes the
+ * job's customer pricing.
  *
  * A subcontractor may only allocate pay on the trades assigned to their own
  * company on that job; staff roles may allocate on any trade.

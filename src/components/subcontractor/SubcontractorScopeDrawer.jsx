@@ -181,7 +181,7 @@ function TradeCard({
                   <ScopePriceInput
                     value={payAllocations[r.id] ?? ''}
                     onSave={v => onSavePay?.(r.id, assignments[r.id], v)}
-                    title="What this installer is paid for this line. It comes off the Labour total to give your balance."
+                    title="What this installer is paid for this line. Their scope link shows this amount, and it comes off the Labour total to give your balance."
                     className={payAllocations[r.id] !== undefined ? 'border-emerald-400 text-emerald-800 font-medium' : ''}
                   />
                 </div>

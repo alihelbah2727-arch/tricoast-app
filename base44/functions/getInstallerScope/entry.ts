@@ -45,6 +45,16 @@ const LINE_FIELDS = [
   'category',
 ];
 
+/** The same trade routing the scope documents use, so "the whole trade" is measurable. */
+function inTrade(s, trade) {
+  const cat = s.service_type || s.category || '';
+  if (trade === 'Labour') {
+    return !['Plumbing', 'Electrical', 'HVAC'].includes(cat)
+      && (s.assigned_scopes?.includes('Labour') || (s.scope_labour_prices?.Labour || 0) > 0 || (s.unit_price || 0) > 0);
+  }
+  return s.assigned_scopes?.includes(trade) || (s.scope_labour_prices?.[trade] || 0) > 0;
+}
+
 const pick = (obj, fields) => {
   const out = {};
   for (const f of fields) {
@@ -93,13 +103,44 @@ export default async function (req) {
       else totalOverride = Number(o.price) || 0;
     });
 
+    // The amount the subcontractor set aside for THIS installer on each line.
+    // When it is set it replaces the trade's installer price on this installer's
+    // document, so the installer is never shown the whole scope payout.
+    const payAllocations = link.installer_name
+      ? await svc.entities.InstallerPayAllocation
+        .filter({ quote_id: link.quote_id, trade: link.trade }, null, 500)
+        .catch(() => [])
+      : [];
+    const nameKey = (v) => (v || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const installerKey = nameKey(link.installer_name);
+    const payByLine = {};
+    (payAllocations || []).forEach((a) => {
+      if (!a.line_item_id) return;
+      if (nameKey(a.installer_name) !== installerKey) return;
+      payByLine[a.line_item_id] = Number(a.amount) || 0;
+    });
+
     const pricedServices = (services || []).map((s) => {
       const line = pick(s, LINE_FIELDS);
-      if (lineOverrides[s.id] !== undefined) {
+      const qty = Number(s.quantity) || 1;
+      if (payByLine[s.id] !== undefined) {
+        // The allocation is the line's total for this installer; the document
+        // renders unit price × quantity, so store it per unit.
+        line.scope_labour_prices = { ...(s.scope_labour_prices || {}), [link.trade]: payByLine[s.id] / qty };
+      } else if (lineOverrides[s.id] !== undefined) {
         line.scope_labour_prices = { ...(s.scope_labour_prices || {}), [link.trade]: lineOverrides[s.id] };
       }
       return line;
     });
+
+    // A trade-wide total the subcontractor set belongs only on a document that
+    // covers the whole trade and carries no per-installer pay: an installer's
+    // share is never shown the trade's full payout.
+    const tradeIds = (allServices || [])
+      .filter((s) => !s.is_hidden_from_subcontractor && inTrade(s, link.trade))
+      .map((s) => s.id);
+    const coversWholeTrade = !scopedIds.length || tradeIds.every((id) => scopedIds.includes(id));
+    if (Object.keys(payByLine).length > 0 || !coversWholeTrade) totalOverride = null;
 
     await svc.entities.InstallerScopeLink.update(link.id, {
       view_count: (link.view_count || 0) + 1,
