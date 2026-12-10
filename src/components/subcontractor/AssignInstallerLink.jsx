@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import { UserCheck, Copy, Mail, Loader2, X, Eye, EyeOff, Plus } from 'lucide-react';
+import { UserCheck, Mail, Loader2, X, Eye, EyeOff, Plus } from 'lucide-react';
 import SendInstallerScopeDialog from '@/components/subcontractor/SendInstallerScopeDialog';
 import InstallerScopePreviewDialog from '@/components/contractors/InstallerScopePreviewDialog';
 import {
@@ -123,27 +123,6 @@ export default function AssignInstallerLink({
     return { token: data.token, path: data.path };
   };
 
-  const linkUrl = (link) => `${window.location.origin}${link.path || `/installer-scope/${link.token}`}`;
-
-  const copyLink = async (installerName, ids) => {
-    if (!installerName) return toast.error('Pick an installer first');
-    setBusy(`${installerName}:copy`);
-    try {
-      const link = await ensureLink(installerName, ids);
-      const url = linkUrl(link);
-      try {
-        await navigator.clipboard.writeText(url);
-        toast.success(`Scope link for ${installerName} copied`);
-      } catch {
-        window.prompt('Copy this link', url);
-      }
-    } catch (e) {
-      toast.error(e?.response?.data?.error || e?.message || 'Could not share the scope');
-    } finally {
-      setBusy('');
-    }
-  };
-
   // Email opens a composer so a message can be sent along with the scope link.
   const openEmail = (installerName, ids) => {
     const installer = installers.find(i => i.name === installerName);
@@ -162,16 +141,6 @@ export default function AssignInstallerLink({
         onClick={() => setPreviewTarget({ name: installerName, ids, email })}
       >
         <Eye className="w-3 h-3" /> Preview
-      </Button>
-      <Button
-        size="sm"
-        variant="outline"
-        className="h-7 gap-1 text-[11px]"
-        disabled={!!busy}
-        onClick={() => copyLink(installerName, ids)}
-      >
-        {busy === `${installerName}:copy` ? <Loader2 className="w-3 h-3 animate-spin" /> : <Copy className="w-3 h-3" />}
-        Copy link
       </Button>
       <Button
         size="sm"
@@ -329,19 +298,6 @@ export default function AssignInstallerLink({
             })}
           >
             <Eye className="w-3 h-3" /> Preview
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-7 gap-1 text-[11px]"
-            disabled={!wholeInstaller || !!busy}
-            onClick={() => {
-              onAssignLines?.(lineIds, wholeInstaller);
-              copyLink(wholeInstaller, lineIds);
-            }}
-          >
-            {busy ? <Loader2 className="w-3 h-3 animate-spin" /> : <Copy className="w-3 h-3" />}
-            Assign & copy link
           </Button>
           <Button
             size="sm"
