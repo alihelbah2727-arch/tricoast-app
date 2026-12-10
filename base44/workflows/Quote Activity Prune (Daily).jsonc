@@ -1,0 +1,47 @@
+{
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "quote_activity_prune",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "prune_quote_activity": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "pruneQuoteActivityLog",
+            "args": {
+              "retention_days": 60
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Prune old quote activity",
+            "description": "Rolling 60-day retention window"
+          }
+        }
+      }
+    ]
+  },
+  "description": "Prunes quote activity log entries older than 60 days just before the nightly database backup, so the backup finishes inside its 2-7 a.m. read window.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "15 1 * * *",
+      "one_time_date": null,
+      "timezone": "America/Toronto",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "name": "Quote Activity Prune (Daily)"
+}

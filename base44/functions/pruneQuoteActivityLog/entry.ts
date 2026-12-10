@@ -3,7 +3,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 // QuoteActivityLog is the second largest data set in the app (~580k rows) and the job
 // activity feeds only ever look at recent history. Old entries are therefore pruned on a
 // rolling window so the nightly database backup stays inside its 2-7 a.m. read window.
-const RETENTION_DAYS = 90;
+const RETENTION_DAYS = 60;
 
 // Work done per invocation, kept inside the platform's five-minute request cap.
 const BUDGET_MS = 235000;
@@ -15,6 +15,10 @@ const DAY_MS = 86400000;
 // still open: a burst is refused outright and wastes the invocation.
 const DELETE_WINDOW_MS = 30000;
 const DELETE_WINDOW_MAX = 120;
+
+// A day with a burst of activity can be too large for one delete request, so a window that
+// times out is halved until it fits.
+const MIN_WINDOW_MS = 15 * 60000;
 
 /** Paces the delete requests so the caller stays under its rate limit. */
 function createDeletePacer(deadline: number) {
@@ -44,6 +48,8 @@ function toMs(value: any): number {
   return Date.parse(zoned);
 }
 
+const iso = (ms: number) => new Date(ms).toISOString();
+
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -58,7 +64,7 @@ export default async function (req) {
     const retentionDays = Number.isFinite(requested) && requested >= 1 ? requested : RETENTION_DAYS;
     const dryRun = body.dry_run === true;
     const cutoffMs = Date.now() - retentionDays * DAY_MS;
-    const cutoff = new Date(cutoffMs).toISOString();
+    const cutoff = iso(cutoffMs);
     const svc = base44.asServiceRole.entities;
 
     const oldestPage = await svc.QuoteActivityLog.filter({}, { sort: 'created_date', limit: 1 });
@@ -71,21 +77,23 @@ export default async function (req) {
       return Response.json({ pruned: 0, cutoff, retention_days: retentionDays, done: true, message: 'Nothing older than the retention window.' });
     }
 
+    // Every day of history becomes one delete window, oldest first. Windows are small
+    // enough for a single request and the whole backlog clears in a few hundred calls.
+    const queue: Array<[number, number]> = [];
+    for (let start = Math.floor(oldestMs / DAY_MS) * DAY_MS; start < cutoffMs; start += DAY_MS) {
+      queue.push([start, Math.min(start + DAY_MS, cutoffMs)]);
+    }
+
     const deadline = Date.now() + BUDGET_MS;
     const takeSlot = createDeletePacer(deadline);
-    let cursor = Math.floor(oldestMs / DAY_MS) * DAY_MS;
     let prunedRows = 0;
     let windows = 0;
     let failures = 0;
     let stopReason = '';
 
-    // One delete per day of history: the day windows are small enough for a single request
-    // and the whole backlog clears in a few hundred paced calls.
-    while (cursor < cutoffMs && Date.now() < deadline) {
-      const end = Math.min(cursor + DAY_MS, cutoffMs);
-      const range = {
-        created_date: { $gte: new Date(cursor).toISOString(), $lt: new Date(end).toISOString() },
-      };
+    while (queue.length && Date.now() < deadline) {
+      const [from, to] = queue.shift() as [number, number];
+      const range = { created_date: { $gte: iso(from), $lt: iso(to) } };
 
       let rows = 0;
       try {
@@ -93,47 +101,58 @@ export default async function (req) {
       } catch {
         rows = 0;
       }
+      if (rows === 0) continue;
 
-      if (rows > 0) {
-        if (dryRun) {
-          prunedRows += rows;
-          windows += 1;
-          cursor = end;
-          continue;
+      if (dryRun) {
+        prunedRows += rows;
+        windows += 1;
+        continue;
+      }
+
+      if (!(await takeSlot())) {
+        queue.unshift([from, to]);
+        stopReason = 'budget spent';
+        break;
+      }
+
+      let removed = false;
+      let lastError = '';
+      for (let attempt = 1; attempt <= 2 && !removed; attempt += 1) {
+        try {
+          await svc.QuoteActivityLog.deleteMany(range);
+          removed = true;
+        } catch (error) {
+          lastError = String((error as Error)?.message || error);
+          if (!/rate limit/i.test(lastError) || attempt === 2) break;
+          await new Promise((resolve) => setTimeout(resolve, 5000));
+          if (!(await takeSlot())) break;
         }
-        if (!(await takeSlot())) {
-          stopReason = 'budget spent';
-          break;
-        }
-        let removed = false;
-        for (let attempt = 1; attempt <= 3 && !removed; attempt += 1) {
-          try {
-            await svc.QuoteActivityLog.deleteMany(range);
-            removed = true;
-          } catch (error) {
-            const message = String((error as Error)?.message || error);
-            failures += 1;
-            stopReason = 'delete: ' + message.slice(0, 120);
-            if (!/rate limit/i.test(message) || attempt === 3) break;
-            await new Promise((resolve) => setTimeout(resolve, 5000));
-            if (!(await takeSlot())) break;
-          }
-        }
-        if (!removed) break;
+      }
+
+      if (removed) {
         prunedRows += rows;
         windows += 1;
         stopReason = '';
+      } else {
+        failures += 1;
+        stopReason = 'delete: ' + lastError.slice(0, 120);
+        // A window too large for one request is split and retried piece by piece.
+        if (to - from > MIN_WINDOW_MS) {
+          const mid = from + Math.floor((to - from) / 2);
+          queue.unshift([mid, to]);
+          queue.unshift([from, mid]);
+        }
       }
-      cursor = end;
     }
 
-    const done = cursor >= cutoffMs;
+    const done = queue.length === 0;
 
     return Response.json({
       pruned: prunedRows,
       windows,
       failures,
       stop: stopReason,
+      windows_left: queue.length,
       cutoff,
       retention_days: retentionDays,
       dry_run: dryRun,
