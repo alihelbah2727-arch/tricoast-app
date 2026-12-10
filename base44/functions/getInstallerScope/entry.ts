@@ -93,36 +93,11 @@ export default async function (req) {
       else totalOverride = Number(o.price) || 0;
     });
 
-    // What this installer is actually paid, line by line. Once the subcontractor
-    // has allocated this installer's pay on a trade, that trade shows the
-    // installer's pay on the document instead of the trade's full price.
-    const allocations = await svc.entities.InstallerPayAllocation
-      .filter({ quote_id: link.quote_id }, null, 500)
-      .catch(() => []);
-    const normalizeName = (value: unknown) => String(value || '').replace(/\s+/g, ' ').trim().toLowerCase();
-    const installerKey = normalizeName(link.installer_name);
-    const payByTrade = {};
-    (allocations || []).forEach((a) => {
-      if (!a.line_item_id || !a.trade) return;
-      if (normalizeName(a.installer_name) !== installerKey) return;
-      if (!payByTrade[a.trade]) payByTrade[a.trade] = {};
-      payByTrade[a.trade][a.line_item_id] = Number(a.amount) || 0;
-    });
-    const installerPayUsed = !!payByTrade[link.trade];
-
     const pricedServices = (services || []).map((s) => {
       const line = pick(s, LINE_FIELDS);
-      const qty = Number(s.quantity) || 1;
-      const prices = { ...(s.scope_labour_prices || {}) };
-      Object.keys(payByTrade).forEach((trade) => {
-        // The allocation is the line's total pay, so it becomes the unit price
-        // the document multiplies by the line's quantity.
-        prices[trade] = (payByTrade[trade][s.id] || 0) / qty;
-      });
-      if (!installerPayUsed && lineOverrides[s.id] !== undefined) {
-        prices[link.trade] = lineOverrides[s.id];
+      if (lineOverrides[s.id] !== undefined) {
+        line.scope_labour_prices = { ...(s.scope_labour_prices || {}), [link.trade]: lineOverrides[s.id] };
       }
-      line.scope_labour_prices = prices;
       return line;
     });
 
@@ -140,10 +115,7 @@ export default async function (req) {
       installer_name: link.installer_name || '',
       subcontractor_name: link.subcontractor_name || '',
       line_item_ids: scopedIds,
-      // A trade total the subcontractor typed is the trade's price, so it never
-      // replaces the installer's own pay on the document.
-      total_override: installerPayUsed ? null : totalOverride,
-      installer_pay_applied: installerPayUsed,
+      total_override: totalOverride,
       issued_at: link.created_date || '',
     });
   } catch (error) {

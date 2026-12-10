@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -12,7 +11,6 @@ import { toast } from 'sonner';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 import { scopePricingOptions, pricingOptionsLabel } from '@/lib/installerPricingModes';
 import { tradeItemsFor, generalLabourScopeItems } from '@/lib/installerScopeItems';
-import { applyInstallerPay } from '@/lib/installerPayPricing';
 
 export default function SendScopeToInstallerDialog({
   open,
@@ -33,25 +31,15 @@ export default function SendScopeToInstallerDialog({
 
   const installerContact = installerOptions.find(i => i.name === installerName);
 
-  const { data: payAllocations = [] } = useQuery({
-    queryKey: ['installer-pay-allocations', quote?.id],
-    queryFn: () => base44.entities.InstallerPayAllocation.filter({ quote_id: quote.id }),
-    enabled: !!open && !!quote?.id,
-    staleTime: 30000,
-  });
-
   // The document carries exactly the pricing options shown on the trade card,
-  // and the installer's own pay once it has been allocated — the same document
-  // the installer's link opens.
+  // so what the installer receives matches the preview.
   const buildHtml = () => {
     const pricing = scopePricingOptions(options);
-    const pay = applyInstallerPay(serviceLines, payAllocations, installerName);
-    return buildTradeScopeHtml(quote, tradeItemsFor(pay.services, trade), trade, {
+    return buildTradeScopeHtml(quote, tradeItemsFor(serviceLines, trade), trade, {
       ...pricing,
-      generalLabourItems: pricing.includeGeneralLabour ? generalLabourScopeItems(pay.services, trade) : [],
+      generalLabourItems: pricing.includeGeneralLabour ? generalLabourScopeItems(serviceLines, trade) : [],
       mgmtFeeEnabled: quote.management_fee_enabled ?? false,
       contractor: installerName ? { name: installerName, email: '', phone: '' } : null,
-      showTax: !pay.payApplied,
     });
   };
 

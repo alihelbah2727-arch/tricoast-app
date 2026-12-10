@@ -54,9 +54,6 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     // A trade total the subcontractor set for their installer, replacing the
     // sum of the approved line prices on this document only.
     totalOverride = null,
-    // Whether the customer's tax rate is added to this document's total. An
-    // installer's own pay document carries the pay as the total, untaxed.
-    showTax = true,
   } = opts;
   const showLineAmountsEffective = showPrices && showLineAmounts;
   const showTotalsEffective = showPrices && showTotals; // totals can show independently of line prices
@@ -145,7 +142,7 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
   // and, when the chosen version includes it, the management fee built on it.
   // Tax the customer's contract rate, applied to what this document totals.
   const taxRate = Number(quote?.tax_rate);
-  const hasTax = showTax && Number.isFinite(taxRate) && taxRate > 0;
+  const hasTax = Number.isFinite(taxRate) && taxRate > 0;
   const taxableTotal = baseTotal + (showMgmtFee ? mgmtFeeTotal : 0);
   const taxTotal = hasTax ? taxableTotal * (taxRate / 100) : 0;
 
