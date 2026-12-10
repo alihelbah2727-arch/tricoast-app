@@ -74,6 +74,20 @@ export default async function(req) {
       signature = `notes::${noteText}`;
     }
 
+    // Scope changes are only tracked once the job is sold. On a quote that is
+    // still being worked (New / Pending / Sent), or one that was merged or
+    // cancelled, nothing is flagged at all: scheduling must not get a
+    // scope-change action item for a job that has not been sold.
+    if (!isSoldJob(quote.status)) {
+      return Response.json({
+        success: true,
+        message: `No scope-change flag — job status is ${quote.status || 'unknown'}, not Sold.`,
+        notified: 0,
+        emailed: 0,
+        skipped_not_sold: true,
+      });
+    }
+
     // --- Notification suppression (check BEFORE advancing the timestamp) -----
     // The cooldown is anchored to the last *sent* notification's timestamp, so
     // a trickle of uploads — each within 15 min of the previous — still gets a
@@ -109,19 +123,6 @@ export default async function(req) {
         message: `Flag set; notification suppressed (${sameAsLast ? 'duplicate' : 'cooldown'}).`,
         notified: 0,
         suppressed: true,
-      });
-    }
-
-    // Scope-change emails only go out for sold jobs. The flag above is still
-    // set so scheduling dashboards surface the change on any job, but nothing
-    // is emailed (or notified in-app) until the job is Sold.
-    if (!isSoldJob(quote.status)) {
-      return Response.json({
-        success: true,
-        message: `Flag set; no scope-change email — job status is ${quote.status || 'unknown'}, not Sold.`,
-        notified: 0,
-        emailed: 0,
-        skipped_not_sold: true,
       });
     }
 
