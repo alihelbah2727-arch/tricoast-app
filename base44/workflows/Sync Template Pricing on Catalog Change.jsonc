@@ -1,0 +1,43 @@
+{
+  "name": "Sync Template Pricing on Catalog Change",
+  "description": "When a service catalog price changes (unit price or a trade scope price), re-price every saved quote template that uses that service so templates always carry live pricing.",
+  "trigger": {
+    "config": {
+      "trigger_type": "entity",
+      "entity_name": "Services",
+      "events": [
+        "create",
+        "update"
+      ]
+    },
+    "condition": "${ .trigger.event_type == \"create\" or ((.trigger.changed_fields // []) | (index(\"unit_price\") != null or index(\"labour\") != null or index(\"plumbing\") != null or index(\"electrical\") != null or index(\"hvac\") != null)) }"
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "sync_template_pricing_on_catalog_change",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "sync_template_pricing": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "syncTemplateLivePricing",
+            "args": {
+              "service_numbers": [
+                "${ .trigger.data.service_number }"
+              ]
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Sync template pricing",
+            "description": "Re-price saved templates from the changed catalog service"
+          }
+        }
+      }
+    ]
+  }
+}
