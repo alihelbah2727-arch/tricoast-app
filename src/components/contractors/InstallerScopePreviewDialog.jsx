@@ -1,10 +1,8 @@
 import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
-import { scopePricingOptions, pricingOptionsLabel } from '@/lib/installerPricingModes';
-import { tradeItemsFor, generalLabourScopeOfWork } from '@/lib/installerScopeItems';
-import { applyInstallerScopePricing } from '@/lib/installerScopePricing';
+import { pricingOptionsLabel } from '@/lib/installerPricingModes';
+import { buildInstallerScopeHtml } from '@/lib/buildInstallerScopeHtml';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Printer, Loader2, Mail } from 'lucide-react';
@@ -46,25 +44,16 @@ export default function InstallerScopePreviewDialog({
   });
 
   const html = useMemo(() => {
-    if (!open || !quote || isLoading) return '';
-    const pricing = scopePricingOptions(options);
-    const lines = lineItemIds.length
-      ? (serviceLines || []).filter(s => lineItemIds.includes(s.id))
-      : (serviceLines || []);
-    const items = applyInstallerScopePricing(tradeItemsFor(lines, trade), trade, {
-      allocations: payAllocations,
-      overrides: priceOverrides,
+    if (!open || isLoading) return '';
+    return buildInstallerScopeHtml({
+      quote,
+      serviceLines,
+      trade,
+      options,
       installerName,
-    });
-    return buildTradeScopeHtml(quote, items, trade, {
-      ...pricing,
-      // The job's whole General Labour scope of work, not just this installer's
-      // assigned lines.
-      generalLabourItems: pricing.includeGeneralLabour ? generalLabourScopeOfWork(serviceLines) : [],
-      mgmtFeeEnabled: quote.management_fee_enabled ?? false,
-      contractor: installerName ? { name: installerName, email: '', phone: '' } : null,
-      // Installer documents are always priced line by line.
-      totalOverride: null,
+      lineItemIds,
+      priceOverrides,
+      payAllocations,
     });
   }, [open, quote, trade, options, installerName, serviceLines, isLoading, payAllocations, lineItemIds, priceOverrides]);
 

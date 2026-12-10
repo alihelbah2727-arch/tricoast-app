@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { useAuth } from '@/lib/AuthContext';
+import { buildInstallerScopeHtml } from '@/lib/buildInstallerScopeHtml';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -10,8 +11,9 @@ import { toast } from 'sonner';
 
 /**
  * Composer shown when a subcontractor emails the installer their scope. The
- * message is written here and the scope link is appended automatically, so the
- * installer always receives a working link.
+ * message is written here and the scope document — the same one the preview
+ * shows, priced for this installer — is generated as a PDF and attached to the
+ * email, so the installer receives the document itself rather than a link.
  */
 export default function SendInstallerScopeDialog({
   open,
@@ -21,12 +23,29 @@ export default function SendInstallerScopeDialog({
   installerName,
   installerEmail,
   scopeSummary = '',
-  getLink,
+  options,
+  lineItemIds = [],
+  priceOverrides = [],
   onSent,
 }) {
-  const { user } = useAuth();
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
+
+  const { data: serviceLines = [], isLoading: linesLoading } = useQuery({
+    queryKey: ['installer-scope-send-lines', quote?.id],
+    queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: quote.id }),
+    enabled: !!open && !!quote?.id,
+    staleTime: 60000,
+  });
+
+  // The pay the subcontractor set this installer on each line — the document
+  // shows those amounts, never the trade's whole payout.
+  const { data: payAllocations = [], isLoading: payLoading } = useQuery({
+    queryKey: ['installer-pay-allocations', quote?.id, trade, installerName],
+    queryFn: () => base44.entities.InstallerPayAllocation.filter({ quote_id: quote.id, trade }, null, 500),
+    enabled: !!open && !!quote?.id && !!trade,
+    staleTime: 15000,
+  });
 
   const defaultMessage = [
     `Hi ${installerName},`,
@@ -38,33 +57,37 @@ export default function SendInstallerScopeDialog({
     if (open) setMessage(defaultMessage);
   }, [open, installerName, trade]);
 
+  const html = useMemo(() => {
+    if (!open || linesLoading) return '';
+    return buildInstallerScopeHtml({
+      quote,
+      serviceLines,
+      trade,
+      options,
+      installerName,
+      lineItemIds,
+      priceOverrides,
+      payAllocations,
+    });
+  }, [open, quote, serviceLines, trade, options, installerName, lineItemIds, priceOverrides, payAllocations, linesLoading]);
+
   const handleSend = async () => {
     if (!installerEmail) return toast.error('No email on file for this installer');
+    if (!html) return toast.error('The scope document is still loading');
     setSending(true);
     try {
-      const link = await getLink();
-      const url = `${window.location.origin}${link.path || `/installer-scope/${link.token}`}`;
-      const body = [
-        message.trim(),
-        '',
-        `Open your scope here: ${url}`,
-        '',
-        'The link opens without signing in.',
-        '',
-        user?.full_name || '',
-      ].join('\n');
-
-      const res = await base44.functions.invoke('sendEmail', {
-        to: installerEmail,
-        subject: `${trade} scope of work — ${quote?.customer_name || quote?.quote_number || 'Job'}`,
-        body,
-        sent_by_email: user?.email || '',
-        from_name: user?.full_name || 'Tri Coast OS',
+      const res = await base44.functions.invoke('sendInstallerScopePDF', {
+        quoteId: quote.id,
+        trade,
+        toEmail: installerEmail,
+        installerName,
+        message: message.trim(),
+        htmlContent: html,
       });
       if (res?.data?.success === false || res?.data?.error) {
         throw new Error(res.data.error || 'Could not send the email');
       }
-      toast.success(`Scope link emailed to ${installerEmail}`);
+      toast.success(`Scope PDF emailed to ${installerEmail}`);
       onSent?.();
       onOpenChange(false);
     } catch (e) {
@@ -98,7 +121,7 @@ export default function SendInstallerScopeDialog({
               placeholder="Add a message for the installer..."
             />
             <p className="text-[11px] text-muted-foreground mt-1">
-              The scope link is added to the end of the email automatically.
+              The {trade} scope is attached to the email as a PDF.
             </p>
           </div>
         </div>
@@ -107,9 +130,9 @@ export default function SendInstallerScopeDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={sending}>
             Cancel
           </Button>
-          <Button onClick={handleSend} disabled={sending} className="gap-1.5">
-            {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-            {sending ? 'Sending...' : 'Send Scope'}
+          <Button onClick={handleSend} disabled={sending || !html} className="gap-1.5">
+            {sending || payLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+            {sending ? 'Generating PDF...' : 'Send Scope'}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from 'react';
-import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { UserCheck, Mail, Loader2, X, Eye, EyeOff, Plus } from 'lucide-react';
@@ -17,16 +16,14 @@ const sameSet = (a = [], b = []) =>
 
 /**
  * Trade footer of the Scopes drawer: shares the scope with the installers this
- * trade's lines are assigned to. Assigning lines to different installers issues
- * one link per installer, each showing only that installer's lines.
+ * trade's lines are assigned to. Assigning lines to different installers emails
+ * one scope PDF per installer, each showing only that installer's lines.
  */
 export default function AssignInstallerLink({
   quote,
   trade,
   installers = [],
   pricingOptions,
-  links = [],
-  onCreated,
   lineIds = [],
   assignments = {},
   onAssignLines,
@@ -40,7 +37,7 @@ export default function AssignInstallerLink({
   const [emailTarget, setEmailTarget] = useState(null);
   // The document this installer will actually receive, shown before it is sent.
   const [previewTarget, setPreviewTarget] = useState(null);
-  // What the installer's link shows: totals only, or no pricing at all.
+  // What the installer's document shows: totals only, or no pricing at all.
   const [pricingChoice, setPricingChoice] = useState(() => sharePricingChoice(pricingOptions));
   // Per-line amounts stay hidden unless the subcontractor chooses to show them,
   // and the General Labour scope is added only when they ask for it.
@@ -60,7 +57,7 @@ export default function AssignInstallerLink({
     return base;
   }, [pricingOptions, pricingChoice, hideLinePricing, addGeneralLabour, noPricing]);
 
-  // General Labour rides on the same link, so its lines travel with the trade's.
+  // General Labour rides on the same document, so its lines travel with the trade's.
   const linkLineIds = (ids) => (
     addGeneralLabour && generalLabourLineIds.length
       ? [...new Set([...ids, ...generalLabourLineIds])]
@@ -91,39 +88,7 @@ export default function AssignInstallerLink({
     }
   };
 
-  // Reuse the link already issued to this installer for these lines instead of
-  // reissuing one every time it is copied or emailed.
-  const findLink = (installerName, ids) =>
-    links.find(l => {
-      if ((l.installer_name || '') !== installerName) return false;
-      // A link only carries the pricing it was issued with, so a different
-      // choice issues a new link instead of silently reusing the old one.
-      if (!sameSet(normalizePricingOptions(l.pricing_options || l.pricing_mode), linkPricing)) return false;
-      const stored = l.line_item_ids || [];
-      const target = linkLineIds(ids);
-      if (sameSet(stored, target)) return true;
-      // A link issued for the whole trade stores no line ids at all — only when
-      // no General Labour scope is riding along with it.
-      return !addGeneralLabour && sameSet(target, ids) && wholeTrade(ids) && stored.length === 0;
-    });
-
-  const ensureLink = async (installerName, ids) => {
-    const existing = findLink(installerName, ids);
-    if (existing) return existing;
-    const res = await base44.functions.invoke('createInstallerScopeLink', {
-      quoteId: quote.id,
-      trade,
-      installerName,
-      lineItemIds: linkLineIds(ids),
-      pricingOptions: linkPricing,
-    });
-    const data = res?.data;
-    if (!data?.success) throw new Error(data?.error || 'Could not create the link');
-    onCreated?.();
-    return { token: data.token, path: data.path };
-  };
-
-  // Email opens a composer so a message can be sent along with the scope link.
+  // Email opens a composer so a message can be sent along with the scope PDF.
   const openEmail = (installerName, ids) => {
     const installer = installers.find(i => i.name === installerName);
     if (!installer?.email) return toast.error('No email on file for this installer');
@@ -148,7 +113,7 @@ export default function AssignInstallerLink({
         className="h-7 gap-1 text-[11px]"
         disabled={!!busy || !email}
         onClick={() => openEmail(installerName, ids)}
-        title={!email ? 'No email on file for this installer' : 'Email the link'}
+        title={!email ? 'No email on file for this installer' : 'Email the scope PDF'}
       >
         {busy === `${installerName}:email` ? <Loader2 className="w-3 h-3 animate-spin" /> : <Mail className="w-3 h-3" />}
         Email
@@ -164,16 +129,10 @@ export default function AssignInstallerLink({
     );
   }
 
-  const linkStatus = (installerName, ids) => {
-    const link = findLink(installerName, ids);
-    if (!link) return 'not shared yet';
-    return link.view_count > 0 ? `viewed ${link.view_count}×` : 'link shared';
-  };
-
   return (
     <div className="border-t bg-muted/10 px-4 py-3 space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[11px] font-medium text-muted-foreground">Pricing in the installer's link</span>
+        <span className="text-[11px] font-medium text-muted-foreground">Pricing in the installer's document</span>
         <div className="inline-flex rounded-md border border-input overflow-hidden">
           {INSTALLER_SHARE_PRICING_CHOICES.map(c => (
             <button
@@ -222,7 +181,7 @@ export default function AssignInstallerLink({
           <UserCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
           <span className="text-xs font-semibold text-foreground">{g.name}</span>
           <span className="text-[11px] text-muted-foreground">
-            {g.ids.length} line{g.ids.length !== 1 ? 's' : ''} · {linkStatus(g.name, g.ids)}
+            {g.ids.length} line{g.ids.length !== 1 ? 's' : ''}
           </span>
           <ShareButtons installerName={g.name} ids={g.ids} email={g.email} />
           <Button
@@ -324,7 +283,9 @@ export default function AssignInstallerLink({
           installerName={emailTarget.name}
           installerEmail={emailTarget.email}
           scopeSummary={emailTarget.ids.length && !wholeTrade(emailTarget.ids) ? ` — ${emailTarget.ids.length} line item${emailTarget.ids.length !== 1 ? 's' : ''}` : ''}
-          getLink={() => ensureLink(emailTarget.name, emailTarget.ids)}
+          options={linkPricing}
+          lineItemIds={linkLineIds(emailTarget.ids)}
+          priceOverrides={priceOverrides}
         />
       )}
 
