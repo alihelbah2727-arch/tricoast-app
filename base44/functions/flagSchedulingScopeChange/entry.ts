@@ -111,6 +111,20 @@ export default async function(req) {
       });
     }
 
+    // Scope-change emails only go out for sold jobs. The flag above is still
+    // set so scheduling dashboards surface the change on any job, but nothing
+    // is emailed (or notified in-app) until the job is Sold.
+    const SOLD_STATUSES = ['Sold', 'Sold Paid in Full'];
+    if (!SOLD_STATUSES.includes(quote.status)) {
+      return Response.json({
+        success: true,
+        message: `Flag set; no scope-change email — job status is ${quote.status || 'unknown'}, not Sold.`,
+        notified: 0,
+        emailed: 0,
+        skipped_not_sold: true,
+      });
+    }
+
     // --- Notify scheduling + admin users (in-app + email) ---------------------
     const [schedulers, admins] = await Promise.all([
       base44.asServiceRole.entities.User.filter({ role: 'scheduling' }),
