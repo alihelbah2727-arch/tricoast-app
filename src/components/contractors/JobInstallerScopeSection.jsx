@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -73,6 +73,23 @@ export default function JobInstallerScopeSection({ quote, assignedTrades, resolv
     enabled: open && !!quote?.id,
     staleTime: 15000,
   });
+
+  // A trade whose scope link was already issued keeps that installer selected,
+  // so the document it previews and sends prices from that installer's pay
+  // instead of the trade's whole payout.
+  useEffect(() => {
+    if (!links?.length) return;
+    setAssignments(prev => {
+      const next = { ...prev };
+      let changed = false;
+      ALL_TRADES.forEach(trade => {
+        if (next[trade]) return;
+        const link = links.find(l => l.trade === trade && !l.revoked && l.installer_name);
+        if (link) { next[trade] = link.installer_name; changed = true; }
+      });
+      return changed ? next : prev;
+    });
+  }, [links]);
 
   const savedOptions = (trade) => {
     const record = savedPricing[trade];

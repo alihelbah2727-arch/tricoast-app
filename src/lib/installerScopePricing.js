@@ -30,8 +30,23 @@ export function approvedInstallerPrice(item, trade) {
  */
 export function applyInstallerPayToItems(items, trade, allocations = [], installerName = '') {
   const key = (v) => String(v || '').replace(/\s+/g, ' ').trim().toLowerCase();
-  const installerKey = key(installerName);
-  if (!installerKey) return items || [];
+  const named = key(installerName);
+  // A trade with pay set for exactly one installer belongs to that installer
+  // even when the job has nobody assigned on the card yet, so the Labour scope
+  // never falls back to the whole payout.
+  const payInstallers = [...new Set((allocations || [])
+    .map((a) => key(a.installer_name))
+    .filter(Boolean))];
+  const installerKey = named || (payInstallers.length === 1 ? payInstallers[0] : '');
+  // Pay is set on this trade but no single installer can be resolved: the
+  // document shows no payout rather than the trade's whole amount.
+  if (!installerKey) {
+    if (!payInstallers.length) return items || [];
+    return (items || []).map((s) => ({
+      ...s,
+      scope_labour_prices: { ...(s.scope_labour_prices || {}), [trade]: 0 },
+    }));
+  }
 
   const pay = {};
   (allocations || []).forEach((a) => {

@@ -107,16 +107,21 @@ export default async function (req) {
     // The amount the subcontractor set aside for THIS installer on each line.
     // When it is set it replaces the trade's installer price on this installer's
     // document, so the installer is never shown the whole scope payout.
-    const payAllocations = link.installer_name
-      ? await svc.entities.InstallerPayAllocation
-        .filter({ quote_id: link.quote_id, trade: link.trade }, null, 500)
-        .catch(() => [])
-      : [];
+    const payAllocations = await svc.entities.InstallerPayAllocation
+      .filter({ quote_id: link.quote_id, trade: link.trade }, null, 500)
+      .catch(() => []);
     const nameKey = (v) => (v || '').replace(/\s+/g, ' ').trim().toLowerCase();
-    const installerKey = nameKey(link.installer_name);
+    // A link issued without an installer still belongs to the one installer the
+    // subcontractor set pay for on this trade, so it never falls back to the
+    // trade's whole payout.
+    const payInstallers = [...new Set((payAllocations || [])
+      .map((a) => nameKey(a.installer_name))
+      .filter(Boolean))];
+    const installerKey = nameKey(link.installer_name) || (payInstallers.length === 1 ? payInstallers[0] : '');
     const payByLine = {};
     (payAllocations || []).forEach((a) => {
       if (!a.line_item_id) return;
+      if (!installerKey) return;
       if (nameKey(a.installer_name) !== installerKey) return;
       payByLine[a.line_item_id] = Number(a.amount) || 0;
     });
@@ -124,7 +129,9 @@ export default async function (req) {
     // Once the subcontractor has set this installer's pay, the document prices
     // every line from that pay alone: a line with nothing set for this
     // installer is not their money, so it carries no amount.
-    const hasPay = Object.keys(payByLine).length > 0;
+    // Pay exists on the trade but belongs to no single installer we can name:
+    // the document shows no payout rather than the trade's whole amount.
+    const hasPay = installerKey ? Object.keys(payByLine).length > 0 : payInstallers.length > 0;
     const pricedServices = (services || []).map((s) => {
       const line = pick(s, LINE_FIELDS);
       const qty = Number(s.quantity) || 1;
