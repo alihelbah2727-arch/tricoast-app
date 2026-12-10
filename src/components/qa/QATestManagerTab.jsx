@@ -4,7 +4,10 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ClipboardCheck, Plus, Play, Pencil, Search, Loader2, History, ShieldCheck } from 'lucide-react';
+import { ClipboardCheck, Plus, Play, Pencil, Search, Loader2, History, ShieldCheck, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { useAuth } from '@/lib/AuthContext';
+import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 import { ENVIRONMENTS, TEST_PRIORITIES, TEST_STATUSES, TEST_TYPES } from '@/lib/qaConfig';
 import { PriorityBadge, TestStatusBadge, EnvironmentBadge, EmptyState, Tag } from '@/components/qa/QAMetric';
 import QATestCaseDialog from '@/components/qa/QATestCaseDialog';
@@ -31,6 +34,10 @@ function buildQuery(filters) {
 export default function QATestManagerTab() {
   const qa = useQASettings();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  // Only an admin or data admin may remove a test case, matching the entity's own rules.
+  const canDelete = user?.role === 'admin' || user?.role === 'data_admin';
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [filters, setFilters] = useState({ status: 'all', module: 'all', priority: 'all', environment: 'all', testType: 'all', search: '' });
   const [searchDraft, setSearchDraft] = useState('');
   const [creating, setCreating] = useState(false);
@@ -92,6 +99,25 @@ export default function QATestManagerTab() {
     // A recorded run lands in the Regression tab's recent-runs list, so refresh it too.
     queryClient.invalidateQueries({ queryKey: ['qa-manual-runs'] });
     queryClient.invalidateQueries({ queryKey: ['qa-run-history'] });
+  };
+
+  // Removing a test also clears its pending sign-off requests so no approval is
+  // left waiting on a test that no longer exists.
+  const deleteTestCase = async (testCase) => {
+    setDeleteTarget(null);
+    try {
+      await base44.entities.QATestCase.delete(testCase.id);
+      try {
+        await base44.entities.QATestSignoff.deleteMany({ test_case_id: testCase.id, status: 'Pending' });
+      } catch (error) {
+        // the test itself is gone; a stale sign-off request is not worth failing the delete
+      }
+      if (editing?.id === testCase.id) setEditing(null);
+      await refresh();
+      toast.success(`${testCase.test_id || 'Test case'} deleted.`);
+    } catch (error) {
+      toast.error('Could not delete the test case.');
+    }
   };
 
   return (
@@ -193,6 +219,18 @@ export default function QATestManagerTab() {
                 <Button size="sm" variant="ghost" onClick={() => setEditing(testCase)} aria-label="Edit test case">
                   <Pencil className="w-3.5 h-3.5" />
                 </Button>
+                {canDelete && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-muted-foreground hover:text-destructive"
+                    onClick={() => setDeleteTarget(testCase)}
+                    aria-label="Delete test case"
+                    title="Delete this test case"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </Button>
+                )}
               </div>
             </div>
           ))}
@@ -207,6 +245,14 @@ export default function QATestManagerTab() {
           </Button>
         </div>
       )}
+
+      <ConfirmDeleteDialog
+        open={!!deleteTarget}
+        onConfirm={() => deleteTestCase(deleteTarget)}
+        onCancel={() => setDeleteTarget(null)}
+        title="Delete this test case?"
+        description={`${deleteTarget?.test_id || 'This test case'} will be permanently deleted. Its past runs stay in the run history. This action cannot be undone.`}
+      />
 
       <QATestCaseDialog open={creating} onOpenChange={setCreating} onSaved={refresh} />
       <QATestCaseDialog

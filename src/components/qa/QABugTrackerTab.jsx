@@ -4,12 +4,15 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Bug, Plus, Search, Loader2 } from 'lucide-react';
+import { Bug, Plus, Search, Loader2, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { BUG_SEVERITIES, BUG_STATUSES, ENVIRONMENTS, OPEN_BUG_STATUSES } from '@/lib/qaConfig';
 import { BugStatusBadge, SeverityBadge, EnvironmentBadge, EmptyState } from '@/components/qa/QAMetric';
 import QABugFormDialog from '@/components/qa/QABugFormDialog';
 import QABugDetailDialog from '@/components/qa/QABugDetailDialog';
+import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 import { useQASettings } from '@/lib/useQASettings';
+import { useAuth } from '@/lib/AuthContext';
 
 const PAGE_SIZE = 25;
 
@@ -27,10 +30,14 @@ function buildQuery(filters) {
 export default function QABugTrackerTab({ initialBugId, contextDefaults }) {
   const qa = useQASettings();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  // Only an admin or data admin may remove a bug, matching the entity's own rules.
+  const canDelete = user?.role === 'admin' || user?.role === 'data_admin';
   const [filters, setFilters] = useState({ status: 'open', severity: 'all', module: 'all', environment: 'all', search: '' });
   const [searchDraft, setSearchDraft] = useState('');
   const [creating, setCreating] = useState(false);
   const [selected, setSelected] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   const { data, isLoading, isFetchingNextPage, hasNextPage, fetchNextPage, refetch } = useInfiniteQuery({
     queryKey: ['qa-bugs', filters],
@@ -67,6 +74,18 @@ export default function QABugTrackerTab({ initialBugId, contextDefaults }) {
   };
 
   const applySearch = () => setFilters((prev) => ({ ...prev, search: searchDraft }));
+
+  const deleteBug = async (bug) => {
+    setDeleteTarget(null);
+    try {
+      await base44.entities.QABug.delete(bug.id);
+      if (selected?.id === bug.id) setSelected(null);
+      await refresh();
+      toast.success(`${bug.bug_id || 'Bug'} deleted.`);
+    } catch (error) {
+      toast.error('Could not delete the bug.');
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -128,10 +147,10 @@ export default function QABugTrackerTab({ initialBugId, contextDefaults }) {
       ) : (
         <div className="divide-y divide-border overflow-hidden rounded-xl border border-border">
           {bugs.map((bug) => (
-            <button
+            <div
               key={bug.id}
               onClick={() => setSelected(bug)}
-              className="flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-3 text-left transition-colors hover:bg-muted/40 sm:px-4"
+              className="flex w-full cursor-pointer flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-3 text-left transition-colors hover:bg-muted/40 sm:px-4"
             >
               <span className="font-mono text-xs text-muted-foreground">{bug.bug_id || 'BUG'}</span>
               <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{bug.title}</span>
@@ -146,7 +165,19 @@ export default function QABugTrackerTab({ initialBugId, contextDefaults }) {
                 {bug.created_date ? new Date(bug.created_date).toLocaleDateString() : ''}
                 {bug.reported_by_name ? ` · ${bug.reported_by_name}` : ''}
               </span>
-            </button>
+              {canDelete && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
+                  aria-label={`Delete ${bug.bug_id || 'bug'}`}
+                  title="Delete this bug"
+                  onClick={(e) => { e.stopPropagation(); setDeleteTarget(bug); }}
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </Button>
+              )}
+            </div>
           ))}
         </div>
       )}
@@ -165,6 +196,14 @@ export default function QABugTrackerTab({ initialBugId, contextDefaults }) {
         onOpenChange={setCreating}
         context={contextDefaults}
         onSaved={refresh}
+      />
+
+      <ConfirmDeleteDialog
+        open={!!deleteTarget}
+        onConfirm={() => deleteBug(deleteTarget)}
+        onCancel={() => setDeleteTarget(null)}
+        title="Delete this bug?"
+        description={`${deleteTarget?.bug_id || 'This bug'} and its history will be permanently deleted. This action cannot be undone.`}
       />
 
       <QABugDetailDialog
