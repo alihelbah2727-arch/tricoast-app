@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import { UserCheck, Copy, Mail, Loader2, X, Eye } from 'lucide-react';
+import { UserCheck, Copy, Mail, Loader2, X, Eye, EyeOff, Plus } from 'lucide-react';
 import SendInstallerScopeDialog from '@/components/subcontractor/SendInstallerScopeDialog';
 import InstallerScopePreviewDialog from '@/components/contractors/InstallerScopePreviewDialog';
 import {
@@ -32,6 +32,7 @@ export default function AssignInstallerLink({
   onAssignLines,
   onUnassign,
   priceOverrides = [],
+  generalLabourLineIds = [],
 }) {
   const [busy, setBusy] = useState('');
   const [wholeInstaller, setWholeInstaller] = useState('');
@@ -41,7 +42,30 @@ export default function AssignInstallerLink({
   const [previewTarget, setPreviewTarget] = useState(null);
   // What the installer's link shows: totals only, or no pricing at all.
   const [pricingChoice, setPricingChoice] = useState(() => sharePricingChoice(pricingOptions));
-  const linkPricing = withSharePricingChoice(pricingOptions, pricingChoice);
+  // Per-line amounts stay hidden unless the subcontractor chooses to show them,
+  // and the General Labour scope is added only when they ask for it.
+  const [hideLinePricing, setHideLinePricing] = useState(true);
+  const [addGeneralLabour, setAddGeneralLabour] = useState(
+    () => normalizePricingOptions(pricingOptions).includes('general_labour'),
+  );
+  const noPricing = pricingChoice === 'no_pricing';
+
+  const linkPricing = useMemo(() => {
+    // The share choice sets the totals treatment; the two toggles decide whether
+    // per-line amounts and the General Labour scope travel with it.
+    const base = normalizePricingOptions(withSharePricingChoice(pricingOptions, pricingChoice))
+      .filter(k => k !== 'general_labour' && k !== 'line_amounts');
+    if (!hideLinePricing && !noPricing) base.push('line_amounts');
+    if (addGeneralLabour && !noPricing) base.push('general_labour');
+    return base;
+  }, [pricingOptions, pricingChoice, hideLinePricing, addGeneralLabour, noPricing]);
+
+  // General Labour rides on the same link, so its lines travel with the trade's.
+  const linkLineIds = (ids) => (
+    addGeneralLabour && !noPricing && generalLabourLineIds.length
+      ? [...new Set([...ids, ...generalLabourLineIds])]
+      : ids
+  );
 
   const unassignedIds = lineIds.filter(id => !assignments[id]);
   const groups = installers
@@ -76,8 +100,11 @@ export default function AssignInstallerLink({
       // choice issues a new link instead of silently reusing the old one.
       if (!sameSet(normalizePricingOptions(l.pricing_options || l.pricing_mode), linkPricing)) return false;
       const stored = l.line_item_ids || [];
-      if (sameSet(stored, ids)) return true;
-      return wholeTrade(ids) && stored.length === 0;
+      const target = linkLineIds(ids);
+      if (sameSet(stored, target)) return true;
+      // A link issued for the whole trade stores no line ids at all — only when
+      // no General Labour scope is riding along with it.
+      return !addGeneralLabour && sameSet(target, ids) && wholeTrade(ids) && stored.length === 0;
     });
 
   const ensureLink = async (installerName, ids) => {
@@ -87,7 +114,7 @@ export default function AssignInstallerLink({
       quoteId: quote.id,
       trade,
       installerName,
-      lineItemIds: ids,
+      lineItemIds: linkLineIds(ids),
       pricingOptions: linkPricing,
     });
     const data = res?.data;
@@ -191,6 +218,42 @@ export default function AssignInstallerLink({
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          title={noPricing
+            ? 'Every dollar figure is already hidden by No pricing'
+            : hideLinePricing
+              ? 'Per-line amounts are hidden. Click to show them on the installer document.'
+              : 'Per-line amounts are shown. Click to hide them on the installer document.'}
+          disabled={noPricing}
+          onClick={() => setHideLinePricing(v => !v)}
+          className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-medium transition-colors ${noPricing
+            ? 'border-input bg-muted/30 text-muted-foreground/50 cursor-not-allowed'
+            : hideLinePricing
+              ? 'border-primary bg-primary text-primary-foreground'
+              : 'border-input bg-white text-muted-foreground hover:bg-muted/40'}`}
+        >
+          {hideLinePricing ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+          Hide line item pricing
+        </button>
+        <button
+          type="button"
+          title={trade === 'Labour'
+            ? 'This is the Labour scope already'
+            : noPricing
+              ? 'Pricing must be shown to include the General Labour scope'
+              : 'Adds the General Labour scope to the installer document'}
+          disabled={noPricing || trade === 'Labour'}
+          onClick={() => setAddGeneralLabour(v => !v)}
+          className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-medium transition-colors ${noPricing || trade === 'Labour'
+            ? 'border-input bg-muted/30 text-muted-foreground/50 cursor-not-allowed'
+            : addGeneralLabour
+              ? 'border-teal-600 bg-teal-600 text-white'
+              : 'border-input bg-white text-muted-foreground hover:bg-muted/40'}`}
+        >
+          <Plus className="w-3 h-3" />
+          Add General Labour
+        </button>
       </div>
       {groups.map(g => (
         <div key={g.name} className="flex flex-wrap items-center gap-2">
@@ -324,7 +387,7 @@ export default function AssignInstallerLink({
           trade={trade}
           options={linkPricing}
           installerName={previewTarget.name}
-          lineItemIds={previewTarget.ids}
+          lineItemIds={linkLineIds(previewTarget.ids)}
           priceOverrides={priceOverrides}
           onEmail={previewTarget.email ? () => {
             const { name, ids } = previewTarget;

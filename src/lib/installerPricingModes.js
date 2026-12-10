@@ -66,7 +66,7 @@ export const DEFAULT_INSTALLER_PRICING_OPTIONS = ['totals_only', 'line_amounts']
  * pricing at all.
  */
 export const INSTALLER_SHARE_PRICING_CHOICES = [
-  { key: 'totals_only', label: 'Totals only', hint: 'Trade total and tax. No line item amounts.' },
+  { key: 'totals_only', label: 'Totals only', hint: 'Trade total and tax.' },
   { key: 'no_pricing', label: 'No pricing', hint: 'Hides every dollar figure on the document.' },
 ];
 

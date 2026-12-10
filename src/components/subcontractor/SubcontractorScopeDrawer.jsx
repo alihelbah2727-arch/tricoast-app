@@ -5,6 +5,7 @@ import { X, HardHat, ChevronDown, ChevronRight, Loader2, UserCheck, Eye } from '
 import { Button } from '@/components/ui/button';
 import { getScopeDesc } from '@/lib/getScopeDesc';
 import { approvedInstallerPrice } from '@/lib/installerScopePricing';
+import { generalLabourScopeItems } from '@/lib/installerScopeItems';
 import { useTradeInstallerPricing } from '@/lib/useTradeInstallerPricing';
 import { scopePricingOptions } from '@/lib/installerPricingModes';
 import AssignInstallerLink from '@/components/subcontractor/AssignInstallerLink';
@@ -448,6 +449,8 @@ export default function SubcontractorScopeDrawer({ quote, assignedItems = [], co
               const pricing = scopePricingOptions(byTrade[g.trade]?.pricing_options);
               const tradeInstallers = installers.filter(i => !i.trade || i.trade === g.trade || g.trade === 'Labour');
               const lineIds = g.items.map(i => i.id).filter(Boolean);
+              // The General Labour scope this document can carry along with it.
+              const labourIds = generalLabourScopeItems(myServices, g.trade).map(i => i.id).filter(Boolean);
               return (
                 <TradeCard
                   key={g.trade}
@@ -477,6 +480,7 @@ export default function SubcontractorScopeDrawer({ quote, assignedItems = [], co
                       assignments={assignments}
                       onAssignLines={assignLines}
                       priceOverrides={priceOverrides}
+                      generalLabourLineIds={labourIds}
                       onUnassign={(ids, name) => unassignInstaller(g.trade, lineIds, ids, name)}
                     />
                   }
