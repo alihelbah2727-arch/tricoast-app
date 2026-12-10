@@ -51,6 +51,32 @@
           },
           "is_optional": {
             "type": "boolean"
+          },
+          "service_number": {
+            "type": "string",
+            "description": "Catalog service number saved with the line, so a loaded template keeps its catalog identity"
+          },
+          "assigned_scopes": {
+            "type": "array",
+            "description": "Trade scopes saved with the line (Labour, Plumbing, Electrical, HVAC), so a loaded template keeps its trade scope assignment",
+            "items": {
+              "type": "string",
+              "enum": [
+                "Labour",
+                "Plumbing",
+                "Electrical",
+                "HVAC"
+              ]
+            },
+            "default": []
+          },
+          "scope_labour_prices": {
+            "type": "object",
+            "description": "Scope price per assigned trade saved with the line (e.g. {Labour: 100, Plumbing: 200}), so a loaded template keeps its scope pricing",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "default": {}
           }
         }
       },

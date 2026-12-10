@@ -31,6 +31,13 @@ function normalizeServiceLines(raw) {
       unit_price: num(line.unit_price),
       quantity: num(line.quantity, 1),
       is_optional: !!line.is_optional,
+      service_number: text(line.service_number),
+      assigned_scopes: Array.isArray(line.assigned_scopes)
+        ? line.assigned_scopes.filter((scope) => text(scope))
+        : [],
+      scope_labour_prices: line.scope_labour_prices && typeof line.scope_labour_prices === 'object'
+        ? line.scope_labour_prices
+        : {},
     }));
 }
 
