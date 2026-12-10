@@ -1,0 +1,45 @@
+{
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "qa_regression_prune",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "prune_regression_results": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "pruneQARegressionResults",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Prune old regression results",
+            "description": "Rolling retention window"
+          }
+        }
+      }
+    ]
+  },
+  "description": "Prunes automated regression results older than the rolling retention window just before the nightly database backup starts, so the backup finishes inside its 2-7 a.m. read window. Keeps the newest run of each source and any run built from a release's linked commit.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "30 1 * * *",
+      "one_time_date": null,
+      "timezone": "America/Toronto",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "name": "QA Regression Prune (Daily)"
+}
