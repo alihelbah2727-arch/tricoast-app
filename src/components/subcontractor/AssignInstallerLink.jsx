@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import { UserCheck, Copy, Mail, Loader2, X } from 'lucide-react';
+import { UserCheck, Copy, Mail, Loader2, X, Eye } from 'lucide-react';
 import SendInstallerScopeDialog from '@/components/subcontractor/SendInstallerScopeDialog';
+import InstallerScopePreviewDialog from '@/components/contractors/InstallerScopePreviewDialog';
 import {
   INSTALLER_SHARE_PRICING_CHOICES,
   sharePricingChoice,
@@ -30,11 +31,14 @@ export default function AssignInstallerLink({
   assignments = {},
   onAssignLines,
   onUnassign,
+  priceOverrides = [],
 }) {
   const [busy, setBusy] = useState('');
   const [wholeInstaller, setWholeInstaller] = useState('');
   const [assignTarget, setAssignTarget] = useState('');
   const [emailTarget, setEmailTarget] = useState(null);
+  // The document this installer will actually receive, shown before it is sent.
+  const [previewTarget, setPreviewTarget] = useState(null);
   // What the installer's link shows: totals only, or no pricing at all.
   const [pricingChoice, setPricingChoice] = useState(() => sharePricingChoice(pricingOptions));
   const linkPricing = withSharePricingChoice(pricingOptions, pricingChoice);
@@ -122,6 +126,16 @@ export default function AssignInstallerLink({
 
   const ShareButtons = ({ installerName, ids, email }) => (
     <div className="ml-auto flex items-center gap-1.5 shrink-0">
+      <Button
+        size="sm"
+        variant="outline"
+        className="h-7 gap-1 text-[11px]"
+        disabled={!!busy}
+        title="Preview the scope document this installer will receive"
+        onClick={() => setPreviewTarget({ name: installerName, ids, email })}
+      >
+        <Eye className="w-3 h-3" /> Preview
+      </Button>
       <Button
         size="sm"
         variant="outline"
@@ -251,6 +265,20 @@ export default function AssignInstallerLink({
             variant="outline"
             className="h-7 gap-1 text-[11px]"
             disabled={!wholeInstaller || !!busy}
+            title="Preview the scope document this installer will receive"
+            onClick={() => setPreviewTarget({
+              name: wholeInstaller,
+              ids: lineIds,
+              email: installers.find(i => i.name === wholeInstaller)?.email || '',
+            })}
+          >
+            <Eye className="w-3 h-3" /> Preview
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 gap-1 text-[11px]"
+            disabled={!wholeInstaller || !!busy}
             onClick={() => {
               onAssignLines?.(lineIds, wholeInstaller);
               copyLink(wholeInstaller, lineIds);
@@ -285,6 +313,24 @@ export default function AssignInstallerLink({
           installerEmail={emailTarget.email}
           scopeSummary={emailTarget.ids.length && !wholeTrade(emailTarget.ids) ? ` — ${emailTarget.ids.length} line item${emailTarget.ids.length !== 1 ? 's' : ''}` : ''}
           getLink={() => ensureLink(emailTarget.name, emailTarget.ids)}
+        />
+      )}
+
+      {previewTarget && (
+        <InstallerScopePreviewDialog
+          open={!!previewTarget}
+          onClose={() => setPreviewTarget(null)}
+          quote={quote}
+          trade={trade}
+          options={linkPricing}
+          installerName={previewTarget.name}
+          lineItemIds={previewTarget.ids}
+          priceOverrides={priceOverrides}
+          onEmail={previewTarget.email ? () => {
+            const { name, ids } = previewTarget;
+            setPreviewTarget(null);
+            openEmail(name, ids);
+          } : null}
         />
       )}
     </div>

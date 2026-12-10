@@ -65,3 +65,43 @@ export function applyInstallerPayToItems(items, trade, allocations = [], install
     };
   });
 }
+
+/**
+ * Prices a trade document exactly the way the installer's own link is priced:
+ * the pay set for this installer wins on a line, the subcontractor's edited line
+ * price applies where there is none, and once pay exists on the trade a line with
+ * neither carries no amount. The job's approved pricing is never changed.
+ *
+ * A trade-wide total override is deliberately ignored — it is the subcontractor's
+ * own figure for the whole scope and is never printed on an installer's document.
+ */
+export function applyInstallerScopePricing(items, trade, { allocations = [], overrides = [], installerName = '' } = {}) {
+  const key = (v) => String(v || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const lineOverrides = {};
+  (overrides || []).forEach((o) => {
+    if (o.line_item_id) lineOverrides[o.line_item_id] = Number(o.price) || 0;
+  });
+  const payInstallers = [...new Set((allocations || []).map((a) => key(a.installer_name)).filter(Boolean))];
+  const installerKey = key(installerName) || (payInstallers.length === 1 ? payInstallers[0] : '');
+  const payByLine = {};
+  (allocations || []).forEach((a) => {
+    if (!a.line_item_id || !installerKey) return;
+    if (key(a.installer_name) !== installerKey) return;
+    payByLine[a.line_item_id] = Number(a.amount) || 0;
+  });
+  const hasPay = installerKey ? Object.keys(payByLine).length > 0 : payInstallers.length > 0;
+
+  return (items || []).map((s) => {
+    const qty = Number(s.quantity) || 1;
+    if (payByLine[s.id] !== undefined) {
+      return { ...s, scope_labour_prices: { ...(s.scope_labour_prices || {}), [trade]: payByLine[s.id] / qty } };
+    }
+    if (lineOverrides[s.id] !== undefined) {
+      return { ...s, scope_labour_prices: { ...(s.scope_labour_prices || {}), [trade]: lineOverrides[s.id] } };
+    }
+    if (hasPay) {
+      return { ...s, scope_labour_prices: { ...(s.scope_labour_prices || {}), [trade]: 0 } };
+    }
+    return s;
+  });
+}

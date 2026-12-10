@@ -476,6 +476,7 @@ export default function SubcontractorScopeDrawer({ quote, assignedItems = [], co
                       lineIds={lineIds}
                       assignments={assignments}
                       onAssignLines={assignLines}
+                      priceOverrides={priceOverrides}
                       onUnassign={(ids, name) => unassignInstaller(g.trade, lineIds, ids, name)}
                     />
                   }

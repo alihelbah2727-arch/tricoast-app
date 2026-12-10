@@ -4,14 +4,19 @@ import { base44 } from '@/api/base44Client';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 import { scopePricingOptions, pricingOptionsLabel } from '@/lib/installerPricingModes';
 import { tradeItemsFor, generalLabourScopeItems } from '@/lib/installerScopeItems';
-import { applyInstallerPayToItems } from '@/lib/installerScopePricing';
+import { applyInstallerScopePricing } from '@/lib/installerScopePricing';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Printer, Loader2 } from 'lucide-react';
+import { Printer, Loader2, Mail } from 'lucide-react';
 
 /**
- * Shows the exact installer scope document a subcontractor is about to send,
- * rendered with the pricing options scheduling selected for that trade.
+ * Shows the exact installer scope document that is about to be sent, priced the
+ * same way the installer's own link is: the pay set for this installer on a line
+ * wins, the subcontractor's edited line price applies where there is none, and
+ * once pay exists on the trade a line with neither carries no amount.
+ *
+ * `lineItemIds` limits the document to the lines this installer is assigned;
+ * empty means the trade's whole scope.
  */
 export default function InstallerScopePreviewDialog({
   open,
@@ -20,6 +25,9 @@ export default function InstallerScopePreviewDialog({
   trade,
   options,
   installerName,
+  lineItemIds = [],
+  priceOverrides = [],
+  onEmail = null,
 }) {
   const { data: serviceLines = [], isLoading } = useQuery({
     queryKey: ['installer-scope-preview-lines', quote?.id],
@@ -40,16 +48,23 @@ export default function InstallerScopePreviewDialog({
   const html = useMemo(() => {
     if (!open || !quote || isLoading) return '';
     const pricing = scopePricingOptions(options);
-    const items = applyInstallerPayToItems(tradeItemsFor(serviceLines, trade), trade, payAllocations, installerName);
+    const lines = lineItemIds.length
+      ? (serviceLines || []).filter(s => lineItemIds.includes(s.id))
+      : (serviceLines || []);
+    const items = applyInstallerScopePricing(tradeItemsFor(lines, trade), trade, {
+      allocations: payAllocations,
+      overrides: priceOverrides,
+      installerName,
+    });
     return buildTradeScopeHtml(quote, items, trade, {
       ...pricing,
-      generalLabourItems: scopePricingOptions(options).includeGeneralLabour
-        ? generalLabourScopeItems(serviceLines, trade)
-        : [],
+      generalLabourItems: pricing.includeGeneralLabour ? generalLabourScopeItems(lines, trade) : [],
       mgmtFeeEnabled: quote.management_fee_enabled ?? false,
       contractor: installerName ? { name: installerName, email: '', phone: '' } : null,
+      // Installer documents are always priced line by line.
+      totalOverride: null,
     });
-  }, [open, quote, trade, options, installerName, serviceLines, isLoading, payAllocations]);
+  }, [open, quote, trade, options, installerName, serviceLines, isLoading, payAllocations, lineItemIds, priceOverrides]);
 
   const handlePrint = () => {
     const win = window.open('', '_blank');
@@ -70,6 +85,7 @@ export default function InstallerScopePreviewDialog({
         <p className="text-xs text-muted-foreground -mt-1">
           {pricingOptionsLabel(options)}
           {installerName ? ` · for ${installerName}` : ''}
+          {lineItemIds.length ? ` · ${lineItemIds.length} line item${lineItemIds.length !== 1 ? 's' : ''}` : ''}
         </p>
 
         <div className="flex-1 rounded-lg border overflow-hidden" style={{ minHeight: '60vh' }}>
@@ -92,6 +108,11 @@ export default function InstallerScopePreviewDialog({
           <Button variant="outline" size="sm" className="gap-1.5" onClick={handlePrint} disabled={!html}>
             <Printer className="w-3.5 h-3.5" /> Print
           </Button>
+          {onEmail && (
+            <Button size="sm" className="gap-1.5" onClick={onEmail}>
+              <Mail className="w-3.5 h-3.5" /> Email to installer
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
