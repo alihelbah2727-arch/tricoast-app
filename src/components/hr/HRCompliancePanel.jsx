@@ -4,24 +4,36 @@ import { base44 } from '@/api/base44Client';
 import { Input } from '@/components/ui/input';
 import { Search, AlertTriangle, CheckCircle, Clock } from 'lucide-react';
 import { format, differenceInDays } from 'date-fns';
+import { collectAllPages } from '@/lib/kpiPaging';
 
 export default function HRCompliancePanel({ regionFilter = 'All Regions' }) {
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
 
+  // Every credential is listed and counted, and the owner lookups have to cover
+  // all of them, so each collection is walked page by page to the end.
   const { data: credentials = [], isLoading } = useQuery({
     queryKey: ['vendorCredentials', regionFilter],
-    queryFn: () => base44.entities.VendorCredential.list(),
+    queryFn: () => collectAllPages((cursor, pageSize) => base44.entities.VendorCredential.list({
+      limit: pageSize,
+      ...(cursor ? { cursor } : {}),
+    })).then((result) => result.items),
   });
 
   const { data: installers = [] } = useQuery({
     queryKey: ['installers'],
-    queryFn: () => base44.entities.Installer.list(),
+    queryFn: () => collectAllPages((cursor, pageSize) => base44.entities.Installer.list({
+      limit: pageSize,
+      ...(cursor ? { cursor } : {}),
+    })).then((result) => result.items),
   });
 
   const { data: vendors = [] } = useQuery({
     queryKey: ['vendors'],
-    queryFn: () => base44.entities.Vendor.list(),
+    queryFn: () => collectAllPages((cursor, pageSize) => base44.entities.Vendor.list({
+      limit: pageSize,
+      ...(cursor ? { cursor } : {}),
+    })).then((result) => result.items),
   });
 
   // Credentials can belong to a subcontractor company, not just a vendor or an

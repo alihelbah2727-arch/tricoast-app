@@ -6,6 +6,7 @@ import { base44 } from '@/api/base44Client';
 import OverviewSection from '@/components/reporting/OverviewSection';
 import ReportDetailsPanel from '@/components/reporting/ReportDetailsPanel';
 import HRPortalDetails from '@/components/reporting/HRPortalDetails';
+import { collectAllPages } from '@/lib/kpiPaging';
 
 /**
  * Reporting → Overview: an HR Portal card that summarises the workforce and
@@ -21,9 +22,14 @@ export default function HRPortalCard({ expanded, onToggle }) {
     queryKey: ['employees', 'active-count'],
     queryFn: () => base44.entities.Employee.count({ status: 'Active' }),
   });
+  // The card counts every installer and the expanded panel lists the restricted
+  // ones, so the collection is walked page by page rather than read once.
   const { data: installers = [] } = useQuery({
     queryKey: ['installers'],
-    queryFn: () => base44.entities.Installer.list(),
+    queryFn: () => collectAllPages((cursor, pageSize) => base44.entities.Installer.list({
+      limit: pageSize,
+      ...(cursor ? { cursor } : {}),
+    })).then((result) => result.items),
   });
   const { data: subcontractors = [] } = useQuery({
     queryKey: ['hr-portal-subcontractors'],
@@ -31,7 +37,10 @@ export default function HRPortalCard({ expanded, onToggle }) {
   });
   const { data: credentials = [] } = useQuery({
     queryKey: ['vendorCredentials'],
-    queryFn: () => base44.entities.VendorCredential.list(),
+    queryFn: () => collectAllPages((cursor, pageSize) => base44.entities.VendorCredential.list({
+      limit: pageSize,
+      ...(cursor ? { cursor } : {}),
+    })).then((result) => result.items),
   });
 
   const today = new Date();

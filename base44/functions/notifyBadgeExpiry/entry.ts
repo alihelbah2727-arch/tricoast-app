@@ -13,8 +13,19 @@ Deno.serve(async (req) => {
     const thirtyDaysFromNow = new Date(today);
     thirtyDaysFromNow.setDate(today.getDate() + 30);
 
-    // Fetch all subcontractors
-    const subcontractors = await base44.asServiceRole.entities.Subcontractor.filter({});
+    // Walk the whole roster page by page so no badge is missed past the first page.
+    const subcontractors: any[] = [];
+    let cursor: string | undefined;
+    for (;;) {
+      const page: any = await base44.asServiceRole.entities.Subcontractor.list({
+        limit: 500,
+        ...(cursor ? { cursor } : {}),
+      });
+      const items = page?.items || [];
+      subcontractors.push(...items);
+      cursor = page?.next_cursor || undefined;
+      if (!cursor || items.length === 0) break;
+    }
     
     // Fetch all installers
     const allInstallers = [];

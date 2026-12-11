@@ -20,6 +20,14 @@ import AlternarMaquinaDialog from '@/components/operator/AlternarMaquinaDialog';
 import MachineSlotPanel from '@/components/operator/MachineSlotPanel';
 import DailyGoalBanner from '@/components/operator/DailyGoalBanner';
 import PauseReasonDialog from '@/components/operator/PauseReasonDialog';
+import { collectAllPages } from '@/lib/kpiPaging';
+
+// Reference lists and production logs are read whole — page by page with the
+// cursor — so a larger collection is never silently cut short.
+const readAll = (entity) => collectAllPages((cursor, pageSize) => entity.list({
+  limit: pageSize,
+  ...(cursor ? { cursor } : {}),
+})).then((result) => result.items);
 
 export default function Operator() {
   const queryClient = useQueryClient();
@@ -74,7 +82,7 @@ export default function Operator() {
 
   const { data: companies = [] } = useQuery({
     queryKey: ['companies'],
-    queryFn: () => base44.entities.Company.list(),
+    queryFn: () => readAll(base44.entities.Company),
     staleTime: 10 * 60 * 1000,
   });
 
@@ -98,19 +106,19 @@ export default function Operator() {
 
   const { data: allOperations = [] } = useQuery({
     queryKey: ['operations'],
-    queryFn: () => base44.entities.Operation.list(),
+    queryFn: () => readAll(base44.entities.Operation),
     staleTime: 10 * 60 * 1000,
   });
 
   const { data: allProducts = [] } = useQuery({
     queryKey: ['products'],
-    queryFn: () => base44.entities.Product.list(),
+    queryFn: () => readAll(base44.entities.Product),
     staleTime: 10 * 60 * 1000,
   });
 
   const { data: allArticles = [] } = useQuery({
     queryKey: ['articles'],
-    queryFn: () => base44.entities.Article.list(),
+    queryFn: () => readAll(base44.entities.Article),
     staleTime: 10 * 60 * 1000,
   });
 
@@ -122,13 +130,13 @@ export default function Operator() {
 
   const { data: shifts = [] } = useQuery({
     queryKey: ['shifts'],
-    queryFn: () => base44.entities.Shift.list(),
+    queryFn: () => readAll(base44.entities.Shift),
     staleTime: 10 * 60 * 1000,
   });
 
   const { data: machineTypes = [] } = useQuery({
     queryKey: ['machineTypes'],
-    queryFn: () => base44.entities.MachineType.list(),
+    queryFn: () => readAll(base44.entities.MachineType),
     staleTime: 10 * 60 * 1000,
   });
 
@@ -172,7 +180,7 @@ export default function Operator() {
 
   const { data: productionLogs = [] } = useQuery({
     queryKey: ['productionLogs'],
-    queryFn: () => base44.entities.ProductionLog.list(),
+    queryFn: () => readAll(base44.entities.ProductionLog),
     staleTime: 2 * 60 * 1000,
   });
 

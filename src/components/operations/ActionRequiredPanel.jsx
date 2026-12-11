@@ -11,28 +11,17 @@ export default function ActionRequiredPanel() {
   const { data: counts, isLoading } = useQuery({
     queryKey: ['operations-action-required'],
     queryFn: async () => {
-      const [materialOrders, quotes, escalations] = await Promise.all([
-        base44.entities.MaterialOrder.list(),
-        base44.entities.Quote.list(),
-        base44.entities.Escalation.list(),
+      // Every figure here is a count, so the database counts the matching
+      // records instead of the whole collections being read into the browser.
+      const [pendingPOs, schedulingBottlenecks, criticalEscalations, openEscalations] = await Promise.all([
+        // Pending PO Approvals: material orders still Incomplete or Pending
+        base44.entities.MaterialOrder.count({ status: { $in: ['Incomplete', 'Pending'] } }),
+        // Scheduling Bottlenecks: sold quotes that are not scheduling_ready
+        base44.entities.Quote.count({ status: 'Sold', scheduling_ready: { $ne: true } }),
+        // Escalation Alerts: open escalations with High/Critical priority
+        base44.entities.Escalation.count({ status: 'Open', priority: { $in: ['High', 'Critical'] } }),
+        base44.entities.Escalation.count({ status: 'Open' }),
       ]);
-
-      // Pending PO Approvals: Material orders with status "Incomplete" or awaiting attention
-      const pendingPOs = materialOrders.filter(
-        mo => mo.status === 'Incomplete' || mo.status === 'Pending'
-      ).length;
-
-      // Scheduling Bottlenecks: Sold quotes that are not scheduling_ready
-      const schedulingBottlenecks = quotes.filter(
-        q => q.status === 'Sold' && !q.scheduling_ready
-      ).length;
-
-      // Escalation Alerts: Open escalations with High/Critical priority
-      const criticalEscalations = escalations.filter(
-        e => e.status === 'Open' && ['High', 'Critical'].includes(e.priority)
-      ).length;
-
-      const openEscalations = escalations.filter(e => e.status === 'Open').length;
 
       return {
         pendingPOs,

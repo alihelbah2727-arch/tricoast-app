@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { FileSpreadsheet, FileText, DollarSign, Package, TrendingUp, Calendar } from 'lucide-react';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
+import { collectAllPages } from '@/lib/kpiPaging';
 
 const PERIOD_OPTIONS = [
   { value: 'hoje', label: 'Hoje' },
@@ -82,19 +83,30 @@ export default function RevenueReport({ companyId }) {
 
   const { start, end } = getPeriodDates(period, customStart, customEnd);
 
+  // The report looks every logged batch, client and product up by id, so each
+  // collection is walked page by page instead of stopping at the first page.
   const { data: batches = [] } = useQuery({
     queryKey: ['batches'],
-    queryFn: () => base44.entities.Batch.list(),
+    queryFn: () => collectAllPages((cursor, pageSize) => base44.entities.Batch.list({
+      limit: pageSize,
+      ...(cursor ? { cursor } : {}),
+    })).then((result) => result.items),
   });
 
   const { data: clients = [] } = useQuery({
     queryKey: ['clients'],
-    queryFn: () => base44.entities.Client.list(),
+    queryFn: () => collectAllPages((cursor, pageSize) => base44.entities.Client.list({
+      limit: pageSize,
+      ...(cursor ? { cursor } : {}),
+    })).then((result) => result.items),
   });
 
   const { data: products = [] } = useQuery({
     queryKey: ['products'],
-    queryFn: () => base44.entities.Product.list(),
+    queryFn: () => collectAllPages((cursor, pageSize) => base44.entities.Product.list({
+      limit: pageSize,
+      ...(cursor ? { cursor } : {}),
+    })).then((result) => result.items),
   });
 
   const { data: articles = [] } = useQuery({

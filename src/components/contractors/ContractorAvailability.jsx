@@ -8,6 +8,7 @@ import { Calendar, Users, CheckCircle2, Clock, AlertCircle, Pencil, TrendingUp, 
 import AvailabilityOverrideDialog from '@/components/contractors/AvailabilityOverrideDialog';
 import InstallerPerformanceDashboard from '@/components/contractors/InstallerPerformanceDashboard';
 import { format, addWeeks, startOfWeek, endOfWeek, isWithinInterval, parseISO } from 'date-fns';
+import { collectAllPages } from '@/lib/kpiPaging';
 
 const TRADE_COLORS = {
   Labour: 'bg-slate-100 text-slate-700 border-slate-200',
@@ -41,9 +42,14 @@ export default function ContractorAvailability({ subcontractor }) {
     return list;
   }, [subcontractor]);
 
+  // Only sold, active jobs feed the availability counts, and the whole matching
+  // set is walked so a week's count never stops at the first page.
   const { data: quotes } = useQuery({
     queryKey: ['all-sold-quotes'],
-    queryFn: () => base44.entities.Quote.list(),
+    queryFn: () => collectAllPages((cursor, pageSize) => base44.entities.Quote.filter(
+      { status: { $in: ['Sold', 'Sold Paid in Full'] }, is_active: { $ne: false } },
+      { limit: pageSize, ...(cursor ? { cursor } : {}) },
+    )).then((result) => result.items),
   });
 
   const weeks = useMemo(() => {

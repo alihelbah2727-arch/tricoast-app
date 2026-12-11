@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Briefcase, AlertCircle, Calendar, TrendingUp } from 'lucide-react';
+import { collectAllPages } from '@/lib/kpiPaging';
 
 const KPI_CONFIG = {
   activeJobs: {
@@ -91,26 +92,30 @@ export default function PipelineKPICards() {
   const today = new Date();
   const sevenDaysFromNow = new Date(today);
   sevenDaysFromNow.setDate(today.getDate() + 7);
+  const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
   const { data: kpis, isLoading } = useQuery({
     queryKey: ['operations-pipeline-kpis'],
     queryFn: async () => {
-      const [quotes, materialOrders] = await Promise.all([
-        base44.entities.Quote.list(),
-        base44.entities.MaterialOrder.list(),
+      // Overdue materials is a count. The job figures below need every quote (a
+      // trade start date sits inside a map, which no query can filter on), so the
+      // quote collection is walked page by page instead of stopping at one page.
+      const [quotes, overdueMaterials] = await Promise.all([
+        collectAllPages((cursor, pageSize) => base44.entities.Quote.list({
+          limit: pageSize,
+          ...(cursor ? { cursor } : {}),
+        })).then((result) => result.items),
+        // Overdue Materials: delivery_date reached, not yet Delivered
+        base44.entities.MaterialOrder.count({
+          delivery_date: { $exists: true, $ne: '', $lte: todayStr },
+          status: { $ne: 'Delivered' },
+        }),
       ]);
 
       // Active Jobs: Sold quotes that are not yet complete
       const activeJobs = quotes.filter(
         q => ['Sold', 'Sold Paid in Full'].includes(q.status) && q.is_active !== false
       ).length;
-
-      // Overdue Materials: Material orders with delivery_date in the past and status not delivered
-      const overdueMaterials = materialOrders.filter(mo => {
-        if (!mo.delivery_date) return false;
-        const deliveryDate = new Date(mo.delivery_date);
-        return deliveryDate < today && mo.status !== 'Delivered';
-      }).length;
 
       // Upcoming Closures: Projects with trade start dates in next 7 days
       const upcomingClosures = quotes.filter(q => {

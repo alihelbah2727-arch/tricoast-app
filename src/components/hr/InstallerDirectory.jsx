@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Search, Phone, Mail, AlertTriangle, CheckCircle, Building2 } from 'lucide-react';
 import { escapeRegex } from '@/lib/catalogMatching';
+import { collectAllPages } from '@/lib/kpiPaging';
 
 const TRADE_COLORS = {
   Carpentry:    'bg-amber-50 text-amber-700',
@@ -49,14 +50,22 @@ export default function InstallerDirectory({ regionFilter = 'All Regions' }) {
     }),
   });
 
+  // Each installer card names its vendor and its credential warnings, so both
+  // lookup collections are walked page by page to cover every card.
   const { data: vendors = [] } = useQuery({
     queryKey: ['vendors'],
-    queryFn: () => base44.entities.Vendor.list(),
+    queryFn: () => collectAllPages((cursor, pageSize) => base44.entities.Vendor.list({
+      limit: pageSize,
+      ...(cursor ? { cursor } : {}),
+    })).then((result) => result.items),
   });
 
   const { data: credentials = [] } = useQuery({
     queryKey: ['vendorCredentials'],
-    queryFn: () => base44.entities.VendorCredential.list(),
+    queryFn: () => collectAllPages((cursor, pageSize) => base44.entities.VendorCredential.list({
+      limit: pageSize,
+      ...(cursor ? { cursor } : {}),
+    })).then((result) => result.items),
   });
 
   const vendorMap = Object.fromEntries(vendors.map(v => [v.id, v]));

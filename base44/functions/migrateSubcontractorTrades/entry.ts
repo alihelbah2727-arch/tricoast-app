@@ -44,7 +44,20 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: 'Admin access required' }), { status: 403 });
     }
 
-    const subcontractors = await base44.asServiceRole.entities.Subcontractor.list();
+    // Walk the whole roster page by page so a larger collection is never cut off.
+    const subcontractors: any[] = [];
+    let cursor: string | undefined;
+    for (;;) {
+      const page: any = await base44.asServiceRole.entities.Subcontractor.list({
+        limit: 500,
+        ...(cursor ? { cursor } : {}),
+      });
+      const items = page?.items || [];
+      subcontractors.push(...items);
+      cursor = page?.next_cursor || undefined;
+      if (!cursor || items.length === 0) break;
+    }
+
     const updates = [];
     const results = {
       total: subcontractors.length,
@@ -68,7 +81,10 @@ Deno.serve(async (req) => {
     }
 
     if (updates.length > 0) {
-      await base44.asServiceRole.entities.Subcontractor.bulkUpdate(updates);
+      // bulkUpdate takes at most 500 records per call.
+      for (let i = 0; i < updates.length; i += 500) {
+        await base44.asServiceRole.entities.Subcontractor.bulkUpdate(updates.slice(i, i + 500));
+      }
       results.updated = updates.length;
     }
 
