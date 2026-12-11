@@ -16,22 +16,11 @@ export default function PaymentHolds() {
   // on the subcontractor record itself.
   const { restrictedInstallers, expiredCredentials } = useActiveComplianceIssues();
 
-  const { data: quotes = [] } = useQuery({
-    queryKey: ['sold-quotes'],
-    queryFn: () => base44.entities.Quote.filter({ status: 'Sold' }),
-  });
-
   // Get non-compliant vendor/installer names
   const nonCompliantNames = new Set([
     ...restrictedInstallers.map(i => i.name),
     ...expiredCredentials.map(c => c.owner_name),
   ]);
-
-  // Find quotes with non-compliant contractors assigned
-  const affectedQuotes = quotes.filter(q => {
-    // Check if any service line has a non-compliant contractor
-    return false; // Will be populated by service line data
-  });
 
   const totalHolds = restrictedInstallers.length + expiredCredentials.length;
 

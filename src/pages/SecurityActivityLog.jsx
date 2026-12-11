@@ -149,17 +149,15 @@ export default function SecurityActivityLog() {
   });
 
   // Currently-live users: anyone whose auth-context heartbeat updated last_active_at within the last 3 minutes.
-  const { data: users = [] } = useQuery({
+  const LIVE_WINDOW_MS = 3 * 60 * 1000;
+  const { data: liveUsers = [] } = useQuery({
     queryKey: ['liveUsers'],
-    queryFn: async () => base44.entities.User.list(),
+    queryFn: () => base44.entities.User.filter(
+      { last_active_at: { $gte: new Date(Date.now() - LIVE_WINDOW_MS).toISOString() } },
+      '-last_active_at',
+    ),
     refetchInterval: 30_000,
   });
-
-  const now = Date.now();
-  const LIVE_WINDOW_MS = 3 * 60 * 1000;
-  const liveUsers = users
-    .filter(u => u.last_active_at && (now - new Date(u.last_active_at).getTime()) < LIVE_WINDOW_MS)
-    .sort((a, b) => new Date(b.last_active_at).getTime() - new Date(a.last_active_at).getTime());
 
   const handleExport = () => {
     const headers = ['Timestamp', 'User Email', 'User Name', 'Role', 'Event Type', 'Failed Attempts', 'Details'];

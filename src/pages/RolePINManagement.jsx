@@ -40,13 +40,27 @@ export default function RolePINManagement() {
     queryFn: () => base44.entities.RolePIN.filter({}),
   });
 
-  const { data: allLockouts = [] } = useQuery({
-    queryKey: ['pinLockouts'],
-    queryFn: () => base44.entities.PINLockout.filter({ is_active: true }),
+  // Lockouts are read split by state: the ones still inside their lockout window,
+  // and the expired ones the panel offers to clear.
+  const lockoutCutoff = new Date().toISOString();
+  const { data: lockouts = [] } = useQuery({
+    queryKey: ['pinLockouts', 'active'],
+    queryFn: () => base44.entities.PINLockout.filter({
+      is_active: true,
+      locked_until: { $gt: lockoutCutoff },
+    }),
   });
 
-  // Only show lockouts that are still within their lockout window
-  const lockouts = allLockouts.filter(l => l.locked_until && new Date(l.locked_until) > new Date());
+  const { data: expiredLockouts = [] } = useQuery({
+    queryKey: ['pinLockouts', 'expired'],
+    queryFn: () => base44.entities.PINLockout.filter({
+      is_active: true,
+      $or: [
+        { locked_until: { $lte: lockoutCutoff } },
+        { locked_until: { $exists: false } },
+      ],
+    }),
+  });
 
   useEffect(() => {
     const pinsMap = {};
@@ -417,20 +431,20 @@ export default function RolePINManagement() {
         })}
       </div>
 
-      {(lockouts.length > 0 || allLockouts.some(l => !l.locked_until || new Date(l.locked_until) <= new Date())) && (
+      {(lockouts.length > 0 || expiredLockouts.length > 0) && (
         <Card className="p-5 mt-6 border-destructive/50 bg-destructive/5">
           <div className="flex items-center justify-between gap-2 mb-4">
             <div className="flex items-center gap-2">
               <AlertCircle className="w-5 h-5 text-destructive" />
               <h3 className="font-semibold text-destructive">Locked Users</h3>
             </div>
-            {allLockouts.some(l => !l.locked_until || new Date(l.locked_until) <= new Date()) && (
+            {expiredLockouts.length > 0 && (
               <Button
                 variant="outline"
                 size="sm"
                 className="gap-2 text-muted-foreground"
                 onClick={async () => {
-                  const expired = allLockouts.filter(l => !l.locked_until || new Date(l.locked_until) <= new Date());
+                  const expired = expiredLockouts;
                   await Promise.all(expired.map(l => base44.entities.PINLockout.update(l.id, { is_active: false })));
                   queryClient.invalidateQueries({ queryKey: ['pinLockouts'] });
                   toast.success(`Cleared ${expired.length} expired lockout${expired.length !== 1 ? 's' : ''}`);

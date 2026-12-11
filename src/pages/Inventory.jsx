@@ -561,9 +561,11 @@ export default function InventoryPage() {
     const period = getCogsWeekPeriod();
     const weekPeriod = `${format(period.start, 'yyyy-MM-dd')}_to_${format(period.end, 'yyyy-MM-dd')}`;
 
-    // Fetch all COGSExportStatus records for this week
-    const records = await base44.entities.COGSExportStatus.filter({ week_period: weekPeriod });
-    const actionable = records.filter(r => r.status === 'updated' || r.status === 'flagged');
+    // Fetch this week's actionable COGSExportStatus records
+    const actionable = await base44.entities.COGSExportStatus.filter({
+      week_period: weekPeriod,
+      status: { $in: ['updated', 'flagged'] },
+    });
 
     if (actionable.length === 0) {
       toast.info('No Updated or Flagged COGS entries found for the current week period.');

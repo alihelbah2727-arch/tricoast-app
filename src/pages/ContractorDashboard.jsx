@@ -315,8 +315,12 @@ export default function ContractorDashboard() {
     queryKey: ['contractorScopeLogs', contractorEmail, quoteIds.join(',')],
     queryFn: async () => {
       if (!contractorEmail || quoteIds.length === 0) return [];
-      const logs = await base44.entities.EmailLog.filter({ type: 'scope', recipient_email: contractorEmail });
-      return logs.filter(l => quoteIds.includes(l.quote_id) && l.status === 'success');
+      return base44.entities.EmailLog.filter({
+        type: 'scope',
+        recipient_email: contractorEmail,
+        status: 'success',
+        quote_id: { $in: quoteIds },
+      });
     },
     enabled: !!contractorEmail && quoteIds.length > 0,
   });
