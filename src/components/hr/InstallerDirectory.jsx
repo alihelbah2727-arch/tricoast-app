@@ -73,14 +73,9 @@ export default function InstallerDirectory({ regionFilter = 'All Regions' }) {
     return 'ok';
   };
 
-  const filtered = installers.filter(i => {
-    const matchTrade = !filterTrade || i.trade === filterTrade;
-    const matchStatus = !filterStatus
-      || (filterStatus === 'active' && i.is_active && !i.is_restricted)
-      || (filterStatus === 'restricted' && i.is_restricted)
-      || (filterStatus === 'inactive' && !i.is_active);
-    return matchTrade && matchStatus;
-  }).sort((a, b) => {
+  // The roster arrives already narrowed to the trade, status and typed search
+  // picked on screen; only the chosen sort is applied here.
+  const filtered = [...installers].sort((a, b) => {
     if (sortBy === 'name_asc') return (a.name || '').localeCompare(b.name || '');
     if (sortBy === 'name_desc') return (b.name || '').localeCompare(a.name || '');
     if (sortBy === 'trade') return (a.trade || '').localeCompare(b.trade || '');

@@ -81,7 +81,7 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
   // because "job title is none of these" can't be written as a query.
   const searchTerm = search.trim();
   const { data: employees = [], isLoading } = useQuery({
-    queryKey: ['employees', regionFilter, departmentFilter, activeTab, filterStatus, searchTerm],
+    queryKey: ['employees', regionFilter, departmentFilter, activeTab, filterDept, filterStatus, searchTerm],
     queryFn: () => base44.entities.Employee.filter({
       ...(searchTerm ? {
         $or: [
@@ -91,6 +91,7 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
         ],
       } : {}),
       ...(regionFilter && regionFilter !== 'All Regions' ? { region: regionFilter } : {}),
+      ...(filterDept ? { department: filterDept } : {}),
       ...(activeTab === 'archived'
         ? { is_archived: true }
         : {
@@ -115,19 +116,12 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
   }, [timeOffRecords]);
 
   const filtered = employees.filter(e => {
-    const matchDept = !filterDept || e.department === filterDept;
-    const matchStatus = !filterStatus || e.status === filterStatus;
-    const matchRegion = regionFilter === 'All Regions' || !regionFilter || e.region === regionFilter;
+    if (departmentFilter === undefined) return true;
     const isFieldDept = ['Sales', 'Operations'].includes(e.department);
     const isFieldTitle = ['Renovation Consultant', 'Sales Representative', 'Sales Rep', 'Project Manager', 'Site Supervisor', 'Installer', 'Technician'].some(t => e.job_title?.includes(t));
     const isField = isFieldDept || isFieldTitle;
-    const matchDeptType = departmentFilter === undefined ? true : 
-      departmentFilter === 'office' ? !isField : 
+    return departmentFilter === 'office' ? !isField :
       departmentFilter === 'field' ? isField : true;
-    const matchTab = activeTab === 'archived' ? e.is_archived === true :
-      activeTab === 'inactive' ? (!e.is_archived && e.status === 'Terminated') :
-      (!e.is_archived && e.status !== 'Terminated');
-    return matchDept && matchStatus && matchRegion && matchDeptType && matchTab;
   }).sort((a, b) => {
     if (sortBy === 'name_asc') return (a.full_name || '').localeCompare(b.full_name || '');
     if (sortBy === 'name_desc') return (b.full_name || '').localeCompare(a.full_name || '');
