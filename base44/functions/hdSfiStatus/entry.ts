@@ -124,10 +124,10 @@ Deno.serve(async (req) => {
     await base44.asServiceRole.entities.HDIntegrationLog.update(logId, { processing_status: 'Validated' });
 
     // Idempotency check
-    const dupeLogs = await base44.asServiceRole.entities.HDIntegrationLog.filter({
-      idempotency_key: idempotencyKey, processing_status: 'Processed',
+    const dupeCount = await base44.asServiceRole.entities.HDIntegrationLog.count({
+      idempotency_key: idempotencyKey, processing_status: 'Processed', id: { $ne: logId },
     });
-    if (dupeLogs.some((l: any) => l.id !== logId)) {
+    if (dupeCount > 0) {
       await base44.asServiceRole.entities.HDIntegrationLog.update(logId, {
         processing_status: 'Duplicate', http_status: 200, duration_ms: Date.now() - startMs,
       });

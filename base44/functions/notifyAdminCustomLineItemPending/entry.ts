@@ -35,8 +35,9 @@ Deno.serve(async (req) => {
     });
 
     // Get all admin users
-    const allUsers = await base44.asServiceRole.entities.User.list();
-    const recipients = allUsers.filter(u => u.role === 'admin' || u.role === 'sales_manager');
+    const recipients = await base44.asServiceRole.entities.User.filter({
+      role: { $in: ['admin', 'sales_manager'] },
+    });
     const recipientEmails = recipients.map(u => u.email).filter(Boolean);
 
     if (recipientEmails.length === 0) {

@@ -30,18 +30,16 @@ Deno.serve(async (req) => {
     }
 
     // Pull only visual attachments — Drawings, Photos, and rendered Visualizer images.
-    const attachments: Attachment[] = await base44.entities.QuoteAttachment.filter({
+    const visual: Attachment[] = await base44.entities.QuoteAttachment.filter({
       quote_id,
+      $or: [
+        { attachment_type: "Drawing" },
+        { attachment_type: "Photo" },
+        { attachment_type: "Visualizer", file_type: { $regex: "^image/", $options: "i" } },
+        { file_type: { $regex: "^image/", $options: "i" } },
+        { file_type: { $regex: "^application/pdf$", $options: "i" } },
+      ],
     });
-
-    const isVisual = (a: Attachment) =>
-      a.attachment_type === "Drawing" ||
-      a.attachment_type === "Photo" ||
-      (a.attachment_type === "Visualizer" && (a.file_type || "").startsWith("image/")) ||
-      (a.file_type || "").startsWith("image/") ||
-      (a.file_type || "").toLowerCase() === "application/pdf";
-
-    const visual = attachments.filter(isVisual);
     if (!visual.length) {
       return Response.json({
         success: true,

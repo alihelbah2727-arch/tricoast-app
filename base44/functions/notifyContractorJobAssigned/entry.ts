@@ -36,12 +36,12 @@ export default async function(req: Request): Promise<Response> {
     }
 
     // Also notify any app user with role=contractor matching this name/email
-    const allUsers = await base44.asServiceRole.entities.User.list();
-    const contractorUsers = allUsers.filter(u =>
-      u.role === 'contractor' &&
-      (u.full_name?.toLowerCase() === contractorName?.toLowerCase() ||
-       (sub && (u.email === sub.email || u.email === sub.installer_email)))
-    );
+    // Role is filtered in the read; the case-insensitive name / email match stays in JS.
+    const contractorUsers = (await base44.asServiceRole.entities.User.filter({ role: 'contractor' }))
+      .filter(u =>
+        u.full_name?.toLowerCase() === contractorName?.toLowerCase() ||
+        (sub && (u.email === sub.email || u.email === sub.installer_email))
+      );
     contractorUsers.forEach(u => { if (u.email) emailsToNotify.add(u.email); });
 
     if (emailsToNotify.size === 0) {

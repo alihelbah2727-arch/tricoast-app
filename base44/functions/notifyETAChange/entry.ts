@@ -53,8 +53,9 @@ Deno.serve(async (req) => {
     const notificationMessage = `📦 Online order ETA changed for "${materialName}"${quoteContext}. Previous ETA: ${oldFormatted} → New ETA: ${newFormatted}. Reason: ${reasonText}`;
 
     // Get all scheduling and admin users
-    const allUsers = await base44.asServiceRole.entities.User.list();
-    const schedulingUsers = allUsers.filter(u => u.role === 'scheduling' || u.role === 'admin');
+    const schedulingUsers = await base44.asServiceRole.entities.User.filter({
+      role: { $in: ['scheduling', 'admin'] },
+    });
     const ruleFiltered = await filterRecipientsByNotificationRule(base44, 'eta_changed', schedulingUsers);
     const eligibleSchedulingUsers = etaQuote ? filterRecipientsByQuoteDistrict(ruleFiltered, etaQuote) : ruleFiltered;
 

@@ -20,9 +20,10 @@ export default async function(req: Request): Promise<Response> {
 
     // Roles that can review suggestions (mirrors ServiceCatalogSuggestion RLS)
     const reviewRoles = ['admin', 'finance', 'contract_admin'];
-    const allUsers = await base44.asServiceRole.entities.User.list();
-    const recipients = allUsers.filter(u => reviewRoles.includes(u.role) && u.email);
-    const recipientEmails = recipients.map(u => u.email);
+    const recipients = await base44.asServiceRole.entities.User.filter({
+      role: { $in: reviewRoles },
+    });
+    const recipientEmails = recipients.map(u => u.email).filter(Boolean);
 
     if (recipientEmails.length === 0) {
       return Response.json({ success: true, notified: 0 });

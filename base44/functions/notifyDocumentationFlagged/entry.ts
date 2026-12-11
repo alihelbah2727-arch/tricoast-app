@@ -20,8 +20,9 @@ Deno.serve(async (req) => {
     if (!quote) return Response.json({ error: 'Quote not found' }, { status: 404 });
 
     // Get all admin users
-    const allUsers = await base44.asServiceRole.entities.User.list();
-    const adminUsers = allUsers.filter(u => u.role === 'sales_manager' || u.role === 'finance' || u.role === 'contract_admin');
+    const adminUsers = await base44.asServiceRole.entities.User.filter({
+      role: { $in: ['sales_manager', 'finance', 'contract_admin'] },
+    });
     const eligibleAdminUsers = await filterRecipientsByNotificationRule(base44, 'documentation_flagged', adminUsers);
 
     const quoteLabel = `${quote.quote_number} – ${quote.customer_name}`;

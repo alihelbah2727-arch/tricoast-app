@@ -53,8 +53,9 @@ Deno.serve(async (req) => {
     quotes.forEach(q => { quotesMap[q.id] = q; });
 
     // Get admin and manager users
-    const allUsers = await base44.asServiceRole.entities.User.list();
-    const recipients = allUsers.filter(u => ['admin', 'estimator', 'sales_manager'].includes(u.role));
+    const recipients = await base44.asServiceRole.entities.User.filter({
+      role: { $in: ['admin', 'estimator', 'sales_manager'] },
+    });
     const recipientEmails = recipients.map(u => u.email).filter(Boolean);
 
     if (recipientEmails.length === 0) {
