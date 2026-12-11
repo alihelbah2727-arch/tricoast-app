@@ -145,10 +145,13 @@ export default function Operator() {
 
   // Todas as sessões ativas hoje (para bloquear máquinas em uso)
   const { data: allActiveSessions = [] } = useQuery({
-    queryKey: ['workSessions-active-today'],
+    queryKey: ['workSessions-active-today', selectedEmployee],
     queryFn: () => base44.entities.WorkSession.filter({
       date: new Date().toISOString().split('T')[0],
-      status: { $ne: 'finished' }
+      status: { $ne: 'finished' },
+      // The selected collaborator's own session is excluded by the read itself;
+      // only other workers' sessions are needed to mark machines in use.
+      ...(selectedEmployee ? { employee_id: { $ne: selectedEmployee } } : {})
     }),
     staleTime: 30 * 1000,
     refetchInterval: 30 * 1000,
@@ -194,7 +197,6 @@ export default function Operator() {
   const machinesInUse = useMemo(() => {
     const map = {};
     allActiveSessions
-      .filter(s => s.employee_id !== selectedEmployee)
       .forEach(s => {
         const worker = [...employees, ...contractors].find(w => w.id === s.employee_id);
         const workerName = worker?.name || 'outro colaborador';

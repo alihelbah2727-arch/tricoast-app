@@ -10,6 +10,7 @@ import EmployeeDocumentsPanel from './EmployeeDocumentsPanel';
 import TimeOffPanel from './TimeOffPanel';
 import OnboardingTrackerPanel, { OnboardingProgressMini } from './OnboardingTrackerPanel';
 import { isActiveLeave, formatDateRange, LEAVE_TYPE_COLORS } from '@/lib/timeOffUtils';
+import { escapeRegex } from '@/lib/catalogMatching';
 
 const STATUS_COLORS = {
   'Active': 'bg-emerald-50 text-emerald-700',
@@ -75,11 +76,20 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onboardingPreset]);
 
-  // The roster arrives already narrowed to the tab, region and status on screen;
-  // only the typed search and the office/field split stay in the list below.
+  // The roster arrives already narrowed to the tab, region, status and typed
+  // search on screen. Only the office/field split stays in the list below,
+  // because "job title is none of these" can't be written as a query.
+  const searchTerm = search.trim();
   const { data: employees = [], isLoading } = useQuery({
-    queryKey: ['employees', regionFilter, departmentFilter, activeTab, filterStatus],
+    queryKey: ['employees', regionFilter, departmentFilter, activeTab, filterStatus, searchTerm],
     queryFn: () => base44.entities.Employee.filter({
+      ...(searchTerm ? {
+        $or: [
+          { full_name: { $regex: escapeRegex(searchTerm), $options: 'i' } },
+          { email: { $regex: escapeRegex(searchTerm), $options: 'i' } },
+          { job_title: { $regex: escapeRegex(searchTerm), $options: 'i' } },
+        ],
+      } : {}),
       ...(regionFilter && regionFilter !== 'All Regions' ? { region: regionFilter } : {}),
       ...(activeTab === 'archived'
         ? { is_archived: true }
@@ -105,7 +115,6 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
   }, [timeOffRecords]);
 
   const filtered = employees.filter(e => {
-    const matchSearch = !search || e.full_name?.toLowerCase().includes(search.toLowerCase()) || e.email?.toLowerCase().includes(search.toLowerCase()) || e.job_title?.toLowerCase().includes(search.toLowerCase());
     const matchDept = !filterDept || e.department === filterDept;
     const matchStatus = !filterStatus || e.status === filterStatus;
     const matchRegion = regionFilter === 'All Regions' || !regionFilter || e.region === regionFilter;
@@ -118,7 +127,7 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
     const matchTab = activeTab === 'archived' ? e.is_archived === true :
       activeTab === 'inactive' ? (!e.is_archived && e.status === 'Terminated') :
       (!e.is_archived && e.status !== 'Terminated');
-    return matchSearch && matchDept && matchStatus && matchRegion && matchDeptType && matchTab;
+    return matchDept && matchStatus && matchRegion && matchDeptType && matchTab;
   }).sort((a, b) => {
     if (sortBy === 'name_asc') return (a.full_name || '').localeCompare(b.full_name || '');
     if (sortBy === 'name_desc') return (b.full_name || '').localeCompare(a.full_name || '');

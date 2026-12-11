@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Search, Phone, Mail, AlertTriangle, CheckCircle, Building2 } from 'lucide-react';
+import { escapeRegex } from '@/lib/catalogMatching';
 
 const TRADE_COLORS = {
   Carpentry:    'bg-amber-50 text-amber-700',
@@ -25,11 +26,18 @@ export default function InstallerDirectory({ regionFilter = 'All Regions' }) {
   const [filterStatus, setFilterStatus] = useState('');
   const [sortBy, setSortBy] = useState('name_asc');
 
-  // Only installers matching the trade and status picked on screen are read;
-  // the typed search and the chosen sort stay in the list below.
+  // Only installers matching the trade, status and typed search picked on screen
+  // are read; the chosen sort stays in the list below.
+  const searchTerm = search.trim();
   const { data: installers = [], isLoading } = useQuery({
-    queryKey: ['installers', regionFilter, filterTrade, filterStatus],
+    queryKey: ['installers', regionFilter, filterTrade, filterStatus, searchTerm],
     queryFn: () => base44.entities.Installer.filter({
+      ...(searchTerm ? {
+        $or: [
+          { name: { $regex: escapeRegex(searchTerm), $options: 'i' } },
+          { email: { $regex: escapeRegex(searchTerm), $options: 'i' } },
+        ],
+      } : {}),
       ...(filterTrade ? { trade: filterTrade } : {}),
       ...(filterStatus === 'active'
         ? { is_active: true, is_restricted: { $ne: true } }
@@ -66,13 +74,12 @@ export default function InstallerDirectory({ regionFilter = 'All Regions' }) {
   };
 
   const filtered = installers.filter(i => {
-    const matchSearch = !search || i.name?.toLowerCase().includes(search.toLowerCase()) || i.email?.toLowerCase().includes(search.toLowerCase());
     const matchTrade = !filterTrade || i.trade === filterTrade;
     const matchStatus = !filterStatus
       || (filterStatus === 'active' && i.is_active && !i.is_restricted)
       || (filterStatus === 'restricted' && i.is_restricted)
       || (filterStatus === 'inactive' && !i.is_active);
-    return matchSearch && matchTrade && matchStatus;
+    return matchTrade && matchStatus;
   }).sort((a, b) => {
     if (sortBy === 'name_asc') return (a.name || '').localeCompare(b.name || '');
     if (sortBy === 'name_desc') return (b.name || '').localeCompare(a.name || '');
