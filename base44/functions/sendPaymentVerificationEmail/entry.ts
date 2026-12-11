@@ -21,10 +21,10 @@ Deno.serve(async (req) => {
         }
 
         // Get recipients: Customer, Scheduling role users, and Payment Notification Recipients from settings
-        const allUsers = await base44.entities.User.list();
+        const schedulingPool = await base44.entities.User.filter({ role: 'scheduling' });
         // Only scheduling users who cover this quote's district are notified.
-        const schedulingUsers = allUsers
-            .filter(u => u.role === 'scheduling' && schedulingUserCoversDistrict(u, quote.district))
+        const schedulingUsers = schedulingPool
+            .filter(u => schedulingUserCoversDistrict(u, quote.district))
             .map(u => u.email).filter(Boolean);
 
         // Determine coordinator based on the quote's district, matched against each
@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
             const storeRec = await base44.entities.StoreCatalog.filter({ store_number: quote.store_number });
             quoteDistrict = (storeRec[0]?.district || '').trim();
         }
-        const coordinators = allUsers.filter(u => u.role === 'scheduling');
+        const coordinators = schedulingPool;
         const norm = (v) => String(v || '').trim().toLowerCase();
         const coordinator =
             coordinators.find(u => (u.assigned_districts || []).some(d => norm(d) === norm(quoteDistrict))) ||

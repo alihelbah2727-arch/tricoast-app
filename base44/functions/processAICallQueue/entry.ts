@@ -60,14 +60,18 @@ Deno.serve(async (req) => {
       return Response.json({ ok: true, processed: 0, recovered, reason: 'automatic_calling_disabled' });
     }
 
-    const rows = await base44.asServiceRole.entities.AICallQueue.filter({ status: 'queued' });
     const now = new Date();
-    const due = rows.filter((q) => {
-      if (q.do_not_call) return false;
-      if (q.attempts >= q.max_attempts) return false;
-      const sched = q.scheduled_call_at ? new Date(q.scheduled_call_at) : new Date(0);
-      return sched <= now;
+    const rows = await base44.asServiceRole.entities.AICallQueue.filter({
+      status: 'queued',
+      do_not_call: { $ne: true },
+      $or: [
+        { scheduled_call_at: { $lte: now.toISOString() } },
+        { scheduled_call_at: null },
+      ],
     });
+    // attempts vs max_attempts compares two fields of the same record, so it
+    // stays here; everything else is filtered in the read.
+    const due = rows.filter((q) => q.attempts < q.max_attempts);
 
     let processed = 0;
     const errors: any[] = [];

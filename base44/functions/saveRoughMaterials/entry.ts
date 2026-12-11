@@ -175,8 +175,10 @@ Deno.serve(async (req) => {
       }
 
       // Remove previously saved rough material items for this order to avoid duplication
-      const existingItems = await base44.asServiceRole.entities.MaterialLineItem.filter({ material_order_id: materialOrder.id });
-      const roughExisting = existingItems.filter(item => item.material_type === 'Rough');
+      const roughExisting = await base44.asServiceRole.entities.MaterialLineItem.filter({
+        material_order_id: materialOrder.id,
+        material_type: 'Rough',
+      });
       for (const item of roughExisting) {
         await base44.asServiceRole.entities.MaterialLineItem.delete(item.id);
       }

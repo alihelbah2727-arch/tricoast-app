@@ -29,9 +29,12 @@ Deno.serve(async (req) => {
     const startDateFormatted = formatDate(startDate);
 
     // Find all po_orderer and finance/admin users
-    const allUsers = await base44.asServiceRole.entities.User.list();
-    const poUsers = allUsers.filter(u => u.role === 'po_orderer' || u.role === 'admin');
-    const financeUsers = allUsers.filter(u => u.role === 'admin' || u.role === 'finance' || u.role === 'contract_admin');
+    const poUsers = await base44.asServiceRole.entities.User.filter({
+      role: { $in: ['po_orderer', 'admin'] },
+    });
+    const financeUsers = await base44.asServiceRole.entities.User.filter({
+      role: { $in: ['admin', 'finance', 'contract_admin'] },
+    });
 
     const notifications = [];
 

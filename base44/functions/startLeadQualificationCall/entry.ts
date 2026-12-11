@@ -53,8 +53,9 @@ Deno.serve(async (req) => {
     }
 
     // Consultant details.
-    const users = await base44.asServiceRole.entities.User.list();
-    const consultantUser = users.find((u) => u.email === queue.assigned_to_email);
+    const consultantUser = queue.assigned_to_email
+      ? (await base44.asServiceRole.entities.User.filter({ email: queue.assigned_to_email }))[0]
+      : undefined;
     const consultant = {
       email: queue.assigned_to_email,
       name: queue.assigned_to_name,

@@ -47,8 +47,9 @@ export default async function(req) {
     });
 
     // Get scheduling users
-    const allUsers = await base44.asServiceRole.entities.User.list();
-    const schedulingUsers = allUsers.filter(u => u.role === 'scheduling' || u.role === 'admin');
+    const schedulingUsers = await base44.asServiceRole.entities.User.filter({
+      role: { $in: ['scheduling', 'admin'] },
+    });
     const eligibleSchedulingUsers = await filterRecipientsByNotificationRule(base44, 'unaccepted_job', schedulingUsers);
 
     // Build per-contractor grouping

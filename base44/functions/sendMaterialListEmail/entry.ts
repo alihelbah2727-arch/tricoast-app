@@ -43,8 +43,10 @@ export default async function(req) {
     const quote = quotes[0];
     if (!quote) return Response.json({ error: 'Quote not found' }, { status: 404 });
 
-    const allMaterials = await base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: quoteId });
-    const validMaterials = allMaterials.filter(m => m.material && m.material.trim() !== '');
+    const validMaterials = await base44.asServiceRole.entities.MaterialLineItem.filter({
+      quote_id: quoteId,
+      material: { $regex: '\\S' },
+    });
 
     const formattedDate = quote.quote_date
       ? new Date(quote.quote_date).toLocaleDateString('en-CA', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase()
