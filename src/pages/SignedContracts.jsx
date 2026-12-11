@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Search, FileSignature, Download, User, CheckCircle2, Clock, ExternalLink, DollarSign, History, FileText, X, AlertTriangle, TrendingUp, Calendar, ShieldCheck, ChevronDown, ChevronUp } from 'lucide-react';
 import RenovationTotalsBreakdown from '@/components/quote/RenovationTotalsBreakdown';
+import ManualUploaderLabel from '@/components/contract/ManualUploaderLabel';
 import { format } from 'date-fns';
 import { buildContractHTML } from '@/lib/contractUtils';
 import { formatCurrency } from '@/lib/quoteUtils';
@@ -74,6 +75,15 @@ export default function SignedContracts({ initialTab = 'signed' }) {
     queryFn: () => base44.entities.SignedContractUploadLog.list('-uploaded_date', 500),
     enabled: !!user,
   });
+
+  // Latest manual-upload log per quote, so each row can name who uploaded the file.
+  const uploaderByQuote = useMemo(() => {
+    const map = {};
+    allLogs.forEach(log => {
+      if (log.quote_id && !map[log.quote_id]) map[log.quote_id] = log;
+    });
+    return map;
+  }, [allLogs]);
 
   const signedQuotes = useMemo(() =>
     quotes.filter(q => q.customer_signature || q.signed_contract_url),
@@ -712,9 +722,14 @@ export default function SignedContracts({ initialTab = 'signed' }) {
                               <ShieldCheck className="w-3 h-3" /> Admin Override
                             </span>
                           ) : q.signed_contract_url ? (
-                            <a href={q.signed_contract_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-xs text-emerald-700 font-medium bg-emerald-50 border border-emerald-200 rounded px-2 py-1 hover:bg-emerald-100">
-                              <ExternalLink className="w-3 h-3" /> {q.signed_contract_uploaded_by ? 'Manual Upload' : 'Signed Contract'}
-                            </a>
+                            <div className="flex flex-col items-start gap-0.5">
+                              <a href={q.signed_contract_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-xs text-emerald-700 font-medium bg-emerald-50 border border-emerald-200 rounded px-2 py-1 hover:bg-emerald-100">
+                                <ExternalLink className="w-3 h-3" /> {q.signed_contract_uploaded_by ? 'Manual Upload' : 'Signed Contract'}
+                              </a>
+                              {q.signed_contract_uploaded_by && (
+                                <ManualUploaderLabel quote={q} log={uploaderByQuote[q.id]} />
+                              )}
+                            </div>
                           ) : (
                             <>
                               {q.customer_signature && (
