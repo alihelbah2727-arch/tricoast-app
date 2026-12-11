@@ -60,8 +60,9 @@ Deno.serve(async (req) => {
     }
 
     // Find scheduling users to notify
-    const allUsers = await base44.asServiceRole.entities.User.list();
-    const schedulingUsers = allUsers.filter(u => u.role === 'scheduling' || u.role === 'admin');
+    const schedulingUsers = await base44.asServiceRole.entities.User.filter({
+      role: { $in: ['scheduling', 'admin'] },
+    });
 
     if (schedulingUsers.length === 0) {
       return Response.json({ success: true, message: 'No scheduling users found', alerts: 0 });

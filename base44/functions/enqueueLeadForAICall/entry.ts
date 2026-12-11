@@ -44,8 +44,10 @@ Deno.serve(async (req) => {
     }
 
     // Reuse an existing non-terminal queue row for this lead.
-    const existing = await base44.asServiceRole.entities.AICallQueue.filter({ lead_id });
-    const active = existing.find((q) => !['completed', 'cancelled', 'do_not_call'].includes(q.status));
+    const active = (await base44.asServiceRole.entities.AICallQueue.filter({
+      lead_id,
+      status: { $nin: ['completed', 'cancelled', 'do_not_call'] },
+    }, '-created_date', 1))[0];
     if (active) {
       return Response.json({ ok: true, queue_id: active.id, status: active.status, reused: true });
     }

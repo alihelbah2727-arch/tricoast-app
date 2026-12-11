@@ -28,9 +28,10 @@ Deno.serve(async (req) => {
             approval_status: 'Pending',
         });
 
-        // Fetch all sold quotes + their reports to find overdue payments
-        const soldQuotes = await base44.asServiceRole.entities.Quote.filter({});
-        const filteredSold = soldQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
+        // Fetch sold quotes + their reports to find overdue payments
+        const filteredSold = await base44.asServiceRole.entities.Quote.filter({
+            status: { $in: ['Sold', 'Sold Paid in Full'] },
+        });
 
         const reports = await base44.asServiceRole.entities.QuoteReport.list('-created_date', 1000);
         const reportMap = {};

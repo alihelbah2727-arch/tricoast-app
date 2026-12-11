@@ -32,14 +32,13 @@ export default async function(req) {
       // Only alert when we are within 48 hours of start (or already past start)
       if (hoursUntilStart > cutoffHours) continue;
 
-      // Fetch material line items for this quote
-      const materials = await base44.asServiceRole.entities.MaterialLineItem.filter({
+      // Required materials for this quote that have not arrived on site
+      const overdueItems = await base44.asServiceRole.entities.MaterialLineItem.filter({
         quote_id: quote.id,
+        is_required: true,
+        received_on_site: { $ne: true },
+        material: { $exists: true, $ne: '' },
       });
-
-      const overdueItems = materials.filter(m =>
-        m.is_required === true && !m.received_on_site && m.material
-      );
 
       if (overdueItems.length === 0) continue;
 

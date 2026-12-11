@@ -233,8 +233,10 @@ Deno.serve(async (req) => {
     let assignmentFailed = false;
 
     try {
-      const allUsers = await base44.asServiceRole.entities.User.list();
-      const salesReps = allUsers.filter((u: any) => u.role !== 'admin' && u.is_active !== false);
+      const salesReps = await base44.asServiceRole.entities.User.filter({
+        role: { $ne: 'admin' },
+        is_active: { $ne: false },
+      });
 
       // Store-specific reps (those with assigned_stores containing this store)
       const storeReps = storeNumber

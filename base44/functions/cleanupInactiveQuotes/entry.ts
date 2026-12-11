@@ -28,15 +28,10 @@ Deno.serve(async (req) => {
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
     const cutoffISO = thirtyDaysAgo.toISOString();
 
-    // Fetch all inactive quotes regardless of status
-    const quotes = await base44.asServiceRole.entities.Quote.filter({
-        is_active: false
-    });
-
-    // Filter to only those updated more than 30 days ago
-    const staleQuotes = quotes.filter(q => {
-        const updatedAt = new Date(q.updated_date);
-        return updatedAt < thirtyDaysAgo;
+    // Inactive quotes that have not been touched for more than 30 days
+    const staleQuotes = await base44.asServiceRole.entities.Quote.filter({
+        is_active: false,
+        updated_date: { $lt: cutoffISO },
     });
 
     console.log(`Found ${staleQuotes.length} inactive quotes older than 30 days to delete.`);

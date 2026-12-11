@@ -153,25 +153,49 @@ export default function Profile() {
   const myTickets = openTickets.filter(t => t.reporter_email === user?.email);
   const hasItems = myEscalations.length > 0 || myTickets.length > 0;
 
-  const { data: allLeads = [] } = useQuery({
+  // Lead stats are counted by the read — the card only needs the numbers.
+  const { data: leadStats } = useQuery({
     queryKey: ['profile-leads-stats', user?.email],
-    queryFn: () => base44.entities.Lead.filter({ assigned_to_email: user?.email }),
+    queryFn: async () => {
+      const [total, noOpportunity, sold] = await Promise.all([
+        base44.entities.Lead.count({ assigned_to_email: user.email }),
+        base44.entities.Lead.count({ assigned_to_email: user.email, status: 'No Opportunity' }),
+        base44.entities.Lead.count({ assigned_to_email: user.email, status: 'Sold' }),
+      ]);
+      return { total, noOpportunity, sold };
+    },
     enabled: !!user?.email,
   });
 
-  const { data: allQuotes = [] } = useQuery({
+  // Sold value is totalled by the read: quotes priced by subtotal, plus the few
+  // that only carry a total. The active pipeline is a count.
+  const { data: quoteStats } = useQuery({
     queryKey: ['profile-quotes-stats', user?.email],
-    queryFn: () => base44.entities.Quote.filter({ sales_rep_email: user?.email }),
+    queryFn: async () => {
+      const soldQuery = { sales_rep_email: user.email, status: { $in: ['Sold', 'Sold Paid in Full'] } };
+      const [priced, totalOnly, active] = await Promise.all([
+        base44.entities.Quote.aggregate({ query: { ...soldQuery, subtotal: { $gt: 0 } }, sum: ['subtotal'] }),
+        base44.entities.Quote.aggregate({
+          query: { ...soldQuery, $or: [{ subtotal: { $lte: 0 } }, { subtotal: { $exists: false } }] },
+          sum: ['total'],
+        }),
+        base44.entities.Quote.count({ sales_rep_email: user.email, status: { $in: ['New', 'Pending', 'Sent'] } }),
+      ]);
+      return {
+        totalSales: (priced.rows?.[0]?.sum_subtotal || 0) + (totalOnly.rows?.[0]?.sum_total || 0),
+        activeQuotes: active,
+      };
+    },
     enabled: !!user?.email,
   });
 
-  const totalLeads = allLeads.length;
-  const noOpportunity = allLeads.filter(l => l.status === 'No Opportunity').length;
+  const totalLeads = leadStats?.total || 0;
+  const noOpportunity = leadStats?.noOpportunity || 0;
   const validLeads = totalLeads - noOpportunity;
-  const convertedLeads = allLeads.filter(l => l.status === 'Sold').length;
+  const convertedLeads = leadStats?.sold || 0;
   const conversionRate = validLeads > 0 ? ((convertedLeads / validLeads) * 100).toFixed(1) : 0;
-  const totalSales = allQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').reduce((sum, q) => sum + (q.subtotal || q.total || 0), 0);
-  const activeQuotes = allQuotes.filter(q => ['New', 'Pending', 'Sent'].includes(q.status)).length;
+  const totalSales = quoteStats?.totalSales || 0;
+  const activeQuotes = quoteStats?.activeQuotes || 0;
 
   const filteredLogs = emailLogs.filter(l => {
     if (typeFilter !== 'all' && l.type !== typeFilter) return false;

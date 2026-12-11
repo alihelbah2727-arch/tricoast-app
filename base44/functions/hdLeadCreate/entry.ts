@@ -157,8 +157,9 @@ Deno.serve(async (req) => {
     const dupeLogs = await base44.asServiceRole.entities.HDIntegrationLog.filter({
       idempotency_key: idempotencyKey,
       processing_status: 'Processed',
+      id: { $ne: logId },
     });
-    const dupLog = dupeLogs.find((l: any) => l.id !== logId);
+    const dupLog = dupeLogs[0];
     if (dupLog) {
       console.log(`[${INTERFACE}] Duplicate detected via idempotency key: ${idempotencyKey}`);
       await base44.asServiceRole.entities.HDIntegrationLog.update(logId, {

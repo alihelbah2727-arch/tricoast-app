@@ -34,8 +34,11 @@ export default async function(req: Request): Promise<Response> {
     // verify assignment even when the lead's RLS would otherwise permit it.
     let authorized = isElevated;
     if (!authorized) {
-      const leads = await base44.asServiceRole.entities.Lead.filter({ id: { $in: leadIds } });
-      authorized = leads.some((l: any) => l && l.assigned_to_email === user.email);
+      const assignedLeads = await base44.asServiceRole.entities.Lead.filter({
+        id: { $in: leadIds },
+        assigned_to_email: user.email,
+      });
+      authorized = assignedLeads.length > 0;
     }
     if (!authorized) return Response.json({ error: 'Forbidden — lead not assigned to you' }, { status: 403 });
 

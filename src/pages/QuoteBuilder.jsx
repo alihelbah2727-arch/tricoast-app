@@ -419,7 +419,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
         read: { $ne: true },
         quote_id: id,
       });
-      return notifs.filter(n => !n.read);
+      return notifs;
     },
     enabled: !isNew && !!existingQuote && !!user?.email,
     staleTime: 45000,
@@ -861,7 +861,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
   });
 
   const renoSettings = useMemo(
-    () => quoteSettingsRows.filter((r) => r.key === 'renovation_types'),
+    () => quoteSettingsRows.find((r) => r.key === 'renovation_types') || null,
     [quoteSettingsRows],
   );
 
@@ -877,8 +877,8 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
     ...(taxRateSettings || {}),
   }), [taxRateSettings]);
 
-  const _RENO_TYPES_ALL = renoSettings.length > 0 && renoSettings[0]?.value
-    ? (() => { try { return JSON.parse(renoSettings[0].value); } catch { return DEFAULT_RENO_TYPES; } })()
+  const _RENO_TYPES_ALL = renoSettings?.value
+    ? (() => { try { return JSON.parse(renoSettings.value); } catch { return DEFAULT_RENO_TYPES; } })()
     : DEFAULT_RENO_TYPES;
   // Tub to Shower Conversion & Tile Install are Ontario-only renovation types.
   // Hide them in the Quote Builder dropdown unless the quote targets Ontario /
