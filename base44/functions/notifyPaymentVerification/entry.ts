@@ -37,7 +37,12 @@ Deno.serve(async (req) => {
     const targetUsers = await base44.asServiceRole.entities.User.filter({
       role: { $in: ['scheduling', 'po_orderer'] },
     });
-    const schedulingUsers = await base44.asServiceRole.entities.User.filter({ role: 'scheduling' });
+    // The coordinator fallback is matched in the read (case-insensitive name);
+    // the district preference below is then applied to the rows that come back.
+    const schedulingUsers = await base44.asServiceRole.entities.User.filter({
+      role: 'scheduling',
+      full_name: { $regex: 'lori', $options: 'i' },
+    });
 
     const eligibleTargetUsers = filterRecipientsByQuoteDistrict(
       await filterRecipientsByNotificationRule(base44, 'payment_verification', targetUsers),
@@ -48,7 +53,7 @@ Deno.serve(async (req) => {
     const quoteDistrict = quote.district;
     const coordinator = schedulingUsers.find(u =>
       u.data?.assigned_districts?.includes(quoteDistrict)
-    ) || schedulingUsers.find(u => (u.full_name || '').toLowerCase().includes('lori'));
+    ) || schedulingUsers[0];
 
     const rawName = coordinator?.full_name?.split('.')[0] || 'Lori';
     const coordinatorName = rawName.charAt(0).toUpperCase() + rawName.slice(1);

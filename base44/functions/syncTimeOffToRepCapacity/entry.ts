@@ -35,8 +35,8 @@ export default async function syncTimeOffToRepCapacity(req) {
       status: { $nin: ['Cancelled', 'Completed'] },
       start_date: { $lte: today },
       end_date: { $gte: today },
-    });
-    const earliestActive = active.sort((a, b) => a.start_date.localeCompare(b.start_date))[0];
+    }, 'start_date');
+    const earliestActive = active[0];
 
     const shouldBeOnLeave = active.length > 0;
     const leaveStartDate = shouldBeOnLeave ? earliestActive.start_date : null;

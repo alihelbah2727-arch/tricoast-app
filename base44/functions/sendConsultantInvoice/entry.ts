@@ -65,10 +65,9 @@ export default async function(req) {
     // Office recipients: finance + admin roles
     const officeUsers = await base44.asServiceRole.entities.User.filter({
       role: { $in: ['finance', 'admin'] },
+      email: { $ne: '' },
     });
-    const officeEmails = officeUsers
-      .filter(u => u.email)
-      .map(u => normalizeEmail(u.email));
+    const officeEmails = officeUsers.map(u => normalizeEmail(u.email));
 
     const subject = `Commission Report — ${paymentLabel} — Quote ${quoteNumber} — ${customerName}`;
     const body = `<div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px;">

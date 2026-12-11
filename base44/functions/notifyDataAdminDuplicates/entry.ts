@@ -25,9 +25,12 @@ export default async function(req) {
       return Response.json({ message: 'No duplicate client groups found.', count: 0 });
     }
 
-    // Data_Admin only — never consultants / sales reps
-    const dataAdmins = (await base44.asServiceRole.entities.User.filter({ role: 'data_admin' }))
-      .filter((u) => u.email);
+    // Data_Admin only — never consultants / sales reps. Users without an email
+    // address are excluded by the read itself.
+    const dataAdmins = await base44.asServiceRole.entities.User.filter({
+      role: 'data_admin',
+      email: { $ne: '' },
+    });
 
     if (dataAdmins.length === 0) {
       return Response.json({ message: 'No data_admin users to notify.', groups: groups.length });

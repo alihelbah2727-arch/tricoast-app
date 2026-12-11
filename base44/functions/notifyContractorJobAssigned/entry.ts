@@ -35,13 +35,19 @@ export default async function(req: Request): Promise<Response> {
       (sub.installers || []).forEach(i => { if (i.email) emailsToNotify.add(i.email); });
     }
 
-    // Also notify any app user with role=contractor matching this name/email
-    // Role is filtered in the read; the case-insensitive name / email match stays in JS.
-    const contractorUsers = (await base44.asServiceRole.entities.User.filter({ role: 'contractor' }))
-      .filter(u =>
-        u.full_name?.toLowerCase() === contractorName?.toLowerCase() ||
-        (sub && (u.email === sub.email || u.email === sub.installer_email))
-      );
+    // Also notify any app user with role=contractor matching this name/email.
+    // Both matches are expressed in the read: an anchored, case-insensitive
+    // name pattern and the subcontractor's own email addresses.
+    const subEmails = [sub?.email, sub?.installer_email].filter(Boolean);
+    const namePattern = `^${String(contractorName).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`;
+    const contractorMatch: any = {
+      role: 'contractor',
+      $or: [
+        { full_name: { $regex: namePattern, $options: 'i' } },
+        ...(subEmails.length ? [{ email: { $in: subEmails } }] : []),
+      ],
+    };
+    const contractorUsers = await base44.asServiceRole.entities.User.filter(contractorMatch);
     contractorUsers.forEach(u => { if (u.email) emailsToNotify.add(u.email); });
 
     if (emailsToNotify.size === 0) {
