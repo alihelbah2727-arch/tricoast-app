@@ -444,14 +444,15 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
   const [selectedPmId, setSelectedPmId] = useState('');
   const [assigningPm, setAssigningPm] = useState(false);
 
+  // The role is applied by the read, so the dialog only receives project managers.
   const { data: allUsers = [] } = useQuery({
     queryKey: ['users-for-pm-assign'],
-    queryFn: () => base44.entities.User.list(),
+    queryFn: () => base44.entities.User.filter({ role: 'project_manager' }),
     staleTime: 60000,
     enabled: pmDialogOpen,
   });
 
-  const pmUsers = allUsers.filter(u => u.role === 'project_manager').sort((a, b) => (a.full_name || '').localeCompare(b.full_name || ''));
+  const pmUsers = [...allUsers].sort((a, b) => (a.full_name || '').localeCompare(b.full_name || ''));
 
   const handleAssignPm = async () => {
     const pm = pmUsers.find(u => u.id === selectedPmId);

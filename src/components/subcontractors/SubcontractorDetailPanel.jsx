@@ -719,17 +719,20 @@ function BadgePreviewModal({ badge, installerName, onClose }) {
 function HomeDepotBadgesSection({ subcontractorId }) {
   const [previewBadge, setPreviewBadge] = useState(null);
 
-  const { data: installers = [] } = useQuery({
-    queryKey: ['installers', subcontractorId],
-    queryFn: () => base44.entities.Installer.filter({ vendor_id: subcontractorId }),
+  // Only installers that actually hold Home Depot badge data are fetched; the
+  // read applies that rule instead of trimming a full installer list here.
+  const { data: badgeInstallers = [] } = useQuery({
+    queryKey: ['installers', subcontractorId, 'badges'],
+    queryFn: () => base44.entities.Installer.filter({
+      vendor_id: subcontractorId,
+      $or: [
+        { home_depot_badge_expiry: { $nin: ['', null] } },
+        { home_depot_badge_document_url: { $nin: ['', null] } },
+        { home_depot_badges: { $exists: true, $ne: [] } },
+      ],
+    }),
     enabled: !!subcontractorId,
   });
-
-  const badgeInstallers = installers.filter(i =>
-    i.home_depot_badge_expiry ||
-    i.home_depot_badge_document_url ||
-    (i.home_depot_badges && i.home_depot_badges.length > 0)
-  );
 
   if (badgeInstallers.length === 0) return null;
 

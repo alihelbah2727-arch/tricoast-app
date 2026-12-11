@@ -11,21 +11,32 @@ export default function OnboardingChecklist({ vendor, onMarkActive }) {
   const [sendingEmail, setSendingEmail] = useState(false);
   const [markingActive, setMarkingActive] = useState(false);
 
-  const { data: credentials = [] } = useQuery({
-    queryKey: ['credentials', vendor.id],
-    queryFn: () => base44.entities.VendorCredential.filter({ owner_id: vendor.id }),
+  // Both steps are yes/no answers, so the reads return counts rather than the
+  // credential and installer records themselves.
+  const { data: credentialCounts } = useQuery({
+    queryKey: ['credentials', vendor.id, 'count'],
+    queryFn: async () => {
+      const [total, active] = await Promise.all([
+        base44.entities.VendorCredential.count({ owner_id: vendor.id }),
+        base44.entities.VendorCredential.count({
+          owner_id: vendor.id,
+          status: { $in: ['Active', 'No Expiry'] },
+        }),
+      ]);
+      return { total, active };
+    },
     enabled: !!vendor.id,
   });
 
-  const { data: installers = [] } = useQuery({
-    queryKey: ['installers', vendor.id],
-    queryFn: () => base44.entities.Installer.filter({ vendor_id: vendor.id }),
+  const { data: installerCount = 0 } = useQuery({
+    queryKey: ['installers', vendor.id, 'count'],
+    queryFn: () => base44.entities.Installer.count({ vendor_id: vendor.id }),
     enabled: !!vendor.id,
   });
 
-  const hasInstallers = installers.length > 0;
-  const hasCredentials = credentials.length > 0;
-  const credentialsAllActive = credentials.length > 0 && credentials.every(c => c.status === 'Active' || c.status === 'No Expiry');
+  const hasInstallers = installerCount > 0;
+  const hasCredentials = (credentialCounts?.total || 0) > 0;
+  const credentialsAllActive = hasCredentials && credentialCounts.active === credentialCounts.total;
   const welcomeEmailSent = vendor.welcome_email_sent;
 
   const tasks = [

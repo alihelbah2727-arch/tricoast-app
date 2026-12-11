@@ -19,14 +19,13 @@ export default function TemplatesPanel({ renovationType, onLoad }) {
   const queryClient = useQueryClient();
 
   const { data: templates = [], isLoading } = useQuery({
-    queryKey: ['quote-templates', renovationType],
-    queryFn: async () => {
-      const allTemplates = await base44.entities.QuoteTemplate.list();
-      return allTemplates.filter(t =>
-        t.renovation_type === renovationType &&
-        (t.is_global || t.created_by_email === user.email)
-      );
-    },
+    queryKey: ['quote-templates', renovationType, user.email],
+    // The renovation type and the global/own rule are applied by the read, so
+    // only the templates this panel can show are fetched.
+    queryFn: () => base44.entities.QuoteTemplate.filter({
+      renovation_type: renovationType,
+      $or: [{ is_global: true }, { created_by_email: user.email }],
+    }),
     enabled: !!renovationType,
   });
 

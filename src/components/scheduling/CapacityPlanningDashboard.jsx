@@ -53,13 +53,10 @@ export default function CapacityPlanningDashboard({ quotes }) {
     });
   }, [soldQuotes, selectedDistrict]);
 
-  // Fetch installers for each trade
+  // Fetch installers for each trade — the read skips inactive installers itself.
   const { data: installers } = useQuery({
     queryKey: ['installers-for-capacity'],
-    queryFn: async () => {
-      const allInstallers = await base44.entities.Installer.list();
-      return allInstallers.filter(i => i.is_active !== false);
-    },
+    queryFn: () => base44.entities.Installer.filter({ is_active: { $ne: false } }),
   });
 
   // Build week buckets starting from current week + offset

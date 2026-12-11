@@ -23,11 +23,12 @@ export default function LoadTemplateDialog({ isOpen, onClose, renovationType, on
   const [importedTemplates, setImportedTemplates] = useState([]);
 
   const { data: allTemplates = [], isLoading } = useQuery({
-    queryKey: ['quote-templates-all'],
-    queryFn: async () => {
-      const templates = await base44.entities.QuoteTemplate.list();
-      return templates.filter(t => t.is_global || t.created_by_email === user.email);
-    },
+    queryKey: ['quote-templates-all', user.email],
+    // Only global templates and the signed-in user's own are offered; the read
+    // applies that rule so no other templates cross the network.
+    queryFn: () => base44.entities.QuoteTemplate.filter({
+      $or: [{ is_global: true }, { created_by_email: user.email }],
+    }),
     enabled: isOpen,
     staleTime: 0,
   });

@@ -40,14 +40,27 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName, 
   });
   const generating = starting || running;
 
-  const { data: roughLists = [], isLoading } = useQuery({
+  const { data: roughListData, isLoading } = useQuery({
     queryKey: ['roughMaterialLists', quoteNumber],
-    queryFn: () => base44.entities.RoughMaterialList.filter({ quote_number: quoteNumber }),
+    // The newest list comes back already ordered and limited by the read; the
+    // version count is a count, so no list has to be sorted or measured here.
+    queryFn: async () => {
+      const [newest, versions] = await Promise.all([
+        base44.entities.RoughMaterialList.filter(
+          { quote_number: quoteNumber },
+          { sort: '-created_date', limit: 1 },
+        ),
+        base44.entities.RoughMaterialList.count({ quote_number: quoteNumber }),
+      ]);
+      const rows = Array.isArray(newest) ? newest : newest?.items || [];
+      return { latest: rows[0] || null, versions };
+    },
     enabled: !!quoteNumber,
     refetchInterval: polling ? 4000 : false,
   });
 
-  const latestList = roughLists.sort((a, b) => new Date(b.created_date) - new Date(a.created_date))[0];
+  const latestList = roughListData?.latest || null;
+  const roughListVersions = roughListData?.versions || 0;
 
   const { data: roughItems = [], isLoading: loadingItems } = useQuery({
     queryKey: ['roughMaterialItems', latestList?.id],
@@ -241,7 +254,7 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName, 
       <div className="flex items-center justify-between mb-3">
         <p className="text-xs text-muted-foreground">
           Generated {new Date(latestList.created_date).toLocaleDateString()} · {roughItems.length} items
-          {roughLists.length > 1 && ` · ${roughLists.length} versions`}
+          {roughListVersions > 1 && ` · ${roughListVersions} versions`}
         </p>
         <div className="flex items-center gap-2">
           {hasChanges && (

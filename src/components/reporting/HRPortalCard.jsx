@@ -15,9 +15,11 @@ import HRPortalDetails from '@/components/reporting/HRPortalDetails';
 export default function HRPortalCard({ expanded, onToggle }) {
   const navigate = useNavigate();
 
-  const { data: employees = [] } = useQuery({
-    queryKey: ['employees'],
-    queryFn: () => base44.entities.Employee.list(),
+  // Only the number of active employees is shown here, so the read returns the
+  // count instead of the whole staff directory.
+  const { data: activeEmployees = 0 } = useQuery({
+    queryKey: ['employees', 'active-count'],
+    queryFn: () => base44.entities.Employee.count({ status: 'Active' }),
   });
   const { data: installers = [] } = useQuery({
     queryKey: ['installers'],
@@ -43,7 +45,7 @@ export default function HRPortalCard({ expanded, onToggle }) {
   const restrictedInstallers = installers.filter(i => i.is_restricted).length;
 
   const rows = [
-    { label: 'Active employees', value: employees.filter(e => e.status === 'Active').length },
+    { label: 'Active employees', value: activeEmployees },
     { label: 'Active installers', value: installers.filter(i => i.is_active && !i.is_restricted).length },
     { label: 'Active subcontractors', value: subcontractors.filter(s => s.is_active !== false && !s.parent_subcontractor_id).length },
     {
