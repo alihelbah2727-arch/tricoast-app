@@ -10,6 +10,7 @@ import {
   Loader2, Filter, Eye, X, ChevronDown
 } from 'lucide-react';
 import { format } from 'date-fns';
+import { collectAllPages } from '@/lib/kpiPaging';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 
@@ -161,9 +162,14 @@ export default function DocumentRepository() {
     queryFn: () => base44.entities.HRDocument.list('-created_date', 500),
   });
 
+  // The employee picker and filter need every employee, so the read is walked
+  // page by page with the cursor.
   const { data: employees = [] } = useQuery({
     queryKey: ['employees'],
-    queryFn: () => base44.entities.Employee.list(),
+    queryFn: () => collectAllPages((cursor, pageSize) => base44.entities.Employee.list({
+      limit: pageSize,
+      ...(cursor ? { cursor } : {}),
+    })).then((result) => result.items),
   });
 
   const filtered = useMemo(() => {

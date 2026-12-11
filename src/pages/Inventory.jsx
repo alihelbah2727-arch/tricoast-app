@@ -23,6 +23,7 @@ import CanceledNonRefundedDialog from '@/components/inventory/CanceledNonRefunde
 import PrepCenterExportButton from '@/components/inventory/PrepCenterExportButton';
 import QuickOrderLog from '@/components/inventory/QuickOrderLog';
 import CogsExportModal from '@/components/inventory/CogsExportModal';
+import { collectAllPages } from '@/lib/kpiPaging';
 import { useInventoryMutations } from '@/hooks/useInventoryMutations';
 import {
   AlertDialog,
@@ -268,10 +269,15 @@ export default function InventoryPage() {
     setCurrentPage(0);
   }, [searchQuery, addressFilters, statusFilters, showDrafts, monthsParam, columnFilters]);
 
-  // Fetch flags
+  // Fetch flags — every open flag is listed in the notification center, so the
+  // read is walked page by page with the cursor.
   const { data: flagsData = [] } = useQuery({
     queryKey: ['flags'],
-    queryFn: () => base44.entities.Flag.list('-created_date'),
+    queryFn: () => collectAllPages((cursor, pageSize) => base44.entities.Flag.list({
+      sort: '-created_date',
+      limit: pageSize,
+      ...(cursor ? { cursor } : {}),
+    })).then((result) => result.items),
   });
 
   // Fetch draft count for Quick Order Log badge (shared cache with QuickOrderLog)

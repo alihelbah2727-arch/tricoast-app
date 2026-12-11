@@ -11,6 +11,7 @@ import TimeOffPanel from './TimeOffPanel';
 import OnboardingTrackerPanel, { OnboardingProgressMini } from './OnboardingTrackerPanel';
 import { isActiveLeave, formatDateRange, LEAVE_TYPE_COLORS } from '@/lib/timeOffUtils';
 import { escapeRegex } from '@/lib/catalogMatching';
+import { collectAllPages } from '@/lib/kpiPaging';
 
 const STATUS_COLORS = {
   'Active': 'bg-emerald-50 text-emerald-700',
@@ -102,9 +103,14 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
     }),
   });
 
+  // Every leave record is needed to mark who is out on the roster below, so the
+  // read is walked page by page with the cursor.
   const { data: timeOffRecords = [] } = useQuery({
     queryKey: ['timeOff-all'],
-    queryFn: () => base44.entities.TimeOffRecord.list(),
+    queryFn: () => collectAllPages((cursor, pageSize) => base44.entities.TimeOffRecord.list({
+      limit: pageSize,
+      ...(cursor ? { cursor } : {}),
+    })).then((result) => result.items),
   });
 
   const activeLeaveByEmail = useMemo(() => {

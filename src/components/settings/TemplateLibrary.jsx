@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Loader2, Save, X, FileText, Globe, User } from 'lucide-react';
+import { collectAllPages } from '@/lib/kpiPaging';
 import { toast } from 'sonner';
 
 export default function TemplateLibrary({ onLoadTemplate, onClose }) {
@@ -21,7 +22,11 @@ export default function TemplateLibrary({ onLoadTemplate, onClose }) {
 
   const loadTemplates = async () => {
     try {
-      const allTemplates = await base44.entities.UpdateTemplate.list();
+      // The panel lists every saved template, so the read is walked page by page.
+      const { items: allTemplates } = await collectAllPages((cursor, pageSize) => base44.entities.UpdateTemplate.list({
+        limit: pageSize,
+        ...(cursor ? { cursor } : {}),
+      }));
       setTemplates(allTemplates);
     } catch (error) {
       toast.error('Failed to load templates');

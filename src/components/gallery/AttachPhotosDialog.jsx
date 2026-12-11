@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Check, Loader2 } from 'lucide-react';
+import { collectAllPages } from '@/lib/kpiPaging';
 import { toast } from 'sonner';
 
 // ContractorPhoto entity is used to link a photo URL to a contractor
@@ -17,9 +18,14 @@ export default function AttachPhotosDialog({ open, onOpenChange, selectedPhotos 
   const [saving, setSaving] = useState(false);
   const queryClient = useQueryClient();
 
+  // The contractor picker lists every contractor, so the read is walked page by
+  // page with the cursor instead of stopping at the first page.
   const { data: contractors = [] } = useQuery({
     queryKey: ['contractors-db'],
-    queryFn: () => base44.entities.Contractor.list(),
+    queryFn: () => collectAllPages((cursor, pageSize) => base44.entities.Contractor.list({
+      limit: pageSize,
+      ...(cursor ? { cursor } : {}),
+    })).then((result) => result.items),
   });
 
   const handleAttach = async () => {

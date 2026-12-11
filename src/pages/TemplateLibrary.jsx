@@ -16,6 +16,7 @@ import ReactMarkdown from 'react-markdown';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useResolveUserName } from '@/lib/useResolveUserName';
+import { collectAllPages } from '@/lib/kpiPaging';
 
 const RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
 
@@ -241,7 +242,12 @@ export default function TemplateLibrary() {
     queryKey: ['quote-templates-library'],
     queryFn: async () => {
       const me = user;
-      const all = await base44.entities.QuoteTemplate.list();
+      // The library counts and groups every template, so the read is walked page
+      // by page with the cursor instead of stopping at the first page.
+      const { items: all } = await collectAllPages((cursor, pageSize) => base44.entities.QuoteTemplate.list({
+        limit: pageSize,
+        ...(cursor ? { cursor } : {}),
+      }));
       return isAdmin ? all : all.filter(t => t.is_global || t.created_by_email === me.email);
     },
   });

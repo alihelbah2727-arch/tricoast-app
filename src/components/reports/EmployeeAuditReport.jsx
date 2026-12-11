@@ -12,6 +12,7 @@ import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import jsPDF from 'jspdf';
 import SearchableSelect from './SearchableSelect';
+import { collectAllPages } from '@/lib/kpiPaging';
 
 const PERIOD_OPTIONS = [
   { value: 'hoje', label: 'Hoje' },
@@ -91,9 +92,14 @@ export default function EmployeeAuditReport({ companyId }) {
     },
   });
 
+  // Each logged row is matched to its batch, so every batch is read — page by
+  // page with the cursor.
   const { data: batches = [] } = useQuery({
     queryKey: ['batches_audit_report'],
-    queryFn: () => base44.entities.Batch.list(),
+    queryFn: () => collectAllPages((cursor, pageSize) => base44.entities.Batch.list({
+      limit: pageSize,
+      ...(cursor ? { cursor } : {}),
+    })).then((result) => result.items),
   });
 
   const { data: productionLogs = [], isLoading } = useQuery({

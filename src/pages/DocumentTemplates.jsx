@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Plus, FileText, Pencil, Trash2, Upload, ExternalLink, Search, BookOpen } from "lucide-react";
+import { collectAllPages } from "@/lib/kpiPaging";
 
 const CATEGORIES = ["NDA", "Backcheck", "IT & OS Training", "Business Cards", "Welcome Letter", "Compliance", "Other"];
 
@@ -44,9 +45,15 @@ export default function DocumentTemplates() {
   const [form, setForm] = useState(EMPTY);
   const [uploading, setUploading] = useState(false);
 
+  // The page groups and counts every template, so the read is walked page by
+  // page with the cursor instead of stopping at the first page.
   const { data: templates = [], isLoading } = useQuery({
     queryKey: ["DocumentTemplate"],
-    queryFn: () => base44.entities.DocumentTemplate.list("-created_date"),
+    queryFn: () => collectAllPages((cursor, pageSize) => base44.entities.DocumentTemplate.list({
+      sort: "-created_date",
+      limit: pageSize,
+      ...(cursor ? { cursor } : {}),
+    })).then((result) => result.items),
   });
 
   const saveMutation = useMutation({

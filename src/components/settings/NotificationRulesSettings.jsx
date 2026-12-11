@@ -32,6 +32,7 @@ import {
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { exportNotificationMatrixPdf } from '@/lib/exportNotificationMatrix';
+import { collectAllPages } from '@/lib/kpiPaging';
 
 const ALL_ROLES = [
   { value: 'admin', label: 'Admin' },
@@ -617,9 +618,14 @@ export default function NotificationRulesSettings() {
   const [testing, setTesting] = useState(() => new Set());
   const [searchQuery, setSearchQuery] = useState('');
 
+  // Every saved rule is merged into the defaults below, so the read is walked
+  // page by page with the cursor.
   const { data: savedRules = [], isLoading } = useQuery({
     queryKey: ['notificationRules'],
-    queryFn: () => base44.entities.NotificationRule.list(),
+    queryFn: () => collectAllPages((cursor, pageSize) => base44.entities.NotificationRule.list({
+      limit: pageSize,
+      ...(cursor ? { cursor } : {}),
+    })).then((result) => result.items),
   });
 
   useEffect(() => {

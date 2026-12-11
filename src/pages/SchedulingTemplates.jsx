@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Trash2, ArrowUp, ArrowDown, Save, Loader2, ListChecks, AlertTriangle, Copy } from 'lucide-react';
+import { collectAllPages } from '@/lib/kpiPaging';
 import { toast } from 'sonner';
 
 // Trades plus the post-construction / closing tasks that can be scheduled
@@ -26,9 +27,14 @@ export default function SchedulingTemplates() {
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
 
+  // The list shows every template, so the read is walked page by page with the
+  // cursor instead of stopping at the first page.
   const { data: templates = [], isLoading } = useQuery({
     queryKey: ['scheduling-templates'],
-    queryFn: () => base44.entities.SchedulingTemplate.list(),
+    queryFn: () => collectAllPages((cursor, pageSize) => base44.entities.SchedulingTemplate.list({
+      limit: pageSize,
+      ...(cursor ? { cursor } : {}),
+    })).then((result) => result.items),
   });
 
   const isAdmin = user?.role === 'admin';
