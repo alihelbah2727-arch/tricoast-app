@@ -22,8 +22,7 @@ Deno.serve(async (req) => {
     }
 
     // Get all sales managers
-    const allUsers = await base44.asServiceRole.entities.User.list();
-    const salesManagers = allUsers.filter(u => u.role === 'sales_manager');
+    const salesManagers = await base44.asServiceRole.entities.User.filter({ role: 'sales_manager' });
 
     if (salesManagers.length === 0) {
       return Response.json({ message: 'No sales managers found to notify.', count: staleLeads.length });

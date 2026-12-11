@@ -58,8 +58,9 @@ Deno.serve(async (req) => {
         });
 
         // Find all scheduling, PO orderer, and admin users
-        const allUsers = await base44.asServiceRole.entities.User.list();
-        const relevantUsers = allUsers.filter(u => ['scheduling', 'po_orderer', 'admin'].includes(u.role));
+        const relevantUsers = await base44.asServiceRole.entities.User.filter({
+            role: { $in: ['scheduling', 'po_orderer', 'admin'] },
+        });
 
         if (!relevantUsers || relevantUsers.length === 0) {
             return Response.json({ status: 'success', message: 'Quote updated but no relevant users to notify.' });

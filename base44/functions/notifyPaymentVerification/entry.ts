@@ -33,11 +33,11 @@ Deno.serve(async (req) => {
     const customerEmail = quote.customer_email || null;
     const paymentAmount = report.payment_1_amount || 0;
 
-    // Fetch internal users to notify
-    const allUsers = await base44.asServiceRole.entities.User.list();
-    const targetUsers = allUsers.filter(u =>
-      u.role === 'scheduling' || u.role === 'po_orderer'
-    );
+    // Fetch internal users to notify (roles filtered in the read)
+    const targetUsers = await base44.asServiceRole.entities.User.filter({
+      role: { $in: ['scheduling', 'po_orderer'] },
+    });
+    const schedulingUsers = await base44.asServiceRole.entities.User.filter({ role: 'scheduling' });
 
     const eligibleTargetUsers = filterRecipientsByQuoteDistrict(
       await filterRecipientsByNotificationRule(base44, 'payment_verification', targetUsers),
@@ -46,10 +46,9 @@ Deno.serve(async (req) => {
 
     // Determine coordinator based on quote district
     const quoteDistrict = quote.district;
-    const coordinator = allUsers.find(u =>
-      u.role === 'scheduling' &&
+    const coordinator = schedulingUsers.find(u =>
       u.data?.assigned_districts?.includes(quoteDistrict)
-    ) || allUsers.find(u => u.role === 'scheduling' && (u.full_name || '').toLowerCase().includes('lori'));
+    ) || schedulingUsers.find(u => (u.full_name || '').toLowerCase().includes('lori'));
 
     const rawName = coordinator?.full_name?.split('.')[0] || 'Lori';
     const coordinatorName = rawName.charAt(0).toUpperCase() + rawName.slice(1);

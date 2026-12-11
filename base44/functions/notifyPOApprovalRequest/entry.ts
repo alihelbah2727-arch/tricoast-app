@@ -36,10 +36,9 @@ export default async function(req: Request): Promise<Response> {
     const fmtAmount = `$${amount.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
     // Notify admins + finance + contract_admin
-    const allUsers = await base44.asServiceRole.entities.User.list();
-    const recipients = allUsers.filter(
-      (u: any) => u.email && ['admin', 'finance', 'contract_admin'].includes(u.role)
-    );
+    const recipients = (await base44.asServiceRole.entities.User.filter({
+      role: { $in: ['admin', 'finance', 'contract_admin'] },
+    })).filter((u: any) => u.email);
     const eligible = await filterRecipientsByNotificationRule(base44, 'po_approval_request', recipients);
 
     if (eligible.length === 0) {

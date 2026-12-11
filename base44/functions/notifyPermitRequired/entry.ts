@@ -14,8 +14,7 @@ Deno.serve(async (req) => {
         const { quote_id, quote_number, customer_name, sales_rep_name, region } = await req.json();
 
         // Get all admin users
-        const allUsers = await base44.asServiceRole.entities.User.filter({});
-        const admins = allUsers.filter(u => u.role === 'admin');
+        const admins = await base44.asServiceRole.entities.User.filter({ role: 'admin' });
 
         if (admins.length === 0) {
             return Response.json({ message: 'No admins found to notify' });

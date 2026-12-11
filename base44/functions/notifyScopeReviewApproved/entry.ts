@@ -10,8 +10,9 @@ Deno.serve(async (req) => {
       return Response.json({ success: true, notified: 0, skipped: 'No requester email provided' });
     }
 
-    const allUsers = await base44.asServiceRole.entities.User.list();
-    const schedulingUsers = allUsers.filter(u => u.email?.toLowerCase() === requested_by_email.toLowerCase());
+    const schedulingUsers = await base44.asServiceRole.entities.User.filter({
+      email: requested_by_email.trim().toLowerCase(),
+    });
     const eligibleSchedulingUsers = await filterRecipientsByNotificationRule(base44, 'scope_review_approved', schedulingUsers);
 
     const appUrl = req.headers.get('origin') || 'https://app.base44.com';

@@ -91,7 +91,6 @@ Deno.serve(async (req) => {
       ? (rule.enabled_roles || ['scheduling', 'finance', 'contract_admin', 'sales_manager', 'admin'])
       : [];
 
-    const allUsers = await base44.asServiceRole.entities.User.list();
     // Sales managers only see the sold-quote notification for consultants in the
     // region they manage. Determine the relevant region from the quote first,
     // then fall back to the sales rep's (consultant's) assigned region. When no
@@ -99,18 +98,35 @@ Deno.serve(async (req) => {
     const repEmailEarly = (data as any)?.sales_rep_email || '';
     let targetRegion: string = (data as any)?.region || '';
     if (!targetRegion && repEmailEarly) {
-      const repUser = allUsers.find((u: any) => u.email === repEmailEarly);
-      targetRegion = repUser?.region || '';
+      const repUsers = await base44.asServiceRole.entities.User.filter({ email: repEmailEarly });
+      targetRegion = repUsers[0]?.region || '';
     }
+
+    // Each recipient group is read by its own role; the district / region tests
+    // stay in JavaScript because they compare against each user's own lists.
+    const [schedulingPool, financeUsers, contractAdminUsers, salesManagerPool, adminUsers] = await Promise.all([
+      enabledRoles.includes('scheduling')
+        ? base44.asServiceRole.entities.User.filter({ role: 'scheduling' })
+        : Promise.resolve([]),
+      enabledRoles.includes('finance')
+        ? base44.asServiceRole.entities.User.filter({ role: 'finance' })
+        : Promise.resolve([]),
+      enabledRoles.includes('contract_admin')
+        ? base44.asServiceRole.entities.User.filter({ role: 'contract_admin' })
+        : Promise.resolve([]),
+      enabledRoles.includes('sales_manager')
+        ? base44.asServiceRole.entities.User.filter({ role: 'sales_manager' })
+        : Promise.resolve([]),
+      enabledRoles.includes('admin')
+        ? base44.asServiceRole.entities.User.filter({ role: 'admin' })
+        : Promise.resolve([]),
+    ]);
+
     // Scheduling coordinators are only notified about quotes in their own districts.
-    const schedulingUsers = allUsers.filter(u =>
-      u.role === 'scheduling' && enabledRoles.includes('scheduling') &&
+    const schedulingUsers = schedulingPool.filter(u =>
       schedulingUserCoversDistrict(u, (data as any)?.district)
     );
-    const financeUsers = allUsers.filter(u => u.role === 'finance' && enabledRoles.includes('finance'));
-    const contractAdminUsers = allUsers.filter(u => u.role === 'contract_admin' && enabledRoles.includes('contract_admin'));
-    const salesManagerUsers = allUsers.filter((u: any) => {
-      if (u.role !== 'sales_manager' || !enabledRoles.includes('sales_manager')) return false;
+    const salesManagerUsers = salesManagerPool.filter((u: any) => {
       if (!targetRegion) return true;
       // Match on the manager's managed_regions (the regions of consultants they oversee);
       // fall back to their single region field for managers without managed_regions set.
@@ -118,7 +134,6 @@ Deno.serve(async (req) => {
       if (managed && managed.length > 0) return managed.includes(targetRegion);
       return (u.region || '') === targetRegion;
     });
-    const adminUsers = allUsers.filter(u => u.role === 'admin' && enabledRoles.includes('admin'));
 
     const schedulingEmails = schedulingUsers.map(u => u.email).filter(Boolean);
     const financeEmails = financeUsers.map(u => u.email).filter(Boolean);

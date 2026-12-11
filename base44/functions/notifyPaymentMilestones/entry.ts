@@ -23,8 +23,10 @@ Deno.serve(async (req) => {
     const reportMap = {};
     reports.forEach(r => { reportMap[r.quote_id] = r; });
 
-    // Collect all users to find sales reps
-    const users = await base44.asServiceRole.entities.User.list();
+    // Collect the recipients this alert can go to
+    const adminUsers = await base44.asServiceRole.entities.User.filter({
+      role: { $in: ['admin', 'finance', 'contract_admin'] },
+    });
 
     // Build list of due/overdue milestones
     const alerts = [];
@@ -93,7 +95,6 @@ Deno.serve(async (req) => {
       return Response.json({ success: true, notified: 0, message: 'No pending milestones due today' });
     }
 
-    const adminUsers = users.filter(u => u.role === 'admin' || u.role === 'finance' || u.role === 'contract_admin');
     const eligibleAdminUsers = await filterRecipientsByNotificationRule(base44, 'payment_milestone', adminUsers);
     const adminEmails = eligibleAdminUsers.map(u => u.email).filter(Boolean);
 

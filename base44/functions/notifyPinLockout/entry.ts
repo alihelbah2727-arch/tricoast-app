@@ -11,8 +11,7 @@ Deno.serve(async (req) => {
     }
 
     // Get all admin users
-    const allUsers = await base44.asServiceRole.entities.User.list();
-    const adminRecipients = allUsers.filter(u => u.role === 'admin');
+    const adminRecipients = await base44.asServiceRole.entities.User.filter({ role: 'admin' });
     const eligibleAdmins = await filterRecipientsByNotificationRule(base44, 'pin_lockout', adminRecipients);
     const adminEmails = eligibleAdmins.map(u => u.email).filter(Boolean);
 

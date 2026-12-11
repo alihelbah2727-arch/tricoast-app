@@ -73,8 +73,9 @@ Deno.serve(async (req) => {
     const totalFmt = `$${(data.total || 0).toFixed(2)}`;
 
     // Get Finance and Admin users
-    const allUsers = await base44.asServiceRole.entities.User.list();
-    const notifyUsers = allUsers.filter(u => u.role === 'finance' || u.role === 'admin');
+    const notifyUsers = await base44.asServiceRole.entities.User.filter({
+      role: { $in: ['finance', 'admin'] },
+    });
     const eligibleNotifyUsers = await filterRecipientsByNotificationRule(base44, 'high_material_cost', notifyUsers);
     const financeAdminEmails = eligibleNotifyUsers.map(u => u.email).filter(Boolean);
 
