@@ -568,7 +568,9 @@ Deno.serve(async (req) => {
             .filter((v: string) => !JUNK_KEYS.has(v.toLowerCase()))
         ));
         for (const key of bookingKeys) {
-          const byBooking = await base44.asServiceRole.entities.Lead.filter({ booking_id: key }, 'created_date');
+          // One record is enough: the read does the matching, and the check below
+          // only confirms the returned record really carries this key.
+          const byBooking = await base44.asServiceRole.entities.Lead.filter({ booking_id: key }, 'created_date', 1);
           const bookingHit = byBooking.find((l: any) => String(l.booking_id || '').trim() === key);
           if (bookingHit) { existingLead = bookingHit; break; }
         }
@@ -704,8 +706,10 @@ Deno.serve(async (req) => {
           matchedRule = 'duplicate_client';
         } else if (isRepeatCustomer) {
           try {
-            const allUsers = await base44.asServiceRole.entities.User.list();
-            const salesManagers = allUsers.filter((u: any) => u.role === 'sales_manager' && u.is_active !== false);
+            const salesManagers = await base44.asServiceRole.entities.User.filter({
+              role: 'sales_manager',
+              is_active: { $ne: false },
+            });
             if (salesManagers.length > 0) {
               const recentLeads = await base44.asServiceRole.entities.Lead.list('-created_date', 200);
               const counts: Record<string, number> = {};
@@ -757,10 +761,8 @@ Deno.serve(async (req) => {
           const INSTALL_ASSIGNEE_EMAIL = 'tamara@tricoastrenos.com';
           let installAssigneeName = 'Tamara';
           try {
-            const allUsersForInstall = await base44.asServiceRole.entities.User.list();
-            const tamara = allUsersForInstall.find(
-              (u: any) => String(u.email || '').toLowerCase() === INSTALL_ASSIGNEE_EMAIL
-            );
+            const installAssignees = await base44.asServiceRole.entities.User.filter({ email: INSTALL_ASSIGNEE_EMAIL });
+            const tamara = installAssignees[0];
             if (tamara?.full_name) installAssigneeName = tamara.full_name;
           } catch (e) {
             console.log('INSTALL assignee lookup failed:', (e as Error).message);

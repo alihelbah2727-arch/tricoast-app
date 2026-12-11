@@ -4,14 +4,20 @@ import { base44 } from '@/api/base44Client';
 import { Users, HardHat, AlertTriangle, Building2 } from 'lucide-react';
 
 export default function HRStatsPanel() {
-  const { data: employees = [] } = useQuery({
-    queryKey: ['employees'],
-    queryFn: () => base44.entities.Employee.list(),
+  // Each figure is counted by the read itself, so no full roster crosses the wire.
+  const { data: activeEmployees = 0 } = useQuery({
+    queryKey: ['hr-active-employees'],
+    queryFn: () => base44.entities.Employee.count({ status: 'Active' }),
   });
 
-  const { data: installers = [] } = useQuery({
-    queryKey: ['installers'],
-    queryFn: () => base44.entities.Installer.list(),
+  const { data: activeInstallers = 0 } = useQuery({
+    queryKey: ['hr-active-installers'],
+    queryFn: () => base44.entities.Installer.count({ is_active: true, is_restricted: { $ne: true } }),
+  });
+
+  const { data: restrictedInstallers = 0 } = useQuery({
+    queryKey: ['hr-restricted-installers'],
+    queryFn: () => base44.entities.Installer.count({ is_restricted: true }),
   });
 
   const { data: subcontractors = [] } = useQuery({
@@ -19,24 +25,19 @@ export default function HRStatsPanel() {
     queryFn: () => base44.entities.Subcontractor.list(null, 500),
   });
 
-  const { data: credentials = [] } = useQuery({
-    queryKey: ['vendorCredentials'],
-    queryFn: () => base44.entities.VendorCredential.list(),
+  const { data: expiringCreds = 0 } = useQuery({
+    queryKey: ['hr-expiring-credentials'],
+    queryFn: () => {
+      const today = new Date();
+      const in30Days = new Date();
+      in30Days.setDate(today.getDate() + 30);
+      return base44.entities.VendorCredential.count({
+        expiry_date: { $gte: today.toISOString(), $lte: in30Days.toISOString() },
+      });
+    },
   });
 
-  const activeEmployees = employees.filter(e => e.status === 'Active').length;
-  const activeInstallers = installers.filter(i => i.is_active && !i.is_restricted).length;
-  const restrictedInstallers = installers.filter(i => i.is_restricted).length;
   const activeSubcontractors = subcontractors.filter(s => s.is_active !== false && !s.parent_subcontractor_id).length;
-
-  const today = new Date();
-  const in30Days = new Date();
-  in30Days.setDate(today.getDate() + 30);
-  const expiringCreds = credentials.filter(c => {
-    if (!c.expiry_date) return false;
-    const exp = new Date(c.expiry_date);
-    return exp >= today && exp <= in30Days;
-  }).length;
 
   const stats = [
     { label: 'Active Employees', value: activeEmployees, icon: Users, color: 'bg-blue-50 text-blue-700' },

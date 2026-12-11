@@ -23,13 +23,11 @@ export default function CustomerPortal() {
     setAuthChecked(true);
   }, [sessionUser, authLoading]);
 
-  const { data: allQuotes = [], isLoading: loadingQuotes } = useQuery({
+  const { data: activeQuotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['customerQuotes', user?.email],
-    queryFn: () => base44.entities.Quote.filter({ customer_email: user.email }),
+    queryFn: () => base44.entities.Quote.filter({ customer_email: user.email, is_active: { $ne: false } }),
     enabled: !!user?.email,
   });
-
-  const activeQuotes = allQuotes.filter(q => q.is_active !== false);
 
   if (!authChecked) {
     return (
@@ -210,7 +208,7 @@ function QuoteCard({ quote, isExpanded, onToggle }) {
 
   const { data: services = [] } = useQuery({
     queryKey: ['portalServices', quote.id],
-    queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: quote.id }),
+    queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: quote.id, is_optional: { $ne: true } }),
     enabled: isExpanded,
   });
 
@@ -316,7 +314,7 @@ function QuoteCard({ quote, isExpanded, onToggle }) {
           </div>
 
           {/* Services */}
-          {services.filter(s => !s.is_optional).length > 0 && (
+          {services.length > 0 && (
             <div>
               <p className="text-xs uppercase text-muted-foreground font-semibold mb-2">Services Included</p>
               <div className="border rounded-lg overflow-hidden">
@@ -329,7 +327,7 @@ function QuoteCard({ quote, isExpanded, onToggle }) {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/50">
-                    {services.filter(s => !s.is_optional).map((s, i) => (
+                    {services.map((s, i) => (
                       <tr key={s.id || i} className="hover:bg-muted/10">
                         <td className="px-3 py-2">
                           <p className="font-medium text-foreground text-sm">{s.line_item_name}</p>

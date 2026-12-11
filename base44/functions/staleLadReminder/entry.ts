@@ -8,24 +8,26 @@ Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
 
-    const leads = await base44.asServiceRole.entities.Lead.filter({});
     const now = new Date();
     const cutoff48 = new Date(now.getTime() - 48 * HOUR);   // 48-hour threshold
     const cutoff3d = new Date(now.getTime() - 3 * DAY);      // 3-day threshold
 
-    const eligible = leads.filter(lead => {
-      if (['Lost', 'Sold', 'No Opportunity'].includes(lead.status)) return false;
-      if (!lead.assigned_to_email) return false;
-      return new Date(lead.updated_date) < cutoff48;
+    // Open, assigned leads nobody has touched for 48 hours — decided by the read,
+    // so closed and recently-updated leads never leave the database.
+    const eligible = await base44.asServiceRole.entities.Lead.filter({
+      status: { $nin: ['Lost', 'Sold', 'No Opportunity'] },
+      assigned_to_email: { $exists: true, $ne: '' },
+      updated_date: { $lt: cutoff48.toISOString() },
     });
 
     if (eligible.length === 0) {
       return Response.json({ message: 'No stale leads found', sent: 0 });
     }
 
-    const allUsers = await base44.asServiceRole.entities.User.list();
     const repEmailSet = new Set(eligible.map(l => l.assigned_to_email).filter(Boolean));
-    const candidateReps = allUsers.filter(u => repEmailSet.has(u.email));
+    const candidateReps = repEmailSet.size > 0
+      ? await base44.asServiceRole.entities.User.filter({ email: { $in: [...repEmailSet] } })
+      : [];
     const eligibleReps = await filterRecipientsByNotificationRule(base44, 'stale_lad_reminder', candidateReps);
     const eligibleRepEmails = new Set(eligibleReps.map(u => u.email));
 
@@ -106,7 +108,10 @@ Deno.serve(async (req) => {
     const dow = now.getDay();
     let managersSent = 0;
     if (dow === 1 || dow === 5) {
-      const managers = allUsers.filter(u => (u.role === 'sales_manager' || u.role === 'admin') && u.email);
+      const managers = await base44.asServiceRole.entities.User.filter({
+        role: { $in: ['sales_manager', 'admin'] },
+        email: { $exists: true, $ne: '' },
+      });
       const eligibleManagers = await filterRecipientsByNotificationRule(base44, 'stale_lad_reminder', managers);
       if (eligibleManagers.length > 0 && eligible.length > 0) {
         const mgrRows = eligible.map(lead => {

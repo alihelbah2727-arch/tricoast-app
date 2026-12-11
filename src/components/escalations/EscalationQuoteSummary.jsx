@@ -27,13 +27,17 @@ export default function EscalationQuoteSummary({ quoteId }) {
 
   const { data: serviceLines = [] } = useQuery({
     queryKey: ['escalation-services', quoteId],
-    queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: quoteId }),
+    queryFn: () => base44.entities.ServiceLineItem.filter({
+      quote_id: quoteId,
+      is_optional: { $ne: true },
+      line_item_name: { $ne: '' },
+    }),
     enabled: !!quoteId,
   });
 
   const { data: materialLines = [] } = useQuery({
     queryKey: ['escalation-materials', quoteId],
-    queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: quoteId }),
+    queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: quoteId, material: { $ne: '' } }),
     enabled: !!quoteId,
   });
 
@@ -41,7 +45,7 @@ export default function EscalationQuoteSummary({ quoteId }) {
   const quote = quotes[0];
   const { data: allCustomerQuotes = [] } = useQuery({
     queryKey: ['customer-quote-history', quote?.customer_name],
-    queryFn: () => base44.entities.Quote.filter({ customer_name: quote.customer_name }),
+    queryFn: () => base44.entities.Quote.filter({ customer_name: quote.customer_name, id: { $ne: quoteId } }),
     enabled: !!quote?.customer_name,
   });
 
@@ -56,8 +60,8 @@ export default function EscalationQuoteSummary({ quoteId }) {
     );
   }
 
-  const validServices = serviceLines.filter(s => s.line_item_name && !s.is_optional);
-  const validMaterials = materialLines.filter(m => m.material);
+  const validServices = serviceLines;
+  const validMaterials = materialLines;
 
   // Group services by type
   const grouped = {};
@@ -67,7 +71,7 @@ export default function EscalationQuoteSummary({ quoteId }) {
     grouped[key].push(s);
   });
 
-  const otherQuotes = allCustomerQuotes.filter(q => q.id !== quoteId);
+  const otherQuotes = allCustomerQuotes;
 
   return (
     <div className="border-l-2 border-primary/20 pl-4 space-y-4">

@@ -99,8 +99,9 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
       attempts++;
       try {
         // Check RoughMaterialList for this quote
-        const lists = await base44.entities.RoughMaterialList.filter({ quote_number: quote.quote_number });
-        const latest = lists.sort((a, b) => new Date(b.created_date) - new Date(a.created_date))[0];
+        // Only the newest list matters, so the read returns just that one.
+        const lists = await base44.entities.RoughMaterialList.filter({ quote_number: quote.quote_number }, '-created_date', 1);
+        const latest = lists[0];
         if (latest) {
           const items = await base44.entities.RoughMaterialItem.filter({ list_id: latest.id });
           if (items.length > 0) {
@@ -150,8 +151,11 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
     setBusy('onlineDate');
     try {
       // Update all Online-sourced material line items for this quote that don't yet have an order date
-      const items = await base44.entities.MaterialLineItem.filter({ quote_id: quote.id });
-      const onlineItems = items.filter(m => m.source === 'Online' && !m.is_optional);
+      const onlineItems = await base44.entities.MaterialLineItem.filter({
+        quote_id: quote.id,
+        source: 'Online',
+        is_optional: { $ne: true },
+      });
       if (onlineItems.length === 0) { toast.error('No online order items found for this quote'); setBusy(null); setOnlineDateOpen(false); return; }
       await Promise.all(onlineItems.map(m =>
         base44.entities.MaterialLineItem.update(m.id, { online_order_date: onlineDateValue })

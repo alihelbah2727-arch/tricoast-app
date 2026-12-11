@@ -111,7 +111,7 @@ export default function MaterialOrder() {
 
   const { data: services = [] } = useQuery({
     queryKey: ['serviceLines', id],
-    queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: id }),
+    queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: id, line_item_name: { $ne: '' } }),
   });
 
   const { data: storeCatalog = [] } = useQuery({
@@ -133,12 +133,13 @@ export default function MaterialOrder() {
   });
   const lead = leadData[0];
 
-  const { data: allUsers = [] } = useQuery({
-    queryKey: ['allUsers'],
-    queryFn: () => base44.entities.User.list(),
+  // Only the quote's creator is needed — the read asks for that one record.
+  const { data: quoteCreators = [] } = useQuery({
+    queryKey: ['quoteCreator', quote?.created_by_id],
+    queryFn: () => base44.entities.User.filter({ id: quote.created_by_id }),
     enabled: !!quote?.created_by_id,
   });
-  const creatorUser = allUsers.find(u => u.id === quote?.created_by_id);
+  const creatorUser = quoteCreators[0];
 
   const roughListQuery = useQuery({
     queryKey: ['roughMaterialLists', quote?.quote_number],
@@ -212,7 +213,7 @@ export default function MaterialOrder() {
   // Optional materials (is_optional) are held back from PO generation until
   // converted to required in the Quote Builder — exclude them from the sendable list.
   const validMaterials = materials.filter(m => m.material && !m.is_optional);
-  const validServices = services.filter(s => s.line_item_name);
+  const validServices = services;
 
   // AFS material changes live on the AFS add-on child quote (archived
   // MaterialLineItems + AFS Adjustment ServiceLineItems). Surface the

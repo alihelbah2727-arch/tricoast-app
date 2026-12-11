@@ -136,7 +136,8 @@ export default function Operator() {
     queryKey: ['workSessions', selectedEmployee],
     queryFn: () => base44.entities.WorkSession.filter({
       employee_id: selectedEmployee,
-      date: new Date().toISOString().split('T')[0]
+      date: new Date().toISOString().split('T')[0],
+      status: { $ne: 'finished' }
     }),
     enabled: !!selectedEmployee,
     staleTime: 30 * 1000,
@@ -145,7 +146,10 @@ export default function Operator() {
   // Todas as sessões ativas hoje (para bloquear máquinas em uso)
   const { data: allActiveSessions = [] } = useQuery({
     queryKey: ['workSessions-active-today'],
-    queryFn: () => base44.entities.WorkSession.filter({ date: new Date().toISOString().split('T')[0] }),
+    queryFn: () => base44.entities.WorkSession.filter({
+      date: new Date().toISOString().split('T')[0],
+      status: { $ne: 'finished' }
+    }),
     staleTime: 30 * 1000,
     refetchInterval: 30 * 1000,
   });
@@ -154,7 +158,11 @@ export default function Operator() {
 
   const { data: timeRecords = [] } = useQuery({
     queryKey: ['timeRecords', selectedEmployee, localToday],
-    queryFn: () => base44.entities.TimeRecord.filter({ employee_id: selectedEmployee }),
+    queryFn: () => base44.entities.TimeRecord.filter({
+      employee_id: selectedEmployee,
+      type: 'entrada',
+      timestamp: { $gte: `${localToday}T00:00:00` }
+    }),
     enabled: !!selectedEmployee && selectedWorkerType === 'employee',
     staleTime: 2 * 60 * 1000,
   });
@@ -180,13 +188,13 @@ export default function Operator() {
     ? machines.filter(m => !m.company_id || m.company_id === effectiveUnitId)
     : machines;
 
-  const activeSession = sessions.find(s => s.status !== 'finished');
+  const activeSession = sessions[0];
 
   // Máquinas em uso por outras sessões ativas hoje (excluindo a sessão do próprio colaborador)
   const machinesInUse = useMemo(() => {
     const map = {};
     allActiveSessions
-      .filter(s => s.status !== 'finished' && s.employee_id !== selectedEmployee)
+      .filter(s => s.employee_id !== selectedEmployee)
       .forEach(s => {
         const worker = [...employees, ...contractors].find(w => w.id === s.employee_id);
         const workerName = worker?.name || 'outro colaborador';
@@ -196,12 +204,7 @@ export default function Operator() {
       });
     return map;
   }, [allActiveSessions, selectedEmployee, employees, contractors]);
-  const hasClockedIn = selectedWorkerType === 'contractor' ? true : timeRecords.some(tr => {
-    if (tr.type !== 'entrada') return false;
-    if (!tr.timestamp) return false;
-    const recordDate = new Date(tr.timestamp).toLocaleDateString('en-CA');
-    return recordDate === localToday;
-  });
+  const hasClockedIn = selectedWorkerType === 'contractor' ? true : timeRecords.length > 0;
 
   // --- HELPERS ---
   const getRemainingQty = (batchId, opId) => {

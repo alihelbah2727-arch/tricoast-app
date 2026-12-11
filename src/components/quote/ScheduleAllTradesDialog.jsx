@@ -293,10 +293,12 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
 
       // Removing the contractor takes the trade off that crew's schedule too.
       if (!contractorName) {
-        const tasks = await base44.entities.ScheduleTask.filter({ quote_id: quote.id });
-        tasks
-          .filter(tk => tk.assigned_contractor_name && tk.trade === trade)
-          .forEach(tk => updates.push(base44.entities.ScheduleTask.update(tk.id, { assigned_contractor_name: null, assigned_contractor_names: [] })));
+        const tasks = await base44.entities.ScheduleTask.filter({
+          quote_id: quote.id,
+          trade,
+          assigned_contractor_name: { $nin: [null, ''] },
+        });
+        tasks.forEach(tk => updates.push(base44.entities.ScheduleTask.update(tk.id, { assigned_contractor_name: null, assigned_contractor_names: [] })));
       }
       if (updates.length > 0) await Promise.all(updates);
 
@@ -482,9 +484,12 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       // A scheduled task is an assignment too — unassign the removed trades'
       // tasks so an existing task can't keep the job on their board.
       if (removedTrades.length > 0) {
-        const tasks = await base44.entities.ScheduleTask.filter({ quote_id: quote.id });
+        const tasks = await base44.entities.ScheduleTask.filter({
+          quote_id: quote.id,
+          trade: { $in: removedTrades },
+          assigned_contractor_name: { $nin: [null, ''] },
+        });
         const taskUpdates = tasks
-          .filter(tk => tk.assigned_contractor_name && removedTrades.includes(tk.trade))
           .map(tk => base44.entities.ScheduleTask.update(tk.id, { assigned_contractor_name: null, assigned_contractor_names: [] }));
         if (taskUpdates.length > 0) await Promise.all(taskUpdates);
       }
