@@ -713,7 +713,7 @@ export default function SignedContracts({ initialTab = 'signed' }) {
                             </span>
                           ) : q.signed_contract_url ? (
                             <a href={q.signed_contract_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-xs text-emerald-700 font-medium bg-emerald-50 border border-emerald-200 rounded px-2 py-1 hover:bg-emerald-100">
-                              <ExternalLink className="w-3 h-3" /> Manual Upload
+                              <ExternalLink className="w-3 h-3" /> {q.signed_contract_uploaded_by ? 'Manual Upload' : 'Signed Contract'}
                             </a>
                           ) : (
                             <>
