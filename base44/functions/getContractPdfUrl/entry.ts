@@ -99,10 +99,16 @@ Deno.serve(async (req) => {
       return `${s.line_item_name}${d !== s.line_item_name ? ' – ' + d : ''}<br>`;
     }).join('');
 
+    // A material is priced EITHER by unit price OR by allowance: a quote priced
+    // with unit prices carries a material_allowance of 0, so reading the
+    // allowance alone printed $0.00 for every line. Use the unit price when
+    // there is one and fall back to the allowance.
     const materialRowsHtml = validMaterials.map(m => {
       const qty = m.quantity || 1;
-      const allowance = m.material_allowance || 0;
-      return `<tr><td>${qty}</td><td>${m.sku || ''}</td><td><strong>${m.material}</strong></td><td>${formatCurrency(allowance * qty)}</td></tr>`;
+      const unitPrice = Number(m.unit_price || 0);
+      const allowance = Number(m.material_allowance || 0);
+      const lineAmount = unitPrice > 0 ? unitPrice * qty : allowance * qty;
+      return `<tr><td>${qty}</td><td>${m.sku || ''}</td><td><strong>${m.material}</strong></td><td>${formatCurrency(lineAmount)}</td></tr>`;
     }).join('');
 
     const isAlberta = quote.region === 'Calgary' || quote.region === 'Edmonton';
