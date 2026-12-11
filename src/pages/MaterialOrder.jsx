@@ -164,11 +164,20 @@ export default function MaterialOrder() {
     }
   }, [roughItems.length, pollingForItems]);
 
-  // Poll for rough items when generating — covers both list-not-yet-created and items-not-yet-created cases
+  // Poll for rough items when generating — covers both list-not-yet-created and items-not-yet-created cases.
+  // This waits on the generation job, so it keeps its pace until the items arrive and then stops;
+  // it also gives up after a few minutes instead of refreshing forever if generation never lands
+  // (the Refresh buttons on the PO views re-read on demand).
   useEffect(() => {
     if (!pollingForItems) return;
     if (roughItems.length > 0) return; // already arrived, stop
+    const deadline = Date.now() + 5 * 60 * 1000;
     const interval = setInterval(() => {
+      if (Date.now() > deadline) {
+        clearInterval(interval);
+        setPollingForItems(false);
+        return;
+      }
       queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quote?.quote_number] });
       queryClient.invalidateQueries({ queryKey: ['roughMaterialItems', latestRoughList?.id] });
     }, 4000);
@@ -196,13 +205,9 @@ export default function MaterialOrder() {
     try {
       await base44.functions.invoke('generateRoughMaterialsOnP1', { quote_id: quote.id });
       toast.success('Rough materials generation started — this may take a moment');
-      // Start polling for the list to appear
+      // The polling effect above watches for the list and its items and stops when they
+      // arrive, so turning it on here is all this needs — no second timer of its own.
       setPollingForItems(true);
-      const interval = setInterval(() => {
-        queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quote.quote_number] });
-        queryClient.invalidateQueries({ queryKey: ['roughMaterialItems', latestRoughList?.id] });
-      }, 4000);
-      setTimeout(() => clearInterval(interval), 120000); // stop after 2 min
     } catch {
       toast.error('Failed to trigger rough materials generation');
     } finally {

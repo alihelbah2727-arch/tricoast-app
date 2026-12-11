@@ -22,7 +22,9 @@ export const PHASE_CANCELLED = 'cancelled';
 export const PHASE_FAILED = 'failed';
 
 const NOTICE_MS = 9000;
-const POLL_MS = 5000;
+// Safety net only: the queued record's own events drive the bar, so this slow
+// poll just covers a missed event. It stops as soon as the send is terminal.
+const POLL_MS = 30000;
 
 const isTerminal = (status) => ['sent', 'delivered', 'cancelled', 'failed'].includes(status);
 
@@ -49,21 +51,34 @@ export default function useUndoableSend({ autoAttach = true, excludeKinds = [] }
   }, [pending?.scheduled_for, pending?.id]);
 
   // Follow the record until it leaves the queue, so the bar reports the real outcome.
+  // The queue record is written on the server, so its own events carry the change;
+  // a slow safety poll covers a missed event, and both stop once the send is terminal.
   useEffect(() => {
     if (!pending?.id || isTerminal(pending.status)) return undefined;
+    const id = pending.id;
     let alive = true;
+    const apply = (record) => {
+      if (!alive || !record) return;
+      setPending((prev) => (prev ? { ...prev, ...record } : record));
+    };
     const poll = async () => {
       try {
-        const record = await base44.entities.ScheduledEmail.get(pending.id);
-        if (alive && record) setPending((prev) => (prev ? { ...prev, ...record } : record));
+        const record = await base44.entities.ScheduledEmail.get(id);
+        apply(record);
       } catch (_) {
         /* transient — the next poll retries */
       }
     };
+    const unsubscribe = base44.entities.ScheduledEmail.subscribe((event) => {
+      if (event?.type === 'delete') return;
+      if (event?.data?.id !== id) return;
+      apply(event.data);
+    });
     const interval = setInterval(poll, POLL_MS);
     poll();
     return () => {
       alive = false;
+      unsubscribe?.();
       clearInterval(interval);
     };
   }, [pending?.id, pending?.status]);

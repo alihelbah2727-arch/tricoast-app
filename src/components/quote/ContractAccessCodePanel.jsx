@@ -41,15 +41,21 @@ export default function ContractAccessCodePanel({ quoteId, customerPhone }) {
     }
   };
 
-  // A code is issued when the contract is sent, so the panel picks it up on its
-  // own — refreshed on focus and while the quote stays open.
+  // A code is issued when the contract is sent, so the panel follows the code
+  // records themselves: it reloads when one is created or updated for this quote,
+  // and on focus. No timer, so an open quote sends no requests of its own.
   useEffect(() => {
     load();
-    const timer = setInterval(load, 15000);
+    const unsubscribe = base44.entities.ContractAccessCode.subscribe((event) => {
+      if (event?.type === 'delete') return;
+      const record = event?.data;
+      if (record?.quote_id && record.quote_id !== quoteId) return;
+      load();
+    });
     const onFocus = () => load();
     window.addEventListener('focus', onFocus);
     return () => {
-      clearInterval(timer);
+      unsubscribe?.();
       window.removeEventListener('focus', onFocus);
     };
   }, [quoteId]);
