@@ -15,11 +15,12 @@ const DAY_MS = 86400000;
 // Records read per page. The API caps a page at 500.
 const PAGE_LIMIT = 500;
 
-// The platform allows 150 delete requests per 30 seconds per caller, so the deletes are
-// paced under that with headroom for a run that starts while the previous one's window is
-// still open: a burst is refused outright and wastes the invocation.
+// The platform allows 150 delete requests per 30 seconds per caller, and one batch delete
+// can count as more than one request when the batch is large. The deletes are therefore
+// paced at roughly a third of that ceiling, so even a run that overlaps another, or a batch
+// that counts several times, stays under the limit instead of being refused outright.
 const DELETE_WINDOW_MS = 30000;
-const DELETE_WINDOW_MAX = 120;
+const DELETE_WINDOW_MAX = 45;
 
 // The history is split into this many date ranges that are pruned at the same time, so the
 // oldest results are cleared several times faster than one page at a time would allow.
@@ -94,7 +95,9 @@ async function pruneRange(svc, fromIso, toIso, protectedBatches, protectedCommit
         return { prunedRows, prunedBatches, cleared, pages, failures, stopReason };
       }
       let removed = false;
-      for (let attempt = 1; attempt <= 3 && !removed; attempt += 1) {
+      // One patient retry only: a refused batch is waited out and then left for the next
+      // invocation rather than retried in a burst that keeps the caller over its limit.
+      for (let attempt = 1; attempt <= 2 && !removed; attempt += 1) {
         try {
           await svc.QARegressionResult.deleteMany({ batch_id: batchId });
           removed = true;
@@ -102,10 +105,10 @@ async function pruneRange(svc, fromIso, toIso, protectedBatches, protectedCommit
           const message = String(error?.message || error);
           failures += 1;
           stopReason = 'delete: ' + message.slice(0, 120);
-          // A refused batch is paced again and retried; any other error ends this range so
-          // the next invocation can pick it up instead of hammering the same request.
-          if (!/rate limit/i.test(message) || attempt === 3) break;
-          await new Promise((resolve) => setTimeout(resolve, 5000));
+          // A refused batch is paced again after a longer pause; any other error ends this
+          // range so the next invocation can pick it up instead of hammering the request.
+          if (!/rate limit/i.test(message) || attempt === 2) break;
+          await new Promise((resolve) => setTimeout(resolve, 15000));
           if (!(await takeSlot())) break;
         }
       }
