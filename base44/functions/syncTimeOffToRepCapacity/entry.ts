@@ -27,21 +27,20 @@ export default async function syncTimeOffToRepCapacity(req) {
 
     const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
 
-    // Fetch all time-off records for this employee
-    const records = await base44.asServiceRole.entities.TimeOffRecord.filter({
-      employee_email: employeeEmail,
-    });
-
     // A rep is only "on leave" for routing purposes when a leave is active today.
     // Future (Scheduled) leave does not block lead assignment until it starts.
-    const active = records
-      .filter((r) => r.status !== 'Cancelled' && r.status !== 'Completed')
-      .filter((r) => r.start_date && r.end_date && r.start_date <= today && r.end_date >= today)
-      .sort((a, b) => a.start_date.localeCompare(b.start_date));
+    // The window is applied by the read itself, so only today's leave comes back.
+    const active = await base44.asServiceRole.entities.TimeOffRecord.filter({
+      employee_email: employeeEmail,
+      status: { $nin: ['Cancelled', 'Completed'] },
+      start_date: { $lte: today },
+      end_date: { $gte: today },
+    });
+    const earliestActive = active.sort((a, b) => a.start_date.localeCompare(b.start_date))[0];
 
     const shouldBeOnLeave = active.length > 0;
-    const leaveStartDate = shouldBeOnLeave ? active[0].start_date : null;
-    const leaveEndDate = shouldBeOnLeave ? active[0].end_date : null;
+    const leaveStartDate = shouldBeOnLeave ? earliestActive.start_date : null;
+    const leaveEndDate = shouldBeOnLeave ? earliestActive.end_date : null;
 
     // Find the matching RepCapacityConfig by rep_email
     const capacityConfigs = await base44.asServiceRole.entities.RepCapacityConfig.list('-updated_date', 500);

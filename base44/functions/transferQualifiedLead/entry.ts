@@ -44,8 +44,9 @@ Deno.serve(async (req) => {
     }
 
     // Find consultant business number (prefer a business routing number over personal).
-    const users = await base44.asServiceRole.entities.User.list();
-    const consultant = users.find((u) => u.email === log.consultant_email);
+    const consultant = log.consultant_email
+      ? (await base44.asServiceRole.entities.User.filter({ email: log.consultant_email }))[0]
+      : undefined;
     const transferNumber = consultant?.phone || '';
     if (!transferNumber) {
       await base44.asServiceRole.entities.Notification.create({

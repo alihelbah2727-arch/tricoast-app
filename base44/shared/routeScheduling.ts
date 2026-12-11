@@ -78,8 +78,12 @@ export async function geocodeAddress(base44: any, address: string): Promise<{ la
   if (!key) return null;
   let staleRowId: string | null = null;
   try {
-    const cached = await base44.asServiceRole.entities.GeocodeCache.filter({ address_key: key });
-    const row = cached?.find((r: any) => typeof r.lat === "number" && typeof r.lng === "number");
+    const cached = await base44.asServiceRole.entities.GeocodeCache.filter({
+      address_key: key,
+      lat: { $ne: null },
+      lng: { $ne: null },
+    });
+    const row = cached?.[0];
     if (row) {
       if (isInCanada(row.lat, row.lng)) return { lat: row.lat, lng: row.lng };
       // A stored point outside Canada is a bad match from an earlier lookup (a

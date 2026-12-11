@@ -18,12 +18,10 @@ function getProgress(emp) {
 export default function OnboardingStatusWidget() {
   const navigate = useNavigate();
 
-  const { data: employees = [] } = useQuery({
-    queryKey: ['employees'],
-    queryFn: () => base44.entities.Employee.list(),
+  const { data: pending = [] } = useQuery({
+    queryKey: ['employees', 'pending-onboarding'],
+    queryFn: () => base44.entities.Employee.filter({ status: 'Pending Onboarding' }),
   });
-
-  const pending = employees.filter(e => e.status === 'Pending Onboarding');
   const inProgress = pending.filter(e => {
     const { done } = getProgress(e);
     return done > 0;

@@ -75,9 +75,20 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onboardingPreset]);
 
+  // The roster arrives already narrowed to the tab, region and status on screen;
+  // only the typed search and the office/field split stay in the list below.
   const { data: employees = [], isLoading } = useQuery({
-    queryKey: ['employees', regionFilter, departmentFilter],
-    queryFn: () => base44.entities.Employee.list(),
+    queryKey: ['employees', regionFilter, departmentFilter, activeTab, filterStatus],
+    queryFn: () => base44.entities.Employee.filter({
+      ...(regionFilter && regionFilter !== 'All Regions' ? { region: regionFilter } : {}),
+      ...(activeTab === 'archived'
+        ? { is_archived: true }
+        : {
+          is_archived: { $ne: true },
+          ...(activeTab === 'inactive' ? { status: 'Terminated' } : { status: { $ne: 'Terminated' } }),
+        }),
+      ...(filterStatus ? { status: filterStatus } : {}),
+    }),
   });
 
   const { data: timeOffRecords = [] } = useQuery({

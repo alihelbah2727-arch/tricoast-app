@@ -2,19 +2,32 @@ import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Plane, CalendarDays, Users } from 'lucide-react';
-import { isActiveLeave, isUpcomingLeave, formatDateRange, getLeaveDays, LEAVE_TYPE_COLORS } from '@/lib/timeOffUtils';
+import { format } from 'date-fns';
+import { formatDateRange, getLeaveDays, LEAVE_TYPE_COLORS } from '@/lib/timeOffUtils';
 
 export default function WhoIsOutWidget() {
-  const { data: records = [], isLoading } = useQuery({
-    queryKey: ['timeOff-all'],
-    queryFn: () => base44.entities.TimeOffRecord.list(),
+  // Both lists are read already narrowed to their date window: leave that covers
+  // today, and the next five leaves still to come.
+  const today = format(new Date(), 'yyyy-MM-dd');
+
+  const { data: active = [], isLoading } = useQuery({
+    queryKey: ['timeOff-all', 'active', today],
+    queryFn: () => base44.entities.TimeOffRecord.filter({
+      status: { $nin: ['Cancelled', 'Completed'] },
+      start_date: { $lte: today },
+      end_date: { $gte: today },
+    }),
   });
 
-  const active = records.filter(r => isActiveLeave(r));
-  const upcoming = records
-    .filter(r => isUpcomingLeave(r))
-    .sort((a, b) => new Date(a.start_date) - new Date(b.start_date))
-    .slice(0, 5);
+  const { data: upcoming = [] } = useQuery({
+    queryKey: ['timeOff-all', 'upcoming', today],
+    queryFn: () => base44.entities.TimeOffRecord
+      .filter(
+        { status: { $ne: 'Cancelled' }, start_date: { $gt: today } },
+        { sort: 'start_date', limit: 5 },
+      )
+      .then(page => (Array.isArray(page) ? page : page?.items) || []),
+  });
 
   if (isLoading) {
     return (

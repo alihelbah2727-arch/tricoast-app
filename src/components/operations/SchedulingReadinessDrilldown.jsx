@@ -11,17 +11,20 @@ export default function SchedulingReadinessDrilldown() {
   const { data: readiness, isLoading } = useQuery({
     queryKey: ['scheduling-readiness-drilldown'],
     queryFn: async () => {
-      const quotes = await base44.entities.Quote.list();
-      
-      const soldQuotes = quotes.filter(q => 
-        ['Sold', 'Sold Paid in Full'].includes(q.status) && q.is_active !== false
-      );
+      // Sold jobs are counted by the reads; only the blocked ones are fetched,
+      // because their missing-item notes feed the breakdown below.
+      const sold = { status: { $in: ['Sold', 'Sold Paid in Full'] }, is_active: { $ne: false } };
+      const [totalSold, readyCount, notReadyPage] = await Promise.all([
+        base44.entities.Quote.count(sold),
+        base44.entities.Quote.count({ ...sold, scheduling_ready: true }),
+        base44.entities.Quote.filter({ ...sold, scheduling_ready: { $ne: true } }, { limit: 5000 }),
+      ]);
 
-      const readyQuotes = soldQuotes.filter(q => q.scheduling_ready === true);
-      const notReadyQuotes = soldQuotes.filter(q => q.scheduling_ready !== true);
+      const notReadyQuotes = (Array.isArray(notReadyPage) ? notReadyPage : notReadyPage?.items) || [];
+      const notReadyCount = totalSold - readyCount;
 
-      const readinessRate = soldQuotes.length > 0 
-        ? Math.round((readyQuotes.length / soldQuotes.length) * 100) 
+      const readinessRate = totalSold > 0
+        ? Math.round((readyCount / totalSold) * 100)
         : 0;
 
       // Group missing items
@@ -41,9 +44,9 @@ export default function SchedulingReadinessDrilldown() {
         .map(([item, count]) => ({ item, count }));
 
       return {
-        totalSold: soldQuotes.length,
-        readyCount: readyQuotes.length,
-        notReadyCount: notReadyQuotes.length,
+        totalSold,
+        readyCount,
+        notReadyCount,
         readinessRate,
         topMissingItems,
       };

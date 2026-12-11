@@ -19,7 +19,7 @@ export default function JobDocuments({ quoteId, quoteNumber }) {
   // Fetch all non-photo attachments for this quote
   const { data: attachments = [], isLoading: loadingAttachments } = useQuery({
     queryKey: ['job-docs-attachments', quoteId],
-    queryFn: () => base44.entities.QuoteAttachment.filter({ quote_id: quoteId }),
+    queryFn: () => base44.entities.QuoteAttachment.filter({ quote_id: quoteId, file_url: { $nin: ['', null] } }),
     enabled: !!quoteId && open,
   });
 
@@ -52,7 +52,6 @@ export default function JobDocuments({ quoteId, quoteNumber }) {
 
   // Every Quote Builder attachment (photos, drawings and files) — Photos & Drawings section
   attachments
-    .filter(a => a.file_url)
     .forEach(a => {
       docs.push({
         id: `att-${a.id}`,

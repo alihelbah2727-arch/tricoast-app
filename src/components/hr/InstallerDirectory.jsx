@@ -25,9 +25,20 @@ export default function InstallerDirectory({ regionFilter = 'All Regions' }) {
   const [filterStatus, setFilterStatus] = useState('');
   const [sortBy, setSortBy] = useState('name_asc');
 
+  // Only installers matching the trade and status picked on screen are read;
+  // the typed search and the chosen sort stay in the list below.
   const { data: installers = [], isLoading } = useQuery({
-    queryKey: ['installers', regionFilter],
-    queryFn: () => base44.entities.Installer.list(),
+    queryKey: ['installers', regionFilter, filterTrade, filterStatus],
+    queryFn: () => base44.entities.Installer.filter({
+      ...(filterTrade ? { trade: filterTrade } : {}),
+      ...(filterStatus === 'active'
+        ? { is_active: true, is_restricted: { $ne: true } }
+        : filterStatus === 'restricted'
+          ? { is_restricted: true }
+          : filterStatus === 'inactive'
+            ? { is_active: { $ne: true } }
+            : {}),
+    }),
   });
 
   const { data: vendors = [] } = useQuery({
