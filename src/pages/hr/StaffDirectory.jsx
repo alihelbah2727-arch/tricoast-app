@@ -6,6 +6,7 @@ import EmployeeDirectory from '@/components/hr/EmployeeDirectory';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { SALES_ONBOARDING_STEPS, OFFICE_ONBOARDING_STEPS } from '@/components/hr/OnboardingTrackerPanel';
+import { collectAllPages } from '@/lib/kpiPaging';
 
 const REGIONS = ['All Regions', 'Ontario', 'British Columbia', 'Calgary', 'Edmonton', 'National'];
 
@@ -66,9 +67,14 @@ export default function StaffDirectory() {
     );
   }, [location.state?.startOnboarding]);
 
+  // The onboarding tiles count the whole roster, so every employee is read —
+  // page by page with the cursor instead of stopping at the first page.
   const { data: employees = [] } = useQuery({
     queryKey: ['employees'],
-    queryFn: () => base44.entities.Employee.list(),
+    queryFn: () => collectAllPages((cursor, pageSize) => base44.entities.Employee.list({
+      limit: pageSize,
+      ...(cursor ? { cursor } : {}),
+    })).then((result) => result.items),
   });
 
   return (
