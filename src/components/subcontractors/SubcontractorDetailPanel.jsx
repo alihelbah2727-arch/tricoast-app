@@ -716,13 +716,12 @@ function BadgePreviewModal({ badge, installerName, onClose }) {
   );
 }
 
-function HomeDepotBadgesSection({ subcontractor }) {
-  const subcontractorId = subcontractor.id;
+function HomeDepotBadgesSection({ subcontractorId }) {
   const [previewBadge, setPreviewBadge] = useState(null);
 
   // Only installers that actually hold Home Depot badge data are fetched; the
   // read applies that rule instead of trimming a full installer list here.
-  const { data: entityInstallers = [] } = useQuery({
+  const { data: badgeInstallers = [] } = useQuery({
     queryKey: ['installers', subcontractorId, 'badges'],
     queryFn: () => base44.entities.Installer.filter({
       vendor_id: subcontractorId,
@@ -735,34 +734,7 @@ function HomeDepotBadgesSection({ subcontractor }) {
     enabled: !!subcontractorId,
   });
 
-  // Installers typed straight onto the subcontractor record have no Installer
-  // record, so their badges and badge documents are merged in here; an installer
-  // that already has a record keeps that record's badges so nothing is listed twice.
-  const normName = (n) => (n || '').toLowerCase().replace(/\s+/g, ' ').trim();
-  const hasBadgeData = (i) => (i.home_depot_badges || []).length > 0
-    || !!(i.home_depot_badge_expiry || '').trim()
-    || !!(i.home_depot_badge_document_url || '').trim();
-  const byName = new Map();
-  entityInstallers.forEach(i => byName.set(normName(i.name), i));
-  (subcontractor.installers || []).forEach(i => {
-    if (!hasBadgeData(i)) return;
-    const key = normName(i.name);
-    const existing = byName.get(key);
-    if (!existing || !hasBadgeData(existing)) byName.set(key, i);
-  });
-  const badgeInstallers = [...byName.values()].filter(hasBadgeData);
-
-  if (badgeInstallers.length === 0) {
-    return (
-      <div className="pt-6 border-t">
-        <h4 className="text-sm font-semibold flex items-center gap-2 mb-3">
-          <BadgeCheck className="w-4 h-4 text-primary" />
-          Home Depot Badges
-        </h4>
-        <p className="text-sm text-muted-foreground italic">No Home Depot badges on file.</p>
-      </div>
-    );
-  }
+  if (badgeInstallers.length === 0) return null;
 
   return (
     <div className="pt-6 border-t">
@@ -799,7 +771,7 @@ function HomeDepotBadgesSection({ subcontractor }) {
             const expired = daysLeft !== null && daysLeft < 0;
             const expiringSoon = daysLeft !== null && daysLeft >= 0 && daysLeft <= 30;
             return (
-              <div key={`${inst.id || normName(inst.name)}-${bi}`} className={`rounded-lg border p-3 ${expired ? 'bg-red-50 border-red-200' : expiringSoon ? 'bg-amber-50 border-amber-200' : 'bg-card border-border'}`}>
+              <div key={`${inst.id}-${bi}`} className={`rounded-lg border p-3 ${expired ? 'bg-red-50 border-red-200' : expiringSoon ? 'bg-amber-50 border-amber-200' : 'bg-card border-border'}`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <BadgeCheck className={`w-4 h-4 shrink-0 ${expired ? 'text-red-500' : expiringSoon ? 'text-amber-500' : 'text-primary'}`} />
@@ -1318,7 +1290,7 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
             onRequestDocuments={(preselectId) => setRequestDocs({ preselectId })}
           />
 
-          <HomeDepotBadgesSection subcontractor={subcontractor} />
+          <HomeDepotBadgesSection subcontractorId={subcontractor.id} />
 
           <div className="pt-6 border-t">
             <div className="flex items-center justify-between mb-3">
