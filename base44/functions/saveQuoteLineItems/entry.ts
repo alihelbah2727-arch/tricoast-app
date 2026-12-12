@@ -264,6 +264,20 @@ export default async function(req) {
     // whole write on a string value, which failed every service line in the save.
     // Coerce the numeric fields here so a half-typed field can never block a save;
     // a blank quantity is 1, blank amounts are 0.
+    // Editor-only markers (the BC general permit tag, the AFS comparison keys a
+    // configurator row carries) and the legacy afs_original_* / afs_new_* snapshot
+    // keys have no field on ServiceLineItem or MaterialLineItem: sending them only
+    // made the platform drop them and report it. Stripped before the write so a
+    // save carries nothing the record cannot hold.
+    const stripTransient = (row) => {
+      const out = {};
+      Object.keys(row || {}).forEach((k) => {
+        if (k.startsWith('_')) return;
+        if (/^afs_(original|new)_/.test(k)) return;
+        out[k] = row[k];
+      });
+      return out;
+    };
     const svcNumber = (v, fallback) => {
       if (v === '' || v === null || v === undefined) return fallback;
       const n = Number(v);
@@ -299,7 +313,7 @@ export default async function(req) {
     await Promise.all(svcToDelete.map((s) => retryWithBackoff(() => base44.asServiceRole.entities.ServiceLineItem.delete(s.id)).catch(() => {})));
     const savedServices = await Promise.all((Array.isArray(services) ? services : []).map((s) => {
       const { _key, id, created_date, updated_date, created_by, ...sData } = s;
-      const payload = { ...coerceServiceNumbers(sData), quote_id: quoteId, is_optional: s.is_optional ?? false };
+      const payload = { ...coerceServiceNumbers(stripTransient(sData)), quote_id: quoteId, is_optional: s.is_optional ?? false };
       if (!payload.client_row_id && s?._key != null) payload.client_row_id = String(s._key);
       const match = svcClaims.get(rowIdentity(s)) || claimRow(payload, oldSvcById, oldSvcByCid);
       if (match) {
@@ -344,7 +358,7 @@ export default async function(req) {
     await Promise.all(matToDelete.map((m) => retryWithBackoff(() => base44.asServiceRole.entities.MaterialLineItem.delete(m.id)).catch(() => {})));
     const savedMaterials = await Promise.all((Array.isArray(materials) ? materials : []).map((m) => {
       const { _key, id, created_date, updated_date, created_by, ...mData } = m;
-      const payload = { ...coerceMaterialNumbers(mData), quote_id: quoteId };
+      const payload = { ...coerceMaterialNumbers(stripTransient(mData)), quote_id: quoteId };
       if (!payload.client_row_id && m?._key != null) payload.client_row_id = String(m._key);
       const match = matClaims.get(rowIdentity(m)) || claimRow(payload, oldMatById, oldMatByCid);
       if (match) {

@@ -15,7 +15,18 @@
 
 const stripLine = (o) => {
   const { _key, created_date, updated_date, created_by, ...rest } = o;
-  return rest;
+  // Screen-only markers (the BC general permit tag the condo toggle adds, the AFS
+  // comparison keys a configurator row carries) and the legacy afs_original_* /
+  // afs_new_* snapshot keys have no field on the line-item collections. They used
+  // to ride along with the save and be dropped on write, so they are stripped
+  // here: a save only carries fields the record actually holds.
+  const out = {};
+  Object.keys(rest).forEach((k) => {
+    if (k.startsWith('_')) return;
+    if (/^afs_(original|new)_/.test(k)) return;
+    out[k] = rest[k];
+  });
+  return out;
 };
 
 const rowCid = (r) => (r?.client_row_id ? String(r.client_row_id) : (r?._key != null ? String(r._key) : undefined));
