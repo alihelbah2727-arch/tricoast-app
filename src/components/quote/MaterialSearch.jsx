@@ -137,7 +137,7 @@ export default function MaterialSearch({ value, materials, onChange, disabled, t
     }
   };
 
-  const dropdownHeight = hdResults.length > 0 ? 560 : (onCreateMaterial ? 350 : 280);
+  const dropdownHeight = hdResults.length > 0 ? 620 : (onCreateMaterial ? 470 : 400);
 
   return (
     <div ref={containerRef} className="relative flex-1">
@@ -151,7 +151,7 @@ export default function MaterialSearch({ value, materials, onChange, disabled, t
         <Search className="w-3 h-3 text-muted-foreground shrink-0" />
       </div>
       {open && (
-        <div className="fixed z-[100] bg-popover border border-border rounded-md shadow-lg min-w-[300px] max-w-[480px] overflow-hidden"
+        <div className="fixed z-[100] bg-popover border border-border rounded-md shadow-lg overflow-hidden" data-testid="material-search-list"
           style={(() => {
             const rect = containerRef.current?.getBoundingClientRect();
             const DROPDOWN_HEIGHT = dropdownHeight;
@@ -159,7 +159,9 @@ export default function MaterialSearch({ value, materials, onChange, disabled, t
             const openUpward = rect ? spaceBelow < DROPDOWN_HEIGHT && rect.top > DROPDOWN_HEIGHT : false;
             return {
               top: openUpward ? Math.max(8, rect.top - DROPDOWN_HEIGHT - 4) : (rect ? rect.bottom + 4 : 0),
-              left: rect ? rect.left : 0,
+              left: rect ? Math.max(8, Math.min(rect.left, window.innerWidth - Math.max(640, rect.width) - 8)) : 0,
+              // New UI: wide enough to line the columns up under the field
+              width: rect ? Math.min(window.innerWidth - 16, Math.max(640, rect.width)) : 640,
               maxHeight: DROPDOWN_HEIGHT,
             };
           })()}>
@@ -269,7 +271,12 @@ export default function MaterialSearch({ value, materials, onChange, disabled, t
               Materials catalog{filtered.length > 0 ? ` · ${filtered.length}` : ''}
             </span>
           </div>
-          <div ref={listRef} className={`${hdResults.length > 0 ? 'max-h-40' : 'max-h-52'} overflow-y-auto`} role="listbox">
+          {filtered.length > 0 && (
+            <div className="grid grid-cols-[1fr_150px_150px_90px] gap-3 border-b bg-muted/40 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              <span>Material</span><span>SKU</span><span>Store / type</span><span className="text-right">Unit $</span>
+            </div>
+          )}
+          <div ref={listRef} className={`${hdResults.length > 0 ? 'max-h-44' : 'max-h-72'} overflow-y-auto [scrollbar-width:thin]`} role="listbox">
             {filtered.length === 0 ? (
               <div className="px-3 py-2 text-sm text-muted-foreground">
                 {!hdSearch
@@ -289,15 +296,20 @@ export default function MaterialSearch({ value, materials, onChange, disabled, t
                   onMouseEnter={() => setFocusedIndex(index)}
                   onMouseDown={e => { e.preventDefault(); selectItem(m); }}
                 >
-                  <div className="font-medium">
-                    {m.name}
-                    {m.personal && (
-                      <span className="ml-1.5 align-middle text-[9px] font-semibold px-1 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200">
-                        Mine
-                      </span>
-                    )}
+                  <div className="grid grid-cols-[1fr_150px_150px_90px] items-baseline gap-3">
+                    <div className="min-w-0">
+                      <span className="font-medium">{m.name}</span>
+                      {m.personal && (
+                        <span className="ml-1.5 align-middle text-[9px] font-semibold px-1 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200">
+                          Mine
+                        </span>
+                      )}
+                      {m.description && m.description !== m.name && <div className="truncate text-xs text-muted-foreground" title={m.description}>{m.description}</div>}
+                    </div>
+                    <span className="truncate font-mono text-xs text-muted-foreground" title={m.sku || ''}>{m.sku || '—'}</span>
+                    <span className="truncate text-xs text-muted-foreground">{[m.store, m.material_type || m.category].filter(Boolean).join(' · ') || '—'}</span>
+                    <span className="text-right text-xs tabular-nums">{typeof m.unit_price === 'number' && m.unit_price > 0 ? `$${m.unit_price.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—'}</span>
                   </div>
-                  {m.sku && <div className="text-xs text-muted-foreground">SKU: {m.sku}</div>}
                 </div>
               ))
             )}

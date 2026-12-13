@@ -15,7 +15,9 @@
         "email",
         "status_change",
         "note",
-        "material_shopping"
+        "material_shopping",
+        "team_note",
+        "site_visit"
       ],
       "description": "Type of activity. material_shopping = shopping for materials with the customer."
     },
@@ -26,6 +28,19 @@
     "notes": {
       "type": "string",
       "description": "Details about the interaction"
+    },
+    "call_outcome": {
+      "type": "string",
+      "enum": ["spoke", "message", "no_answer"],
+      "description": "New UI: how a phone call went. spoke = the customer was reached; message = voicemail or message left; no_answer."
+    },
+    "completed_at": {
+      "type": "string",
+      "description": "New UI: when a follow-up was marked done."
+    },
+    "completed_by": {
+      "type": "string",
+      "description": "New UI: who marked the follow-up done (email)."
     },
     "follow_up_date": {
       "type": "string",

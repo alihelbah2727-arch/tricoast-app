@@ -23,12 +23,13 @@ export default function LeadSchedulingCard({
   return (
     <div className="rounded-lg border bg-card p-3 space-y-2">
       <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-        <CalendarClock className="w-3.5 h-3.5 text-primary" /> Progress Dates
+        <CalendarClock className="w-3.5 h-3.5 text-primary" /> Before the quote
       </p>
 
+      <div className="grid grid-cols-1 items-end gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-4">
       <div>
-        <Label className="text-[10px] uppercase tracking-wide text-muted-foreground flex items-center gap-1 mb-1">
-          <CalendarCheck className="w-3 h-3" /> Pre-qualifying
+        <Label title="The day the first phone call with the customer was logged. It fills in by itself on the first logged call." className="text-[10px] uppercase tracking-wide text-muted-foreground flex items-center gap-1 mb-1">
+          <CalendarCheck className="w-3 h-3" /> First call
         </Label>
         <input
           type="date"
@@ -39,7 +40,7 @@ export default function LeadSchedulingCard({
       </div>
 
       <div>
-        <Label className="text-[10px] uppercase tracking-wide text-muted-foreground flex items-center gap-1 mb-1">
+        <Label title="The day the consultant visits the home. Entering it creates the first quote automatically." className="text-[10px] uppercase tracking-wide text-muted-foreground flex items-center gap-1 mb-1">
           <CalendarClock className="w-3 h-3" /> Site visit
         </Label>
         <input
@@ -50,7 +51,7 @@ export default function LeadSchedulingCard({
         />
       </div>
 
-      <div className="flex items-center justify-between gap-2 min-w-0">
+      <div className="flex min-w-0 items-center justify-between gap-2 pb-1.5">
         <span className="text-xs text-muted-foreground inline-flex items-center gap-1 min-w-0">
           <Clock className="w-3 h-3 shrink-0" />
           <span className="truncate">
@@ -64,11 +65,6 @@ export default function LeadSchedulingCard({
         </button>
       </div>
 
-      {lead.quote_created_from_site_visit && (
-        <span className="inline-block text-[11px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-medium">
-          Quote created from site visit ✓
-        </span>
-      )}
 
       {canNotify && (
         <Button
@@ -77,12 +73,13 @@ export default function LeadSchedulingCard({
           variant="outline"
           disabled={!lead.site_visit_date || !lead.assigned_to_email || notifying}
           onClick={onNotifyRep}
-          className="w-full h-11 sm:h-7 text-xs gap-1.5"
+          className="h-11 w-full gap-1.5 text-xs sm:h-8"
         >
           {notifying ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
           Notify Rep
         </Button>
       )}
+      </div>
     </div>
   );
 }

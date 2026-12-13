@@ -2,6 +2,7 @@ import base44 from "@base44/vite-plugin"
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { fileURLToPath } from 'node:url'
+import http from 'node:http'
 
 // Backend test harness (tests/harness, core in server/platform): under vitest only, the Deno-style imports in
 // base44/functions and base44/shared resolve to in-process fakes. `test.alias` is
@@ -28,7 +29,13 @@ const backendTestAliases = [
 // and only for the local app id, so `npm run dev`, builds and Base44 deploys are
 // unaffected.
 const localBackendProxy = process.env.VITE_BASE44_APP_ID === 'local' && process.env.VITE_BASE44_APP_BASE_URL
-  ? { '/ws-user-apps': { target: process.env.VITE_BASE44_APP_BASE_URL, ws: true, changeOrigin: true } }
+  ? {
+      '/ws-user-apps': { target: process.env.VITE_BASE44_APP_BASE_URL, ws: true, changeOrigin: true },
+      // Same key the plugin registers for /api/apps; Vite merges the two. Without a kept-open
+      // connection to the local API, large answers (thousands of leads or quotes) stalled about
+      // half the time with their last few KB never delivered (Node 24 on Windows).
+      '^/api/(apps|app-logs)([/?]|$)': { agent: new http.Agent({ keepAlive: true, maxSockets: 64 }) },
+    }
   : undefined
 
 // https://vite.dev/config/

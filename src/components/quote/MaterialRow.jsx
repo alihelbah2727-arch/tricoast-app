@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
-import { Trash2, ChevronDown, Check, Plus, ArrowUpCircle, Store } from 'lucide-react';
+import { Trash2, ChevronDown, Check, Plus, ArrowUpCircle, Search } from 'lucide-react';
 import MaterialSearch from '@/components/quote/MaterialSearch';
 import SkuInput from '@/components/quote/SkuInput';
 import HdMaterialPanel from '@/components/quote/HdMaterialPanel';
@@ -45,24 +45,20 @@ export default function MaterialRow({
   });
 
   const gridCols = !hidePrices
-    ? 'grid-cols-[2fr_1fr_48px_64px_72px_72px_72px_28px_28px]'
-    : 'grid-cols-[2fr_1fr_48px_64px_72px_72px_28px_28px]';
+    ? 'grid-cols-[2fr_1fr_48px_64px_72px_72px_72px_28px_44px]'
+    : 'grid-cols-[2fr_1fr_48px_64px_72px_72px_28px_44px]';
   const cardGrid = 'grid-cols-4 md:grid-cols-2';
 
   return (
-    <div className={isOptional ? 'bg-amber-50/40' : (!item._complete ? 'bg-amber-50/30' : '')}>
+    <div className="lg:flex lg:items-start lg:gap-2">
+    <div className={`min-w-0 flex-1 ${isOptional ? 'bg-amber-50/40' : (!item._complete ? 'bg-amber-50/30' : '')}`}>
       {/* Desktop row */}
-      <div className={`hidden lg:grid items-center gap-2 px-2 py-1 ${gridCols}`}>
-        <div className="flex items-center gap-1 min-w-0">
+      <div className={`hidden lg:grid items-center gap-x-3 px-2 py-1.5 ${gridCols}`}>
+        <div className="flex items-center gap-1.5 min-w-0 pr-3">
           <MaterialSearch value={item.material} materials={finishedMaterials} onChange={(v, picked) => onUpdate(idx, 'material', v, picked)} disabled={readOnly || isSold} hdSearch={false} />
           {editable && (
-            <button type="button" className="w-6 h-7 flex items-center justify-center rounded border border-orange-300 bg-orange-50 text-orange-700 hover:bg-orange-100 shrink-0" title="Search Home Depot" onClick={() => setHdOpen(true)}>
-              <Store className="w-3 h-3" />
-            </button>
-          )}
-          {editable && (
-            <button type="button" className="w-6 h-7 flex items-center justify-center rounded border border-input hover:bg-accent/20 text-muted-foreground shrink-0" title="Add new material" onClick={() => onAddNewMaterial(idx)}>
-              <Plus className="w-3 h-3" />
+            <button type="button" className="h-7 inline-flex items-center gap-1 whitespace-nowrap rounded border border-orange-300 bg-orange-50 px-2 text-[11px] font-semibold text-orange-700 hover:bg-orange-100 shrink-0" title="Search Home Depot for this product, to fill in its SKU and price" onClick={() => setHdOpen(true)} data-testid="hd-search-button">
+              <Search className="w-3 h-3" /> Home Depot
             </button>
           )}
         </div>
@@ -83,11 +79,13 @@ export default function MaterialRow({
         <button type="button" className="w-7 h-7 flex items-center justify-center rounded hover:bg-muted text-muted-foreground transition-colors shrink-0" onClick={() => onToggle(rowKey)}>
           <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
         </button>
-        {editable && (
-          <button type="button" className="w-7 h-7 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive transition-colors shrink-0" onClick={() => onConfirmDelete(idx)}>
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
-        )}
+        {editable ? (
+          <div className="flex h-7 items-center justify-end border-l border-border pl-2">
+            <button type="button" title="Delete this line" className="w-7 h-7 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive transition-colors shrink-0" onClick={() => onConfirmDelete(idx)} data-testid="delete-material-line">
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        ) : <span />}
       </div>
 
       {/* Card row — tablet/mobile */}
@@ -98,13 +96,13 @@ export default function MaterialRow({
             <div className="flex items-center gap-1">
               <MaterialSearch value={item.material} materials={finishedMaterials} onChange={(v, picked) => onUpdate(idx, 'material', v, picked)} disabled={readOnly || isSold} triggerClassName="h-11" hdSearch={false} />
               {editable && (
-                <button type="button" className="w-11 h-11 flex items-center justify-center rounded border border-orange-300 bg-orange-50 text-orange-700 shrink-0" title="Search Home Depot" onClick={() => setHdOpen(true)}>
-                  <Store className="w-4 h-4" />
+                <button type="button" className="h-11 inline-flex items-center gap-1.5 whitespace-nowrap rounded border border-orange-300 bg-orange-50 px-3 text-xs font-semibold text-orange-700 shrink-0" title="Search Home Depot for this product, to fill in its SKU and price" onClick={() => setHdOpen(true)}>
+                  <Search className="w-4 h-4" /> Home Depot
                 </button>
               )}
               {editable && (
-                <button type="button" className="w-11 h-11 flex items-center justify-center rounded border border-input hover:bg-accent/20 text-muted-foreground shrink-0" onClick={() => onAddNewMaterial(idx)}>
-                  <Plus className="w-3 h-3" />
+                <button type="button" className="h-11 inline-flex items-center gap-1.5 whitespace-nowrap rounded border border-input px-3 text-xs font-semibold text-muted-foreground hover:bg-muted shrink-0" title="This material is not in the list: add it as a new material" onClick={() => onAddNewMaterial(idx)}>
+                  <Plus className="w-3 h-3" /> New
                 </button>
               )}
             </div>
@@ -241,6 +239,20 @@ export default function MaterialRow({
       )}
 
       <HdMaterialPanel open={hdOpen} onOpenChange={setHdOpen} onSelect={applyHdProduct} />
+    </div>
+      {/* New UI: add a material that is not in the list. Outside the line, last on the right. */}
+      {editable ? (
+        <button
+          type="button"
+          title="This material is not in the list: add it as a new material"
+          aria-label="Add a new material"
+          onClick={() => onAddNewMaterial(idx)}
+          data-testid="new-material-button"
+          className="mt-1.5 hidden h-7 w-7 shrink-0 items-center justify-center rounded-md border border-input text-muted-foreground hover:bg-muted hover:text-foreground lg:flex"
+        >
+          <Plus className="h-3.5 w-3.5" />
+        </button>
+      ) : <span className="hidden w-7 shrink-0 lg:block" />}
     </div>
   );
 }

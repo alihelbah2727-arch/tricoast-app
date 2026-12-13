@@ -22,7 +22,7 @@ function EditorSpinner() {
   );
 }
 
-const money = (v) => `$${Number(v || 0).toLocaleString('en-CA', { maximumFractionDigits: 2 })}`;
+const money = (v) => `$${Number(v || 0).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const STATUS_COLORS = {
   New: 'bg-blue-50 text-blue-700 border-blue-200',
@@ -40,11 +40,33 @@ function dateLabel(v) {
   return isNaN(d.getTime()) ? null : format(d, 'MMM d, yyyy');
 }
 
-function Stat({ label, value }) {
+// One steady colour per kind of job, picked from its name (same rule as the Gantt chart).
+const JOB_TYPE_HUES = [199, 265, 152, 28, 330, 48, 176, 292];
+function jobTypeStyle(type) {
+  let h = 0;
+  for (const ch of String(type)) h = (h * 31 + ch.charCodeAt(0)) % 997;
+  return { '--h': JOB_TYPE_HUES[h % JOB_TYPE_HUES.length] };
+}
+
+// Where the quote stands, in plain words.
+const STAGE_HINT = {
+  New: 'Being written, not sent to the customer yet',
+  Pending: 'Being written, not sent to the customer yet',
+  Sent: 'Sent, waiting on the customer',
+  Sold: 'Signed by the customer',
+  'Sold Paid in Full': 'Signed and paid in full',
+  Merged: 'Merged into another quote',
+  Cancelled: 'Cancelled',
+};
+
+function PriceRow({ label, value, hint, strong, line }) {
   return (
-    <div className="rounded-lg border bg-muted/30 px-3 py-2">
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className="text-sm font-semibold tabular-nums">{value}</p>
+    <div className={`flex items-baseline justify-between gap-4 ${line ? 'border-t pt-1.5' : ''}`}>
+      <dt className={strong ? 'font-semibold text-foreground' : 'text-muted-foreground'}>
+        {label}
+        {hint && <span className="block text-xs font-normal text-muted-foreground/80">{hint}</span>}
+      </dt>
+      <dd className={`tabular-nums ${strong ? 'font-semibold' : ''} text-foreground`}>{value}</dd>
     </div>
   );
 }
@@ -72,6 +94,10 @@ export default function LeadQuotePanel({ quote: quoteProp, lead, onBack }) {
 
   const quote = live;
   const isJob = quote.status === 'Sold' || quote.status === 'Sold Paid in Full';
+  // New UI: the price shown as a sum, so each figure explains itself.
+  const [materialsCost, setMaterialsCost] = useState(0);
+  const taxAmount = quote.tax_amount ?? (Number(quote.total || 0) - Number(quote.subtotal || 0));
+  const otherCharges = Number(quote.subtotal || 0) - Number(quote.service_total || 0) - Number(quote.material_total || 0);
 
   // Re-read the quote (and its lines) after editing so the panel shows what was saved.
   const refreshQuote = async () => {
@@ -144,49 +170,70 @@ export default function LeadQuotePanel({ quote: quoteProp, lead, onBack }) {
           <ArrowLeft className="w-3.5 h-3.5" /> Back to lead
         </Button>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => setEditing(true)} className="h-8 gap-1.5 text-xs">
-            <Pencil className="w-3.5 h-3.5" /> Edit {isJob ? 'job' : 'quote'}
+          <Button variant="outline" size="sm" onClick={() => setShowPreview(true)} className="h-9 gap-1.5 text-xs" title="See the quote exactly as the customer will">
+            <Eye className="w-3.5 h-3.5" /> See what the customer sees
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setShowPreview(true)} className="h-8 gap-1.5 text-xs">
-            <Eye className="w-3.5 h-3.5" /> Preview {isJob ? 'job' : 'quote'}
+          <Button size="sm" onClick={() => setEditing(true)} className="h-9 gap-1.5 text-xs" title="Open the full editor to change work, materials and prices">
+            <Pencil className="w-3.5 h-3.5" /> {isJob ? 'Edit this job' : 'Edit this quote'}
           </Button>
         </div>
       </div>
 
-      <div className="rounded-xl border bg-card p-4 space-y-4">
+      <div className="rounded-xl border bg-card p-5 space-y-6" data-testid="lead-quote-panel">
+        {/* What this is */}
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-mono font-semibold text-primary">
+          <span className="text-base font-mono font-semibold text-primary">
             {isJob ? 'Job' : 'Quote'} {quote.quote_number}
           </span>
-          <Badge variant="outline" className={`text-xs ${STATUS_COLORS[quote.status] || 'bg-slate-50 text-slate-700'}`}>
-            {quote.status}
-          </Badge>
-          {quote.renovation_type && (
-            <span className="text-xs text-muted-foreground">{quote.renovation_type}</span>
+          {quote.renovation_type ? (
+            <span className="job-type inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-bold" style={jobTypeStyle(quote.renovation_type)} title="Kind of job on this quote">{quote.renovation_type}</span>
+          ) : (
+            <span className="rounded border border-dashed border-border px-1.5 py-0.5 text-[11px] text-muted-foreground">Type not set</span>
           )}
+          <Badge variant="outline" className={`text-xs ${STATUS_COLORS[quote.status] || 'bg-slate-50 text-slate-700'}`}>
+            {quote.status === 'Pending' || quote.status === 'New' ? 'Draft' : quote.status}
+          </Badge>
+          <span className="text-xs text-muted-foreground">{STAGE_HINT[quote.status] || ''}</span>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <Stat label="Contract total" value={money(quote.total)} />
-          <Stat label="Subtotal" value={money(quote.subtotal)} />
-          <Stat label="Services" value={money(quote.service_total)} />
-          <Stat label="Materials" value={money(quote.material_total)} />
+        {/* The price, and how it is made up */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+          <div className="rounded-lg border bg-muted/20 p-4 lg:col-span-3" data-testid="quote-price">
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">How the price is made up</p>
+            <dl className="space-y-1.5 text-sm">
+              <PriceRow label="Work (labour and trades)" value={money(quote.service_total)} />
+              <PriceRow
+                label="Materials"
+                value={money(quote.material_total)}
+                hint={materialsCost > 0 && Math.abs((quote.material_total || 0) - materialsCost) > 0.5
+                  ? `${money(materialsCost)} at cost, charged at ${(Number(quote.material_total || 0) / materialsCost).toFixed(2)} times cost`
+                  : null}
+              />
+              {Math.abs(otherCharges) > 0.5 && <PriceRow label="Other charges and adjustments" value={money(otherCharges)} hint="Fees, credits or extras set in the quote editor" />}
+              <PriceRow label="Subtotal" value={money(quote.subtotal)} strong line />
+              <PriceRow label={`Tax${quote.tax_rate ? ` (${quote.tax_rate}%)` : ''}`} value={money(taxAmount)} />
+              <div className="flex items-baseline justify-between gap-4 border-t pt-2">
+                <dt className="text-sm font-semibold text-foreground">Total the customer pays</dt>
+                <dd className="text-xl font-bold tabular-nums text-foreground">{money(quote.total)}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="space-y-2 lg:col-span-2">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Key facts</p>
+            <Detail icon={Calendar} label="Site visit" value={dateLabel(quote.site_visit_date)} />
+            <Detail icon={FileText} label="Quote written" value={dateLabel(quote.quote_date)} />
+            <Detail icon={FileText} label="Last sent to the customer" value={dateLabel(quote.last_sent_at)} />
+            <Detail icon={CheckCircle} label="Sold" value={dateLabel(quote.sold_date)} />
+            <Detail icon={Hammer} label="Job start" value={dateLabel(quote.job_start_date)} />
+            <Detail icon={Clock} label="Duration" value={quote.projected_duration} />
+            <Detail icon={UserCheck} label="Consultant" value={quote.sales_rep_name} />
+            <Detail icon={UserCheck} label="Project manager" value={quote.project_manager_name} />
+            <Detail icon={MapPin} label="Job address" value={quote.customer_address} />
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <Detail icon={MapPin} label="Address" value={quote.customer_address} />
-          <Detail icon={Calendar} label="Site visit" value={dateLabel(quote.site_visit_date)} />
-          <Detail icon={FileText} label="Quote date" value={dateLabel(quote.quote_date)} />
-          <Detail icon={CheckCircle} label="Sold" value={dateLabel(quote.sold_date)} />
-          <Detail icon={Hammer} label="Job start" value={dateLabel(quote.job_start_date)} />
-          <Detail icon={Clock} label="Duration" value={quote.projected_duration} />
-          <Detail icon={UserCheck} label="Sales rep" value={quote.sales_rep_name} />
-          <Detail icon={UserCheck} label="Project manager" value={quote.project_manager_name} />
-        </div>
-
-        <div className="border-t pt-3">
-          <LeadQuoteLineSummary quote={quote} />
-        </div>
+        <LeadQuoteLineSummary quote={quote} onLoaded={({ materialsCost: c }) => setMaterialsCost(c)} />
 
         {lead?.booking_id && (
           <div className="flex items-center justify-between border-t pt-3 text-xs">

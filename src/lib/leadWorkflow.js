@@ -2,6 +2,7 @@
 // its activity history and its linked quotes. No separate workflow model exists —
 // everything here is computed from data the dialog already loads.
 import { format } from 'date-fns';
+import { siteVisitDays } from '@/lib/siteVisitLog';
 
 const CONTACT_TYPES = ['phone_call', 'text', 'email'];
 const CLOSED_STATUSES = ['Lost', 'No Opportunity'];
@@ -42,6 +43,10 @@ export function deriveLeadWorkflow(lead, activities = [], quotes = []) {
   const siteVisit = !!siteVisitDate;
 
   const firstQuote = [...quoteList].sort((a, b) => time(a.created_date) - time(b.created_date))[0];
+  // New UI: the quote step is dated by the newest quote, so the bar reads in order
+  const latestQuote = [...quoteList].sort((a, b) => time(b.created_date) - time(a.created_date))[0];
+  // and the site visit step says when there has been more than one visit date
+  const visitDays = siteVisitDays(lead, activityList, quoteList);
   const hasQuote = quoteList.length > 0;
 
   const soldQuote = quoteList.find(q => SOLD_STATUSES.includes(q.status));
@@ -62,14 +67,14 @@ export function deriveLeadWorkflow(lead, activities = [], quotes = []) {
     contacted: fmt(contactedDate),
     qualified: fmt(qualifiedDate),
     site_visit: fmt(siteVisitDate),
-    quote: fmt(firstQuote?.quote_date || firstQuote?.created_date),
+    quote: fmt(latestQuote?.quote_date || latestQuote?.created_date),
     outcome: fmt(outcomeDate),
   };
 
   const labels = {
     contacted: 'Contacted',
     qualified: 'Qualified',
-    site_visit: 'Site Visit',
+    site_visit: visitDays.length > 1 ? `Site Visit · ${visitDays.length}` : 'Site Visit',
     quote: hasQuote ? `Quote · ${quoteList.length}` : 'Quote',
     outcome: sold ? 'Sold' : closed ? 'Closed' : 'Outcome',
   };
@@ -110,6 +115,14 @@ export function deriveLeadWorkflow(lead, activities = [], quotes = []) {
     next = { label: 'Build the quote', hint: 'Create a quote pre-filled with this lead’s details.', cta: { label: 'Create quote', kind: 'quote' } };
   } else if (sentQuote && !sentQuote.customer_signature) {
     next = { label: 'Follow up on the quote', hint: `${sentQuote.quote_number} is with the customer.`, cta: { label: 'View engagement', kind: 'engagement' } };
+  } else if (quoteList.some(q => q.status === 'New' || q.status === 'Pending')) {
+    // New UI: quotes exist but none has gone to the customer yet.
+    const waiting = quoteList.filter(q => q.status === 'New' || q.status === 'Pending').length;
+    next = {
+      label: waiting === 1 ? 'Finish the quote and send it' : `${waiting} quotes are written but not sent`,
+      hint: 'Open a quote below, finish it and send it to the customer.',
+      cta: { label: waiting === 1 ? 'See the quote' : 'See the quotes', kind: 'overview' },
+    };
   } else {
     next = { label: 'Keep the lead moving', hint: 'Log the latest contact or send the customer an update.', cta: { label: 'Send email', kind: 'email' } };
   }

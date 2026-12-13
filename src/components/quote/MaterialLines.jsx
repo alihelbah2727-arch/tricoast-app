@@ -156,8 +156,8 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   }
 
   const gridCols = !hidePrices
-    ? 'grid-cols-[2fr_1fr_48px_64px_72px_72px_72px_28px_28px]'
-    : 'grid-cols-[2fr_1fr_48px_64px_72px_72px_28px_28px]';
+    ? 'grid-cols-[2fr_1fr_48px_64px_72px_72px_72px_28px_44px]'
+    : 'grid-cols-[2fr_1fr_48px_64px_72px_72px_28px_44px]';
 
   const renderRow = (item, idx) => {
     const rowKey = item._key || item.id || idx;
@@ -197,7 +197,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
       {/* Required materials */}
       {regularItems.length > 0 && (
         <>
-          <div className={`hidden lg:grid gap-x-2 text-xs font-medium text-muted-foreground uppercase tracking-wide px-2 pb-1 border-b ${gridCols}`}>
+          <div className={`hidden lg:grid gap-x-3 text-xs font-medium text-muted-foreground uppercase tracking-wide px-2 pb-1 border-b lg:mr-9 ${gridCols}`}>
             <span>Material</span>
             <span>SKU</span>
             <span className="text-center">Qty</span>

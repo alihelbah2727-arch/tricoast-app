@@ -20,6 +20,9 @@ function start(name, args, env) {
   const child = spawn(process.execPath, args, { cwd: REPO_ROOT, env: { ...process.env, ...env }, stdio: 'inherit' });
   child.on('exit', (code, signal) => {
     console.log(`[dev:local] ${name} exited (${signal || code})`);
+    children.splice(children.indexOf(child), 1);
+    // Exit code 75 from the API = "start me again" (the data source was switched).
+    if (name === 'api' && code === 75 && !stopping) { start(name, args, env); return; }
     shutdown(code || 0);
   });
   children.push(child);
@@ -48,7 +51,8 @@ async function waitForHealth(timeoutMs = 30000) {
   return false;
 }
 
-start('api', [path.join('server', 'index.js')], { PORT: String(API_PORT) });
+// Access rules are enforced for the local app unless LOCAL_RLS=0 is set (see server/rls.js).
+start('api', [path.join('server', 'index.js')], { PORT: String(API_PORT), LOCAL_RLS: process.env.LOCAL_RLS ?? '1' });
 if (!(await waitForHealth())) {
   console.error(`[dev:local] API did not come up on ${API_URL}`);
   shutdown(1);

@@ -1,3 +1,5 @@
+import { logSiteVisitChange } from '@/lib/siteVisitLog';
+import { CONTACT_TYPES, staleLeads } from '@/lib/leadContact';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
@@ -193,7 +195,8 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
   // Fetch lead activity logs (to flag nonactioned leads — no activity in 48h+)
   const { data: allLeadActivities = [] } = useQuery({
     queryKey: ['lead-activities-for-flag', currentUser?.email],
-    queryFn: () => base44.entities.LeadActivity.list('-created_date', 500),
+    // New UI: calls, texts and emails of the last 30 days (the list ignores anything older)
+    queryFn: () => base44.entities.LeadActivity.filter({ type: { $in: CONTACT_TYPES }, created_date: { $gte: new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString() } }, '-created_date', 5000),
     enabled: !!currentUser,
   });
 
@@ -356,7 +359,10 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, data, previousPhone, previousAssignedEmail }) => {
+      const visitBefore = leads.find(l => l.id === id)?.site_visit_date;
       await base44.entities.Lead.update(id, canWriteLeadAssignment(currentUser) ? data : withoutLeadAssignment(data));
+      // New UI: a changed site visit date is recorded in the lead's Activity
+      if (data.site_visit_date !== undefined) await logSiteVisitChange({ leadId: id, previous: visitBefore, next: data.site_visit_date, user: currentUser });
       // Keep linked quotes' customer phone (and email) in sync when the lead's number changes,
       // so the quote builder SMS dialog shows the updated number.
       if ((data.phone !== undefined && data.phone !== previousPhone) || data.city !== undefined || data.postal_code !== undefined) {
@@ -659,32 +665,7 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
   };
 
   // Leads with no activity in 48h+ (same logic as NonactionedLeadsBanner)
-  const staleLeadIds = useMemo(() => {
-    const now = Date.now();
-    const STALE_MS = 48 * 60 * 60 * 1000;
-    const toMs = (s) => { if (!s) return 0; const t = new Date(s).getTime(); return isNaN(t) ? 0 : t; };
-    const lastActivityByLead = {};
-    allLeadActivities.forEach(a => {
-      if (!a.lead_id) return;
-      const t = toMs(a.created_date);
-      if (t && (!lastActivityByLead[a.lead_id] || t > lastActivityByLead[a.lead_id])) {
-        lastActivityByLead[a.lead_id] = t;
-      }
-    });
-    const ids = new Set();
-    leads.forEach(l => {
-      const conversationTs = Array.isArray(l.conversation)
-        ? l.conversation.reduce((max, m) => { const t = toMs(m.timestamp); return t > max ? t : max; }, 0)
-        : 0;
-      const lastActivity = Math.max(
-        toMs(l.updated_date), toMs(l.created_date), toMs(l.date_lead_captured),
-        conversationTs, lastActivityByLead[l.id] || 0
-      );
-      const baseline = lastActivity || toMs(l.created_date) || toMs(l.date_lead_captured);
-      if (baseline > 0 && (now - baseline) > STALE_MS) ids.add(l.id);
-    });
-    return ids;
-  }, [leads, allLeadActivities]);
+  const staleLeadIds = useMemo(() => new Set(staleLeads(leads, allLeadActivities, allQuotes).map((x) => x.lead.id)), [leads, allLeadActivities, allQuotes]);
 
   const matchesOtherFilters = (l) => {
     const matchStatus = statusFilter === 'All' || l.status === statusFilter;
@@ -880,6 +861,7 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
           <NonactionedLeadsBanner
             leads={filtered}
             leadActivities={allLeadActivities}
+            quotes={allQuotes}
             onLeadClick={lead => setSelectedLeadId(lead?.id || null)}
           />
         </div>

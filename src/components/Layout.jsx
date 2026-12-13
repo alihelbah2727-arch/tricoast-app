@@ -9,6 +9,7 @@ import { useAuth } from '@/lib/AuthContext';
 import NotificationBell from '@/components/NotificationBell';
 import WhatsNewPopover from '@/components/WhatsNewPopover';
 import RoleSwitcher from '@/components/RoleSwitcher';
+import DataSourceSwitch from '@/components/DataSourceSwitch';
 import SearchPopover from '@/components/SearchPopover';
 import { CommentSidebarProvider } from '@/lib/CommentSidebarContext';
 import CommentSidebar from '@/components/CommentSidebar';
@@ -515,6 +516,7 @@ export default function Layout() {
             >
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
+            <DataSourceSwitch />
             <RoleSwitcher />
             <button
               onClick={() => base44.auth.logout()}

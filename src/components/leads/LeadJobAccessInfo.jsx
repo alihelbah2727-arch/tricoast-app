@@ -12,8 +12,11 @@ const fieldClass = "w-full min-h-[44px] text-base sm:min-h-0 sm:text-xs border b
 const isDesktop = () =>
   typeof window !== 'undefined' && window.matchMedia('(min-width: 640px)').matches;
 
-export default function LeadJobAccessInfo({ lead, onSave }) {
-  const [open, setOpen] = useState(isDesktop);
+export default function LeadJobAccessInfo({ lead, onSave, hasSoldJob = false }) {
+  // New UI: the crew needs this once a job is sold. Before that it stays folded unless
+  // something has already been entered (a buzz code for the site visit, for example).
+  const filled = Boolean(lead && (lead.buzz_code || lead.lockbox_code || lead.secondary_contact || lead.parking || lead.parking_info || lead.concierge_info || lead.has_concierge));
+  const [open, setOpen] = useState(() => isDesktop() && (hasSoldJob || filled));
   if (!lead) return null;
 
   return (
@@ -40,7 +43,7 @@ export default function LeadJobAccessInfo({ lead, onSave }) {
       </div>
 
       {open && (
-        <div className="mt-1.5 grid grid-cols-1 gap-x-2 gap-y-1.5 sm:grid-cols-2 sm:gap-y-1">
+        <div className="mt-1.5 grid grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-2 sm:gap-y-1 lg:grid-cols-4">
           <div>
             <Label className="text-[10px] text-muted-foreground">Buzz Code</Label>
             <input

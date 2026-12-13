@@ -57,13 +57,13 @@ export default function LineItemPicker({ value, items = [], onChange, mobile = f
           aria-label="Line item"
           disabled={disabled}
           className={cn(
-            'w-full flex items-center justify-between gap-1 rounded-md border border-input bg-transparent px-2 text-xs transition-colors',
+            'w-full flex items-center justify-between gap-2 rounded-md border border-input bg-transparent px-2.5 text-sm leading-snug transition-colors',
             'focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
-            mobile ? 'h-11' : 'h-7',
+            mobile ? 'min-h-11 py-2' : 'min-h-8 py-1.5',
             disabled ? '' : 'hover:bg-accent/10 cursor-pointer'
           )}
         >
-          <span className={cn('truncate flex-1 text-left', value ? 'text-foreground' : 'text-muted-foreground')}>
+          <span className={cn('flex-1 whitespace-normal break-words text-left', value ? 'text-foreground' : 'text-muted-foreground')}>
             {value ? display(value) : 'Select line item'}
           </span>
           <ChevronsUpDown className="h-3 w-3 shrink-0 opacity-50" />
@@ -72,7 +72,7 @@ export default function LineItemPicker({ value, items = [], onChange, mobile = f
       <PopoverContent align="start" className="p-0 w-[var(--radix-popover-trigger-width)] min-w-[var(--radix-popover-trigger-width)]">
         <Command value={search} onValueChange={setSearch}>
           <CommandInput placeholder="Search line items..." className="h-8 text-xs" />
-          <CommandList className="max-h-60">
+          <CommandList className="max-h-80">
             <CommandEmpty className="py-3 text-xs">No line item found.</CommandEmpty>
             <CommandGroup>
               {options.map((option) => (
@@ -90,7 +90,7 @@ export default function LineItemPicker({ value, items = [], onChange, mobile = f
                   {/* The wording shown is the display label (French on a Quebec
                       quote); the option keeps the stored catalog name as its
                       value, so selecting it changes nothing downstream. */}
-                  <span className="truncate flex-1">{option.label}</span>
+                  <span className="flex-1 whitespace-normal break-words leading-snug">{option.label}</span>
                 </CommandItem>
               ))}
             </CommandGroup>

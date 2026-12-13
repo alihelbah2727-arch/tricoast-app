@@ -437,3 +437,46 @@
 /* New UI: the kind-of-job tag. --h is the hue picked for that kind. */
 .job-type { background-color: hsl(var(--h) 70% 45% / 0.16); color: hsl(var(--h) 75% 30%); box-shadow: inset 0 0 0 1px hsl(var(--h) 60% 45% / 0.45); }
 .dark .job-type { background-color: hsl(var(--h) 70% 45% / 0.24); color: hsl(var(--h) 90% 72%); }
+
+/* New UI, dark mode: the Sales page (cream page with fixed warm greys) joins the same palette */
+.dark .exec-shell.bg-\[\#fdfaf4\], .dark .exec-shell .bg-\[\#fdfaf4\] { background-color: var(--x-bg); }
+.dark .exec-shell.text-\[\#25231f\], .dark .exec-shell .text-\[\#25231f\], .dark .exec-shell .hover\:text-\[\#25231f\]:hover { color: var(--x-ink); }
+.dark .exec-shell .sales-fade { background: linear-gradient(180deg, rgba(14,21,36,0) 0%, rgba(14,21,36,.55) 35%, rgba(14,21,36,.92) 55%, #0e1524 68%) !important; }
+.dark .exec-shell .bg-\[\#fcfaf7\] { background-color: var(--x-panel); }
+.dark .exec-shell .bg-\[\#f3ece0\], .dark .exec-shell .hover\:bg-\[\#f3ece0\]:hover { background-color: var(--x-raised); }
+.dark .exec-shell .bg-\[\#fdeee6\] { background-color: color-mix(in srgb, var(--x-accent) 18%, transparent); }
+.dark .exec-shell .border-\[\#ddd4c7\], .dark .exec-shell .border-\[\#f0e8db\], .dark .exec-shell .border-\[\#ece4d6\] { border-color: var(--x-line); }
+.dark .exec-shell .text-\[\#6d675c\], .dark .exec-shell .text-\[\#8a8275\] { color: var(--x-mut); }
+
+/* New UI, dark mode: form fields drawn with a fixed white background kept it in dark mode while
+   their text turned light, so what was typed could not be read. Applies everywhere in the app. */
+.dark input.bg-white, .dark textarea.bg-white, .dark select.bg-white {
+  background-color: hsl(var(--background)); color: hsl(var(--foreground)); border-color: hsl(var(--border));
+}
+.dark input.bg-white::placeholder, .dark textarea.bg-white::placeholder { color: hsl(var(--muted-foreground)); }
+.dark input[type="date"]::-webkit-calendar-picker-indicator, .dark input[type="time"]::-webkit-calendar-picker-indicator { filter: invert(0.85); }
+/* Pale status tags (bg-*-50 with dark text) become tinted dark tags */
+.dark .bg-purple-50 { background-color: rgba(168, 85, 247, 0.18); } .dark .text-purple-700 { color: #d8b4fe; } .dark .border-purple-200 { border-color: rgba(168, 85, 247, 0.4); }
+.dark .bg-indigo-50 { background-color: rgba(99, 102, 241, 0.18); } .dark .text-indigo-700 { color: #a5b4fc; } .dark .border-indigo-200 { border-color: rgba(99, 102, 241, 0.4); }
+.dark .bg-blue-50 { background-color: rgba(59, 130, 246, 0.18); } .dark .text-blue-700 { color: #93c5fd; } .dark .border-blue-200 { border-color: rgba(59, 130, 246, 0.4); }
+
+/* New UI: "See the quotes" on a lead briefly outlines the quotes list it scrolls to */
+.lead-quotes-flash { animation: lead-quotes-flash 1.6s ease-out; }
+@keyframes lead-quotes-flash {
+  0%, 60% { box-shadow: 0 0 0 3px hsl(var(--primary) / 0.7); }
+  100% { box-shadow: 0 0 0 3px hsl(var(--primary) / 0); }
+}
+
+/* New UI, dark mode: an email received from the customer (teal row) in the email thread */
+.dark .bg-teal-50, .dark .bg-teal-50\/40, .dark .bg-teal-50\/50, .dark .bg-teal-50\/60 { background-color: rgba(20, 184, 166, 0.14); }
+.dark .text-teal-700 { color: #5eead4; }
+.dark .border-teal-200, .dark .border-teal-300 { border-color: rgba(20, 184, 166, 0.45); }
+
+/* New UI, dark mode: pale amber warnings and highlighted rows (they stayed cream or grey with pale text) */
+.dark .bg-amber-50, .dark .bg-yellow-50 { background-color: rgba(245, 158, 11, 0.14); }
+.dark .bg-amber-50\/30, .dark .bg-amber-50\/40, .dark .bg-amber-50\/50 { background-color: rgba(245, 158, 11, 0.08); }
+.dark .border-amber-200, .dark .border-amber-300, .dark .border-yellow-200 { border-color: rgba(245, 158, 11, 0.4); }
+.dark .text-amber-700, .dark .text-amber-800, .dark .text-amber-900, .dark .text-yellow-800 { color: #fcd34d; }
+.dark .bg-orange-50 { background-color: rgba(249, 115, 22, 0.16); }
+.dark .text-orange-700 { color: #fdba74; }
+.dark .border-orange-300 { border-color: rgba(249, 115, 22, 0.45); }

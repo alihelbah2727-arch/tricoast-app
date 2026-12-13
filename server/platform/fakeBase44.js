@@ -277,13 +277,40 @@ export function createFakeBase44(opts = {}) {
     const logCall = (op, args, result) => record({ type: 'entity', op, entity, role, userId: userId || null, args, result });
     const notFound = (id) => new Base44Error(`Entity ${entity} with ID ${id} not found`, 404);
 
+    // ---- access rules (opts.rls, see server/rls.js). Off unless given; the service role bypasses them.
+    const rulesOn = Boolean(opts.rls) && role !== 'service';
+    const ruleFor = async (op) => (rulesOn ? opts.rls(entity, op, await actor()) : true);
+    const NOTHING = { id: { $in: [] } };
+    /** The caller's query narrowed to the records the rule for `op` lets them touch. */
+    const scoped = async (query, op = 'read') => {
+      const r = await ruleFor(op);
+      if (r === true) return query;
+      const limit = r === false ? NOTHING : r;
+      return query && Object.keys(query).length ? { $and: [query, limit] } : limit;
+    };
+    const allowed = async (op, row) => {
+      const r = await ruleFor(op);
+      return r === true ? true : r === false ? false : matchesQuery(row || {}, r);
+    };
+    const refuse = (op) => new Base44Error(`Permission denied: you are not allowed to ${op} this ${entity} record`, 403);
+    const guardNew = async (data) => {
+      if (!rulesOn) return;
+      const me = await actor();
+      if (!(await allowed('create', { ...data, created_by: me?.email ?? null, created_by_id: me?.id ?? null }))) throw refuse('create');
+    };
+    const guardExisting = async (op, id) => {
+      if (!rulesOn) return;
+      const row = await store.get(entity, id);
+      if (row && !(await allowed(op, row))) throw refuse(op);
+    };
+
     const readArray = async (rawQuery, sort, limit, skip, fields) => {
-      const query = applyQuirks(rawQuery);
+      const query = await scoped(applyQuirks(rawQuery));
       const rows = await store.find(entity, { query, sort: sort || '-created_date', limit: limit || opts.defaultLimit, skip });
       return fields ? rows.map((r) => project(r, fields)) : rows;
     };
     const readPage = async (options, rawQuery) => {
-      const query = applyQuirks(rawQuery);
+      const query = await scoped(applyQuirks(rawQuery));
       const limit = options.limit || 100;
       const offset = options.cursor ? Number(options.cursor) : 0;
       if ('distinct' in options) {
@@ -337,19 +364,23 @@ export function createFakeBase44(opts = {}) {
       },
       async get(id) {
         known();
-        const row = await store.get(entity, id);
+        let row = await store.get(entity, id);
+        // a record the caller may not read is answered as if it did not exist
+        if (row && !(await allowed('read', row))) row = null;
         logCall('get', [id], row);
         if (!row && missingGet === 'throw') throw notFound(id);
         return row;
       },
       async create(data) {
         known();
+        await guardNew(data);
         const row = await doCreate(data);
         logCall('create', [data], row);
         return row;
       },
       async update(id, data) {
         known();
+        await guardExisting('update', id);
         const before = await store.get(entity, id);
         const row = await doUpdate(id, data);
         record({ type: 'entity', op: 'update', entity, role, userId: userId || null, args: [id, data], before, result: row });
@@ -357,6 +388,7 @@ export function createFakeBase44(opts = {}) {
       },
       async delete(id) {
         known();
+        await guardExisting('delete', id);
         const before = await store.get(entity, id);
         const ok = await store.remove(entity, id);
         record({ type: 'entity', op: 'delete', entity, role, userId: userId || null, args: [id], before, result: ok });
@@ -365,7 +397,7 @@ export function createFakeBase44(opts = {}) {
       },
       async deleteMany(query) {
         known();
-        const rows = await store.find(entity, { query: applyQuirks(query) });
+        const rows = await store.find(entity, { query: await scoped(applyQuirks(query), 'delete') });
         for (const r of rows) await store.remove(entity, r.id);
         const result = { success: true, deleted: rows.length };
         record({ type: 'entity', op: 'deleteMany', entity, role, userId: userId || null, args: [query], before: rows, result });
@@ -374,6 +406,7 @@ export function createFakeBase44(opts = {}) {
       async bulkCreate(rows) {
         known();
         const out = [];
+        for (const r of rows || []) await guardNew(r);
         for (const r of rows || []) out.push(await doCreate(r));
         logCall('bulkCreate', [rows], out);
         return out;
@@ -383,6 +416,7 @@ export function createFakeBase44(opts = {}) {
         const out = [];
         for (const r of rows || []) {
           const { id, ...changes } = r;
+          await guardExisting('update', id);
           out.push(await doUpdate(id, changes));
         }
         logCall('bulkUpdate', [rows], out);
@@ -390,7 +424,7 @@ export function createFakeBase44(opts = {}) {
       },
       async updateMany(query, data) {
         known();
-        const rows = await store.find(entity, { query: applyQuirks(query) });
+        const rows = await store.find(entity, { query: await scoped(applyQuirks(query), 'update') });
         for (const r of rows) {
           const next = applyUpdate(r, data);
           await store.patch(entity, r.id, { ...stripServerFields(next), updated_date: nowIso() });
@@ -401,14 +435,14 @@ export function createFakeBase44(opts = {}) {
       },
       async count(query) {
         known();
-        const n = await store.count(entity, applyQuirks(query));
+        const n = await store.count(entity, await scoped(applyQuirks(query)));
         logCall('count', [query], n);
         return n;
       },
       // aggregate(spec) -> { rows, truncated } (SDK 0.8.63 EntityAggregateSpec), computed in JS.
       async aggregate(spec = {}) {
         known();
-        const rows = await store.find(entity, { query: applyQuirks(spec.query) });
+        const rows = await store.find(entity, { query: await scoped(applyQuirks(spec.query)) });
         const result = aggregateRows(rows, spec);
         logCall('aggregate', [spec], result);
         return result;
@@ -424,7 +458,7 @@ export function createFakeBase44(opts = {}) {
         for (const r of rows || []) {
           const match = Object.fromEntries(keys.map((k) => [k, r[k] ?? null]));
           const [existing] = await store.find(entity, { query: match, limit: 1 });
-          if (existing) { out.push(await doUpdate(existing.id, r)); updated += 1; } else { out.push(await doCreate(r)); created += 1; }
+          if (existing) { await guardExisting('update', existing.id); out.push(await doUpdate(existing.id, r)); updated += 1; } else { await guardNew(r); out.push(await doCreate(r)); created += 1; }
         }
         const result = { created, updated, records: out };
         record({ type: 'entity', op: 'upsert', entity, role, userId: userId || null, args: [rows, options], result });

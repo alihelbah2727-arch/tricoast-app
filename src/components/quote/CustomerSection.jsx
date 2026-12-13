@@ -70,6 +70,11 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
     'Nunavut', 'Ontario', 'GTA', 'Ottawa', 'Prince Edward Island', 'Quebec', 'Montreal', 'Quebec City', 'Saskatchewan', 'Yukon',
   ];
   const { user: currentUser } = useAuth();
+  // New UI: once a quote belongs to a lead, moving it to another customer or store is for a
+  // sales manager or admin. A quote started blank can still be given its customer and store.
+  const isManager = currentUser?.role === 'admin' || currentUser?.role === 'sales_manager';
+  const lockToLead = !readOnly && !isManager && !!quote.lead_id && !!quote.customer_id && !!(quote.id || quote.created_date);
+  const managerNote = lockToLead ? <p className="mt-0.5 text-[10px] leading-tight text-muted-foreground" data-testid="manager-only">Manager or admin only</p> : null;
 
   const [extraCustomers, setExtraCustomers] = useState([]);
 
@@ -186,12 +191,12 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
 
   return (
     <>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-3 gap-y-2">
+      <div className="grid grid-cols-1 items-start gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <Label className="text-[11px] text-muted-foreground mb-1 block leading-none">{t('builder.field.customer')}</Label>
           <div className="flex gap-2">
-             {readOnly ? (
-               <Input value={quote.customer_name || ''} readOnly className="bg-muted/50 flex-1" />
+             {readOnly || lockToLead ? (
+               <Input value={quote.customer_name || ''} readOnly title={lockToLead ? 'Only a sales manager or admin can move a quote to another customer' : undefined} className="bg-muted/50 flex-1" />
              ) : (
                <>
                 <Combobox
@@ -211,6 +216,7 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
                </>
              )}
            </div>
+           {managerNote}
         </div>
 
         <div>
@@ -251,10 +257,13 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
         </div>
 
         {!quote.is_private_lead && (
-        <div className="sm:col-span-2">
+        <div>
           <Label className="text-[11px] text-muted-foreground mb-1 block leading-none">{t('builder.field.store')} <span className="text-destructive">*</span></Label>
-          {readOnly ? (
-            <Input value={quote.store_number ? `${quote.store_number} – ${quote.store_name}` : ''} readOnly className="bg-muted/50" />
+          {readOnly || (lockToLead && !!quote.store_number) ? (
+            <>
+              <Input value={quote.store_number ? `${quote.store_number} – ${quote.store_name}` : ''} readOnly title={lockToLead ? 'Only a sales manager or admin can change the store' : undefined} className="bg-muted/50" />
+              {managerNote}
+            </>
           ) : (
             <Combobox
                className={miss('store_number') || undefined}
@@ -278,15 +287,13 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
         </div>
         )}
 
-        <div className="sm:col-span-2">
-          <Label className="text-[11px] text-muted-foreground mb-1 block leading-none">{t('builder.field.storeName')}</Label>
-          <Input value={quote.store_name || ''} readOnly className="h-8 text-xs bg-muted/50" placeholder="Auto-filled from store" />
-        </div>
-
-        <div className="sm:col-span-2">
+        {/* New UI: a private lead has no store, so an empty district box is not shown for it */}
+        {(!quote.is_private_lead || quote.district) && (
+        <div>
           <Label className="text-[11px] text-muted-foreground mb-1 block leading-none">{t('builder.field.district')}</Label>
           <Input value={quote.district || ''} readOnly className="h-8 text-xs bg-muted/50" placeholder="Auto-filled from store" />
         </div>
+        )}
       </div>
 
       <Dialog open={showNewCustomer} onOpenChange={setShowNewCustomer}>

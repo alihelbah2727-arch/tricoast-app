@@ -706,7 +706,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
       )}
 
       {/* Table header — desktop only */}
-      <div className={`hidden sm:grid gap-x-2 text-xs font-medium text-muted-foreground uppercase tracking-wide px-2 pb-1 border-b ${!hidePrices && !isSalesRep && !isPOOrderer ? 'grid-cols-[1fr_2.5fr_48px_80px_80px_28px_28px]' : !hidePrices ? 'grid-cols-[1fr_2.5fr_48px_80px_80px_28px]' : 'grid-cols-[1fr_2.5fr_48px_28px_28px]'}`}>
+      <div className={`hidden sm:grid gap-x-3 text-[11px] font-semibold text-muted-foreground uppercase tracking-wide px-2 pb-2 border-b ${!hidePrices && !isSalesRep && !isPOOrderer ? 'grid-cols-[112px_1fr_48px_88px_88px_28px_28px]' : !hidePrices ? 'grid-cols-[112px_1fr_48px_88px_88px_28px]' : 'grid-cols-[112px_1fr_48px_28px_28px]'}`}>
         <span>Service</span>
         <span>Line Item</span>
         <span className="text-center">Qty</span>
@@ -774,7 +774,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
               )}
 
               {/* Desktop row */}
-              <div className={`hidden sm:flex items-center gap-2 px-2 py-1`}>
+              <div className={`hidden sm:flex items-start gap-3 px-2 py-2.5`}>
                 <div className="w-28 shrink-0">
                   {item.is_custom || readOnly
                     ? <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
@@ -783,9 +783,9 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                 <div className="flex-1 min-w-0">
                   <LineItemWordingHover item={showFr ? { ...item, line_item_name: frText(item.line_item_name) } : item}>
                     {item.is_custom && !readOnly
-                      ? <Input className="h-7 text-xs" defaultValue={item.line_item_name} key={`name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
+                      ? <textarea rows={Math.min(8, Math.max(1, Math.ceil(String(item.line_item_name || '').length / 150)))} className="w-full resize-y rounded-md border border-input bg-transparent px-2.5 py-1.5 text-sm leading-snug focus:outline-none focus:ring-1 focus:ring-ring" defaultValue={item.line_item_name} key={`name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
                       : readOnly
-                        ? <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{frText(item.line_item_name) || '—'}</div>
+                        ? <div className="min-h-8 flex items-center px-2.5 py-1.5 rounded border border-input bg-muted/40 text-sm leading-snug whitespace-normal break-words">{frText(item.line_item_name) || '—'}</div>
                         : <LineItemPicker value={item.line_item_name || ''} items={lineItemsFor(item.service_type)} labelFor={frText} onChange={(v, cat) => pickLineItem(idx, v, cat)} />}
                   </LineItemWordingHover>
                 </div>
@@ -795,10 +795,10 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                 {!hidePrices && (
                   <div className="w-20 shrink-0 text-right">
                     {item.is_custom && !readOnly ? <Input type="number" min="0" step="0.01" className="h-7 text-xs text-right px-1" value={item.unit_price || 0} onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} />
-                      : <span className="text-xs font-medium">${(item.unit_price || 0).toFixed(2)}</span>}
+                      : <span className="text-xs font-medium">${(item.unit_price || 0).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>}
                   </div>
                 )}
-                {!hidePrices && <div className="w-20 shrink-0 text-right"><span className="text-xs font-semibold">${(item.total_price || 0).toFixed(2)}</span></div>}
+                {!hidePrices && <div className="w-20 shrink-0 text-right"><span className="text-xs font-semibold">${(item.total_price || 0).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>}
                 <button type="button" className={`w-7 h-7 flex items-center justify-center rounded transition-colors shrink-0 border ${isExpanded ? 'bg-primary text-primary-foreground hover:bg-primary/90 border-primary' : 'bg-muted/60 border-border text-muted-foreground hover:bg-muted hover:border-primary/40 hover:text-foreground'}`}
                   onClick={() => setExpandedRows(prev => { const next = new Set(prev); next.has(rowKey) ? next.delete(rowKey) : next.add(rowKey); return next; })}>
                   <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
@@ -822,7 +822,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                         {item.is_custom && !readOnly
                           ? <Input className="h-11 text-xs" defaultValue={item.line_item_name} key={`mob-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
                           : readOnly
-                            ? <div className="h-11 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{frText(item.line_item_name) || '—'}</div>
+                            ? <div className="min-h-11 flex items-center px-2.5 py-2 rounded border border-input bg-muted/40 text-sm leading-snug whitespace-normal break-words">{frText(item.line_item_name) || '—'}</div>
                             : <LineItemPicker mobile value={item.line_item_name || ''} items={lineItemsFor(item.service_type)} labelFor={frText} onChange={(v, cat) => pickLineItem(idx, v, cat)} />}
                       </LineItemWordingHover>
                     </div>
@@ -835,13 +835,13 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                         <div>
                           <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Unit $</label>
                           {item.is_custom && !readOnly ? <Input type="number" min="0" step="0.01" className="h-11 text-xs px-1" value={item.unit_price || 0} onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} />
-                            : <div className="h-11 flex items-center text-xs font-medium">${(item.unit_price || 0).toFixed(2)}</div>}
+                            : <div className="h-11 flex items-center text-xs font-medium">${(item.unit_price || 0).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>}
                         </div>
                       )}
                       {!hidePrices && (
                         <div>
                           <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Total</label>
-                          <div className="h-11 flex items-center text-xs font-semibold">${(item.total_price || 0).toFixed(2)}</div>
+                          <div className="h-11 flex items-center text-xs font-semibold">${(item.total_price || 0).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
                         </div>
                       )}
                     </div>
@@ -1073,13 +1073,13 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                           {item.is_custom && !readOnly
                             ? <Input className="h-7 text-xs" defaultValue={item.line_item_name} key={`opt-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
                             : readOnly
-                              ? <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{frText(item.line_item_name) || '—'}</div>
+                              ? <div className="min-h-8 flex items-center px-2.5 py-1.5 rounded border border-input bg-muted/40 text-sm leading-snug whitespace-normal break-words">{frText(item.line_item_name) || '—'}</div>
                               : <LineItemPicker value={item.line_item_name || ''} items={lineItemsFor(item.service_type)} labelFor={frText} onChange={(v, cat) => pickLineItem(idx, v, cat)} />}
                         </LineItemWordingHover>
                       </div>
                       <div className="w-12 shrink-0"><Input type="number" min="1" className="h-7 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value === '' ? '' : (parseInt(e.target.value) || 1))} onBlur={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} /></div>
-                      {!hidePrices && <div className="w-20 shrink-0 text-right">{item.is_custom && !readOnly ? <Input type="number" min="0" step="0.01" className="h-7 text-xs text-right px-1" value={item.unit_price || 0} onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} /> : <span className="text-xs font-medium">${(item.unit_price || 0).toFixed(2)}</span>}</div>}
-                      {!hidePrices && <div className="w-20 shrink-0 text-right"><span className="text-xs font-semibold">${(item.total_price || 0).toFixed(2)}</span></div>}
+                      {!hidePrices && <div className="w-20 shrink-0 text-right">{item.is_custom && !readOnly ? <Input type="number" min="0" step="0.01" className="h-7 text-xs text-right px-1" value={item.unit_price || 0} onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} /> : <span className="text-xs font-medium">${(item.unit_price || 0).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>}</div>}
+                      {!hidePrices && <div className="w-20 shrink-0 text-right"><span className="text-xs font-semibold">${(item.total_price || 0).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>}
                       <button type="button" className={`w-7 h-7 flex items-center justify-center rounded transition-colors shrink-0 border ${isExpanded ? 'bg-primary text-primary-foreground hover:bg-primary/90 border-primary' : 'bg-muted/60 border-border text-muted-foreground hover:bg-muted hover:border-primary/40 hover:text-foreground'}`}
                         onClick={() => setExpandedRows(prev => { const next = new Set(prev); next.has(rowKey) ? next.delete(rowKey) : next.add(rowKey); return next; })}>
                         <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
@@ -1103,7 +1103,7 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                               {item.is_custom && !readOnly
                                 ? <Input className="h-11 text-xs" defaultValue={item.line_item_name} key={`mob-opt-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
                                 : readOnly
-                                  ? <div className="h-11 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{frText(item.line_item_name) || '—'}</div>
+                                  ? <div className="min-h-11 flex items-center px-2.5 py-2 rounded border border-input bg-muted/40 text-sm leading-snug whitespace-normal break-words">{frText(item.line_item_name) || '—'}</div>
                                   : <LineItemPicker mobile value={item.line_item_name || ''} items={lineItemsFor(item.service_type)} labelFor={frText} onChange={(v, cat) => pickLineItem(idx, v, cat)} />}
                             </LineItemWordingHover>
                           </div>
@@ -1112,8 +1112,8 @@ function ServiceLines({ serviceItems, setServiceItems, renovationType, region, i
                               <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Qty</label>
                               <Input type="number" min="1" className="h-11 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', e.target.value === '' ? '' : (parseInt(e.target.value) || 1))} onBlur={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} />
                             </div>
-                            {!hidePrices && <div><label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Unit $</label>{item.is_custom && !readOnly ? <Input type="number" min="0" step="0.01" className="h-11 text-xs px-1" value={item.unit_price || 0} onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} /> : <div className="h-11 flex items-center text-xs font-medium">${(item.unit_price || 0).toFixed(2)}</div>}</div>}
-                            {!hidePrices && <div><label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Total</label><div className="h-11 flex items-center text-xs font-semibold">${(item.total_price || 0).toFixed(2)}</div></div>}
+                            {!hidePrices && <div><label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Unit $</label>{item.is_custom && !readOnly ? <Input type="number" min="0" step="0.01" className="h-11 text-xs px-1" value={item.unit_price || 0} onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} /> : <div className="h-11 flex items-center text-xs font-medium">${(item.unit_price || 0).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>}</div>}
+                            {!hidePrices && <div><label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Total</label><div className="h-11 flex items-center text-xs font-semibold">${(item.total_price || 0).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div></div>}
                           </div>
                         </div>
                         <div className="flex flex-col gap-1 shrink-0 mt-5">

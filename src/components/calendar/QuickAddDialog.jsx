@@ -8,6 +8,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Plus } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { schedulingErrorMessage } from '@/lib/schedulingGates';
+import { logSiteVisitChange } from '@/lib/siteVisitLog';
 import VirtualMeetingForm from '@/components/calendar/VirtualMeetingForm';
 
 const MODES = [
@@ -63,6 +64,7 @@ export default function QuickAddDialog({ open, onClose, date, leads = [], lead =
       // lead as well. Upcoming visits and the lead's Progress Dates both read
       // these fields, and without them the booking lived only in the activity log.
       if (time) {
+        await logSiteVisitChange({ leadId, previous: lead?.id === leadId ? lead.site_visit_date : null, next: dateStr, user: currentUser });
         await base44.entities.Lead.update(leadId, {
           site_visit_date: dateStr,
           site_visit_time_window: 'custom',

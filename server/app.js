@@ -16,9 +16,11 @@ import { createFunctionRunner } from './runtime/functions.js';
 import { createIntegrationHandlers, readUpload } from './integrations.js';
 import { createOutbox } from './outbox.js';
 import { entityDefaults } from './schemas.js';
-import { authorizeEntityAccess, describeRlsStatus } from './rls.js';
+import { authorizeEntityAccess, describeRlsStatus, createRlsRules } from './rls.js';
 import { attachRealtime, notifyingStore } from './realtime.js';
 
+const BIG_BODY = 256 * 1024;
+let localWork = null; // { at, leads: {email: n}, quotes: {email: n} } for the local "view as" list
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
 const MAX_BODY = 50 * 1024 * 1024;
 
@@ -88,6 +90,7 @@ export function createLocalServer(o) {
     realtime?.broadcast(`entities:${appId}:${entity}`, { type, data: record, id: record?.id, timestamp: new Date().toISOString() });
   });
 
+  const enforceRls = o.enforceRls ?? process.env.LOCAL_RLS === '1';
   const env = createFakeBase44({
     appId,
     store,
@@ -99,10 +102,12 @@ export function createLocalServer(o) {
     secrets: o.secrets || {},
     env: { BASE44_APP_ID: appId, ...(o.envVars || {}) },
     integrations: createIntegrationHandlers({ outbox, fileUrl, uploadsDir: o.uploadsDir }),
+    // access rules: only when asked for (o.enforceRls, or LOCAL_RLS=1 as `npm run dev:local` sets); the Test Lab leaves them off
+    rls: enforceRls ? createRlsRules() : null,
   });
   activate(env);
   installNetworkGuard(env, outbox, log);
-  log(`[rls] ${describeRlsStatus()}`);
+  log(`[rls] ${describeRlsStatus(enforceRls)}`);
 
   const runner = createFunctionRunner({
     env,
@@ -133,7 +138,7 @@ export function createLocalServer(o) {
     const method = req.method;
     const qp = url.searchParams;
     const op = rest[0] ?? '';
-    // RLS hook: see server/rls.js. Currently allows everything for signed-in users.
+    // Signed-in check here; the per-record access rules are applied inside the entity operations (server/rls.js).
     const access = authorizeEntityAccess({ user: caller.user, entity, method, op, allowAnonymous: o.allowAnonymousEntities });
     if (!access.allow) throw new HttpError(access.status || 403, access.reason);
 
@@ -221,6 +226,42 @@ export function createLocalServer(o) {
     }
     if (parts[0] === 'api' && parts[1] === 'apps' && parts[2] === 'auth' && parts[3] === 'logout') {
       return redirect(res, safeRedirect(url.searchParams.get('from_url') || '').toString());
+    }
+    // Local only: sign in as any staff member of the database in use, to see the app as they do.
+    if (o.dataSource && parts[0] === 'api' && parts[1] === 'apps' && (parts[2] === 'local-users' || parts[2] === 'local-sign-in-as')) {
+      const origin = req.headers.origin;
+      if (origin) { let ok = false; try { ok = LOOPBACK.has(new URL(origin).hostname); } catch { /* not a url */ } if (!ok) throw new HttpError(403, 'Local use only'); }
+      const users = await o.store.find('User', {});
+      if (parts[2] === 'local-users' && req.method === 'GET') {
+        // How much work each person has, so someone with a full screen can be picked (kept 60 s).
+        if (!localWork || Date.now() - localWork.at > 60000) {
+          const tally = (rows, key) => { const m = {}; for (const r of rows) { const e = String(r[key] || '').toLowerCase(); if (e) m[e] = (m[e] || 0) + 1; } return m; };
+          const [leads, quotes] = await Promise.all([o.store.find('Lead', {}), o.store.find('Quote', {})]);
+          localWork = { at: Date.now(), leads: tally(leads, 'assigned_to_email'), quotes: tally(quotes, 'sales_rep_email') };
+        }
+        const mail = (u) => String(u.email || '').toLowerCase();
+        return send(200, users.filter((u) => u.role !== 'service').map((u) => ({ id: u.id, name: u.full_name || u.email, role: u.role || 'user', region: u.region || '', mine: Boolean(u._local_login), leads: localWork.leads[mail(u)] || 0, quotes: localWork.quotes[mail(u)] || 0 })));
+      }
+      if (parts[2] === 'local-sign-in-as' && req.method === 'POST') {
+        const id = (parseJson(await readBody(req)) || {}).id;
+        const user = users.find((u) => u.id === id);
+        if (!user) throw new HttpError(404, 'No such user');
+        return send(200, { access_token: o.auth.mint(user.id) });
+      }
+      throw new HttpError(405, 'Method not allowed');
+    }
+    // Local only: which database the app shows (test data or the anonymised live copy).
+    if (o.dataSource && parts[0] === 'api' && parts[1] === 'apps' && parts[2] === 'local-data-source') {
+      const origin = req.headers.origin;
+      if (origin) { let ok = false; try { ok = LOOPBACK.has(new URL(origin).hostname); } catch { /* not a url */ } if (!ok) throw new HttpError(403, 'Local use only'); }
+      if (req.method === 'GET') return send(200, await o.dataSource.status());
+      if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');
+      const want = (parseJson(await readBody(req)) || {}).source;
+      let restart;
+      try { restart = await o.dataSource.choose(want); } catch (err) { throw new HttpError(err.status || 400, err.message); }
+      send(200, { ...(await o.dataSource.status()), restarting: restart });
+      if (restart) o.dataSource.restart?.();
+      return undefined;
     }
     if (parts[0] === 'api' && parts[1] === 'app-logs') {
       if (req.method !== 'GET') await readBody(req);
@@ -313,7 +354,18 @@ export function createLocalServer(o) {
   function sendJson(res, status, value, headers = {}) {
     const body = Buffer.from(JSON.stringify(value === undefined ? null : value));
     res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': body.length, ...corsHeaders(res.req), ...headers });
-    res.end(body);
+    if (body.length <= BIG_BODY) { res.end(body); return; }
+    // Large answers go out in pieces, waiting for the connection to drain between them.
+    let at = 0;
+    const pump = () => {
+      while (at < body.length) {
+        const ok = res.write(body.subarray(at, at + BIG_BODY));
+        at += BIG_BODY;
+        if (!ok) { res.once('drain', pump); return; }
+      }
+      res.end();
+    };
+    pump();
   }
   function redirect(res, location) {
     res.writeHead(302, { Location: location, 'Content-Length': 0 });

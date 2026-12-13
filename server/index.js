@@ -13,6 +13,7 @@ import { createDevAuth } from './auth.js';
 import { migrate } from './db/migrate.js';
 import { getDatabaseUrl, describeDatabaseUrl, ensureLocalSecret, getConfigValue, readEnvLocal, UPLOADS_DIR } from './config.js';
 import { startWorkflowRunner } from './workflows.js';
+import { resolveDataSource, RESTART_CODE } from './dataSource.js';
 
 // Function secrets for the local server: B44_SECRET_<NAME>=value in .env.local
 // becomes secret <NAME> (Deno.env.get / base44:runtime secrets.get).
@@ -24,11 +25,15 @@ function functionSecrets() {
 }
 
 export async function main() {
-  const url = getDatabaseUrl();
+  const baseUrl = getDatabaseUrl();
+  let url = baseUrl;
   if (!url) {
     console.error('[server] DATABASE_URL is not set. Add it to repo/.env.local (see server/README.md).');
     process.exit(1);
   }
+  // Test data or the anonymised live copy (see server/dataSource.js).
+  const dataSource = await resolveDataSource(baseUrl);
+  url = dataSource.url;
   const schema = process.env.DB_SCHEMA || 'public';
   const pool = new pg.Pool({ connectionString: url, max: 10 });
   try {
@@ -51,6 +56,7 @@ export async function main() {
     pool,
     schema,
     auth,
+    dataSource: { status: dataSource.status, choose: dataSource.choose, restart: () => setTimeout(() => process.exit(RESTART_CODE), 300) },
     appId: 'local',
     publicBaseUrl: `http://${host}:${port}`,
     uploadsDir: UPLOADS_DIR,
@@ -61,7 +67,7 @@ export async function main() {
     log: (line) => console.log(line),
   });
   await app.listen(port, host);
-  console.log(`[server] Tri Coast OS local API on http://${host}:${port} (Postgres ${describeDatabaseUrl(url)}, schema ${schema})`);
+  console.log(`[server] Tri Coast OS local API on http://${host}:${port} (Postgres ${describeDatabaseUrl(url)}, schema ${schema}, data: ${dataSource.source})`);
   console.log('[server] Log in with any seeded user email and DEV_LOGIN_PASSWORD from repo/.env.local.');
 
   // Load the functions every page calls at startup in the background, so the

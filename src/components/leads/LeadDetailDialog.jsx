@@ -26,7 +26,8 @@ import LeadProjectSummary from '@/components/leads/LeadProjectSummary';
 import LeadQuotePanel from '@/components/leads/LeadQuotePanel';
 import MetaLeadAnswers from '@/components/leads/MetaLeadAnswers';
 import { metaLeadType } from '@/lib/metaLead';
-import LeadOverviewActivityCard from '@/components/leads/LeadOverviewActivityCard';
+import LeadActivityPanel from '@/components/leads/LeadActivityPanel';
+import { logSiteVisitChange } from '@/lib/siteVisitLog';
 import LeadFilesTab from '@/components/leads/LeadFilesTab';
 import ClosingReasonDialog from '@/components/leads/ClosingReasonDialog';
 import { closingReasonsFor, requiresClosingReason } from '@/lib/closingReasons';
@@ -40,6 +41,9 @@ import LeadMoreMenu from '@/components/leads/LeadMoreMenu';
 import LeadEmailThread from '@/components/leads/LeadEmailThread';
 import LeadWorkflowStrip from '@/components/leads/LeadWorkflowStrip';
 import LeadOverviewSidebar from '@/components/leads/LeadOverviewSidebar';
+import LeadCustomerCard from '@/components/leads/LeadCustomerCard';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Switch } from '@/components/ui/switch';
 import LeadAssignmentHistory from '@/components/leads/LeadAssignmentHistory';
 import LeadAddressLink from '@/components/leads/LeadAddressLink';
 import { deriveLeadWorkflow } from '@/lib/leadWorkflow';
@@ -92,6 +96,8 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
   const [sendingMessage, setSendingMessage] = useState(false);
   const [showSiteVisitTimePrompt, setShowSiteVisitTimePrompt] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [activityAction, setActivityAction] = useState(null); // asks the Activity panel to open one of its actions
+  const [sectionOpen, setSectionOpen] = useState(null); // 'dates' (from the step bar) or 'access' (from the customer card)
   const [showClosingReasonPrompt, setShowClosingReasonPrompt] = useState(false);
   const [pendingStatusChange, setPendingStatusChange] = useState(null);
   const [editForm, setEditForm] = useState(null);
@@ -166,6 +172,54 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
       district: prev.district || match.district || '',
     }));
   }, [editForm?.store_number, storeCatalog, lead?.id, open]);
+
+  // New UI: details are edited in place on the Customer card. Only the changed field is written.
+  const saveLeadFields = async (patch) => {
+    const clean = { ...patch };
+    if ('customer_name' in clean && !String(clean.customer_name || '').trim()) { toast.error('Customer name is required'); return false; }
+    if ('email' in clean) clean.email = String(clean.email || '').trim().toLowerCase();
+    if ('store_number' in clean) {
+      // a known store number brings its name and district with it
+      const match = (storeCatalog || []).find(st => String(st.store_number).trim() === String(clean.store_number).trim());
+      if (match) { clean.store_name = match.store_name || ''; clean.district = match.district || ''; }
+    }
+    if ('lead_type' in clean && !renovationTypesForLeadType(clean.lead_type).includes(lead.renovation_type)) clean.renovation_type = '';
+    const prevAssignee = (lead.assigned_to_email || '').trim().toLowerCase();
+    let repUser = null;
+    if ('assigned_to_email' in clean) {
+      if (!canAssignRep) { toast.error('Only a manager or admin can change the assigned consultant.'); return false; }
+      repUser = allUsers.find(u => u.email === clean.assigned_to_email) || null;
+      clean.assigned_to_name = repUser?.full_name || repUser?.email || '';
+    }
+    try {
+      await base44.entities.Lead.update(lead.id, clean);
+      onLeadUpdate();
+      toast.success('Saved');
+    } catch (err) {
+      toast.error('Could not save: ' + (err?.message || err));
+      return false;
+    }
+    // Keep the linked quotes' customer details in step with the lead.
+    if (['customer_name', 'phone', 'email', 'address', 'city', 'postal_code'].some(k => k in clean)) {
+      try { await base44.functions.invoke('syncLeadContactToQuotes', { lead_id: lead.id }); }
+      catch (syncErr) { console.warn('syncLeadContactToQuotes failed:', syncErr?.message || syncErr); toast.error('Saved, but the linked quotes did not update. Change it again to retry.'); }
+      ['customerQuotes', 'quote', 'quotes'].forEach(key => queryClient.invalidateQueries({ queryKey: [key] }));
+    }
+    if ('assigned_to_email' in clean) {
+      const newAssignee = (clean.assigned_to_email || '').trim().toLowerCase();
+      if (newAssignee && newAssignee !== prevAssignee) {
+        try { await base44.functions.invoke('notifyLeadReassigned', { lead_id: lead.id, assigned_to_email: clean.assigned_to_email, assigned_to_name: clean.assigned_to_name, assigned_by_email: currentUser?.email || '' }); }
+        catch (e) { console.warn('notifyLeadReassigned failed:', e?.message || e); }
+      }
+      if (newAssignee !== prevAssignee) {
+        try {
+          await base44.functions.invoke('logLeadAssignmentChange', { lead_id: lead.id, old_rep_email: lead.assigned_to_email || '', new_rep_email: clean.assigned_to_email || '', source: 'Manual edit' });
+          queryClient.invalidateQueries({ queryKey: ['leadAssignmentLog', lead.id] });
+        } catch (e) { console.warn('logLeadAssignmentChange failed:', e?.message || e); }
+      }
+    }
+    return true;
+  };
 
   const handleSaveEdit = async () => {
     if (!editForm) return;
@@ -427,7 +481,12 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
       updates.site_visit_end_time = null;
       updates.site_visit_time_window = null;
     }
+    const previousVisit = lead.site_visit_date;
     await base44.entities.Lead.update(lead.id, updates);
+    // New UI: keep a record of every visit date in the lead's Activity
+    if (await logSiteVisitChange({ leadId: lead.id, previous: previousVisit, next: date, user: currentUser })) {
+      queryClient.invalidateQueries({ queryKey: ['leadActivities', lead.id] });
+    }
     onLeadUpdate();
     if (date) {
       setShowSiteVisitTimePrompt(true);
@@ -523,6 +582,57 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     }
   };
 
+  // New UI: send the customer an email from the Activity bar. Same sender and the same
+  // automatic log entry (subject as title, full message as the note) as the Send Email tab.
+  const sendCustomerEmail = async ({ subject, body }) => {
+    if (!lead.email) { toast.error('This lead has no email address.'); return false; }
+    try {
+      const result = await base44.functions.invoke('sendEmail', {
+        to: [lead.email],
+        subject,
+        body,
+        from_name: currentUser?.full_name || currentUser?.email || 'Tri Coast OS',
+        sent_by_email: currentUser?.email || 'system',
+        cc: currentUser?.email ? [currentUser.email] : [],
+      });
+      if (result?.data?.error) { toast.error('Failed to send email: ' + result.data.error); return false; }
+      await base44.entities.LeadActivity.create({
+        type: 'email',
+        title: `Email sent to Customer (${lead.email}): ${subject}`,
+        notes: body,
+        lead_id: lead.id,
+        actor_email: currentUser?.email || '',
+        actor_name: currentUser?.full_name || '',
+      });
+      toast.success(`Email sent to ${lead.email}`);
+      return true;
+    } catch (err) {
+      toast.error('Failed to send email: ' + (err?.message || err));
+      return false;
+    }
+  };
+
+  // New UI: a team note can also go to the assigned consultant as a real email.
+  // The note itself is the record, so this does not add a second Activity entry.
+  const emailConsultant = async ({ subject, body }) => {
+    if (!lead.assigned_to_email) return false;
+    try {
+      const result = await base44.functions.invoke('sendEmail', {
+        to: [lead.assigned_to_email],
+        subject,
+        body,
+        from_name: currentUser?.full_name || currentUser?.email || 'Tri Coast OS',
+        sent_by_email: currentUser?.email || 'system',
+        cc: currentUser?.email ? [currentUser.email] : [],
+      });
+      if (result?.data?.error) { toast.error('The note was saved, but the email to the consultant failed: ' + result.data.error); return false; }
+      return true;
+    } catch (err) {
+      toast.error('The note was saved, but the email to the consultant failed: ' + (err?.message || err));
+      return false;
+    }
+  };
+
   const handleSendEmail = async () => {
     const toEmail = emailRecipient === 'rep' ? lead.assigned_to_email : lead.email;
     if (!toEmail || !emailForm.subject) return;
@@ -584,8 +694,22 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     if (kind === 'book') setQuickAddOpen(true);
     else if (kind === 'quote') handleCreateQuote();
     else if (kind === 'engagement') setActiveTab('engagement');
-    else if (kind === 'emails') setActiveTab('emails');
-    else if (kind === 'email') setActiveTab('email');
+    else if (kind === 'emails') { setInlineQuote(null); setActiveTab('overview'); }
+    else if (kind === 'email') { setInlineQuote(null); setActiveTab('overview'); setActivityAction({ key: 'email', at: Date.now() }); }
+    else if (kind === 'overview') {
+      // New UI: "See the quote(s)". One unsent quote: open it. Several: go to the list and point at it.
+      const unsent = customerQuotes.filter(q => q.status === 'New' || q.status === 'Pending');
+      setActiveTab('overview');
+      if (unsent.length === 1) { setInlineQuote(unsent[0]); return; }
+      setInlineQuote(null);
+      setTimeout(() => {
+        const el = document.getElementById('lead-quotes-list');
+        if (!el) return;
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        el.classList.add('lead-quotes-flash');
+        setTimeout(() => el.classList.remove('lead-quotes-flash'), 1600);
+      }, 60);
+    }
     else setActiveTab('overview');
   };
 
@@ -606,6 +730,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     .join('')
     .toUpperCase();
 
+  const hasSoldJob = customerQuotes.some(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
   const createdLabel = lead.date_lead_captured
     ? format(new Date(`${String(lead.date_lead_captured).slice(0, 10)}T00:00:00`), 'MMM d, yyyy')
     : lead.created_date ? format(new Date(lead.created_date), 'MMM d, yyyy') : '';
@@ -616,16 +741,16 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
       {/* Adaptive scrolling: the whole panel scrolls on short laptop screens so nothing
           is cut off, while on taller screens the header + tabs stay pinned and only the
           tab content scrolls. */}
-      <DialogContent className="w-full sm:w-[95vw] max-w-[1520px] h-[100dvh] sm:h-auto max-h-[100dvh] sm:max-h-[92dvh] flex flex-col gap-0 p-0 overflow-y-auto overscroll-contain rounded-none sm:rounded-lg [@media(min-height:900px)]:overflow-hidden">
+      <DialogContent onEscapeKeyDown={(e) => { const el = document.activeElement; if (el && el.closest("[data-inline-edit]") && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) e.preventDefault(); }} className="w-full sm:w-[95vw] max-w-[1520px] h-[100dvh] sm:h-auto max-h-[100dvh] sm:max-h-[92dvh] flex flex-col gap-0 p-0 overflow-y-auto overscroll-contain rounded-none sm:rounded-lg [@media(min-height:900px)]:overflow-hidden">
         {/* Header — compact identity, status, assignment and primary actions */}
         <div className="shrink-0 border-b [padding-top:env(safe-area-inset-top)] sm:[padding-top:0]">
-          <div className="px-4 pb-2.5 pt-3 sm:px-6">
-            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
-              <div className="flex min-w-0 items-start gap-3 pr-8 sm:pr-0">
+          <div className="px-4 pb-4 pt-5 sm:px-6 sm:pt-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-center gap-3 pr-8 sm:pr-0">
                 <div className="hidden w-9 h-9 rounded-xl bg-primary/10 text-primary items-center justify-center text-sm font-bold shrink-0 sm:flex">
                   {initials}
                 </div>
-                <div className="min-w-0">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <h2 className="min-w-0 break-words text-base font-bold leading-tight sm:text-lg">{lead.customer_name}</h2>
                     {lead.booking_id && (
@@ -641,30 +766,31 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                         ))}
                       </SelectContent>
                     </Select>
-                    {lead.is_private && (
-                      <span className="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-medium">Private</span>
-                    )}
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <button
+                          type="button"
+                          data-testid="lead-private-tag"
+                          title="Private or Home Depot job: click to change"
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${lead.is_private ? 'bg-amber-100 text-amber-800' : 'border border-dashed border-border text-muted-foreground hover:text-foreground'}`}
+                        >
+                          {lead.is_private ? 'Private' : 'Not private'}
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent align="start" className="w-72 space-y-2 text-xs">
+                        <p className="text-sm font-semibold text-foreground">Private lead</p>
+                        <p className="text-muted-foreground">A private lead is a Tri Coast job, not a Home Depot one. It decides which contract the customer signs on new quotes.</p>
+                        <label className="flex cursor-pointer items-center gap-2 pt-1">
+                          <Switch checked={!!lead.is_private} onCheckedChange={handlePrivateChange} />
+                          <span className="font-medium text-foreground">{lead.is_private ? 'Private: Tri Coast contract' : 'Not private'}</span>
+                        </label>
+                      </PopoverContent>
+                    </Popover>
                   </div>
-                  <div className="mt-1 flex flex-col gap-0.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3 sm:gap-y-1">
-                    {lead.email && (
-                      <a href={`mailto:${lead.email}`} className="flex min-h-[44px] items-center gap-1.5 text-xs text-muted-foreground hover:text-primary sm:min-h-0">
-                        <Mail className="w-3.5 h-3.5 shrink-0" /> <span className="min-w-0 break-all sm:break-normal">{lead.email}</span>
-                      </a>
-                    )}
-                    {lead.phone && (
-                      <a href={`tel:${lead.phone}`} className="flex min-h-[44px] items-center gap-1.5 text-xs text-muted-foreground hover:text-primary sm:min-h-0">
-                        <Phone className="w-3.5 h-3.5 shrink-0" /> {lead.phone}
-                      </a>
-                    )}
-                    <LeadAddressLink
-                      address={lead.address}
-                      city={lead.city}
-                      region={lead.region}
-                      postalCode={lead.postal_code}
-                      className="min-h-[44px] py-1 sm:min-h-0 sm:py-0"
-                    />
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    {/* New UI: contact details and address are in the Customer card on the overview */}
                     {lead.assigned_to_name || lead.assigned_to_email ? (
-                      <span className="flex max-w-full items-center gap-1.5 text-xs font-medium text-secondary bg-secondary/10 px-2 py-0.5 rounded-full">
+                      <span className="flex max-w-full items-center gap-1.5 text-xs font-medium text-secondary bg-secondary/10 dark:text-foreground dark:bg-muted px-2 py-0.5 rounded-full">
                         <UserCheck className="w-3 h-3 shrink-0" /> <span className="min-w-0 break-words">{formatPersonName(lead.assigned_to_name) || lead.assigned_to_email}</span>
                       </span>
                     ) : (
@@ -686,8 +812,24 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                 >
                   <CalendarPlus className="w-3.5 h-3.5 shrink-0" />
                   <span className="sm:hidden">Schedule</span>
-                  <span className="hidden sm:inline">Quick add</span>
+                  <span className="hidden sm:inline">Schedule</span>
                 </Button>
+                {currentUser && (
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button size="sm" variant="outline" title="Have the AI phone this lead now, or add it to the call queue" className="hidden h-8 gap-1.5 text-xs font-semibold sm:inline-flex" data-testid="lead-ai-call">
+                        <PhoneCall className="w-3.5 h-3.5 shrink-0" /> AI call
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent align="end" className="w-auto text-xs">
+                      <p className="text-sm font-semibold text-foreground">AI qualification call</p>
+                      <p className="max-w-[16rem] text-muted-foreground">The AI phones the customer, asks the qualifying questions and can book the site visit.</p>
+                      <AICallActions lead={lead} showQueue={currentUser?.role !== 'user'} />
+                      <div className="mt-3 border-t pt-2"><AICallHistorySummary lead={lead} allLeads={allLeads} /></div>
+                    </PopoverContent>
+                  </Popover>
+                )}
+                {customerQuotes.length === 0 && (
                 <Button
                   size="sm"
                   onClick={handleCreateQuote}
@@ -701,6 +843,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                   <span className="sm:hidden">Quote</span>
                   <span className="hidden sm:inline">Create Quote</span>
                 </Button>
+                )}
                 <div className="hidden sm:block">
                   <LeadPrintReport
                     lead={lead}
@@ -719,18 +862,23 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
           </div>
 
           {/* Combined workflow strip — milestones plus the next useful action */}
-          <LeadWorkflowStrip workflow={workflow} onAction={handleWorkflowAction} />
+          <LeadWorkflowStrip
+            workflow={workflow}
+            onAction={handleWorkflowAction}
+            stepsOpen={sectionOpen === 'dates' && activeTab === 'overview'}
+            onStep={() => { setActiveTab('overview'); setSectionOpen((v) => (v === 'dates' ? null : 'dates')); }}
+          />
         </div>
 
         {/* Tabs */}
         <div className="flex w-full min-w-0 max-w-full shrink-0 overflow-x-auto border-b px-2 sm:px-6">
           {[
             { key: 'overview', label: 'Lead Overview', icon: <FileText className="w-3.5 h-3.5" /> },
-            { key: 'edit', label: 'Edit Info', icon: <Pencil className="w-3.5 h-3.5" /> },
-            { key: 'ai_calls', label: 'AI Calls', icon: <PhoneCall className="w-3.5 h-3.5" /> },
-            { key: 'email', label: 'Send Email', icon: <Mail className="w-3.5 h-3.5" /> },
+            { key: 'edit', label: 'Edit Info', icon: <Pencil className="w-3.5 h-3.5" />, hidden: true },
+            { key: 'ai_calls', label: 'AI Calls', icon: <PhoneCall className="w-3.5 h-3.5" />, hidden: true }, // New UI: AI calling lives behind the "AI call" button in the header for now
+            { key: 'email', label: 'Send Email', icon: <Mail className="w-3.5 h-3.5" />, hidden: true },
             { key: 'files', label: 'Files', icon: <Paperclip className="w-3.5 h-3.5" />, badge: (lead.project_photos || []).length + (lead.email_attachments || []).length + (lead.lead_documents || []).length },
-            { key: 'emails', label: 'Email Thread', icon: <Inbox className="w-3.5 h-3.5" />, badge: allEmailLogs.length },
+            { key: 'emails', label: 'Email Thread', icon: <Inbox className="w-3.5 h-3.5" />, badge: allEmailLogs.length, hidden: true }, // New UI: each quote card shows its own emails
             { key: 'engagement', label: 'Quote Engagement', icon: <Eye className="w-3.5 h-3.5" />, badge: customerQuotes.filter(q => ['Sent', 'Sold', 'Sold Paid in Full'].includes(q.status)).length },
             { key: 'discussion', label: 'Discussion', icon: <MessageSquare className="w-3.5 h-3.5" />, badge: (lead.conversation || []).length, hidden: true },
           ].filter(tab => !tab.hidden).map(tab => (
@@ -767,30 +915,92 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
 
           {/* Lead Overview */}
           {activeTab === 'overview' && (
-            <div className="grid grid-cols-1 items-start gap-3 xl:grid-cols-3">
-              <div className="flex min-w-0 flex-col gap-3 xl:col-span-2">
-              {/* Quick activity logging right on the overview */}
-              <div className="sm:order-1">
-                <LeadOverviewActivityCard
+            <div className="flex flex-col gap-4">
+              {/* New UI: one column. The customer first, then the quotes, then everything else. */}
+              {/* The dates open here when a step in the bar above is clicked */}
+              {sectionOpen === 'dates' && (
+                <div className="min-w-0" data-testid="lead-dates-panel">
+                  <LeadOverviewSidebar
+                    only="dates"
+                    lead={lead}
+                    hasSoldJob={hasSoldJob}
+                    onSaveAccess={handleJobAccessSave}
+                    onPreQualifyingChange={handlePreQualifyingDateChange}
+                    onSiteVisitChange={handleSiteVisitDateChange}
+                    onEditWindow={() => setShowSiteVisitTimePrompt(true)}
+                    onNotifyRep={handleNotifySiteVisit}
+                    notifyingRep={notifyingRep}
+                    canNotifyRep={currentUser?.role !== 'user'}
+                    onPrivateChange={handlePrivateChange}
+                  />
+                </div>
+              )}
+              <LeadCustomerCard
+                lead={lead}
+                createdLabel={createdLabel}
+                onSave={saveLeadFields}
+                leadTypes={LEAD_TYPES}
+                renovationTypesFor={renovationTypesForLeadType}
+                reps={allUsers.filter(u => u.role !== 'subcontractor')}
+                canAssignRep={canAssignRep}
+                accessOpen={sectionOpen === 'access'}
+                onToggleAccess={hasSoldJob ? undefined : () => setSectionOpen((v) => (v === 'access' ? null : 'access'))}
+              />
+              {/* Access details: shown in full once a job is sold; before that, behind the link in the card */}
+              {(hasSoldJob || sectionOpen === 'access') && (
+                <div className="min-w-0" data-testid="lead-access-panel">
+                  <LeadOverviewSidebar
+                    only="access"
+                    lead={lead}
+                    hasSoldJob={hasSoldJob}
+                    onSaveAccess={handleJobAccessSave}
+                    onPreQualifyingChange={handlePreQualifyingDateChange}
+                    onSiteVisitChange={handleSiteVisitDateChange}
+                    onEditWindow={() => setShowSiteVisitTimePrompt(true)}
+                    onNotifyRep={handleNotifySiteVisit}
+                    notifyingRep={notifyingRep}
+                    canNotifyRep={currentUser?.role !== 'user'}
+                    onPrivateChange={handlePrivateChange}
+                  />
+                </div>
+              )}
+              <div className="flex min-w-0 flex-col gap-4">
+              {/* Quotes and jobs first: where this customer stands (new UI) */}
+              {/* New UI: record activity above the quotes; the history is under them */}
+              <div>
+                <LeadActivityPanel
+                  part="bar"
                   lead={lead}
                   currentUser={currentUser}
                   activities={activities}
                   onLogged={() => queryClient.invalidateQueries({ queryKey: ['leadActivities', lead?.id] })}
+                  onSendEmail={sendCustomerEmail}
+                  onEmailConsultant={emailConsultant}
+                  openAction={activityAction}
+                  onReachedCustomer={onLeadUpdate}
+                />
+              </div>
+              <div className="sm:order-1 scroll-mt-4 rounded-lg" id="lead-quotes-list">
+                <LeadProjectSummary emailLogs={allEmailLogs} currentUser={currentUser} lead={lead} linkedCustomer={linkedCustomer} customerQuotes={customerQuotes} childLeads={childLeads} isParentLead={isParentLead} onClose={onClose} onOpenQuote={setInlineQuote} />
+              </div>
+
+              {/* Activity is always on the page, under the quotes (new UI) */}
+              <div className="sm:order-2 space-y-3" data-testid="lead-activity">
+                <LeadActivityPanel
+                  part="list"
+                  lead={lead}
+                  currentUser={currentUser}
+                  activities={activities}
+                  onLogged={() => queryClient.invalidateQueries({ queryKey: ['leadActivities', lead?.id] })}
+                  onSendEmail={sendCustomerEmail}
+                  onEmailConsultant={emailConsultant}
+                  openAction={activityAction}
+                  onReachedCustomer={onLeadUpdate}
                 />
               </div>
 
               {/* Facebook / Instagram form answers — part of how the lead was qualified */}
               <MetaLeadAnswers lead={lead} className="sm:order-5" />
-
-              {/* AI call outcomes — also part of the qualification story */}
-              <div className="sm:order-6">
-                <AICallHistorySummary lead={lead} allLeads={allLeads} />
-              </div>
-
-              {/* Linked quotes and jobs — the lead's commercial status */}
-              <div className="sm:order-2">
-                <LeadProjectSummary lead={lead} linkedCustomer={linkedCustomer} customerQuotes={customerQuotes} childLeads={childLeads} isParentLead={isParentLead} onClose={onClose} onOpenQuote={setInlineQuote} />
-              </div>
 
               {/* Win / Loss Reason — moved from header */}
               {(lead.status === 'Sold' || lead.status === 'Lost' || lead.status === 'No Opportunity') && (
@@ -844,26 +1054,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
 
               </div>
 
-              <div className="xl:col-span-1 min-w-0">
-                <LeadOverviewSidebar
-                  lead={lead}
-                  createdLabel={createdLabel}
-                  creatorName={creatorName}
-                  onSaveAccess={handleJobAccessSave}
-                  onPreQualifyingChange={handlePreQualifyingDateChange}
-                  onSiteVisitChange={handleSiteVisitDateChange}
-                  onEditWindow={() => setShowSiteVisitTimePrompt(true)}
-                  onNotifyRep={handleNotifySiteVisit}
-                  notifyingRep={notifyingRep}
-                  canNotifyRep={currentUser?.role !== 'user'}
-                  onPrivateChange={handlePrivateChange}
-                  showAiActions={!!currentUser}
-                  showAiQueue={currentUser?.role !== 'user'}
-                />
-                {canViewAssignmentHistory && (
-                  <LeadAssignmentHistory lead={lead} className="mt-3" />
-                )}
-              </div>
+              {canViewAssignmentHistory && <LeadAssignmentHistory lead={lead} />}
             </div>
           )}
 

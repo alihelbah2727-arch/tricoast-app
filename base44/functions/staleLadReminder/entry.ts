@@ -12,13 +12,28 @@ Deno.serve(async (req) => {
     const cutoff48 = new Date(now.getTime() - 48 * HOUR);   // 48-hour threshold
     const cutoff3d = new Date(now.getTime() - 3 * DAY);      // 3-day threshold
 
-    // Open, assigned leads nobody has touched for 48 hours — decided by the read,
-    // so closed and recently-updated leads never leave the database.
-    const eligible = await base44.asServiceRole.entities.Lead.filter({
+    // New UI (test L24): a lead is untouched when nobody has CONTACTED the customer for 48 hours.
+    // Saving the record does not count. Contact = a call, text or email logged on the lead;
+    // with none, the clock runs from when the lead came in. Leads with no contact for more
+    // than 30 days are left out, as on the Sales page (the app closes those by itself).
+    const CONTACT = new Set(['phone_call', 'text', 'email']);
+    const cutoff30d = new Date(now.getTime() - 30 * DAY);
+    const openLeads = await base44.asServiceRole.entities.Lead.filter({
       status: { $nin: ['Lost', 'Sold', 'No Opportunity'] },
       assigned_to_email: { $exists: true, $ne: '' },
-      updated_date: { $lt: cutoff48.toISOString() },
+      created_date: { $lt: cutoff48.toISOString() },
     });
+    const recentActivity = await base44.asServiceRole.entities.LeadActivity.filter(
+      { created_date: { $gte: cutoff30d.toISOString() } }, '-created_date', 10000);
+    const asDate = (v) => { const s = String(v || ''); return new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? s : s + 'Z'); };
+    const lastContact: Record<string, Date> = {};
+    for (const a of recentActivity) {
+      if (!a.lead_id || !CONTACT.has(a.type)) continue;
+      const t = asDate(a.created_date);
+      if (!lastContact[a.lead_id] || t > lastContact[a.lead_id]) lastContact[a.lead_id] = t;
+    }
+    const lastWorked = (l) => { const c = lastContact[l.id]; const born = asDate(l.created_date); return c && c > born ? c : born; };
+    const eligible = openLeads.filter(l => { const t = lastWorked(l); return t < cutoff48 && t >= cutoff30d; });
 
     if (eligible.length === 0) {
       return Response.json({ message: 'No stale leads found', sent: 0 });
@@ -32,8 +47,8 @@ Deno.serve(async (req) => {
     const eligibleRepEmails = new Set(eligibleReps.map(u => u.email));
 
     // Two tiers: 48h (updated 48h–3d ago) and 3-day overdue (updated 3d+ ago)
-    const tier1 = eligible.filter(l => new Date(l.updated_date) >= cutoff3d);
-    const tier2 = eligible.filter(l => new Date(l.updated_date) < cutoff3d);
+    const tier1 = eligible.filter(l => lastWorked(l) >= cutoff3d);
+    const tier2 = eligible.filter(l => lastWorked(l) < cutoff3d);
 
     const groupByRep = (list) => {
       const map = {};
@@ -51,7 +66,7 @@ Deno.serve(async (req) => {
     let emailsSent = 0;
 
     const buildRows = (repLeads) => repLeads.map(lead => {
-      const hoursSince = Math.max(1, Math.floor((now - new Date(lead.updated_date)) / HOUR));
+      const hoursSince = Math.max(1, Math.floor((now - lastWorked(lead)) / HOUR));
       const daysSince = Math.floor(hoursSince / 24);
       const ageLabel = daysSince >= 1 ? `${daysSince} day${daysSince !== 1 ? 's' : ''}` : `${hoursSince}h`;
       return `
@@ -93,14 +108,14 @@ Deno.serve(async (req) => {
     // Tier 1: 48-hour reminder
     for (const [repEmail, { name, leads: repLeads }] of Object.entries(tier1ByRep)) {
       if (!eligibleRepEmails.has(repEmail)) continue;
-      const body = buildEmail('Leads Needing Attention', `Hi ${name}, the following leads haven't been updated in 48+ hours and may need a follow-up:`, repLeads);
+      const body = buildEmail('Leads Needing Attention', `Hi ${name}, nobody has contacted these customers in 48+ hours (no call, text or email logged):`, repLeads);
       await sendToRep(repEmail, `⚠️ ${repLeads.length} Lead${repLeads.length !== 1 ? 's' : ''} Need${repLeads.length === 1 ? 's' : ''} Follow-Up (48h)`, body);
     }
 
     // Tier 2: 3-day overdue reminder
     for (const [repEmail, { name, leads: repLeads }] of Object.entries(tier2ByRep)) {
       if (!eligibleRepEmails.has(repEmail)) continue;
-      const body = buildEmail('Leads Overdue for Follow-Up', `Hi ${name}, the following leads haven't been updated in 3+ days and urgently need attention:`, repLeads);
+      const body = buildEmail('Leads Overdue for Follow-Up', `Hi ${name}, nobody has contacted these customers in 3+ days (no call, text or email logged):`, repLeads);
       await sendToRep(repEmail, `🚨 ${repLeads.length} Lead${repLeads.length !== 1 ? 's' : ''} Overdue (3+ days)`, body);
     }
 
@@ -115,8 +130,8 @@ Deno.serve(async (req) => {
       const eligibleManagers = await filterRecipientsByNotificationRule(base44, 'stale_lad_reminder', managers);
       if (eligibleManagers.length > 0 && eligible.length > 0) {
         const mgrRows = eligible.map(lead => {
-          const hoursSince = Math.max(1, Math.floor((now - new Date(lead.updated_date)) / HOUR));
-          const tier = new Date(lead.updated_date) < cutoff3d ? '3d+' : '48h';
+          const hoursSince = Math.max(1, Math.floor((now - lastWorked(lead)) / HOUR));
+          const tier = lastWorked(lead) < cutoff3d ? '3d+' : '48h';
           return `
             <tr style="border-bottom: 1px solid #e2e8f0;">
               <td style="padding: 10px 12px; font-weight: 500;">${lead.customer_name}</td>
