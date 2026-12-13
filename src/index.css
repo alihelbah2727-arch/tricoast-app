@@ -349,3 +349,89 @@
     page-break-before: auto;
   }
 }
+/* ── New UI: dark mode for the dashboard and Metrics page ─────────────────────
+   These pages are drawn with fixed cream/navy colours, so the app's existing
+   dark switch (the moon in the top bar) did not reach them. The palette is
+   named once here; in dark mode each fixed colour is mapped to its dark twin
+   for everything inside .exec-shell, so the components need no changes. */
+.exec-shell {
+  --x-bg: #f7f4ed; --x-panel: #fbf9f4; --x-raised: #ffffff; --x-line: #e7dfd1;
+  --x-ink: #17243a; --x-mut: #5b6577; --x-navy: #17243a; --x-accent: #d95c2b;
+}
+.dark .exec-shell {
+  --x-bg: #0e1524; --x-panel: #162033; --x-raised: #1d2a42; --x-line: #2b3a54;
+  --x-ink: #e8edf5; --x-mut: #9aa7bb; --x-navy: #8fa3c4; --x-accent: #f0703c;
+  background: var(--x-bg); color: var(--x-ink);
+}
+.nu-tab { color: var(--x-ink); }
+.nu-tab:hover { background: color-mix(in srgb, var(--x-ink) 10%, transparent); }
+.nu-tab-on, .nu-tab-on:hover { background: var(--x-ink); color: var(--x-bg); }
+
+.dark .exec-shell .exec-panel,
+.dark .exec-shell .bg-\[\#fbf9f4\] { background-color: var(--x-panel); }
+.dark .exec-shell .bg-\[\#f7f4ed\],
+.dark .exec-shell .hover\:bg-\[\#f7f4ed\]:hover { background-color: var(--x-bg); }
+.dark .exec-shell .bg-white,
+.dark .exec-shell .hover\:bg-white:hover { background-color: var(--x-raised); }
+.dark .exec-shell .bg-\[\#e7dfd1\] { background-color: var(--x-line); }
+.dark .exec-shell .bg-\[\#17243a\] { background-color: var(--x-navy); }
+.dark .exec-shell .exec-panel,
+.dark .exec-shell .border-\[\#e7dfd1\],
+.dark .exec-shell .hover\:border-\[\#e7dfd1\]:hover { border-color: var(--x-line); }
+.dark .exec-shell .divide-\[\#e7dfd1\] > :not([hidden]) ~ :not([hidden]) { border-color: var(--x-line); }
+.dark .exec-shell .border-\[\#17243a\],
+.dark .exec-shell .border-t-\[\#17243a\] { border-color: var(--x-navy); }
+.dark .exec-shell .border-\[\#17243a\]\/30,
+.dark .exec-shell .hover\:border-\[\#17243a\]\/45:hover { border-color: color-mix(in srgb, var(--x-ink) 40%, transparent); }
+.dark .exec-shell .exec-section-head { border-top-color: var(--x-navy); }
+.dark .exec-shell .text-\[\#17243a\] { color: var(--x-ink); }
+.dark .exec-shell .text-\[\#17243a\]\/70 { color: color-mix(in srgb, var(--x-ink) 75%, transparent); }
+.dark .exec-shell .text-\[\#17243a\]\/40,
+.dark .exec-shell .text-\[\#17243a\]\/25 { color: color-mix(in srgb, var(--x-ink) 40%, transparent); }
+.dark .exec-shell .text-\[\#5b6577\],
+.dark .exec-shell .text-\[\#8a8f99\] { color: var(--x-mut); }
+.dark .exec-shell .text-\[\#d95c2b\],
+.dark .exec-shell .text-\[\#b8481d\],
+.dark .exec-shell .group:hover .group-hover\:text-\[\#d95c2b\] { color: var(--x-accent); }
+.dark .exec-shell .text-emerald-700 { color: #4ade80; }
+.dark .exec-shell .text-red-700 { color: #f87171; }
+.dark .exec-shell .text-amber-700 { color: #fbbf24; }
+.dark .exec-shell .hover\:bg-\[\#17243a\]\/10:hover { background-color: color-mix(in srgb, var(--x-ink) 10%, transparent); }
+
+/* New UI, dark mode: the older charts and job rows draw with fixed colours in their markup */
+.dark .exec-shell svg [stroke="#17243a"] { stroke: var(--x-navy); }
+.dark .exec-shell svg [fill="#17243a"] { fill: var(--x-navy); }
+.dark .exec-shell svg [stroke="#e7dfd1"] { stroke: var(--x-line); }
+.dark .exec-shell svg text[fill="#5b6577"], .dark .exec-shell svg [fill="#5b6577"] { fill: var(--x-mut); }
+.dark .exec-shell .text-slate-600, .dark .exec-shell .text-slate-500 { color: var(--x-mut); }
+.dark .exec-shell .text-teal-700, .dark .exec-shell .text-teal-600 { color: #5eead4; }
+.dark .exec-shell .text-violet-800, .dark .exec-shell .text-violet-700 { color: #c4b5fd; }
+.dark .exec-shell .bg-emerald-50, .dark .exec-shell .bg-emerald-100, .dark .exec-shell .bg-green-50, .dark .exec-shell .bg-green-100 { background-color: rgba(16, 185, 129, 0.16); }
+.dark .exec-shell .bg-slate-100, .dark .exec-shell .bg-slate-50, .dark .exec-shell .bg-gray-100 { background-color: var(--x-raised); }
+.dark .exec-shell input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.85); }
+
+/* New UI: Gantt bars. The trade tag shows the full name when the bar is wide enough, the short
+   form when not; hovering a bar shows a card with the task's details. */
+.gantt-bar { container-type: inline-size; }
+.gantt-tag-full { display: none; }
+@container (min-width: 92px) {
+  .gantt-tag-full { display: inline; }
+  .gantt-tag-short { display: none; }
+}
+
+/* New UI, dark mode: a plain drop-down list opened white with pale text, so its choices could
+   not be read. The list now uses the dark colours everywhere in the app. */
+.dark select { color-scheme: dark; }
+.dark select option, .dark select optgroup { background-color: hsl(var(--card)); color: hsl(var(--foreground)); }
+
+/* New UI: Gantt. A late bar is striped and outlined in red; the bar "Show on chart" points at
+   pulses; a hovered bar lifts. */
+.gantt-late { box-shadow: 0 0 0 2px #ef4444, 0 0 0 4px rgba(239, 68, 68, 0.25); background-image: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.22) 0 6px, transparent 6px 12px); }
+.gantt-bar:hover { box-shadow: 0 0 0 2px #fff, 0 6px 14px rgba(0, 0, 0, 0.45); z-index: 25; }
+.gantt-late:hover { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #ef4444, 0 6px 14px rgba(0, 0, 0, 0.45); }
+@keyframes gantt-focus-pulse { 0%, 100% { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #f0703c; } 50% { box-shadow: 0 0 0 3px #fff, 0 0 0 11px rgba(240, 112, 60, 0.35); } }
+.gantt-focus { animation: gantt-focus-pulse 1.3s ease-in-out infinite; }
+
+/* New UI: the kind-of-job tag. --h is the hue picked for that kind. */
+.job-type { background-color: hsl(var(--h) 70% 45% / 0.16); color: hsl(var(--h) 75% 30%); box-shadow: inset 0 0 0 1px hsl(var(--h) 60% 45% / 0.45); }
+.dark .job-type { background-color: hsl(var(--h) 70% 45% / 0.24); color: hsl(var(--h) 90% 72%); }

@@ -7,11 +7,12 @@ import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { formatCurrency } from '@/lib/quoteUtils';
 import CalendarMultiFilter from '@/components/calendar/CalendarMultiFilter';
 import {
   ChevronLeft, ChevronRight, CalendarDays, Clock, Truck, CreditCard,
   HardHat, FileText, PhoneCall, AlertCircle, RefreshCw, Search, X, Users, Plus,
-  Package, CalendarClock, Filter, GitBranch, Trash2, Ban, CalendarRange, Video
+  Package, CalendarClock, Filter, GitBranch, Trash2, Ban, CalendarRange, Video, MoreHorizontal
 } from 'lucide-react';
 import QuickAddDialog from '@/components/calendar/QuickAddDialog';
 import MeetingDetailsDialog from '@/components/calendar/MeetingDetailsDialog';
@@ -20,8 +21,6 @@ import AvailabilityBlockDialog from '@/components/calendar/AvailabilityBlockDial
 import DayHoursBar from '@/components/calendar/DayHoursBar';
 import DayTimeline from '@/components/calendar/DayTimeline';
 import GanttChart from '@/components/scheduling/GanttChart';
-import GanttJobPicker from '@/components/scheduling/GanttJobPicker';
-import JobWbsTable from '@/components/scheduling/JobWbsTable';
 import JobMap from '@/components/scheduling/JobMap';
 import {
   startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval,
@@ -129,6 +128,9 @@ export default function MasterCalendar() {
   const [viewMode, setViewMode] = useState('month');
   // Per-weekday visible hours for the day view (persisted per browser).
   const [dayHours, setDayHours] = useState(() => loadDayHours());
+  // New UI: the filter panel and the event-type panel are closed until asked for
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [typesOpen, setTypesOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [matchesOpen, setMatchesOpen] = useState(false);
   // Multi-select filters: an empty array means "all" for that filter.
@@ -142,7 +144,6 @@ export default function MasterCalendar() {
   const [lateOnly, setLateOnly] = useState(false);
   const [overlapOnly, setOverlapOnly] = useState(false);
   const [topTab, setTopTab] = useState('calendar');
-  const [selectedGanttQuoteId, setSelectedGanttQuoteId] = useState(null);
 
   useEffect(() => {
     setRole(user?.role || null);
@@ -398,6 +399,18 @@ export default function MasterCalendar() {
 
   const [rescheduling, setRescheduling] = useState(null);
   const [deleting, setDeleting] = useState(null);
+  // New UI: the selected-day panel
+  const [panelOpen, setPanelOpen] = useState(true);   // hidden = the month takes the full width
+  const [openKinds, setOpenKinds] = useState([]);     // which groups are unfolded
+  const [rowMenu, setRowMenu] = useState(null);       // which row's "…" menu is open
+  const [addOpen, setAddOpen] = useState(false);
+  // the selected day's events grouped by kind, biggest group first
+  const dayGroups = useMemo(() => {
+    const map = new Map();
+    selectedEvents.forEach((e) => { const cfg = eventStyle(e); if (!map.has(cfg.label)) map.set(cfg.label, { label: cfg.label, cfg, events: [] }); map.get(cfg.label).events.push(e); });
+    return [...map.values()].sort((x, y) => y.events.length - x.events.length);
+  }, [selectedEvents]);
+  const reportAmount = (id, field) => { const r = (data?.reports || []).find((x) => x.id === id); return r ? Number(r[field.replace('_date', '_amount')]) || 0 : 0; };
   const [quickAdd, setQuickAdd] = useState({ open: false, date: null });
   const [blockDialog, setBlockDialog] = useState({ open: false, block: null, defaultDate: null });
   const [leadDialog, setLeadDialog] = useState({ open: false, lead: null });
@@ -804,30 +817,26 @@ export default function MasterCalendar() {
     );
   }
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <CalendarDays className="w-6 h-6 text-primary" /> Master Calendar
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            One shared view across operations, finance, purchasing & scheduling.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => { const t = new Date(); setMonth(t); setSelectedDate(t); }}>Today</Button>
-          <Button variant="outline" size="icon" onClick={navPrev}><ChevronLeft className="w-4 h-4" /></Button>
-          <span className="text-sm font-semibold min-w-[170px] text-center">{navLabel}</span>
-          <Button variant="outline" size="icon" onClick={navNext}><ChevronRight className="w-4 h-4" /></Button>
-        </div>
-      </div>
+  const filterCount = [repFilter, regionFilter, renoFilter, pmFilter, subFilter, statusFilter, customerFilter].filter(f => f.length > 0).length + (lateOnly ? 1 : 0) + (overlapOnly ? 1 : 0);
 
-      {/* Top-level tab toggle */}
-      <div className="inline-flex items-center rounded-md border border-border bg-card overflow-hidden text-xs">
-        {['calendar', 'gantt', 'wbs', 'map'].map(t => (
-          <button key={t} onClick={() => setTopTab(t)} className={`px-3 py-1.5 capitalize font-medium ${topTab === t ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/50'}`}>{t === 'gantt' ? 'Gantt' : t === 'wbs' ? 'WBS' : t === 'map' ? 'Map' : 'Calendar'}</button>
-        ))}
+  return (
+    <div className="space-y-3">
+      {/* New UI: one header row (title, top tabs, month arrows) instead of three stacked rows */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <h1 className="text-xl font-bold flex items-center gap-2">
+          <CalendarDays className="w-5 h-5 text-primary" /> Master Calendar
+        </h1>
+        <div className="inline-flex items-center rounded-md border border-border bg-card overflow-hidden text-xs">
+          {['calendar', 'gantt', 'map'].map(t => (
+            <button key={t} onClick={() => setTopTab(t)} className={`px-3 py-1.5 capitalize font-medium ${topTab === t ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/50'}`}>{t === 'gantt' ? 'Gantt' : t === 'map' ? 'Map' : 'Calendar'}</button>
+          ))}
+        </div>
+        <div className="ml-auto flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => { const t = new Date(); setMonth(t); setSelectedDate(t); }}>Today</Button>
+          <Button variant="outline" size="icon" className="h-8 w-8" onClick={navPrev}><ChevronLeft className="w-4 h-4" /></Button>
+          <span className="text-sm font-semibold min-w-[150px] text-center">{navLabel}</span>
+          <Button variant="outline" size="icon" className="h-8 w-8" onClick={navNext}><ChevronRight className="w-4 h-4" /></Button>
+        </div>
       </div>
 
       {topTab === 'gantt' ? (
@@ -841,27 +850,6 @@ export default function MasterCalendar() {
           <Card className="p-4">
             <GanttChart quotes={data?.quotes || []} />
           </Card>
-        )
-      ) : topTab === 'wbs' ? (
-        isLoading ? (
-          <Card className="p-4">
-            <div className="flex justify-center py-20">
-              <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
-            </div>
-          </Card>
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-4">
-            <Card className="p-3 h-[70vh] flex flex-col">
-              <GanttJobPicker
-                quotes={data?.quotes || []}
-                selectedId={selectedGanttQuoteId}
-                onSelect={setSelectedGanttQuoteId}
-              />
-            </Card>
-            <Card className="p-4">
-              <JobWbsTable quoteId={selectedGanttQuoteId} />
-            </Card>
-          </div>
         )
       ) : (
       <>
@@ -899,40 +887,19 @@ export default function MasterCalendar() {
           )}
         </div>
 
-        {role !== 'user' && (
-        <CalendarMultiFilter label="All reps" options={reps} values={repFilter} onChange={setRepFilter} className="w-[150px]" />
-        )}
-        <CalendarMultiFilter label="All regions" options={regions} values={regionFilter} onChange={setRegionFilter} className="w-[150px]" />
-        <CalendarMultiFilter label="All renovation types" options={renos} values={renoFilter} onChange={setRenoFilter} className="w-[170px]" />
-        {role !== 'user' && (
-        <CalendarMultiFilter label="All project managers" options={pms} values={pmFilter} onChange={setPmFilter} className="w-[170px]" />
-        )}
-        {role !== 'user' && (
-        <CalendarMultiFilter label="All subcontractors" options={subs} values={subFilter} onChange={setSubFilter} className="w-[170px]" />
-        )}
-        <CalendarMultiFilter label="All job statuses" options={statuses} values={statusFilter} onChange={setStatusFilter} className="w-[150px]" />
-        <CalendarMultiFilter label="All customers" options={customers} values={customerFilter} onChange={setCustomerFilter} className="w-[200px]" />
-        {role !== 'user' && (
-        <Button
-          variant={lateOnly ? 'default' : 'outline'}
-          size="sm"
-          onClick={() => setLateOnly(v => !v)}
-          className="h-9 gap-1.5"
-          title="Show only material ETAs that land after their job start date"
-        >
-          <Filter className="w-3.5 h-3.5" /> Late materials only
+        {/* New UI: the filters and the event types sit behind two buttons, each showing how many are in use */}
+        <Button variant={filtersOpen || filterCount > 0 ? 'default' : 'outline'} size="sm" onClick={() => setFiltersOpen(v => !v)} className="h-9 gap-1.5" aria-expanded={filtersOpen}>
+          <Filter className="w-3.5 h-3.5" /> Filters{filterCount > 0 ? ` · ${filterCount}` : ''}
         </Button>
-        )}
-        {role !== 'user' && (
-        <Button
-          variant={overlapOnly ? 'default' : 'outline'}
-          size="sm"
-          onClick={() => setOverlapOnly(v => !v)}
-          className="h-9 gap-1.5"
-          title={`Show only days where 2+ jobs have trades starting the same day${overlapDates.size ? ` (${overlapDates.size} day${overlapDates.size !== 1 ? 's' : ''} in view)` : ''}`}
-        >
-          <GitBranch className="w-3.5 h-3.5" /> Overlapping trade starts{overlapOnly && overlapDates.size > 0 ? ` · ${overlapDates.size}d` : ''}
+        <Button variant={typesOpen ? 'default' : 'outline'} size="sm" onClick={() => setTypesOpen(v => !v)} className="h-9 gap-1.5" aria-expanded={typesOpen}>
+          <span className="flex -space-x-0.5">{allowedTypes.filter(k => enabledTypes.includes(k)).slice(0, 5).map(k => <span key={k} className={`w-2 h-2 rounded-full ring-1 ring-background ${EVENT_TYPES[k].dot}`} />)}</span>
+          Event types · {allowedTypes.filter(k => enabledTypes.includes(k)).length} of {allowedTypes.length}
         </Button>
+
+        {!panelOpen && (
+          <Button variant="outline" size="sm" onClick={() => setPanelOpen(true)} className="h-9 gap-1.5" title="Show the list for the selected day">
+            <CalendarDays className="w-3.5 h-3.5" /> {format(selectedDate, 'MMM d')} · {selectedEvents.length}
+          </Button>
         )}
 
         {(() => {
@@ -969,8 +936,49 @@ export default function MasterCalendar() {
         })()}
       </div>
 
+      {filtersOpen && (
+      <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-card p-2.5">
+        {role !== 'user' && (
+        <CalendarMultiFilter label="All reps" options={reps} values={repFilter} onChange={setRepFilter} className="w-[150px]" />
+        )}
+        <CalendarMultiFilter label="All regions" options={regions} values={regionFilter} onChange={setRegionFilter} className="w-[150px]" />
+        <CalendarMultiFilter label="All renovation types" options={renos} values={renoFilter} onChange={setRenoFilter} className="w-[170px]" />
+        {role !== 'user' && (
+        <CalendarMultiFilter label="All project managers" options={pms} values={pmFilter} onChange={setPmFilter} className="w-[170px]" />
+        )}
+        {role !== 'user' && (
+        <CalendarMultiFilter label="All subcontractors" options={subs} values={subFilter} onChange={setSubFilter} className="w-[170px]" />
+        )}
+        <CalendarMultiFilter label="All job statuses" options={statuses} values={statusFilter} onChange={setStatusFilter} className="w-[150px]" />
+        <CalendarMultiFilter label="All customers" options={customers} values={customerFilter} onChange={setCustomerFilter} className="w-[200px]" />
+        {role !== 'user' && (
+        <Button
+          variant={lateOnly ? 'default' : 'outline'}
+          size="sm"
+          onClick={() => setLateOnly(v => !v)}
+          className="h-9 gap-1.5"
+          title="Show only material ETAs that land after their job start date"
+        >
+          <Filter className="w-3.5 h-3.5" /> Late materials only
+        </Button>
+        )}
+        {role !== 'user' && (
+        <Button
+          variant={overlapOnly ? 'default' : 'outline'}
+          size="sm"
+          onClick={() => setOverlapOnly(v => !v)}
+          className="h-9 gap-1.5"
+          title={`Show only days where 2+ jobs have trades starting the same day${overlapDates.size ? ` (${overlapDates.size} day${overlapDates.size !== 1 ? 's' : ''} in view)` : ''}`}
+        >
+          <GitBranch className="w-3.5 h-3.5" /> Overlapping trade starts{overlapOnly && overlapDates.size > 0 ? ` · ${overlapDates.size}d` : ''}
+        </Button>
+        )}
+      </div>
+      )}
+
       {/* Legend / type filters */}
-      <div className="flex flex-wrap gap-2">
+      {typesOpen && (
+      <div className="flex flex-wrap gap-2 rounded-md border border-border bg-card p-2.5">
         {allowedTypes.map(key => {
           const cfg = EVENT_TYPES[key];
           const active = enabledTypes.includes(key);
@@ -988,6 +996,7 @@ export default function MasterCalendar() {
           );
         })}
       </div>
+      )}
 
       {visibleConflicts > 0 && (
         <div className="flex items-center gap-2 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
@@ -1065,9 +1074,9 @@ export default function MasterCalendar() {
           )}
         </Card>
       ) : (
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className={`grid grid-cols-1 gap-4 ${panelOpen ? 'lg:grid-cols-3' : ''}`}>
         {/* Calendar grid */}
-        <Card className="p-4 lg:col-span-2">
+        <Card className={`p-4 ${panelOpen ? 'lg:col-span-2' : ''}`}>
           {isLoading ? (
             <div className="flex justify-center py-20">
               <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
@@ -1114,7 +1123,7 @@ export default function MasterCalendar() {
                   return (
                     <div
                       key={ds}
-                      onClick={() => setSelectedDate(day)}
+                      onClick={() => { setSelectedDate(day); setPanelOpen(true); }}
                       onDragOver={handleDragOver}
                       onDrop={(e) => handleDrop(e, day)}
                       className={`group ${cellMin} p-1.5 rounded-md border text-left flex flex-col gap-1 transition-colors ${
@@ -1229,59 +1238,85 @@ export default function MasterCalendar() {
           )}
         </Card>
 
-        {/* Day agenda */}
+        {/* Day agenda. New UI: "Selected day", grouped by kind of event with a count per group. */}
+        {panelOpen && (
         <Card className="p-4">
-          <div className="flex items-center justify-between mb-1">
-            <h3 className="text-sm font-semibold">{format(selectedDate, 'EEEE, MMM d, yyyy')}</h3>
-            <div className="flex items-center gap-2">
+          <div className="flex items-start justify-between gap-2 mb-3">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-primary">Selected day</p>
+              <h3 className="text-base font-semibold leading-tight">{format(selectedDate, 'EEEE, MMM d, yyyy')}</h3>
+              <p className="text-xs text-muted-foreground">{selectedEvents.length} event{selectedEvents.length !== 1 ? 's' : ''} · click another day in the calendar to change</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
               {rescheduling && (
                 <span className="text-[11px] text-muted-foreground flex items-center gap-1">
                   <RefreshCw className="w-3 h-3 animate-spin" /> saving…
                 </span>
               )}
-              <Button variant="outline" size="sm" onClick={() => setBlockDialog({ open: true, block: null, defaultDate: selectedDateStr })} title="Block a time range from AI calling routing">
-                <Ban className="w-3.5 h-3.5" /> Block time
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => setQuickAdd({ open: true, date: selectedDateStr, mode: 'meeting' })} title="Create a virtual meeting and email the invite">
-                <Video className="w-3.5 h-3.5" /> New meeting
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => setQuickAdd({ open: true, date: selectedDateStr })}>
-                <Plus className="w-3.5 h-3.5" /> Quick add
-              </Button>
+              <div className="relative">
+                <Button variant="outline" size="sm" onClick={() => setAddOpen(v => !v)} aria-expanded={addOpen}><Plus className="w-3.5 h-3.5" /> Add</Button>
+                {addOpen && (
+                  <div className="absolute right-0 z-20 mt-1 w-48 rounded-md border border-border bg-popover py-1 shadow-lg" onMouseLeave={() => setAddOpen(false)}>
+                    <button type="button" className="flex w-full items-center gap-2 px-3 py-2 text-sm hover:bg-muted/60" onClick={() => { setAddOpen(false); setQuickAdd({ open: true, date: selectedDateStr }); }}><Plus className="w-3.5 h-3.5" /> Quick add</button>
+                    <button type="button" className="flex w-full items-center gap-2 px-3 py-2 text-sm hover:bg-muted/60" onClick={() => { setAddOpen(false); setQuickAdd({ open: true, date: selectedDateStr, mode: 'meeting' }); }} title="Create a virtual meeting and email the invite"><Video className="w-3.5 h-3.5" /> New meeting</button>
+                    <button type="button" className="flex w-full items-center gap-2 px-3 py-2 text-sm hover:bg-muted/60" onClick={() => { setAddOpen(false); setBlockDialog({ open: true, block: null, defaultDate: selectedDateStr }); }} title="Block a time range from AI calling routing"><Ban className="w-3.5 h-3.5" /> Block time</button>
+                  </div>
+                )}
+              </div>
+              <button type="button" onClick={() => setPanelOpen(false)} title="Hide this panel: the calendar takes the full width" className="rounded p-1.5 text-muted-foreground hover:bg-muted/60 hover:text-foreground"><X className="w-4 h-4" /></button>
             </div>
           </div>
-          <p className="text-xs text-muted-foreground mb-3">{selectedEvents.length} event{selectedEvents.length !== 1 ? 's' : ''}</p>
-          <div className="space-y-2 max-h-[60vh] overflow-y-auto pr-1">
+          <div className="space-y-2 max-h-[62vh] overflow-y-auto pr-1">
             {selectedEvents.length === 0 ? (
-              <p className="text-sm text-muted-foreground py-6 text-center">No events scheduled.</p>
-            ) : selectedEvents.map((e, i) => {
-              const cfg = eventStyle(e);
-              const Icon = cfg.icon;
-              const canDrag = DRAGGABLE_TYPES.has(e.type) && !!e.meta;
-              const content = (
-                <div
-                  draggable={canDrag}
-                  onDragStart={canDrag ? (ev) => handleDragStart(ev, e) : undefined}
-                  className={`flex items-start gap-2.5 p-2.5 rounded-lg border border-border hover:bg-muted/30 transition-colors ${canDrag ? 'cursor-grab active:cursor-grabbing' : ''}`}
-                >
-                  <span className={`p-1.5 rounded-md ${cfg.chip} shrink-0`}><Icon className="w-3.5 h-3.5" /></span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium leading-snug">{e.title}</p>
-                    {e.subtitle && <p className="text-xs text-muted-foreground truncate mt-0.5">{e.subtitle}</p>}
-                  </div>
-                  {e.meta?.kind && e.meta?.id && e.meta.kind !== 'task' && (
-                    <button type="button" title="Remove from calendar" disabled={!!deleting} onClick={(ev) => { ev.preventDefault(); ev.stopPropagation(); deleteEvent(e); }} className="shrink-0 ml-1 text-muted-foreground/70 hover:text-destructive transition-colors p-1 rounded hover:bg-destructive/10 disabled:opacity-40">
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+              <p className="text-sm text-muted-foreground py-6 text-center">Nothing on this day.</p>
+            ) : dayGroups.map((g) => {
+              const open = dayGroups.length === 1 || openKinds.includes(g.label);
+              const GIcon = g.cfg.icon;
+              return (
+                <div key={g.label} className="rounded-lg border border-border">
+                  <button type="button" onClick={() => setOpenKinds(k => (k.includes(g.label) ? k.filter(x => x !== g.label) : [...k, g.label]))} aria-expanded={open} className="flex w-full items-center gap-2.5 px-2.5 py-2 text-left hover:bg-muted/30">
+                    <span className={`p-1.5 rounded-md ${g.cfg.chip} shrink-0`}><GIcon className="w-3.5 h-3.5" /></span>
+                    <span className="flex-1 text-sm font-semibold">{g.label}</span>
+                    <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold tabular-nums">{g.events.length}</span>
+                    <ChevronRight className={`w-4 h-4 text-muted-foreground transition-transform ${open ? 'rotate-90' : ''}`} />
+                  </button>
+                  {open && (
+                    <div className="space-y-1 border-t border-border p-1.5">
+                      {g.events.map((e, i) => {
+                        const canDrag = DRAGGABLE_TYPES.has(e.type) && !!e.meta;
+                        const key = g.label + i;
+                        const amount = e.meta?.kind === 'report' && /^payment_\d_date$/.test(e.meta.field || '') ? reportAmount(e.meta.id, e.meta.field) : null;
+                        const detail = [e.subtitle, e.filter?.rep && !String(e.subtitle || '').includes(e.filter.rep) ? `Rep: ${e.filter.rep}` : '', amount ? formatCurrency(amount) : ''].filter(Boolean).join(' · ');
+                        const removable = e.meta?.kind && e.meta?.id && e.meta.kind !== 'task';
+                        const content = (
+                          <div draggable={canDrag} onDragStart={canDrag ? (ev) => handleDragStart(ev, e) : undefined} className={`flex items-start gap-2 rounded-md px-2 py-1.5 hover:bg-muted/40 ${canDrag ? 'cursor-grab active:cursor-grabbing' : ''}`}>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm font-medium leading-snug">{e.title}</p>
+                              {detail && <p className="text-xs text-muted-foreground truncate mt-0.5">{detail}</p>}
+                            </div>
+                            {removable && (
+                              <span className="relative shrink-0">
+                                <button type="button" title="More" onClick={(ev) => { ev.preventDefault(); ev.stopPropagation(); setRowMenu(m => (m === key ? null : key)); }} className="rounded p-1 text-muted-foreground/70 hover:bg-muted hover:text-foreground"><MoreHorizontal className="w-4 h-4" /></button>
+                                {rowMenu === key && (
+                                  <span className="absolute right-0 z-20 mt-1 block w-52 rounded-md border border-border bg-popover py-1 shadow-lg">
+                                    <button type="button" disabled={!!deleting} onClick={(ev) => { ev.preventDefault(); ev.stopPropagation(); setRowMenu(null); deleteEvent(e); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium text-red-500 hover:bg-red-500/10 disabled:opacity-40"><Trash2 className="w-3.5 h-3.5" /> Remove from calendar…</button>
+                                  </span>
+                                )}
+                              </span>
+                            )}
+                          </div>
+                        );
+                        return CLICK_OPENS_RECORD.has(e.type) ? (
+                          <div key={key} role="button" tabIndex={0} onClick={() => openLeadCard(e)} onKeyDown={(ev) => { if (ev.key === 'Enter') openLeadCard(e); }} className="cursor-pointer text-left w-full">{content}</div>
+                        ) : e.link ? (
+                          <Link key={key} to={e.link} className="block">{content}</Link>
+                        ) : (
+                          <div key={key}>{content}</div>
+                        );
+                      })}
+                    </div>
                   )}
                 </div>
-              );
-              return CLICK_OPENS_RECORD.has(e.type) ? (
-                <button key={i} type="button" onClick={() => openLeadCard(e)} className="text-left w-full">{content}</button>
-              ) : e.link ? (
-                <Link key={i} to={e.link}>{content}</Link>
-              ) : (
-                <div key={i}>{content}</div>
               );
             })}
           </div>
@@ -1324,6 +1359,7 @@ export default function MasterCalendar() {
             <AlertCircle className="w-3 h-3" /> Drag job / trade / material chips onto another day to reschedule.
           </p>
         </Card>
+        )}
       </div>
       )}
       </>

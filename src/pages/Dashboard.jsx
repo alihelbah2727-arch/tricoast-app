@@ -10,15 +10,19 @@ import {
   UserCheck, CalendarClock, PackageSearch, DollarSign, Users,
   FileText, TrendingUp, AlertTriangle, CheckCircle2, Clock,
   BarChart2, Wrench, ShieldCheck, Activity, ArrowRight, X, Eye,
-  Target, Percent, Timer, BadgeCheck, Hammer, HardHat, ShieldAlert, FileSignature, UserX, PhoneCall
+  Sparkles, Search, Target, Percent, Timer, BadgeCheck, Hammer, HardHat, ShieldAlert, FileSignature, UserX, PhoneCall
 } from 'lucide-react';
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import MetricSection from '@/components/metrics/MetricSection';
+import { ComingUpCard, ComingUpWeek } from '@/components/dashboard/ComingUp';
+import { buildEvents } from '@/lib/comingUp';
+import { METRIC_SECTIONS } from '@/components/metrics/MetricCards';
 import SoldJobsProgress from '@/components/dashboard/SoldJobsProgress';
 import DashboardHero from '@/components/dashboard/DashboardHero';
 import DashboardQuickLinks from '@/components/dashboard/DashboardQuickLinks';
-import RevenueTrendChart from '@/components/dashboard/RevenueTrendChart';
-import LeadTrendChart from '@/components/dashboard/LeadTrendChart';
-import LeadStatusVisual from '@/components/dashboard/LeadStatusVisual';
+import MetricCards from '@/components/metrics/MetricCards';
+import DashSection, { useSectionOpen } from '@/components/dashboard/DashSection';
+import { useOpsMetrics, opsBriefingLines } from '@/lib/useOpsMetrics';
 import DashboardPipelineView from '@/components/dashboard/DashboardPipelineView';
 import DashboardCalendarView from '@/components/dashboard/DashboardCalendarView';
 import FinanceAtAGlance from '@/components/dashboard/FinanceAtAGlance';
@@ -34,20 +38,31 @@ import { useKpiSoldQuotes } from '@/lib/useKpiQuotes';
 import { scopeQuotes } from '@/lib/kpiDefinitions';
 import { formatPersonName } from '@/lib/displayName';
 
+// New UI: a small heading for a group of numbers that cover the same time
+function PeriodGroup({ title, note }) {
+  return (
+    <div className="mb-2 flex flex-wrap items-baseline gap-x-3">
+      <h3 className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-wide text-[#17243a]"><span className="block h-3 w-1 rounded bg-[#d95c2b]" />{title}</h3>
+      <p className="text-[12px] text-[#5b6577]">{note}</p>
+    </div>
+  );
+}
+
 function StatCard({ label, value, sub, icon: Icon, to, onClick }) {
   const strVal = String(value);
-  const valueSizeClass = strVal.length > 16 ? 'text-[20px]' : strVal.length > 12 ? 'text-[24px]' : strVal.length > 9 ? 'text-[28px]' : strVal.length > 7 ? 'text-[32px]' : 'text-[36px]';
+  // New UI: a compact card (label, number, one line under it) so a row of numbers stays a row, not a screen
+  const valueSizeClass = strVal.length > 16 ? 'text-[17px]' : strVal.length > 12 ? 'text-[19px]' : 'text-[22px]';
   const content = (
-    <div className={`group relative flex h-full flex-col justify-between gap-5 exec-panel p-6 sm:p-7 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-26px_rgba(23,36,58,0.65)] hover:border-[#17243a]/45 ${to || onClick ? 'cursor-pointer' : ''}`}>
+    <div className={`group relative flex h-full flex-col justify-between gap-1.5 exec-panel rounded-md px-4 py-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-26px_rgba(23,36,58,0.65)] hover:border-[#17243a]/45 ${to || onClick ? 'cursor-pointer' : ''}`}>
       <div className="flex items-start justify-between gap-3">
-        <p className="exec-label truncate text-[#5b6577]">{label}</p>
-        <Icon className="h-4 w-4 shrink-0 text-[#8a8f99] transition-colors group-hover:text-[#d95c2b]" />
+        <p className="truncate text-[11px] font-semibold uppercase tracking-wide text-[#5b6577]">{label}</p>
+        <Icon className="h-3.5 w-3.5 shrink-0 text-[#8a8f99] transition-colors group-hover:text-[#d95c2b]" />
       </div>
       <div className="min-w-0">
-        <p className={`exec-head exec-stat-value ${valueSizeClass} leading-none tracking-tight text-[#17243a] break-words`}>{value}</p>
-        {sub && <p className="mt-2.5 truncate text-[13px] text-[#5b6577]">{sub}</p>}
+        <p className={`${valueSizeClass} font-bold leading-tight tabular-nums text-[#17243a] break-words`}>{value}</p>
+        {sub && <p className="mt-0.5 truncate text-[12px] text-[#5b6577]">{sub}</p>}
       </div>
-      {(to || onClick) && <ArrowRight className="absolute bottom-5 right-5 h-4 w-4 text-[#17243a]/25 opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100" />}
+      {(to || onClick) && <ArrowRight className="absolute bottom-3 right-3 h-3.5 w-3.5 text-[#17243a]/25 opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100" />}
     </div>
   );
   if (to) return <Link to={to} className="block">{content}</Link>;
@@ -96,13 +111,19 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const [soldDrilldownOpen, setSoldDrilldownOpen] = useState(false);
   const [approvalsDrilldownOpen, setApprovalsDrilldownOpen] = useState(false);
-  const [view, setView] = useState(() => {
-    try {
-      const saved = localStorage.getItem('dashboard-view');
-      // The Pipeline view was retired from the header — land on Today instead.
-      return !saved || saved === 'pipeline' ? 'today' : saved;
-    } catch { return 'today'; }
-  });
+  const [metricOpen, setMetricOpen] = useState(null); // New UI: which metric section's pop-up is open
+  const [comingUpOpen, setComingUpOpen] = useState(false); // New UI: pop-up with the coming week
+  const [jobSearchOpen, setJobSearchOpen] = useState(false); // New UI: pop-up with Job Search
+  const [perfOpen, setPerfOpen] = useState(false);   // New UI: pop-up with the period figures
+  const [briefOpen, setBriefOpen] = useState(false); // New UI: pop-up with the AI briefing
+  // New UI: one view. The old Calendar view is now the "Coming up" card.
+  const view = 'today';
+  const setView = () => {};
+  // New UI: the At a Glance heading folds the numbers, the insights and the AI briefing together,
+  // so Job Search can be brought to the top of the page.
+  const [glanceOpen, toggleGlance] = useSectionOpen('atAGlance');
+  // New UI: what is waiting on someone (late leads, jobs past start, payments to verify, ...)
+  const opsMetrics = useOpsMetrics(user);
   const [dateRange, setDateRange] = useState('mtd');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -120,6 +141,9 @@ export default function Dashboard() {
   const thirtyDaysAgo = format(subDays(new Date(), 30), 'yyyy-MM-dd');
 
   const { start: filterStart, end: filterEnd } = getDateBounds(dateRange, startDate, endDate);
+  // New UI: the chosen period in words, for the period card and its pop-up
+  const periodName = { '7d': 'Last 7 days', mtd: 'Month to date', qtd: 'Quarter to date', ytd: 'Year to date', ly_mtd: 'Last year, month to date', ly_qtd: 'Last year, quarter to date', ly_ytd: 'Last year, year to date', all: 'All time', custom: 'Custom dates' }[dateRange] || 'Month to date';
+  const periodDates = `${format(filterStart, 'MMM d, yyyy')} – ${format(filterEnd, 'MMM d, yyyy')}`;
 
   // Sold jobs come from the ONE shared, completely-loaded KPI dataset (see
   // lib/kpiDefinitions + lib/useKpiQuotes). This dashboard, the Finance Hub, the
@@ -746,6 +770,14 @@ export default function Dashboard() {
     return projectedRevenue;
   }, [isSalesRep, repSoldQuotes, pipelineQuotes, pipelineValue, projectedRevenue]);
 
+  // New UI: site visits, job starts, trade starts and deliveries for the "Coming up" card
+  const canSeeSchedule = isAdmin || isSalesManager || isEstimator || isFinanceLike || isDataAdmin || isSalesRep;
+  const comingUpEvents = useMemo(
+    () => (canSeeSchedule ? buildEvents(isSalesRep ? repFilteredSold : regionFilter(soldQuotes), isSalesRep ? repLeads : regionFilter(activeLeads)) : null),
+    // eslint-disable-next-line
+    [canSeeSchedule, isSalesRep, soldQuotes, repFilteredSold, repLeads, activeLeads, managerRegionsString]
+  );
+
   // Subcontractors get their original welcome header; the job hub (banner,
   // scope reviews, job tree) lives on the My Jobs page.
   // Placed after all hooks so the rules-of-hooks are not violated.
@@ -776,111 +808,14 @@ export default function Dashboard() {
 
       {/* KPI scope bar hidden per request */}
 
-      <div className="space-y-10 px-4 pb-6 pt-10 sm:px-8 lg:px-12">
+      <div className="space-y-12 px-4 pb-10 pt-9 sm:px-8 lg:px-12">
       {view === 'today' && (<>
-      {/* Executive KPIs — Admin only (not scheduling) */}
-      {isAdmin && !isEstimator && (
-        <section>
-          <div className="exec-section-head flex items-center gap-3 mb-5">
-  <span className="block h-1 w-7 bg-[#d95c2b]" />
-  <h2 className="exec-head text-[24px] tracking-[0.06em] text-[#17243a]">{t('dash.section.executivePulse')}</h2>
-</div>
-          <div className="exec-kpi-grid grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatCard
-              label={t('dash.kpi.leadConversion')}
-              value={`${conversionRate}%`}
-              sub={t('dash.sub.soldOfValid', { sold: allLeadCountBy('Sold'), total: allLeadTotal - allLeadCountBy('No Opportunity') })}
-              icon={Target}
-              color="bg-emerald-100 text-emerald-700"
-              to="/leads"
-            />
-            <StatCard
-              label={t('dash.kpi.avgMargin')}
-              value={`${avgMarginPct}%`}
-              sub={t('dash.sub.acrossSoldQuotes')}
-              icon={Percent}
-              color="bg-blue-100 text-blue-700"
-              to="/reporting"
-            />
-            <StatCard
-              label={t('dash.kpi.avgCycleTime')}
-              value={avgCycleTimeDays !== null ? `${avgCycleTimeDays}d` : 'N/A'}
-              sub={t('dash.sub.leadToPaid')}
-              icon={Timer}
-              color={avgCycleTimeDays !== null && avgCycleTimeDays > 90 ? 'bg-amber-100 text-amber-700' : 'bg-indigo-100 text-indigo-700'}
-              to="/sales"
-            />
-            <StatCard
-              label={t('dash.kpi.contractorCompliance')}
-              value={complianceRate !== null ? `${complianceRate}%` : 'N/A'}
-              sub={t('dash.sub.activeSubs', { n: activeSubs.length })}
-              icon={BadgeCheck}
-              color={complianceRate !== null && complianceRate < 80 ? 'bg-red-100 text-red-700' : 'bg-teal-100 text-teal-600'}
-              to="/subcontractors"
-            />
-          </div>
-        </section>
-      )}
-
-      {/* KPI Cards — Admin / Sales Manager */}
-      {(isAdmin || isSalesManager) && (
-        <section>
-          <div className="exec-section-head flex items-center gap-3 mb-5">
-  <span className="block h-1 w-7 bg-[#d95c2b]" />
-  <h2 className="exec-head text-[24px] tracking-[0.06em] text-[#17243a]">{t('dash.section.atAGlance')}</h2>
-</div>
-          <div className="exec-kpi-grid grid grid-cols-2 gap-3 lg:grid-cols-5">
-            <StatCard
-              label={t('dash.kpi.revenue')}
-              value={formatCurrency(totalRevenue)}
-              sub={t('dash.sub.soldJobs', { n: kpis.soldQuotes.length })}
-              icon={DollarSign}
-              color="bg-emerald-100 text-emerald-700"
-              to="/sales"
-            />
-            <StatCard
-              label={t('dash.kpi.leads')}
-              value={activeLeadsCount}
-              sub={t('dash.sub.inNewStatus', { n: newLeadsCount })}
-              icon={TrendingUp}
-              color="bg-blue-100 text-blue-700"
-              to="/leads"
-            />
-            <StatCard
-              label={t('dash.kpi.soldQuotes')}
-              value={kpis.soldQuotes.length}
-              sub={t('dash.sub.total', { total: formatCurrency(totalRevenue) })}
-              icon={CheckCircle2}
-              color="bg-amber-100 text-amber-700"
-              onClick={() => setSoldDrilldownOpen(true)}
-            />
-            <StatCard
-              label={t('dash.kpi.pendingApprovals')}
-              value={(approvalCount ?? '—')}
-              sub={(approvalCount ?? '—') > 0 ? t('dash.sub.needsAttention') : t('dash.sub.allClear')}
-              icon={ShieldCheck}
-              color={(approvalCount ?? '—') > 0 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}
-              onClick={() => setApprovalsDrilldownOpen(true)}
-            />
-            <StatCard
-              label={t('dash.kpi.projectedRevenue')}
-              value={formatCurrency(projectedRevenue)}
-              sub={t('dash.sub.openInPipeline', { n: pendingPipelineCount })}
-              icon={Activity}
-              color="bg-violet-100 text-violet-700"
-              to="/sales-manager"
-            />
-          </div>
-        </section>
-      )}
+      {/* New UI: shortcuts to pages the top menu does not show for this role */}
+      <DashboardQuickLinks user={user} />
 
       {/* Data Admin KPIs — lead-centric, scoped to leads visible via RLS */}
       {isDataAdmin && (
-        <section>
-          <div className="exec-section-head flex items-center gap-3 mb-5">
-            <span className="block h-1 w-7 bg-[#d95c2b]" />
-            <h2 className="exec-head text-[24px] tracking-[0.06em] text-[#17243a]">{t('dash.section.leadPipeline')}</h2>
-          </div>
+        <DashSection id="leadPipeline" title={t('dash.section.leadPipeline')} open={glanceOpen} onToggle={toggleGlance}>
           <div className="exec-kpi-grid grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatCard
               label={t('dash.kpi.totalLeads')}
@@ -915,7 +850,7 @@ export default function Dashboard() {
               to="/leads"
             />
           </div>
-        </section>
+        </DashSection>
       )}
 
       {/* Finance KPIs */}
@@ -931,11 +866,7 @@ export default function Dashboard() {
 
       {/* Purchasing KPIs — po_orderer role */}
       {isPoOrderer && (
-        <section>
-          <div className="exec-section-head flex items-center gap-3 mb-5">
-            <span className="block h-1 w-7 bg-[#d95c2b]" />
-            <h2 className="exec-head text-[24px] tracking-[0.06em] text-[#17243a]">{t('dash.section.atAGlance')}</h2>
-          </div>
+        <DashSection id="atAGlance" title={t('dash.section.atAGlance')} open={glanceOpen} onToggle={toggleGlance}>
           <div className="exec-kpi-grid grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatCard
               label={t('dash.kpi.incompletePOs')}
@@ -970,16 +901,12 @@ export default function Dashboard() {
               to="/finance"
             />
           </div>
-        </section>
+        </DashSection>
       )}
 
       {/* Scheduling KPIs — scheduling role */}
       {isEstimator && !isAdmin && (
-        <section>
-          <div className="exec-section-head flex items-center gap-3 mb-5">
-            <span className="block h-1 w-7 bg-[#d95c2b]" />
-            <h2 className="exec-head text-[24px] tracking-[0.06em] text-[#17243a]">{t('dash.section.atAGlance')}</h2>
-          </div>
+        <DashSection id="atAGlance" title={t('dash.section.atAGlance')} open={glanceOpen} onToggle={toggleGlance}>
           <div className="exec-kpi-grid grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatCard
               label={t('dash.kpi.jobsToSchedule')}
@@ -1014,16 +941,12 @@ export default function Dashboard() {
               to="/purchasing"
             />
           </div>
-        </section>
+        </DashSection>
       )}
 
       {/* Consultant KPIs — sales rep role */}
       {isSalesRep && (
-        <section>
-          <div className="exec-section-head flex items-center gap-3 mb-5">
-  <span className="block h-1 w-7 bg-[#d95c2b]" />
-  <h2 className="exec-head text-[24px] tracking-[0.06em] text-[#17243a]">{t('dash.section.atAGlance')}</h2>
-</div>
+        <DashSection id="atAGlance" title={t('dash.section.atAGlance')} open={glanceOpen} onToggle={toggleGlance}>
           <div className="exec-kpi-grid grid grid-cols-2 gap-3 lg:grid-cols-3">
             <StatCard
               label={t('dash.kpi.soldJobs')}
@@ -1074,58 +997,41 @@ export default function Dashboard() {
               to="/sales"
             />
           </div>
-        </section>
+        </DashSection>
       )}
 
-      {/* AI Briefing — between At a Glance and Visual Insights */}
-      {briefingContext && (
-        <DashboardAIBriefing role={user?.role} contextString={briefingContext} />
-      )}
+      {/* New UI: the dashboard is one grid of equal cards. Each card opens its section: a metric
+          on the Metrics page, or a pop-up for it, the period figures, approvals or the AI briefing. */}
+      <MetricCards
+        ops={opsMetrics}
+        onOpen={setMetricOpen}
+        soldQuotes={isEstimator && !isAdmin ? null : (isSalesRep ? repFilteredSold : regionFilter(soldQuotes))}
+        leads={(isAdmin || isSalesManager || isDataAdmin || isSalesRep) ? (isSalesRep ? repLeads : regionFilter(activeLeads)) : null}
+        first={[
+          (isAdmin || isSalesManager) && {
+            key: 'period', icon: Activity, title: periodName, value: formatCurrency(totalRevenue),
+            sub: `${kpis.soldQuotes.length} sold · ${periodDates}`,
+            alert: isAdmin ? `average margin ${avgMarginPct}%` : null, tone: 'info',
+            onClick: () => setPerfOpen(true),
+          },
+        ].filter(Boolean)}
+        last={[
+          (isAdmin || isSalesManager) && {
+            key: 'approvals', icon: ShieldCheck, title: 'Approvals', value: approvalCount ?? '—', sub: 'quotes waiting for a decision',
+            alert: approvalCount > 0 ? 'needs a decision' : null, tone: 'bad', onClick: () => setApprovalsDrilldownOpen(true),
+          },
+          comingUpEvents && { key: 'comingup', node: <ComingUpCard events={comingUpEvents} onClick={() => setComingUpOpen(true)} /> },
+          showJobSearch && {
+            key: 'jobsearch', icon: Search, title: 'Job search', value: (isSalesRep ? repSoldQuotes : regionFilter(soldQuotes)).length,
+            sub: 'sold jobs · find one by customer, quote number, rep or type', onClick: () => setJobSearchOpen(true),
+          },
+          briefingContext && {
+            key: 'briefing', icon: Sparkles, title: 'AI briefing', value: 'Summary', sub: 'today’s focus, key numbers, next action',
+            onClick: () => setBriefOpen(true),
+          },
+        ].filter(Boolean)}
+      />
 
-      {/* Visual Insights — scoped to each user's own data */}
-      {(() => {
-        const insightsSold = isSalesRep ? repFilteredSold : regionFilter(soldQuotes);
-        const insightsLeads = isSalesRep ? repLeads : regionFilter(activeLeads);
-        if (insightsSold.length === 0 && insightsLeads.length === 0) return null;
-        return (
-          <section>
-            <div className="exec-section-head flex items-center gap-3 mb-5">
-              <span className="block h-1 w-7 bg-[#d95c2b]" />
-              <h2 className="exec-head text-[24px] tracking-[0.06em] text-[#17243a]">{t('dash.section.visualInsights')}</h2>
-            </div>
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-              {isDataAdmin ? (
-                <div className="lg:col-span-2">
-                  <LeadTrendChart leads={insightsLeads} />
-                </div>
-              ) : !isEstimator && (
-                <div className="lg:col-span-2">
-                  <RevenueTrendChart soldQuotes={insightsSold} />
-                </div>
-              )}
-              <LeadStatusVisual leads={insightsLeads} />
-            </div>
-          </section>
-        );
-      })()}
-
-      {/* Quick Links + Job Search — two separate panels, side by side on wide screens */}
-      <div className={showJobSearch ? 'grid grid-cols-1 xl:grid-cols-[minmax(300px,360px)_minmax(0,1fr)] gap-8 items-start' : ''}>
-        <DashboardQuickLinks user={user} />
-
-        {showJobSearch && (
-          <section className="exec-panel p-5">
-            {/* Sold Jobs Progress — admin/manager roles see all; sales rep sees only their own */}
-            {!isSalesRep && (
-              <SoldJobsProgress soldQuotes={regionFilter(soldQuotes)} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} leadCreatedDateByQuote={leadCreatedDateByQuote} />
-            )}
-            {/* Job Progress — consultants see only their own sold jobs */}
-            {isSalesRep && (
-              <SoldJobsProgress soldQuotes={repSoldQuotes} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} leadCreatedDateByQuote={leadCreatedDateByQuote} />
-            )}
-          </section>
-        )}
-      </div>
       </>)}
 
       {view === 'pipeline' && (
@@ -1143,12 +1049,98 @@ export default function Dashboard() {
           leads={isSalesRep ? repLeads : regionFilter(activeLeads)}
         />
       )}
+      {/* New UI: the coming week, opened from the "Coming up" card (replaces the old Calendar view) */}
+      <Dialog open={comingUpOpen} onOpenChange={setComingUpOpen}>
+        <DialogContent className="exec-shell max-h-[90vh] w-[97vw] max-w-7xl overflow-y-auto">
+          <DialogHeader className="mb-2"><DialogTitle>Coming up</DialogTitle></DialogHeader>
+          {comingUpOpen && comingUpEvents && <ComingUpWeek events={comingUpEvents} />}
+        </DialogContent>
+      </Dialog>
+
+      {/* New UI: Job Search, opened from its card */}
+      <Dialog open={jobSearchOpen} onOpenChange={setJobSearchOpen}>
+        <DialogContent className="exec-shell max-h-[90vh] w-[97vw] max-w-7xl overflow-y-auto">
+          <DialogHeader className="sr-only"><DialogTitle>Job Search</DialogTitle></DialogHeader>
+          {jobSearchOpen && (<>
+            {/* Sold Jobs Progress — admin/manager roles see all; sales rep sees only their own */}
+            {!isSalesRep && (
+              <SoldJobsProgress soldQuotes={regionFilter(soldQuotes)} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} leadCreatedDateByQuote={leadCreatedDateByQuote} />
+            )}
+            {/* Job Progress — consultants see only their own sold jobs */}
+            {isSalesRep && (
+              <SoldJobsProgress soldQuotes={repSoldQuotes} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} leadCreatedDateByQuote={leadCreatedDateByQuote} />
+            )}
+          </>)}
+        </DialogContent>
+      </Dialog>
+
+      {/* New UI: a metric card opens its section in a pop-up; the full page is one click further */}
+      <Dialog open={!!metricOpen} onOpenChange={(o) => { if (!o) setMetricOpen(null); }}>
+        <DialogContent className="exec-shell max-h-[88vh] w-[96vw] max-w-6xl overflow-y-auto">
+          <DialogHeader className="mb-2">
+            <DialogTitle>{METRIC_SECTIONS.find(([id]) => id === metricOpen)?.[1] || 'Metrics'}</DialogTitle>
+            <Link to={`/metrics/${metricOpen || ''}`} className="text-[12.5px] font-semibold text-[#b8481d] hover:underline">Open as a full page →</Link>
+          </DialogHeader>
+          {metricOpen && <MetricSection section={metricOpen} />}
+        </DialogContent>
+      </Dialog>
+
+      {/* New UI: the period figures, opened from the period card (named after the chosen period) */}
+      <Dialog open={perfOpen} onOpenChange={setPerfOpen}>
+        <DialogContent className="exec-shell max-h-[88vh] w-[96vw] max-w-6xl overflow-y-auto">
+          <DialogHeader className="mb-2"><DialogTitle>{periodName} · {periodDates}</DialogTitle></DialogHeader>
+          <div className="space-y-10 pb-2">
+          {/* New UI: each number sits under the time it covers, so it is clear what the period buttons change */}
+          <div>
+            <PeriodGroup title={periodDates} note="Changes with the period buttons." />
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+              <StatCard label={t('dash.kpi.revenue')} value={formatCurrency(totalRevenue)} sub={'jobs sold in these dates'} icon={DollarSign} color="" to="/sales" />
+              <StatCard label={t('dash.kpi.soldQuotes')} value={kpis.soldQuotes.length} sub={'jobs sold in these dates'} icon={CheckCircle2} color="" onClick={() => { setPerfOpen(false); setSoldDrilldownOpen(true); }} />
+              <StatCard label={'New leads still open'} value={activeLeadsCount} sub={t('dash.sub.inNewStatus', { n: newLeadsCount })} icon={TrendingUp} color="" to="/leads" />
+              {isAdmin && !isEstimator && (<>
+              <StatCard label={t('dash.kpi.avgMargin')} value={`${avgMarginPct}%`} sub={'on jobs sold in these dates'} icon={Percent} color="" to="/reporting" />
+              <StatCard label={t('dash.kpi.avgCycleTime')} value={avgCycleTimeDays !== null ? `${avgCycleTimeDays}d` : 'N/A'} sub={'lead to final payment, jobs sold in these dates'} icon={Timer} color="" to="/sales" />
+              </>)}
+            </div>
+          </div>
+          <div>
+            <PeriodGroup title="Right now" note="Today's position. The period buttons do not change these." />
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+              <StatCard label={t('dash.kpi.pendingApprovals')} value={(approvalCount ?? '—')} sub={(approvalCount ?? 0) > 0 ? t('dash.sub.needsAttention') : t('dash.sub.allClear')} icon={ShieldCheck} color="" onClick={() => { setPerfOpen(false); setApprovalsDrilldownOpen(true); }} />
+              <StatCard label={t('dash.kpi.projectedRevenue')} value={formatCurrency(projectedRevenue)} sub={t('dash.sub.openInPipeline', { n: pendingPipelineCount })} icon={Activity} color="" to="/sales-manager" />
+              {isAdmin && !isEstimator && (
+              <StatCard label={t('dash.kpi.contractorCompliance')} value={complianceRate !== null ? `${complianceRate}%` : 'N/A'} sub={t('dash.sub.activeSubs', { n: activeSubs.length })} icon={BadgeCheck} color="" to="/subcontractors" />
+              )}
+            </div>
+          </div>
+          {isAdmin && !isEstimator && (
+            <div>
+              <PeriodGroup title="All time" note="Every lead ever recorded." />
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+              <StatCard label={t('dash.kpi.leadConversion')} value={`${conversionRate}%`} sub={t('dash.sub.soldOfValid', { sold: allLeadCountBy('Sold'), total: allLeadTotal - allLeadCountBy('No Opportunity') })} icon={Target} color="" to="/leads" />
+              </div>
+            </div>
+          )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* New UI: the AI briefing, opened from its card (it is only asked for when opened) */}
+      <Dialog open={briefOpen} onOpenChange={setBriefOpen}>
+        <DialogContent className="exec-shell max-h-[88vh] w-[96vw] max-w-2xl overflow-y-auto">
+          <DialogHeader className="mb-4"><DialogTitle>AI briefing</DialogTitle></DialogHeader>
+          {briefOpen && briefingContext && (
+            <DashboardAIBriefing role={user?.role} contextString={opsMetrics.loading ? '' : briefingContext + opsBriefingLines(opsMetrics, formatCurrency)} />
+          )}
+        </DialogContent>
+      </Dialog>
+
       {/* Pending Approvals Drilldown */}
-      <Sheet open={approvalsDrilldownOpen} onOpenChange={setApprovalsDrilldownOpen}>
-        <SheetContent side="right" className="w-full sm:max-w-2xl overflow-y-auto">
-          <SheetHeader className="mb-4">
-            <SheetTitle>{t('dash.drilldown.pendingTitle', { n: (approvalCount ?? '—') })}</SheetTitle>
-          </SheetHeader>
+      <Dialog open={approvalsDrilldownOpen} onOpenChange={setApprovalsDrilldownOpen}>
+        <DialogContent className="exec-shell max-h-[88vh] w-[96vw] max-w-3xl overflow-y-auto">
+          <DialogHeader className="mb-4">
+            <DialogTitle>{t('dash.drilldown.pendingTitle', { n: (approvalCount ?? '—') })}</DialogTitle>
+          </DialogHeader>
           <div className="space-y-2">
             {approvalCount === 0 && (
               <p className="text-sm text-muted-foreground text-center py-8">{t('dash.drilldown.noPending')}</p>
@@ -1174,15 +1166,15 @@ export default function Dashboard() {
               </div>
             ))}
           </div>
-        </SheetContent>
-      </Sheet>
+        </DialogContent>
+      </Dialog>
 
       {/* Sold Quotes Drilldown */}
-      <Sheet open={soldDrilldownOpen} onOpenChange={setSoldDrilldownOpen}>
-        <SheetContent side="right" className="w-full sm:max-w-2xl overflow-y-auto">
-          <SheetHeader className="mb-4">
-            <SheetTitle>{t('dash.drilldown.soldTitle', { n: soldDrilldownList.length })}</SheetTitle>
-          </SheetHeader>
+      <Dialog open={soldDrilldownOpen} onOpenChange={setSoldDrilldownOpen}>
+        <DialogContent className="exec-shell max-h-[88vh] w-[96vw] max-w-3xl overflow-y-auto">
+          <DialogHeader className="mb-4">
+            <DialogTitle>{t('dash.drilldown.soldTitle', { n: soldDrilldownList.length })}</DialogTitle>
+          </DialogHeader>
           <div className="space-y-2">
             {soldDrilldownList.length === 0 && (
               <p className="text-sm text-muted-foreground text-center py-8">{t('dash.drilldown.noSold')}</p>
@@ -1208,8 +1200,8 @@ export default function Dashboard() {
               </div>
             ))}
           </div>
-        </SheetContent>
-      </Sheet>
+        </DialogContent>
+      </Dialog>
       </div>
     </div>
   );

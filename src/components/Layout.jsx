@@ -1,8 +1,8 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useNavigationGuard } from '@/lib/NavigationGuardContext';
-import {   LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, UserX, Sun, Moon,   Workflow, MessageSquare, ClipboardList, Database, FlaskConical, HardHat, FolderOpen } from 'lucide-react';
+import {   LayoutDashboard, TrendingUp, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, AlertTriangle, DollarSign, CalendarClock, CalendarDays, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones, UsersRound, UserX, Sun, Moon,   Workflow, MessageSquare, ClipboardList, Database, FlaskConical, HardHat, FolderOpen } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -57,6 +57,8 @@ const NAV_GROUPS = [
   { type: 'link', path: '/master-calendar', label: 'Calendar', labelKey: 'nav.calendar', icon: CalendarDays, masterCalendar: true },
   { type: 'link', path: '/sales', label: 'Sales', labelKey: 'nav.sales', icon: UserCheck },
   { type: 'link', path: '/reporting', label: 'Reporting', labelKey: 'nav.reporting', icon: BarChart2, reportingAccess: true },
+  // New UI: the Metrics page, for the roles whose dashboard shows the insights
+  { type: 'link', path: '/metrics', label: 'Metrics', icon: TrendingUp, metricsAccess: true },
   {
     type: 'dropdown', label: 'Operations', labelKey: 'nav.operations', icon: PackageSearch,
     schedulingOrPOOrAdmin: true, hideFromSalesRep: true,
@@ -195,11 +197,18 @@ export default function Layout() {
   const isUser = !isAdmin && !isScheduling && !isPOOrderer && !isContractor && !isSubcontractor && !isFinance && !isProjectManager && !isDataAdmin && !isContractAdmin && !isOperationsManager;
   const isConsultant = isUser && !isSalesManager;
 
+  // New UI: the top menu stays on one line. navFit = how many entries fit the width; the rest go under "More".
+  const navRef = useRef(null);
+  const navMeasureRef = useRef(null);
+  const [navFit, setNavFit] = useState(99);
+
   const filterItem = (item) => {
     if (!item) return false;
     // QA is internal-tooling: available to every staff role, never to the
     // external contractor/subcontractor logins.
     if (item.qaAccess) return !isContractor && !isSubcontractor;
+    // New UI: Metrics shows what the dashboard insights show, so it follows the same roles.
+    if (item.metricsAccess) return isAdmin || isSalesManager || isFinance || isContractAdmin || isDataAdmin || isScheduling || isConsultant;
     // Company Resources (the shared document library) was reachable from every
     // profile before it became its own page, so every role keeps it.
     if (item.resourcesAccess) return true;
@@ -283,6 +292,27 @@ export default function Layout() {
       : group.items,
   })), [visibleGroups, t]);
 
+  // New UI: count how many menu entries fit on one line (from the unseen copy), again on every resize.
+  const navKey = navGroups.map(g => g.label).join('|');
+  useLayoutEffect(() => {
+    const nav = navRef.current, measure = navMeasureRef.current;
+    if (!nav || !measure) return undefined;
+    const calc = () => {
+      const widths = [...measure.children].map(c => c.getBoundingClientRect().width);
+      const more = widths.pop() || 90;
+      const gap = 4, room = nav.clientWidth;
+      if (!room) return;
+      if (widths.reduce((a, w) => a + w + gap, 0) <= room) { setNavFit(widths.length); return; }
+      let used = more, n = 0;
+      for (const w of widths) { if (used + w + gap > room) break; used += w + gap; n += 1; }
+      setNavFit(n);
+    };
+    calc();
+    const ro = new ResizeObserver(calc);
+    ro.observe(nav);
+    return () => ro.disconnect();
+  }, [navKey]);
+
   // NavLink is defined at module scope (below) so it's a stable component
   // type — defining it inside Layout's body recreated the type on every
   // render, forcing React to unmount/remount all nav links each time.
@@ -325,9 +355,33 @@ export default function Layout() {
             </h1>
           </NavLink>
 
-          {/* Desktop Nav Items — wraps to a second row on smaller laptops; gap shrinks on lg, restored on xl+ */}
-          <nav className="hidden lg:flex flex-1 min-w-0 items-center flex-wrap gap-0.5 xl:gap-1">
-            {navGroups.map((group, idx) => {
+          {/* New UI: Back lives in the top bar as an arrow, so it no longer takes a line of every page */}
+          {location.pathname !== '/' && !(isUser && location.pathname === '/sales') && location.pathname !== '/scheduling' && !location.pathname.startsWith('/quote/') && (
+            <button
+              onClick={() => { if (window.history.length > 1) navigate(-1); else navigate('/'); }}
+              title={t('common.back')}
+              aria-label={t('common.back')}
+              className="print-hide flex-shrink-0 -ml-1 mr-1 flex h-8 w-8 items-center justify-center rounded-md text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground transition-all"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+          )}
+
+          {/* New UI: an unseen copy of every menu entry, only there to be measured */}
+          <div ref={navMeasureRef} aria-hidden="true" className="pointer-events-none invisible absolute left-0 top-0 hidden h-0 items-center overflow-hidden lg:flex">
+            {navGroups.map((group) => (
+              <span key={group.path || group.label} className="flex items-center gap-2 px-2.5 xl:px-3 py-1.5 text-sm font-medium whitespace-nowrap">
+                <group.icon className="w-4 h-4 shrink-0" />
+                {group.path !== '/messages' && group.label}
+                {group.type !== 'link' && <ChevronDown className="w-3.5 h-3.5" />}
+              </span>
+            ))}
+            <span className="flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 text-sm font-medium whitespace-nowrap"><Menu className="w-4 h-4" />More<ChevronDown className="w-3.5 h-3.5" /></span>
+          </div>
+
+          {/* Desktop Nav Items. New UI: always one line. Entries that do not fit the width move under "More". */}
+          <nav ref={navRef} className="hidden lg:flex flex-1 min-w-0 items-center flex-nowrap gap-x-0.5 xl:gap-x-1">
+            {navGroups.slice(0, navFit).map((group, idx) => {
               if (group.type === 'link') {
                 const active = location.pathname === group.path;
                 return (
@@ -400,6 +454,51 @@ export default function Layout() {
                 </div>
               );
             })}
+            {navGroups.length > navFit && (() => {
+              const hidden = navGroups.slice(navFit);
+              const isOpen = openDropdown === 'more';
+              const isActive = hidden.some(g => (g.type === 'link' ? g.path === location.pathname : g.items.some(i => i.path === location.pathname)));
+              const row = (item, key) => {
+                const active = location.pathname === item.path;
+                return (
+                  <NavLink key={key} path={item.path} onClick={() => setOpenDropdown(null)} className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-all ${active ? 'bg-primary text-white' : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'}`}>
+                    <item.icon className="w-4 h-4 shrink-0" />
+                    {item.label}
+                  </NavLink>
+                );
+              };
+              return (
+                <div ref={el => dropdownRefs.current.more = el} className="relative">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (!isOpen) {
+                        const rect = dropdownRefs.current.more?.getBoundingClientRect();
+                        setDropdownPos({ top: rect ? rect.bottom + 4 : 0, left: rect ? Math.max(8, Math.min(rect.left, window.innerWidth - 232)) : 0 });
+                      }
+                      setOpenDropdown(isOpen ? null : 'more');
+                    }}
+                    title="More pages"
+                    className={`flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap ${isActive ? 'bg-primary text-primary-foreground shadow shadow-primary/25' : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground'}`}
+                  >
+                    <Menu className="w-4 h-4 shrink-0" />
+                    More
+                    <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                  </button>
+                  {isOpen && createPortal(
+                    <div style={{ position: 'fixed', top: dropdownPos.top, left: dropdownPos.left, zIndex: 99999, maxHeight: 'calc(100vh - 80px)' }} className="w-56 overflow-y-auto bg-white border border-gray-200 rounded-lg shadow-2xl py-1">
+                      {hidden.map(g => (g.type === 'link' ? row(g, g.path) : (
+                        <div key={g.label} className="border-t border-gray-100 first:border-t-0">
+                          <p className="px-4 pt-2.5 pb-1 text-[11px] font-bold uppercase tracking-wide text-gray-400">{g.label}</p>
+                          {g.items.map(i => row(i, g.label + i.path))}
+                        </div>
+                      )))}
+                    </div>,
+                    document.body
+                  )}
+                </div>
+              );
+            })()}
           </nav>
 
           {/* Right side actions */}
@@ -419,10 +518,11 @@ export default function Layout() {
             <RoleSwitcher />
             <button
               onClick={() => base44.auth.logout()}
-              className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium text-sidebar-foreground/50 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-all"
+              title={t('common.signOut')}
+              className="hidden lg:flex items-center gap-2 px-2 2xl:px-3 py-1.5 rounded-md text-sm font-medium text-sidebar-foreground/50 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-all"
             >
               <LogOut className="w-4 h-4" />
-              {t('common.signOut')}
+              <span className="hidden 2xl:inline">{t('common.signOut')}</span>
             </button>
             <button className="lg:hidden p-1.5 rounded-md hover:bg-sidebar-accent" onClick={() => setMobileOpen(v => !v)}>
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -501,23 +601,6 @@ export default function Layout() {
           {/* Required refresh — pinned under the top navigation when a newer build is live */}
           <RequiredUpdateBanner offsetTop={headerHeight + (isReadOnlyActive ? 40 : 0)} />
           <div className="w-full min-w-0 p-4 sm:p-6 lg:p-8 pb-24 md:pb-6 lg:pb-8">
-            {location.pathname !== '/' && !(isUser && location.pathname === '/sales') && location.pathname !== '/scheduling' && !location.pathname.startsWith('/quote/') && (
-              <button
-                onClick={() => {
-                  if (location.pathname.startsWith('/quote/')) {
-                    navigate('/quotes');
-                  } else if (window.history.length > 1) {
-                    navigate(-1);
-                  } else {
-                    navigate('/');
-                  }
-                }}
-                className="print-hide flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                {t('common.back')}
-              </button>
-            )}
             <PageErrorBoundary key={location.pathname}>
               <AnimatedOutlet />
             </PageErrorBoundary>

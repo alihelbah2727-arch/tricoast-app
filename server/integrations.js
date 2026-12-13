@@ -2,7 +2,8 @@
 // call is recorded in dev_outbox and answered locally.
 //
 //   SendEmail / SendSMS          recorded, { success: true }
-//   InvokeLLM                    recorded, placeholder answer ({} when a JSON schema is requested)
+//   InvokeLLM                    recorded, placeholder answer ({} when a JSON schema is requested);
+//                                with LOCAL_AI_URL set, answered by the Test Lab's AI on this PC
 //   UploadFile / UploadPublicFile  saved under repo/.local-uploads, served by the server
 //   UploadPrivateFile            saved the same way, returns a local-private:// file_uri
 //   CreateFileSignedUrl          maps a local-private:// uri back to its served URL
@@ -12,7 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { UPLOADS_DIR } from './config.js';
+import { UPLOADS_DIR, getConfigValue } from './config.js';
 
 const PNG_1PX = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 export const LLM_PLACEHOLDER = '[Local dev server: AI is turned off. Nothing was sent to an AI service.]';
@@ -85,8 +86,19 @@ export function createIntegrationHandlers({ outbox, fileUrl, uploadsDir = UPLOAD
     'Core.SendEmail': recorded('Core.SendEmail', async () => ({ success: true, delivered: false })),
     'Core.SendSMS': recorded('Core.SendSMS', async () => ({ success: true, delivered: false })),
     'Core.InvokeLLM': async (args, ctx) => {
-      const result = args?.response_json_schema ? {} : LLM_PLACEHOLDER;
-      await outbox.record({ kind: 'integration', name: 'Core.InvokeLLM', actor: await actorOf(ctx), payload: args, result });
+      // New UI: with LOCAL_AI_URL set (repo/.env.local), the request is answered by the Test Lab's
+      // AI on this PC. Without it, or when the lab does not answer, the placeholder as before.
+      let result = args?.response_json_schema ? {} : LLM_PLACEHOLDER;
+      let via = 'placeholder';
+      const aiUrl = getConfigValue('LOCAL_AI_URL');
+      if (aiUrl && /^http:\/\/(127\.0\.0\.1|localhost):\d+\//.test(aiUrl) && typeof args?.prompt === 'string' && !args.file_urls?.length) {
+        try {
+          const r = await fetch(aiUrl, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt: args.prompt, response_json_schema: args.response_json_schema }), signal: AbortSignal.timeout(100000) });
+          const body = await r.json();
+          if (r.ok && body.result !== undefined && body.result !== null) { result = body.result; via = 'local AI'; }
+        } catch { /* lab not running or too slow: placeholder */ }
+      }
+      await outbox.record({ kind: 'integration', name: 'Core.InvokeLLM', actor: await actorOf(ctx), payload: args, result: via === 'local AI' ? { via, result } : result });
       return result;
     },
     'Core.UploadFile': recorded('Core.UploadFile', upload),

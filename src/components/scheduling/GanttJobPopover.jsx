@@ -1,13 +1,48 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { ExternalLink, MapPin, User, Wrench, Calendar, Phone, Trash2, Link2, Milestone, Pin, HardHat } from 'lucide-react';
 import { format, differenceInDays } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { parseLocalDate } from '@/lib/dateUtils';
+import { directionsUrl, jobAddress } from '@/lib/directions';
 
 export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, barStyle, barClass, tradeTag, extraBarClass = '', canEdit = false, taskName, taskEntityId, templateId, currentTaskId, taskStatus, allTasks = [], dependsOn = [], onDeleteTask, onDeleteTemplate, onUpdateStatus, onToggleDependency, onPointerDown, isMilestone = false, baselineStart, baselineEnd, onSetBaseline, onToggleMilestone, assignedContractor, assignedInstaller = '', contractorOptions = [], onAssignContractor, barBadge, children }) {
   const navigate = useNavigate();
+  const [hover, setHover] = useState(null); // New UI: where to draw the hover card
+
+  // New UI: what the bar says when you hover over it: the task, the job, its dates and how it stands.
+  const task = currentTaskId ? allTasks.find(t => t.task_id === currentTaskId) : null;
+  const tip = (() => {
+    const day = (d, withYear) => (d ? format(d, withYear ? 'MMM d, yyyy' : 'MMM d') : '');
+    const days = tradeStart && tradeEnd ? Math.round((tradeEnd - tradeStart) / 86400000) + 1 : null;
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const st = String(taskStatus || '').replace('NotStarted', 'Not Started');
+    const changed = task?.updated_date ? format(new Date(task.updated_date), 'MMM d') : '';
+    let status = st || 'Not Started', tone = 'text-slate-200';
+    if (st === 'Completed') { status = `Completed${changed ? ` (marked ${changed})` : ''}`; tone = 'text-emerald-300'; }
+    else if (st === 'In Progress') { status = `In progress, started ${day(tradeStart)}`; tone = 'text-sky-300'; }
+    else if (st === 'Delayed') { status = 'Marked delayed'; tone = 'text-red-300'; }
+    else if (tradeStart && tradeStart > today) { status = `Not started, begins ${day(tradeStart)}`; }
+    else if (tradeStart) { status = `Not started, was due to begin ${day(tradeStart)}`; tone = 'text-amber-300'; }
+    const late = tradeEnd && st !== 'Completed' && tradeEnd < today ? Math.round((today - tradeEnd) / 86400000) : 0;
+    const moved = baselineStart && tradeStart ? Math.round((tradeStart - baselineStart) / 86400000) : 0;
+    const before = (dependsOn || []).map(id => allTasks.find(t => t.task_id === id)?.name).filter(Boolean);
+    return {
+      heading: taskName && taskName !== trade ? taskName : trade,
+      trade: taskName && taskName !== trade ? trade : '',
+      job: [quote.customer_name, quote.quote_number && `#${quote.quote_number}`, quote.renovation_type].filter(Boolean).join(' · '),
+      dates: isMilestone ? day(tradeStart, true) : `${day(tradeStart)} – ${day(tradeEnd, true)}${days ? ` · ${days} day${days === 1 ? '' : 's'}` : ''}`,
+      status, tone,
+      late: late ? `${late} day${late === 1 ? '' : 's'} past its planned end` : '',
+      plan: baselineStart && baselineEnd ? `${day(baselineStart)} – ${day(baselineEnd, true)}${moved ? ` · now ${Math.abs(moved)} day${Math.abs(moved) === 1 ? '' : 's'} ${moved > 0 ? 'later' : 'earlier'}` : ' · unchanged'}` : '',
+      who: [assignedContractor, assignedInstaller && assignedInstaller !== assignedContractor ? assignedInstaller : ''].filter(Boolean).join(' · '),
+      before: before.join(', '),
+      notes: task?.notes ? String(task.notes).slice(0, 180) : '',
+      where: jobAddress(quote),
+    };
+  })();
 
   const tradeDates = quote.trade_start_dates || {};
   const allTrades = Object.entries(tradeDates).filter(([, v]) => v);
@@ -18,10 +53,19 @@ export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, ba
         <div
           className={isMilestone
             ? `absolute w-3 h-3 rounded-[2px] cursor-pointer hover:brightness-110 transition-all z-10 shadow-md ${barClass} ${extraBarClass}`
-            : `absolute top-0 h-full rounded flex items-center px-1 text-white text-[10px] font-semibold shadow-sm cursor-pointer hover:brightness-110 transition-all overflow-visible ${barClass} ${extraBarClass}`}
+            : `gantt-bar absolute top-0 h-full rounded flex items-center px-1 text-white text-[10px] font-semibold shadow-sm cursor-pointer hover:brightness-110 transition-all overflow-visible ${barClass} ${extraBarClass}`}
           style={barStyle}
-          title={`${quote.customer_name} · ${trade}${isMilestone ? ' · Milestone' : ''}`}
-          onPointerDown={onPointerDown}
+          aria-label={`${tip.heading} · ${quote.customer_name} · ${tip.dates} · ${tip.status}`}
+          onPointerDown={(e) => { setHover(null); onPointerDown?.(e); }}
+          onMouseEnter={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            // under the bar; above it when there is no room below; never off the right edge
+            const below = r.bottom + 8, cardHeight = 230;
+            const left = Math.max(8, Math.min(r.left, window.innerWidth - 300));
+            // above: pinned by its bottom edge, so it sits right on the bar whatever its height
+            setHover(below + cardHeight > window.innerHeight ? { left, bottom: window.innerHeight - r.top + 8 } : { left, top: below });
+          }}
+          onMouseLeave={() => setHover(null)}
         >
           {/* The trade tag stays inside the coloured bar; the task name and the
               subcontractor sit beside it, outside the bar fill. */}
@@ -29,7 +73,9 @@ export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, ba
             <>
               {barBadge && (
                 <span className="shrink-0 px-1 py-px rounded-sm bg-black/25 text-white text-[8px] font-bold tracking-wider leading-none">
-                  {barBadge}
+                  {/* New UI: the full trade name when the bar is wide enough, its short form when not */}
+                  <span className="gantt-tag-full text-[9px] tracking-normal">{trade}</span>
+                  <span className="gantt-tag-short">{barBadge}</span>
                 </span>
               )}
               {children && (
@@ -41,6 +87,24 @@ export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, ba
           )}
         </div>
       </PopoverTrigger>
+      {/* New UI: the hover card, drawn over the whole page so no other row can cover it. Click the bar for the full editor. */}
+      {hover && createPortal(
+        <span className="pointer-events-none fixed z-[99999] block w-72 rounded-md border border-slate-600 bg-slate-900 p-3 text-left text-[12px] font-normal leading-snug text-slate-200 shadow-2xl" style={{ left: hover.left, top: hover.top, bottom: hover.bottom }}>
+            <span className="block text-[13px] font-bold text-white">{tip.heading}{isMilestone ? ' · Milestone' : ''}</span>
+            {tip.trade && <span className="block text-slate-400">{tip.trade} work</span>}
+            <span className="mt-1.5 block text-slate-300">{tip.job}</span>
+            <span className="mt-1.5 block"><b className="font-semibold text-slate-400">When: </b>{tip.dates}</span>
+            <span className={`block ${tip.tone}`}><b className="font-semibold text-slate-400">Status: </b>{tip.status}</span>
+            {tip.late && <span className="block font-semibold text-red-300">{tip.late}</span>}
+            {tip.plan && <span className="block"><b className="font-semibold text-slate-400">Original plan: </b>{tip.plan}</span>}
+            {tip.where && <span className="block"><b className="font-semibold text-slate-400">Where: </b>{tip.where}</span>}
+            {tip.who && <span className="block"><b className="font-semibold text-slate-400">Assigned to: </b>{tip.who}</span>}
+            {tip.before && <span className="block"><b className="font-semibold text-slate-400">Comes after: </b>{tip.before}</span>}
+            {tip.notes && <span className="mt-1 block text-slate-400">{tip.notes}</span>}
+            <span className="mt-1.5 block text-[11px] text-slate-500">Click the bar to change it{tip.where ? ' or get directions' : ''}</span>
+        </span>,
+        document.body
+      )}
       <PopoverContent
         className="w-72 p-0 z-50 max-h-[var(--radix-popover-content-available-height,70vh)] overflow-y-auto overscroll-contain"
         side="top"
@@ -75,10 +139,11 @@ export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, ba
             </div>
           )}
           {quote.customer_address && (
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <MapPin className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{quote.customer_address}</span>
-            </div>
+            <a href={directionsUrl(quote)} target="_blank" rel="noopener noreferrer" title="Get directions (opens the map in a new tab)" className="flex items-center gap-2 text-muted-foreground hover:text-primary">
+              <MapPin className="w-3.5 h-3.5 shrink-0 text-primary" />
+              <span className="truncate">{jobAddress(quote)}</span>
+              <span className="ml-auto shrink-0 text-[11px] font-semibold text-primary">Get directions</span>
+            </a>
           )}
           {quote.sales_rep_name && (
             <div className="flex items-center gap-2 text-muted-foreground">

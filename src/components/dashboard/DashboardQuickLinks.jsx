@@ -1,34 +1,31 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
-  UserCheck, CalendarClock, DollarSign, FileText, ShieldAlert, FileSignature,
-  ShieldCheck, PackageSearch, BarChart2, Hammer, Wrench, HardHat, AlertTriangle,
-  UserX, Eye, Users, PhoneCall, ArrowRight,
+  UserCheck, DollarSign, FileText, ShieldAlert, FileSignature,
+  ShieldCheck, PackageSearch, BarChart2, Hammer, HardHat, AlertTriangle,
+  UserX, Eye, Users, PhoneCall,
 } from 'lucide-react';
 import { useLanguage } from '@/lib/LanguageContext';
 
-function QuickLinkCard({ label, description, icon: Icon, to, color }) {
+// New UI: one small link in a slim row (the description shows on hover).
+function QuickLinkCard({ label, description, icon: Icon, to }) {
   return (
-    <Link to={to} className="block group">
-      <div className="relative h-full border border-[#e7dfd1] bg-[#fbf9f4] p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#17243a]/45 hover:shadow-[0_18px_36px_-26px_rgba(23,36,58,0.65)]">
-        <div className="flex items-center gap-3">
-          <span className="shrink-0 text-[#17243a] transition-colors group-hover:text-[#d95c2b]">
-            <Icon className="h-5 w-5" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-semibold text-[#17243a]">{label}</p>
-            {description && <p className="mt-0.5 truncate text-[12px] text-[#5b6577]">{description}</p>}
-          </div>
-          <ArrowRight className="h-4 w-4 shrink-0 text-[#8a8f99] transition-all group-hover:translate-x-0.5 group-hover:text-[#d95c2b]" />
-        </div>
-      </div>
+    <Link to={to} title={description || undefined} className="group inline-flex items-center gap-1.5 rounded-md border border-[#e7dfd1] bg-[#fbf9f4] px-2.5 py-1 text-[12.5px] font-medium text-[#17243a] transition-colors hover:border-[#17243a]/45 hover:bg-white">
+      <Icon className="h-3.5 w-3.5 shrink-0 text-[#5b6577] group-hover:text-[#d95c2b]" />
+      {label}
     </Link>
   );
 }
 
 /**
- * The dashboard's quick links panel. Sits as its own card beside Job Search on
- * wide screens; the role checks decide which shortcuts each user sees.
+ * The dashboard's shortcuts: a slim row under the header. The role checks decide
+ * which shortcuts each user sees.
+ *
+ * New UI: only pages that the top menu does NOT already show for that role are
+ * listed here. Dropped because the menu has them: Scheduling Hub, Finance Hub,
+ * Approvals, Purchasing Hub, Reporting, Operations, Sales, and (admin only) the
+ * Reassignment Tool. Dropped as a duplicate: Manager Analytics (same page as
+ * Manager Overview). A role with no shortcuts left gets no row at all.
  */
 export default function DashboardQuickLinks({ user }) {
   const { t } = useLanguage();
@@ -42,21 +39,15 @@ export default function DashboardQuickLinks({ user }) {
   const isSalesRep = role === 'user';
   const isPoOrderer = role === 'po_orderer';
 
+  const hasAny = isAdmin || isFinanceLike || isSalesManager || isEstimator || isDataAdmin || isSalesRep || isPoOrderer;
+  if (!hasAny) return null;
+
   return (
-    <section className="exec-panel p-5">
-      <div className="exec-section-head mb-4 flex items-center gap-3">
-        <span className="block h-1 w-7 bg-[#d95c2b]" />
-        <h2 className="exec-head text-[20px] tracking-[0.06em] text-[#17243a]">{t('dash.section.quickAccess')}</h2>
-      </div>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-1">
+    <section className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <h2 className="text-[11px] font-bold uppercase tracking-wide text-[#5b6577]">{t('dash.section.quickAccess')}</h2>
+      <div className="flex flex-wrap items-center gap-1.5">
         {(isAdmin || isSalesManager || isDataAdmin) && (
           <QuickLinkCard label={t('dash.ql.managerOverview.label')} description={t('dash.ql.managerOverview.desc')} icon={UserCheck} to="/sales-manager" color="bg-blue-100 text-blue-700" />
-        )}
-        {(isAdmin || isEstimator) && (
-          <QuickLinkCard label={t('dash.ql.schedulingHub.label')} description={t('dash.ql.schedulingHub.desc')} icon={CalendarClock} to="/scheduling" color="bg-amber-100 text-amber-700" />
-        )}
-        {(isAdmin || isFinanceLike) && (
-          <QuickLinkCard label={t('dash.ql.financeHub.label')} description={t('dash.ql.financeHub.desc')} icon={DollarSign} to="/finance" color="bg-purple-100 text-purple-700" />
         )}
         {isFinanceLike && (
           <QuickLinkCard label={t('dash.ql.paymentSummary.label')} description={t('dash.ql.paymentSummary.desc')} icon={DollarSign} to="/payment-summary" color="bg-emerald-100 text-emerald-700" />
@@ -73,12 +64,6 @@ export default function DashboardQuickLinks({ user }) {
         {isFinanceLike && (
           <QuickLinkCard label={t('dash.ql.signedContracts.label')} description={t('dash.ql.signedContracts.desc')} icon={FileSignature} to="/signed-contracts" color="bg-teal-100 text-teal-600" />
         )}
-        {isAdmin && (
-          <QuickLinkCard label={t('dash.ql.approvals.label')} description={t('dash.ql.approvals.desc')} icon={ShieldCheck} to="/approvals" color="bg-red-100 text-red-700" />
-        )}
-        {(isAdmin || isPoOrderer) && (
-          <QuickLinkCard label={t('dash.ql.purchasingHub.label')} description={t('dash.ql.purchasingHub.desc')} icon={PackageSearch} to="/purchasing" color="bg-teal-100 text-teal-600" />
-        )}
         {isPoOrderer && (
           <QuickLinkCard label={t('dash.ql.poTracking.label')} description={t('dash.ql.poTracking.desc')} icon={BarChart2} to="/po-tracking" color="bg-blue-100 text-blue-700" />
         )}
@@ -91,14 +76,8 @@ export default function DashboardQuickLinks({ user }) {
         {isPoOrderer && (
           <QuickLinkCard label={t('dash.ql.roughMaterialsAdvisor.label')} description={t('dash.ql.roughMaterialsAdvisor.desc')} icon={Hammer} to="/rough-materials-advisor" color="bg-amber-100 text-amber-700" />
         )}
-        {(isAdmin || isFinance) && (
-          <QuickLinkCard label={t('dash.ql.reporting.label')} description={t('dash.ql.reporting.desc')} icon={BarChart2} to="/reporting" color="bg-slate-100 text-slate-600" />
-        )}
         {isAdmin && (
           <QuickLinkCard label={t('dash.ql.warranties.label')} description={t('dash.ql.warranties.desc')} icon={ShieldCheck} to="/warranties" color="bg-indigo-100 text-indigo-700" />
-        )}
-        {isAdmin && (
-          <QuickLinkCard label={t('dash.ql.operationsDashboard.label')} description={t('dash.ql.operationsDashboard.desc')} icon={Wrench} to="/operations" color="bg-orange-100 text-orange-700" />
         )}
         {isAdmin && (
           <QuickLinkCard label={t('dash.ql.subcontractors.label')} description={t('dash.ql.subcontractors.desc')} icon={HardHat} to="/subcontractors" color="bg-teal-100 text-teal-600" />
@@ -106,23 +85,17 @@ export default function DashboardQuickLinks({ user }) {
         {isAdmin && (
           <QuickLinkCard label={t('dash.ql.escalations.label')} description={t('dash.ql.escalations.desc')} icon={AlertTriangle} to="/escalations" color="bg-rose-100 text-rose-700" />
         )}
-        {(isAdmin || isSalesManager) && (
+        {isSalesManager && (
           <QuickLinkCard label={t('dash.ql.reassignmentTool.label')} description={t('dash.ql.reassignmentTool.desc')} icon={UserX} to="/reassignment-tool" color="bg-rose-100 text-rose-700" />
         )}
         {(isAdmin || isSalesManager || isDataAdmin) && (
           <QuickLinkCard label={t('dash.ql.quoteEngagement.label')} description={t('dash.ql.quoteEngagement.desc')} icon={Eye} to="/quote-engagement" color="bg-sky-100 text-sky-700" />
-        )}
-        {isSalesManager && (
-          <QuickLinkCard label={t('dash.ql.managerAnalytics.label')} description={t('dash.ql.managerAnalytics.desc')} icon={BarChart2} to="/sales-manager" color="bg-purple-100 text-purple-700" />
         )}
         {(isAdmin || isSalesManager || isEstimator || isDataAdmin || isFinanceLike) && (
           <QuickLinkCard label={t('dash.ql.materialsAdvisor.label')} description={t('dash.ql.materialsAdvisor.desc')} icon={Hammer} to="/rough-materials-advisor" color="bg-amber-100 text-amber-700" />
         )}
         {isSalesRep && (
           <QuickLinkCard label={t('dash.ql.quoteEngagement.label')} description={t('dash.ql.quoteEngagement.desc')} icon={Eye} to="/quote-engagement" color="bg-sky-100 text-sky-700" />
-        )}
-        {isSalesRep && (
-          <QuickLinkCard label={t('dash.ql.salesDashboard.label')} description={t('dash.ql.salesDashboard.desc')} icon={UserCheck} to="/sales" color="bg-blue-100 text-blue-700" />
         )}
         {isSalesRep && (
           <QuickLinkCard label={t('dash.ql.myCommission.label')} description={t('dash.ql.myCommission.desc')} icon={DollarSign} to="/sales?tab=commission" color="bg-emerald-100 text-emerald-700" />

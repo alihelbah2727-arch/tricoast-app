@@ -3,7 +3,17 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { addDays, format, parseISO, startOfDay, differenceInDays, addWeeks, subWeeks, isToday } from 'date-fns';
-import { ChevronLeft, ChevronRight, ExternalLink, Search, X, Plus, Folder, ListChecks } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ExternalLink, Search, X, Plus, Briefcase, ListChecks, MapPin, Hammer } from 'lucide-react';
+import { directionsUrl, jobAddress } from '@/lib/directions';
+
+// New UI: one steady colour per kind of job, picked from its name, so the same kind always looks the same.
+const JOB_TYPE_HUES = [199, 265, 152, 28, 330, 48, 176, 292];
+function jobTypeStyle(type) {
+  let h = 0;
+  for (const ch of String(type)) h = (h * 31 + ch.charCodeAt(0)) % 997;
+  const hue = JOB_TYPE_HUES[h % JOB_TYPE_HUES.length];
+  return { '--h': hue }; // the colours themselves are in index.css (.job-type), so they suit light and dark
+}
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import GanttFilterSelect from './GanttFilterSelect';
@@ -11,7 +21,8 @@ import GanttDateFilter from './GanttDateFilter';
 import GanttTradeBars, { TRADE_COLORS } from './GanttTradeBars';
 import GanttAddTaskDialog from './GanttAddTaskDialog';
 import AddOnTypeBadge from '@/components/quote/AddOnTypeBadge';
-import { isBlockedDate } from '@/lib/canadianHolidays';
+import { isBlockedDate, getBlockedReason } from '@/lib/canadianHolidays';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAuth } from '@/lib/AuthContext';
 
 const DEFAULT_DURATION_DAYS = 3; // assumed job length when no end date
@@ -155,6 +166,14 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
   // Gantt-local search + filters (independent of the dashboard's list filters)
   const [query, setQuery] = useState('');
   const [activeTrades, setActiveTrades] = useState(() => new Set());
+  // New UI: the job row and task bar that "Show on chart" points at. It stays marked until another is picked or it is dismissed.
+  const [focus, setFocus] = useState(null);
+  const showOnChart = (quoteId, barId) => {
+    setFocus({ quoteId, barId });
+    // once the chart has moved to those dates, bring the row into view
+    setTimeout(() => { document.querySelector(`[data-gantt-row="${quoteId}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 150);
+  };
+  const [flagsOpen, setFlagsOpen] = useState(null); // New UI: 'overdue' | 'slipped' | null (the needs-attention pop-up)
   const [regionFilter, setRegionFilter] = useState('All');
   const [projectIds, setProjectIds] = useState(() => new Set());
   const [taskNames, setTaskNames] = useState(() => new Set());
@@ -224,13 +243,22 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
   const today = startOfDay(new Date());
   const flagCounts = useMemo(() => {
     let overdue = 0, slipped = 0;
+    // New UI: the tasks behind the two counts, for the "needs attention" pop-up
+    const overdueList = [], slippedList = [];
     filteredRows.forEach(r => {
       r.trades.forEach(tr => {
-        if (tr.status && tr.end < today && tr.status !== 'Completed') overdue++;
-        if (tr.startDateStr && (isBlockedDate(tr.startDateStr) || isBlockedDate(tr.endDateStr))) slipped++;
+        const item = { key: `${r.quote.id}-${tr.id}`, barId: tr.id, quote: r.quote, name: tr.name || tr.trade, trade: tr.trade, start: tr.start, end: tr.end, status: tr.status, contractor: tr.contractor || '' };
+        if (tr.status && tr.end < today && tr.status !== 'Completed') { overdue++; overdueList.push({ ...item, days: differenceInDays(today, tr.end) }); }
+        if (tr.startDateStr && (isBlockedDate(tr.startDateStr) || isBlockedDate(tr.endDateStr))) {
+          slipped++;
+          const onStart = isBlockedDate(tr.startDateStr);
+          slippedList.push({ ...item, which: onStart ? 'starts' : 'ends', day: onStart ? tr.start : tr.end, reason: getBlockedReason(onStart ? tr.startDateStr : tr.endDateStr) || 'Weekend or holiday' });
+        }
       });
     });
-    return { overdue, slipped };
+    overdueList.sort((x, y) => y.days - x.days);
+    slippedList.sort((x, y) => x.day - y.day);
+    return { overdue, slipped, overdueList, slippedList };
   }, [filteredRows, today]);
 
   // Re-anchor the visible window to the earliest bar (incl. generated tasks) once on load
@@ -306,17 +334,15 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
             </Button>
           </div>
           <div className="flex items-center gap-2">
-            {flagCounts.overdue > 0 && (
-              <span className="flex items-center gap-1 text-xs font-medium text-red-700 bg-red-100 px-2 py-0.5 rounded-full">
-                <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
-                {flagCounts.overdue} overdue
-              </span>
-            )}
-            {flagCounts.slipped > 0 && (
-              <span className="flex items-center gap-1 text-xs font-medium text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                {flagCounts.slipped} on weekend/holiday
-              </span>
+            {/* New UI: one button for what needs attention; it opens the list of those tasks */}
+            {(flagCounts.overdue > 0 || flagCounts.slipped > 0) && (
+              <button type="button" onClick={() => setFlagsOpen(flagCounts.overdue > 0 ? 'overdue' : 'slipped')} title="Show these tasks"
+                className="flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium hover:bg-muted">
+                {flagCounts.overdue > 0 && <span className="flex items-center gap-1 text-red-500"><span className="w-1.5 h-1.5 rounded-full bg-red-500" />{flagCounts.overdue} overdue</span>}
+                {flagCounts.overdue > 0 && flagCounts.slipped > 0 && <span className="text-muted-foreground">·</span>}
+                {flagCounts.slipped > 0 && <span className="flex items-center gap-1 text-amber-500"><span className="w-1.5 h-1.5 rounded-full bg-amber-500" />{flagCounts.slipped} on weekend/holiday</span>}
+                <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
+              </button>
             )}
             <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => setWindowStart(startOfDay(subWeeks(new Date(), 1)))}>
               Today
@@ -341,8 +367,8 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
             )}
           </div>
           <GanttFilterSelect
-            label="Projects"
-            icon={Folder}
+            label="Jobs"
+            icon={Briefcase}
             options={availableProjects}
             selected={projectIds}
             onChange={setProjectIds}
@@ -364,27 +390,6 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
           >
             {availableRegions.map(r => <option key={r} value={r}>{r === 'All' ? 'All Regions' : r}</option>)}
           </select>
-          <div className="flex flex-wrap gap-1.5 items-center">
-            <span className="text-xs text-muted-foreground">Trade:</span>
-            {availableTrades.map(trade => {
-              const on = activeTrades.has(trade);
-              const tc = TRADE_COLORS[trade];
-              return (
-                <button
-                  key={trade}
-                  onClick={() => toggleTrade(trade)}
-                  className={`px-2 py-0.5 rounded-full text-[11px] border transition-colors flex items-center gap-1.5 ${
-                    on
-                      ? `${tc?.bar || 'bg-primary'} text-white border-transparent`
-                      : 'bg-background text-muted-foreground border-border hover:bg-muted'
-                  }`}
-                >
-                  <span className={`w-2 h-2 rounded-full ${tc?.bar || 'bg-primary'}`} />
-                  {trade} <span className="font-mono text-[9px] opacity-70">{tc?.tag}</span>
-                </button>
-              );
-            })}
-          </div>
           <div className="flex items-center gap-2 lg:ml-auto">
             <span className="text-xs text-muted-foreground whitespace-nowrap">
               {filteredRows.length} / {rows.length} jobs · {visibleBarCount} tasks
@@ -398,13 +403,19 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
         </div>
 
         {/* Legend */}
-        <div className="flex flex-wrap gap-3 mb-3 text-xs">
-          {Object.entries(TRADE_COLORS).map(([trade, c]) => (
-            <span key={trade} className="flex items-center gap-1.5">
-              <span className={`w-3 h-3 rounded ${c.bar}`} />
-              <span className="text-muted-foreground">{trade}</span>
-            </span>
-          ))}
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 mt-5 mb-5 px-1 text-xs">
+          {/* New UI: a trade in the key is also its filter. Click it to show only that trade; click again to clear. */}
+          {Object.entries(TRADE_COLORS).map(([trade, c]) => {
+            const on = activeTrades.has(trade);
+            return (
+              <button key={trade} type="button" onClick={() => toggleTrade(trade)} aria-pressed={on} title={on ? `Showing ${trade} · click to clear` : `Show only ${trade}`}
+                className={`flex items-center gap-1.5 rounded-full px-1.5 py-0.5 transition-colors ${on ? 'bg-primary/15 ring-1 ring-primary' : 'hover:bg-muted'}`}>
+                <span className={`w-3 h-3 rounded ${c.bar}`} />
+                <span className={on ? 'font-semibold text-foreground' : 'text-muted-foreground'}>{trade}</span>
+              </button>
+            );
+          })}
+          <span className="h-3 w-px bg-border" />
           <span className="flex items-center gap-1.5">
             <span className="w-3 h-3 rounded bg-green-500" />
             <span className="text-muted-foreground">Payment 1 Collected</span>
@@ -435,12 +446,70 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
           </span>
         </div>
 
+        <Dialog open={!!flagsOpen} onOpenChange={(o) => { if (!o) setFlagsOpen(null); }}>
+          <DialogContent className="max-h-[85vh] w-[95vw] max-w-4xl overflow-y-auto">
+            <DialogHeader><DialogTitle>Tasks that need attention</DialogTitle></DialogHeader>
+            <div className="inline-flex self-start rounded-md border border-border bg-card overflow-hidden text-xs">
+              {[['overdue', `Overdue · ${flagCounts.overdue}`], ['slipped', `On a weekend or holiday · ${flagCounts.slipped}`]].map(([id, label]) => (
+                <button key={id} type="button" onClick={() => setFlagsOpen(id)} className={`px-3 py-1.5 font-medium ${flagsOpen === id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/50'}`}>{label}</button>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {flagsOpen === 'overdue'
+                ? 'Tasks whose planned end date has passed and that are not marked Completed. Longest overdue first.'
+                : 'Tasks that start or end on a Saturday, Sunday or holiday. Earliest first.'}
+              {hasFilters ? ' Only the jobs and trades shown by the current filters are counted.' : ''}
+            </p>
+            {(() => {
+              const list = flagsOpen === 'overdue' ? flagCounts.overdueList : flagCounts.slippedList;
+              if (!list.length) return <p className="py-6 text-center text-sm text-muted-foreground">None.</p>;
+              return (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead><tr className="text-left text-xs text-muted-foreground">
+                      <th className="py-1.5 pr-3 font-semibold">Job</th><th className="py-1.5 pr-3 font-semibold">Task</th><th className="py-1.5 pr-3 font-semibold">Planned</th>
+                      <th className="py-1.5 pr-3 font-semibold">{flagsOpen === 'overdue' ? 'Status' : 'Falls on'}</th><th className="py-1.5 pr-3 text-right font-semibold">{flagsOpen === 'overdue' ? 'Overdue' : ''}</th><th />
+                    </tr></thead>
+                    <tbody>
+                      {list.map((x) => (
+                        <tr key={x.key + flagsOpen} className="border-t border-border align-top">
+                          <td className="py-2 pr-3"><span className="font-semibold">{x.quote.customer_name}</span><span className="block text-xs text-muted-foreground">#{x.quote.quote_number}</span></td>
+                          <td className="py-2 pr-3">{x.name}<span className="block text-xs text-muted-foreground">{x.trade}{x.contractor ? ` · ${x.contractor}` : ''}</span></td>
+                          <td className="py-2 pr-3 whitespace-nowrap">{format(x.start, 'MMM d')} – {format(x.end, 'MMM d, yyyy')}</td>
+                          <td className="py-2 pr-3">{flagsOpen === 'overdue' ? (x.status === 'NotStarted' ? 'Not started' : x.status) : <>{format(x.day, 'EEE, MMM d')} <span className="block text-xs text-muted-foreground">{x.which} on it · {x.reason}</span></>}</td>
+                          <td className="py-2 pr-3 text-right whitespace-nowrap font-semibold text-red-500">{flagsOpen === 'overdue' ? `${x.days} day${x.days === 1 ? '' : 's'}` : ''}</td>
+                          <td className="py-2 text-right whitespace-nowrap">
+                            <button type="button" className="text-xs font-semibold text-primary hover:underline" onClick={() => { setWindowStart(startOfDay(addDays(x.start, -7))); setFlagsOpen(null); showOnChart(x.quote.id, x.barId); }}>Show on chart</button>
+                            <button type="button" className="ml-3 text-xs font-semibold text-primary hover:underline" onClick={() => navigate(`/quote/${x.quote.id}`)}>Open job</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })()}
+          </DialogContent>
+        </Dialog>
+
+        {focus && (() => {
+          const row = rows.find(r => r.quote.id === focus.quoteId);
+          const bar = row?.trades.find(t => t.id === focus.barId);
+          return (
+            <div className="mb-2 flex flex-wrap items-center gap-2 rounded-md border border-primary bg-primary/15 px-3 py-1.5 text-xs">
+              <span className="h-2 w-2 rounded-full bg-primary" />
+              <span>Showing <b>{bar?.name || bar?.trade || 'task'}</b> on <b>{row?.quote.customer_name}</b> #{row?.quote.quote_number}: its row is marked and its bar is outlined below.</span>
+              <button type="button" onClick={() => setFocus(null)} className="ml-auto font-semibold text-primary hover:underline">Clear</button>
+            </div>
+          );
+        })()}
+
         {/* Table */}
         <div className="border rounded-lg overflow-hidden">
           {/* Header — row labels + day grid */}
           <div className="flex bg-muted/60 border-b">
             {/* Project label column */}
-            <div className="w-56 shrink-0 border-r px-3 py-2 text-xs font-semibold text-muted-foreground">Project</div>
+            <div className="w-56 shrink-0 border-r px-3 py-2 text-xs font-semibold text-muted-foreground">Job</div>
             {/* Week headers */}
             <div className="flex-1 relative">
               <div className="flex">
@@ -478,7 +547,7 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
                 <button onClick={clearFilters} className="ml-2 text-primary hover:underline">Clear filters</button>
               </div>
             ) : filteredRows.map(({ quote, trades }) => (
-              <div key={quote.id} className="flex hover:bg-muted/20 transition-colors group">
+              <div key={quote.id} data-gantt-row={quote.id} className={`flex transition-colors group border-l-4 ${focus?.quoteId === quote.id ? 'gantt-row-focus border-l-primary bg-primary/15' : 'border-l-transparent hover:border-l-primary/60 hover:bg-primary/10'}`}>
                 {/* Project label */}
                 <div className="w-56 shrink-0 border-r px-3 py-2 flex flex-col justify-center gap-0.5">
                   <div className="flex items-center gap-1.5">
@@ -491,17 +560,35 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
                       <ExternalLink className="w-3 h-3" />
                     </button>
                   </div>
-                  {quote.quote_number && (
-                    <span className="text-[10px] text-muted-foreground font-mono">#{quote.quote_number}</span>
-                  )}
-                  {quote.renovation_type && (
-                    <span className="text-[10px] text-muted-foreground truncate">{quote.renovation_type}</span>
-                  )}
-                  {canEdit && (
-                    <Button variant="outline" size="sm" className="h-6 mt-1 text-[11px] gap-1 w-fit" onClick={() => setAddTaskQuote(quote)}>
-                      <Plus className="w-3 h-3" /> Add task
-                    </Button>
-                  )}
+                  {/* New UI: the kind of job as a clear tag (each kind keeps its own colour), then the quote number */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {quote.renovation_type ? (
+                      <span className="job-type inline-flex max-w-full items-center gap-1 truncate rounded px-1.5 py-0.5 text-[11px] font-bold" style={jobTypeStyle(quote.renovation_type)} title={`Kind of job: ${quote.renovation_type}`}>
+                        <Hammer className="h-3 w-3 shrink-0" />{quote.renovation_type}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded border border-dashed border-border px-1.5 py-0.5 text-[11px] text-muted-foreground" title="This job has no renovation type recorded"><Hammer className="h-3 w-3" />Type not set</span>
+                    )}
+                    {quote.quote_number && (
+                      <span className="text-[10px] text-muted-foreground font-mono">#{quote.quote_number}</span>
+                    )}
+                  </div>
+                  {/* New UI: directions to the job, right by its name */}
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                    {canEdit && (
+                      <Button variant="outline" size="sm" className="h-6 text-[11px] gap-1 w-fit" onClick={() => setAddTaskQuote(quote)}>
+                        <Plus className="w-3 h-3" /> Add task
+                      </Button>
+                    )}
+                    {directionsUrl(quote) ? (
+                      <a href={directionsUrl(quote)} target="_blank" rel="noopener noreferrer" title={`Get directions to ${jobAddress(quote)}`}
+                        className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-medium hover:bg-muted">
+                        <MapPin className="w-3 h-3 text-primary" /> Directions
+                      </a>
+                    ) : (
+                      <span className="inline-flex h-6 items-center gap-1 px-1 text-[10px] text-muted-foreground" title="This job has no address recorded"><MapPin className="w-3 h-3" /> No address</span>
+                    )}
+                  </div>
                 </div>
 
                 {/* Gantt bars area */}
@@ -538,6 +625,7 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
                     poOrdered={poOrderedByQuote[quote.id]}
                     contractSigned={contractSignedByQuote[quote.id]}
                     installerByTrade={installerByQuote[quote.id] || {}}
+                    focusId={focus?.quoteId === quote.id ? focus.barId : null}
                   />
                 </div>
               </div>

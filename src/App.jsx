@@ -23,6 +23,7 @@ const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
 const OAuthConsent = lazy(() => import('@/pages/OAuthConsent'));
 const Dashboard = lazy(() => import('@/pages/Dashboard'));
+const Metrics = lazy(() => import('@/pages/Metrics')); // New UI
 const QuoteBuilder = lazy(() => import('@/pages/QuoteBuilder'));
 const QuotePreview = lazy(() => import('@/pages/QuotePreview'));
 const Approvals = lazy(() => import('@/pages/Approvals'));
@@ -135,6 +136,8 @@ const AuthenticatedApp = () => {
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
       <Route element={<Layout />}>
         <Route path="/" element={<PullToRefresh><Dashboard /></PullToRefresh>} />
+        <Route path="/metrics" element={<Metrics />} />
+        <Route path="/metrics/:section" element={<Metrics />} />
         <Route path="/quote/:id" element={<QuoteBuilder />} />
         <Route path="/quote-preview/:id" element={<QuotePreview />} />
         <Route path="/leads" element={<PullToRefresh><Leads /></PullToRefresh>} />

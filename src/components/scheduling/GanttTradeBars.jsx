@@ -46,7 +46,7 @@ export function getConflictIds(trades) {
 
 export default function GanttTradeBars({
   quote, trades, windowStart, daysVisible, getBarStyle, rawTasks, canEdit,
-  payment1, payment2, poOrdered, contractSigned, dragContractorName = '', installerByTrade = {},
+  payment1, payment2, poOrdered, contractSigned, dragContractorName = '', installerByTrade = {}, focusId = null,
 }) {
   const queryClient = useQueryClient();
   const containerRef = useRef(null);
@@ -301,12 +301,14 @@ export default function GanttTradeBars({
         const hasBaseline = !!tr.baselineStart && !!tr.baselineEnd;
         const baselineStyle = hasBaseline ? getBarStyle(tr.baselineStart, isMs ? tr.baselineStart : tr.baselineEnd) : null;
         const extraBarClass = [
-          overdue ? 'ring-2 ring-red-500 ring-offset-0' : '',
-          !overdue && slipped ? 'ring-1 ring-amber-500 ring-offset-0' : '',
+          overdue ? 'gantt-late' : '',
+          !overdue && slipped ? 'ring-2 ring-amber-400 ring-offset-0' : '',
+          focusId === tr.id ? 'gantt-focus z-30' : '',
           drag && drag.taskId === tr.taskId ? 'opacity-90 z-20 cursor-grabbing' : '',
           canDragTask(tr) ? 'cursor-grab' : '',
         ].filter(Boolean).join(' ');
-        const label = slipped ? `⚠ ${tr.name || tr.trade}` : (tr.name || tr.trade);
+        const label = tr.name || tr.trade;
+        const lateDays = overdue ? Math.max(1, Math.round((today - tr.end) / 86400000)) : 0;
         const taskEntityId = tr.taskId ? (rawTasks.find(t => t.task_id === tr.taskId)?.id) : null;
         const templateId = tr.taskId ? (rawTasks.find(t => t.task_id === tr.taskId)?.template_id) : null;
 
@@ -388,6 +390,9 @@ export default function GanttTradeBars({
                   barBadge={showTag ? colors.tag : null}
                 >
                   <span className="whitespace-nowrap">{label}</span>
+                  {/* New UI: say it in words. A thin coloured outline alone was easy to miss. */}
+                  {overdue && <span className="whitespace-nowrap rounded-sm bg-red-600 px-1 text-[9px] font-bold leading-tight text-white">{lateDays}d late</span>}
+                  {slipped && <span className="whitespace-nowrap rounded-sm bg-amber-500 px-1 text-[9px] font-bold leading-tight text-black">weekend / holiday</span>}
                   {/* Subcontractor assigned in the scheduling hub — shown beside the bar */}
                   {tr.contractor && (
                     <span className="whitespace-nowrap rounded-sm bg-slate-100 px-1 text-[9px] font-medium text-slate-600 leading-tight">
