@@ -308,6 +308,9 @@ export default function GanttTradeBars({
           canDragTask(tr) ? 'cursor-grab' : '',
         ].filter(Boolean).join(' ');
         const label = tr.name || tr.trade;
+        // "Plumbing · Rough-in plumbing": the trade and the work as one phrase. Labour is the
+        // general crew, so its tasks show the work alone ("Demolition"); the colour still says Labour.
+        const phrase = showTag && label !== tr.trade && tr.trade !== 'Labour' ? `${tr.trade} · ${label}` : label;
         const lateDays = overdue ? Math.max(1, Math.round((today - tr.end) / 86400000)) : 0;
         const taskEntityId = tr.taskId ? (rawTasks.find(t => t.task_id === tr.taskId)?.id) : null;
         const templateId = tr.taskId ? (rawTasks.find(t => t.task_id === tr.taskId)?.template_id) : null;
@@ -388,8 +391,9 @@ export default function GanttTradeBars({
                   onAssignContractor={handleAssignContractor}
                   onPointerDown={canDragTask(tr) ? (e) => startDrag(e, tr) : undefined}
                   barBadge={showTag ? colors.tag : null}
+                  barText={phrase}
                 >
-                  <span className="whitespace-nowrap">{label}</span>
+                  <span className="gantt-name-out whitespace-nowrap">{phrase}</span>
                   {/* New UI: say it in words. A thin coloured outline alone was easy to miss. */}
                   {overdue && <span className="whitespace-nowrap rounded-sm bg-red-600 px-1 text-[9px] font-bold leading-tight text-white">{lateDays}d late</span>}
                   {slipped && <span className="whitespace-nowrap rounded-sm bg-amber-500 px-1 text-[9px] font-bold leading-tight text-black">weekend / holiday</span>}

@@ -410,13 +410,15 @@
 .dark .exec-shell .bg-slate-100, .dark .exec-shell .bg-slate-50, .dark .exec-shell .bg-gray-100 { background-color: var(--x-raised); }
 .dark .exec-shell input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.85); }
 
-/* New UI: Gantt bars. The trade tag shows the full name when the bar is wide enough, the short
-   form when not; hovering a bar shows a card with the task's details. */
+/* New UI: Gantt bars. The phrase "Trade · Task" sits inside the bar when it is wide enough and beside
+   it when not; hovering a bar shows a card with the task's details. */
 .gantt-bar { container-type: inline-size; }
-.gantt-tag-full { display: none; }
-@container (min-width: 92px) {
-  .gantt-tag-full { display: inline; }
-  .gantt-tag-short { display: none; }
+.gantt-name-in { display: none; }
+@container (min-width: 170px) {
+  .gantt-name-in { display: inline; }
+  .gantt-name-out { display: none; }
+  /* beside the bar only the tags are left; with no tags, nothing is drawn */
+  .gantt-out:not(:has(> :not(.gantt-name-out))) { display: none; }
 }
 
 /* New UI, dark mode: a plain drop-down list opened white with pale text, so its choices could

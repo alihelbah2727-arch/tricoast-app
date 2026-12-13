@@ -6,6 +6,24 @@ import { addDays, format, parseISO, startOfDay, differenceInDays, addWeeks, subW
 import { ChevronLeft, ChevronRight, ExternalLink, Search, X, Plus, Briefcase, ListChecks, MapPin, Hammer } from 'lucide-react';
 import { directionsUrl, jobAddress } from '@/lib/directions';
 
+// New UI: the stage a job is on. A task in progress or marked delayed comes first; otherwise the
+// earliest task not yet completed; with everything completed, the last task (the job is done).
+function currentStage(trades) {
+  if (!trades.length) return null;
+  const byStart = [...trades].sort((a, b) => a.start - b.start);
+  const today = startOfDay(new Date());
+  const open = byStart.filter(t => t.status !== 'Completed');
+  if (!open.length) return { bar: byStart[byStart.length - 1], words: 'All tasks completed', done: true };
+  const active = open.find(t => t.status === 'In Progress' || t.status === 'Delayed')
+    // tasks with no status recorded (dates only): the one whose dates include today
+    || open.find(t => !t.status && t.start <= today && t.end >= today);
+  const bar = active || open[0];
+  const n = byStart.indexOf(bar) + 1;
+  const late = bar.end < today;
+  const state = bar.status === 'In Progress' ? 'in progress' : bar.status === 'Delayed' ? 'marked delayed' : bar.start > today ? `starts ${format(bar.start, 'MMM d')}` : late ? 'not started' : 'due now';
+  return { bar, words: `Step ${n} of ${byStart.length}: ${bar.name || bar.trade} · ${state}`, late, done: false };
+}
+
 // New UI: one steady colour per kind of job, picked from its name, so the same kind always looks the same.
 const JOB_TYPE_HUES = [199, 265, 152, 28, 330, 48, 176, 292];
 function jobTypeStyle(type) {
@@ -169,10 +187,12 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
   // New UI: the job row and task bar that "Show on chart" points at. It stays marked until another is picked or it is dismissed.
   const [focus, setFocus] = useState(null);
   const showOnChart = (quoteId, barId) => {
+    setStageOnly(false); // the task asked for may not be the job's current stage
     setFocus({ quoteId, barId });
     // once the chart has moved to those dates, bring the row into view
     setTimeout(() => { document.querySelector(`[data-gantt-row="${quoteId}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 150);
   };
+  const [stageOnly, setStageOnly] = useState(false); // New UI: show only the stage each job is on
   const [flagsOpen, setFlagsOpen] = useState(null); // New UI: 'overdue' | 'slipped' | null (the needs-attention pop-up)
   const [regionFilter, setRegionFilter] = useState('All');
   const [projectIds, setProjectIds] = useState(() => new Set());
@@ -382,6 +402,13 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
             onChange={setTaskNames}
             searchPlaceholder="Search task name…"
           />
+          {/* New UI: every task of each job, or only the stage each job is on */}
+          <div className="inline-flex items-center rounded-md border border-border bg-card overflow-hidden text-xs" role="group" aria-label="What to show for each job">
+            {[[false, 'All tasks'], [true, 'Current stage']].map(([v, label]) => (
+              <button key={label} type="button" aria-pressed={stageOnly === v} onClick={() => setStageOnly(v)} title={v ? 'Show only the task each job is on now' : 'Show every task of each job'}
+                className={`px-3 py-1.5 font-medium ${stageOnly === v ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/50'}`}>{label}</button>
+            ))}
+          </div>
           <GanttDateFilter value={filterDate} onChange={setFilterDate} />
           <select
             className="h-8 rounded-md border border-input bg-transparent px-2 text-xs"
@@ -509,7 +536,7 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
           {/* Header — row labels + day grid */}
           <div className="flex bg-muted/60 border-b">
             {/* Project label column */}
-            <div className="w-56 shrink-0 border-r px-3 py-2 text-xs font-semibold text-muted-foreground">Job</div>
+            <div className="w-60 shrink-0 border-r px-3 py-2 text-xs font-semibold text-muted-foreground">Job</div>
             {/* Week headers */}
             <div className="flex-1 relative">
               <div className="flex">
@@ -546,10 +573,13 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
                 No tasks match your filters.
                 <button onClick={clearFilters} className="ml-2 text-primary hover:underline">Clear filters</button>
               </div>
-            ) : filteredRows.map(({ quote, trades }) => (
+            ) : filteredRows.map(({ quote, trades: allTrades }) => {
+              const stage = stageOnly ? currentStage(allTrades) : null;
+              const trades = stage ? [stage.bar] : allTrades;
+              return (
               <div key={quote.id} data-gantt-row={quote.id} className={`flex transition-colors group border-l-4 ${focus?.quoteId === quote.id ? 'gantt-row-focus border-l-primary bg-primary/15' : 'border-l-transparent hover:border-l-primary/60 hover:bg-primary/10'}`}>
                 {/* Project label */}
-                <div className="w-56 shrink-0 border-r px-3 py-2 flex flex-col justify-center gap-0.5">
+                <div className="w-60 shrink-0 border-r px-3 py-5 flex flex-col justify-center gap-1.5">
                   <div className="flex items-center gap-1.5">
                     <span className="text-xs font-semibold truncate">{quote.customer_name}</span>
                     <AddOnTypeBadge quote={quote} />
@@ -573,6 +603,9 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
                       <span className="text-[10px] text-muted-foreground font-mono">#{quote.quote_number}</span>
                     )}
                   </div>
+                  {stage && (
+                    <span className={`text-[11px] font-semibold ${stage.done ? 'text-emerald-500' : stage.late ? 'text-red-500' : 'text-foreground'}`}>{stage.words}</span>
+                  )}
                   {/* New UI: directions to the job, right by its name */}
                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
                     {canEdit && (
@@ -592,7 +625,7 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
                 </div>
 
                 {/* Gantt bars area */}
-                <div className="flex-1 relative py-2" style={{ minHeight: 52 }}>
+                <div className="flex-1 relative py-5" style={{ minHeight: 72 }}>
                   {/* Vertical day gridlines */}
                   <div className="absolute inset-0 flex pointer-events-none">
                     {days.map((d, i) => (
@@ -620,16 +653,17 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
                     rawTasks={tasksByQuote[quote.id] || []}
                     canEdit={canEdit}
                     dragContractorName={dragContractorName}
-                    payment1={payment1ByQuote[quote.id]}
-                    payment2={payment2ByQuote[quote.id]}
-                    poOrdered={poOrderedByQuote[quote.id]}
-                    contractSigned={contractSignedByQuote[quote.id]}
+                    payment1={stage ? null : payment1ByQuote[quote.id]}
+                    payment2={stage ? null : payment2ByQuote[quote.id]}
+                    poOrdered={stage ? null : poOrderedByQuote[quote.id]}
+                    contractSigned={stage ? null : contractSignedByQuote[quote.id]}
                     installerByTrade={installerByQuote[quote.id] || {}}
                     focusId={focus?.quoteId === quote.id ? focus.barId : null}
                   />
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 

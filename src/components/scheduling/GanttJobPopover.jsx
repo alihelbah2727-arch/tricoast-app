@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { parseLocalDate } from '@/lib/dateUtils';
 import { directionsUrl, jobAddress } from '@/lib/directions';
 
-export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, barStyle, barClass, tradeTag, extraBarClass = '', canEdit = false, taskName, taskEntityId, templateId, currentTaskId, taskStatus, allTasks = [], dependsOn = [], onDeleteTask, onDeleteTemplate, onUpdateStatus, onToggleDependency, onPointerDown, isMilestone = false, baselineStart, baselineEnd, onSetBaseline, onToggleMilestone, assignedContractor, assignedInstaller = '', contractorOptions = [], onAssignContractor, barBadge, children }) {
+export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, barStyle, barClass, tradeTag, extraBarClass = '', canEdit = false, taskName, taskEntityId, templateId, currentTaskId, taskStatus, allTasks = [], dependsOn = [], onDeleteTask, onDeleteTemplate, onUpdateStatus, onToggleDependency, onPointerDown, isMilestone = false, baselineStart, baselineEnd, onSetBaseline, onToggleMilestone, assignedContractor, assignedInstaller = '', contractorOptions = [], onAssignContractor, barBadge, barText, children }) {
   const navigate = useNavigate();
   const [hover, setHover] = useState(null); // New UI: where to draw the hover card
 
@@ -71,15 +71,11 @@ export default function GanttJobPopover({ quote, trade, tradeStart, tradeEnd, ba
               subcontractor sit beside it, outside the bar fill. */}
           {isMilestone ? null : (
             <>
-              {barBadge && (
-                <span className="shrink-0 px-1 py-px rounded-sm bg-black/25 text-white text-[8px] font-bold tracking-wider leading-none">
-                  {/* New UI: the full trade name when the bar is wide enough, its short form when not */}
-                  <span className="gantt-tag-full text-[9px] tracking-normal">{trade}</span>
-                  <span className="gantt-tag-short">{barBadge}</span>
-                </span>
-              )}
+              {/* New UI: one phrase, "Trade · Task", so the trade and the task read as one step.
+                  It sits inside the bar when the bar is wide enough, otherwise beside it. */}
+              {barText && <span className="gantt-name-in truncate px-0.5 text-[10.5px] font-bold drop-shadow-sm">{barText}</span>}
               {children && (
-                <span className="absolute left-full top-1/2 ml-1 -translate-y-1/2 inline-flex items-center gap-1 whitespace-nowrap rounded-sm bg-white/85 px-1 py-px text-[10px] font-semibold text-slate-700 shadow-sm ring-1 ring-black/5">
+                <span className="gantt-out absolute left-full top-1/2 ml-1 -translate-y-1/2 inline-flex items-center gap-1 whitespace-nowrap rounded-sm bg-white/85 px-1 py-px text-[10px] font-semibold text-slate-700 shadow-sm ring-1 ring-black/5">
                   {children}
                 </span>
               )}
