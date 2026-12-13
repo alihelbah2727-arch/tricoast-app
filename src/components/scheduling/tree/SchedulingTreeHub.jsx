@@ -25,7 +25,7 @@ import { getConflictReasons } from '@/lib/schedulingCascade';
 import { getReadinessBlockers } from '@/lib/schedulingReadiness';
 import { canSeeAllJobs, seesAllJobsNow } from '@/lib/schedulingVisibility';
 import SchedulingTreeFilters from './SchedulingTreeFilters';
-import SchedulingTree from './SchedulingTree';
+import SchedulingTree from './SchedulingTree.jsx';
 import SchedulingJobWorkspace from './SchedulingJobWorkspace';
 import SavedViewsBar from './SavedViewsBar';
 import DailyBriefingOverview from '@/components/scheduling/DailyBriefingOverview';

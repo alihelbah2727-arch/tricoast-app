@@ -34,3 +34,9 @@ base44/.app.jsonc
 # Local browser-test output
 test-results/
 playwright-report/
+
+# Test Lab layer: coverage reports and the local server uploads
+/coverage/
+/coverage-logic/
+.local-uploads/
+.local-verify/

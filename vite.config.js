@@ -1,10 +1,40 @@
 import base44 from "@base44/vite-plugin"
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { fileURLToPath } from 'node:url'
+
+// Backend test harness (tests/harness, core in server/platform): under vitest only, the Deno-style imports in
+// base44/functions and base44/shared resolve to in-process fakes. `test.alias` is
+// read by vitest alone, so the app build and dev server never see these.
+// The same mapping is used by the local server's Node module hooks (server/runtime/hooks.mjs).
+const harness = (file) => fileURLToPath(new URL(`./server/platform/${file}`, import.meta.url))
+const backendTestAliases = [
+  { find: /^npm:@base44\/sdk(@.*)?$/, replacement: harness('sdkStub.js') },
+  { find: /^base44:runtime$/, replacement: harness('runtimeStub.js') },
+  // npm: packages that are not installed in this repo get small stubs.
+  { find: /^npm:resend(@.*)?$/, replacement: harness('stubs/resend.js') },
+  { find: /^npm:stripe(@.*)?$/, replacement: harness('stubs/stripe.js') },
+  { find: /^npm:qrcode(@.*)?$/, replacement: harness('stubs/qrcode.js') },
+  { find: /^npm:cheerio(@.*)?$/, replacement: harness('stubs/cheerio.js') },
+  { find: /^npm:aws4fetch(@.*)?$/, replacement: harness('stubs/aws4fetch.js') },
+  { find: /^npm:spark-md5(@.*)?$/, replacement: harness('stubs/spark-md5.js') },
+  // Any other npm:<pkg>@<version> uses the installed package (e.g. xlsx).
+  { find: /^npm:((?:@[^/@]+\/)?[^@]+)(@.*)?$/, replacement: '$1' },
+]
+
+// Stage 1 local backend (`npm run dev:local` sets VITE_BASE44_APP_ID=local): the
+// @base44/vite-plugin already proxies /api/apps to VITE_BASE44_APP_BASE_URL; the
+// realtime socket (/ws-user-apps) needs its own WebSocket proxy. Dev server only,
+// and only for the local app id, so `npm run dev`, builds and Base44 deploys are
+// unaffected.
+const localBackendProxy = process.env.VITE_BASE44_APP_ID === 'local' && process.env.VITE_BASE44_APP_BASE_URL
+  ? { '/ws-user-apps': { target: process.env.VITE_BASE44_APP_BASE_URL, ws: true, changeOrigin: true } }
+  : undefined
 
 // https://vite.dev/config/
 export default defineConfig({
   logLevel: 'error', // Suppress warnings, only show errors
+  ...(localBackendProxy ? { server: { proxy: localBackendProxy } } : {}),
   resolve: {
     dedupe: ['react', 'react-dom'],
   },
@@ -19,6 +49,7 @@ export default defineConfig({
     },
   },
   test: {
+    alias: backendTestAliases,
     // Browser specs (Playwright) live in tests/e2e and must never run in the unit
     // runner: they import @playwright/test, which the unit environment has no
     // business installing, and one stray copy failed the whole unit run. Every
