@@ -18,7 +18,8 @@
     --secondary: 220 50% 18%;
     --secondary-foreground: 0 0% 98%;
     --muted: 220 14% 92%;
-    --muted-foreground: 220 10% 46%;
+    /* New UI: darker grey text (was 46%, 4.9:1 on white; now 6.6:1) so secondary text is easy to read */
+    --muted-foreground: 220 12% 38%;
     --accent: 220 50% 18%;
     --accent-foreground: 0 0% 98%;
     --destructive: 0 84% 60%;
@@ -54,7 +55,8 @@
     --secondary: 220 30% 20%;
     --secondary-foreground: 0 0% 95%;
     --muted: 220 20% 18%;
-    --muted-foreground: 220 10% 55%;
+    /* New UI: lighter grey text (was 55%, 4.8:1 on cards; now 7.8:1) so secondary text is easy to read */
+    --muted-foreground: 220 12% 70%;
     --accent: 220 30% 20%;
     --accent-foreground: 0 0% 95%;
     --destructive: 0 62% 30%;

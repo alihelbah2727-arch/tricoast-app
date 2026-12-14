@@ -3,13 +3,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, Link } from 'react-router-dom';
 import { format, addDays, startOfWeek, endOfWeek } from 'date-fns';
 import {
-  AlarmClock, UserPlus, PhoneOff, ClipboardCheck, MailQuestion, MessageCircleReply,
+  AlarmClock, UserPlus, PhoneOff, ClipboardCheck, MailQuestion, MessageCircleReply, CalendarPlus, FileClock,
   MapPin, CalendarDays, ArrowRight, Check, Loader2, Users, FileText, Trophy,
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { CONTACT_TYPES } from '@/lib/leadContact';
-import { doNowItems, describeItem, visitsOn } from '@/lib/consultantWork';
+import { doNowItems, describeItem, visitsOn, waitingDays } from '@/lib/consultantWork';
 import { useKpiSoldQuotes } from '@/lib/useKpiQuotes';
 import { kpiSoldDate, soldJobRevenue } from '@/lib/kpiDefinitions';
 import useQuoteEngagement from '@/lib/useQuoteEngagement';
@@ -26,6 +26,8 @@ const KIND = {
   new_lead: { icon: UserPlus, tone: 'text-amber-600 dark:text-amber-400', dot: 'bg-amber-500' },
   no_contact: { icon: PhoneOff, tone: 'text-amber-600 dark:text-amber-400', dot: 'bg-amber-500' },
   visit_no_quote: { icon: ClipboardCheck, tone: 'text-sky-600 dark:text-sky-400', dot: 'bg-sky-500' },
+  quote_not_sent: { icon: FileClock, tone: 'text-sky-600 dark:text-sky-400', dot: 'bg-sky-500' },
+  book_visit: { icon: CalendarPlus, tone: 'text-sky-600 dark:text-sky-400', dot: 'bg-sky-500' },
   not_opened: { icon: MailQuestion, tone: 'text-violet-600 dark:text-violet-400', dot: 'bg-violet-500' },
   customer_reply: { icon: MessageCircleReply, tone: 'text-emerald-600 dark:text-emerald-400', dot: 'bg-emerald-500' },
 };
@@ -112,7 +114,7 @@ export default function ConsultantToday({ user }) {
     const by = items.reduce((m, i) => ({ ...m, [i.kind]: (m[i.kind] || 0) + 1 }), {});
     return [
       `Consultant: ${user?.full_name || 'the consultant'}. Today is ${format(new Date(), 'EEEE MMMM d')}.`,
-      `To do now: ${items.length} items — overdue follow-ups ${by.follow_up || 0}, new leads not contacted ${by.new_lead || 0}, leads with no contact for 48 hours ${by.no_contact || 0}, visits done with no quote ${by.visit_no_quote || 0}, quotes sent but not opened ${by.not_opened || 0}, customer replies ${by.customer_reply || 0}.`,
+      `To do now: ${items.length} items — overdue follow-ups ${by.follow_up || 0}, new leads not contacted ${by.new_lead || 0}, leads with no contact for 48 hours ${by.no_contact || 0}, visits done with no quote ${by.visit_no_quote || 0}, quotes written but not sent ${by.quote_not_sent || 0}, site visits to book ${by.book_visit || 0}, quotes sent but not opened ${by.not_opened || 0}, customer replies ${by.customer_reply || 0}.`,
       `Site visits today ${todayVisits.length}, tomorrow ${tomorrowVisits}, this week ${weekVisits}.`,
       `Open leads ${week.openLeads}. Quotes waiting on the customer ${week.waiting} worth ${money(week.waitingValue)}. Sold this month ${week.soldCount} worth ${money(week.soldValue)}.`,
       'Write two or three short sentences: what to do first today and why. Plain words, no greeting, no list. Do not use customer names.',
@@ -178,8 +180,9 @@ export default function ConsultantToday({ user }) {
                 const k = KIND[item.kind] || KIND.no_contact;
                 const Icon = k.icon;
                 const { title, detail } = describeItem(item);
+                const wait = waitingDays(item);
                 const who = item.lead?.customer_name || item.quote?.customer_name || 'Customer';
-                const isQuote = item.kind === 'not_opened' || item.kind === 'customer_reply';
+                const isQuote = item.kind === 'not_opened' || item.kind === 'customer_reply' || item.kind === 'quote_not_sent';
                 return (
                   <li key={item.key} className="flex flex-wrap items-center gap-3 px-5 py-3" data-testid="do-now-item" data-kind={item.kind}>
                     <Icon className={`h-5 w-5 shrink-0 ${k.tone}`} />
@@ -188,10 +191,17 @@ export default function ConsultantToday({ user }) {
                         <span className={`font-semibold ${k.tone}`}>{title}</span>
                         <span className="text-muted-foreground"> · </span>
                         <span className="font-semibold text-foreground">{who}</span>
+                        <span
+                          title={wait.title}
+                          data-testid="do-now-days"
+                          className={`ml-2 inline-block rounded-full px-2 py-0.5 align-middle text-[11px] font-bold tabular-nums ${wait.level === 'old' ? 'bg-red-500/15 text-red-700 dark:text-red-300' : wait.level === 'week' ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-muted text-muted-foreground'}`}
+                        >
+                          {wait.label}
+                        </span>
                       </p>
-                      <p className="truncate text-xs text-muted-foreground">
+                      <p className="break-words text-[13px] text-muted-foreground">
                         {detail}
-                        {item.quote?.quote_number ? ` · ${item.quote.quote_number}` : ''}
+                        {item.quote?.quote_number && item.kind !== 'quote_not_sent' ? ` · ${item.quote.quote_number}` : ''}
                         {item.lead?.renovation_type ? ` · ${item.lead.renovation_type}` : ''}
                       </p>
                     </div>
@@ -202,10 +212,10 @@ export default function ConsultantToday({ user }) {
                         </Button>
                       )}
                       {isQuote ? (
-                        <Button size="sm" className="h-8 text-xs" onClick={() => openQuote(item)}>Open quote</Button>
+                        <Button size="sm" className="h-8 text-xs" onClick={() => openQuote(item)}>{item.kind === 'quote_not_sent' ? 'Open draft' : 'Open quote'}</Button>
                       ) : (
                         <Button size="sm" className="h-8 text-xs" onClick={() => setOpenLead(item.lead)}>
-                          {item.kind === 'visit_no_quote' ? 'Write quote' : 'Open lead'}
+                          {item.kind === 'visit_no_quote' ? 'Write quote' : item.kind === 'book_visit' ? 'Book visit' : 'Open lead'}
                         </Button>
                       )}
                     </div>

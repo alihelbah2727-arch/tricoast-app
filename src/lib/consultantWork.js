@@ -9,12 +9,22 @@
 //   3. a site visit done more than a day ago with no quote written
 //   4. a quote sent more than 3 days ago that the customer has not opened
 //   5. a customer reply that has not been read
-import { staleLeads, followUpState } from '@/lib/leadContact';
+// Added 2026-12-13 at the owner's request:
+//   6. a lead that has been contacted but still has no site visit booked a day later ("Book a site visit")
+//   7. a lead whose quote is written but has not been sent 2 days later ("Quote written, not sent").
+//      Found while checking "No contact": on the live copy every such lead had its visit and
+//      2-3 draft quotes; the step waiting was sending the quote, not calling.
+// Each lead is listed once, with the step that comes first in its life: quote not sent,
+// visit with no quote, book the visit, new lead, no contact. Follow-ups and customer replies
+// are always listed. Every lead item carries `facts` (tries, last contact, visit, quotes) for the detail line.
+import { staleLeads, followUpState, lastWorkedMs, quoteSentByLead, activityLabel, activityTime, isContact } from '@/lib/leadContact';
 
 export const DAY_MS = 24 * 3600 * 1000;
 export const VISIT_NO_QUOTE_DAYS = 1;
 export const SENT_NOT_OPENED_DAYS = 3;
 export const STALE_MAX_AGE_MS = 30 * DAY_MS; // the Leads page uses the same cut-off
+export const BOOK_VISIT_DAYS = 1;
+export const UNSENT_QUOTE_DAYS = 2;
 
 const OPEN_LEAD = new Set(['New', 'In Progress', 'On Hold', 'Pending']);
 const toMs = (v) => {
@@ -24,6 +34,26 @@ const toMs = (v) => {
 };
 const dayMs = (d) => toMs(d ? `${String(d).slice(0, 10)}T12:00:00` : null);
 const usableQuote = (q) => q && q.is_deleted !== true && q.is_active !== false && !['Cancelled', 'Merged'].includes(q.status);
+const SENT = new Set(['Sent', 'Sold', 'Sold Paid in Full']);
+const wasSent = (q) => SENT.has(q.status) || !!q.last_sent_at;
+
+/** What is known about one lead, for the detail line: tries, last contact, visit, quotes. */
+export function leadFacts(lead, contacts = [], quotes = [], now = Date.now()) {
+  const mine = contacts.filter((c) => c.lead_id === lead.id && isContact(c));
+  const last = mine.reduce((b, c) => (!b || activityTime(c) > activityTime(b) ? c : b), null);
+  const qs = quotes.filter((q) => q.lead_id === lead.id && usableQuote(q));
+  const visit = lead.site_visit_date ? String(lead.site_visit_date).slice(0, 10) : '';
+  const sentAt = qs.reduce((m, q) => Math.max(m, toMs(q.last_sent_at)), 0);
+  return {
+    tries: mine.length,
+    last: last ? { label: activityLabel(last), at: activityTime(last) } : null,
+    visit,
+    visitDone: !!visit && dayMs(visit) <= now,
+    drafts: qs.filter((q) => !wasSent(q)),
+    sentAt,
+    source: lead.source || '',
+  };
+}
 
 /**
  * The "Do now" list: [{ kind, key, at, lead?, quote?, activity?, notification? }],
@@ -43,23 +73,16 @@ export function doNowItems({
     items.push({ kind: 'follow_up', key: `f:${a.id}`, at: dayMs(a.follow_up_date), lead, activity: a });
   }
   const hasFollowUp = new Set(items.map((i) => i.lead.id));
-
-  // 2. Open leads not worked for 48 hours (a lead with its own overdue follow-up is listed once)
-  for (const { lead, lastActivity } of staleLeads(leads, contacts, quotes, { maxAgeMs: STALE_MAX_AGE_MS })) {
-    if (hasFollowUp.has(lead.id)) continue;
-    const neverContacted = !contacts.some((c) => c.lead_id === lead.id);
-    items.push({ kind: neverContacted && lead.status === 'New' ? 'new_lead' : 'no_contact', key: `s:${lead.id}`, at: lastActivity, lead });
-  }
-
-  // 3. Visit done, no quote written
-  const quotedLeads = new Set(quotes.filter(usableQuote).map((q) => q.lead_id).filter(Boolean));
-  for (const lead of leads) {
-    if (!OPEN_LEAD.has(lead.status) || quotedLeads.has(lead.id)) continue;
-    const visit = dayMs(lead.site_visit_date);
-    if (!visit || now - visit < VISIT_NO_QUOTE_DAYS * DAY_MS) continue;
-    if (now - visit > STALE_MAX_AGE_MS) continue;
-    items.push({ kind: 'visit_no_quote', key: `v:${lead.id}`, at: visit, lead });
-  }
+  const listed = new Set(hasFollowUp); // one item per lead
+  const facts = (lead) => leadFacts(lead, contacts, quotes, now);
+  const add = (kind, lead, at, extra = {}) => {
+    if (listed.has(lead.id)) return;
+    listed.add(lead.id);
+    items.push({ kind, key: `${kind}:${lead.id}`, at, lead, facts: facts(lead), ...extra });
+  };
+  const open = leads.filter((l) => OPEN_LEAD.has(l.status));
+  const usableByLead = {};
+  for (const q of quotes) if (q.lead_id && usableQuote(q)) (usableByLead[q.lead_id] = usableByLead[q.lead_id] || []).push(q);
 
   // 4. Sent, not opened
   for (const q of quotes) {
@@ -68,6 +91,46 @@ export function doNowItems({
     if (!sent || now - sent < SENT_NOT_OPENED_DAYS * DAY_MS) continue;
     if ((views[q.id]?.quoteViews || 0) + (views[q.id]?.contractOpens || 0) > 0) continue;
     items.push({ kind: 'not_opened', key: `q:${q.id}`, at: sent, quote: q, lead: leadById.get(q.lead_id) || null });
+    if (q.lead_id) listed.add(q.lead_id); // the lead is not listed again as "no contact"
+  }
+
+  // 7. Quote written, not sent: open lead, quotes on it, none sent, the newest written 2+ days ago
+  for (const lead of open) {
+    const qs = usableByLead[lead.id] || [];
+    if (!qs.length || qs.some(wasSent)) continue;
+    const newest = qs.reduce((b, q) => (toMs(q.created_date) > toMs(b.created_date) ? q : b), qs[0]);
+    const at = toMs(newest.created_date);
+    if (!at || now - at < UNSENT_QUOTE_DAYS * DAY_MS || now - at > STALE_MAX_AGE_MS) continue;
+    add('quote_not_sent', lead, at, { quote: newest });
+  }
+
+  // 3. Visit done, no quote written
+  for (const lead of open) {
+    if (usableByLead[lead.id]) continue;
+    const visit = dayMs(lead.site_visit_date);
+    if (!visit || now - visit < VISIT_NO_QUOTE_DAYS * DAY_MS) continue;
+    if (now - visit > STALE_MAX_AGE_MS) continue;
+    add('visit_no_quote', lead, visit);
+  }
+
+  // 6. Book a site visit: contacted (or past New), no visit date, no quote, a day since it was last worked
+  const sentBy = quoteSentByLead(quotes);
+  const contactedIds = new Set(contacts.filter(isContact).map((c) => c.lead_id));
+  for (const lead of open) {
+    if (lead.site_visit_date || usableByLead[lead.id]) continue;
+    if (!contactedIds.has(lead.id) && lead.status === 'New') continue; // not called yet: that is "new lead"
+    const lastContactMs = contacts.filter((c) => c.lead_id === lead.id && isContact(c)).reduce((m, c) => Math.max(m, activityTime(c)), 0);
+    const at = lastWorkedMs(lead, lastContactMs, sentBy[lead.id]);
+    // A day after the last call / text / email; with none logged, the usual 48 hours.
+    const wait = lastContactMs ? BOOK_VISIT_DAYS * DAY_MS : 2 * DAY_MS;
+    if (!at || now - at < wait || now - at > STALE_MAX_AGE_MS) continue;
+    add('book_visit', lead, at);
+  }
+
+  // 2. Open leads not worked for 48 hours, not already listed above
+  for (const { lead, lastActivity } of staleLeads(leads, contacts, quotes, { maxAgeMs: STALE_MAX_AGE_MS })) {
+    const neverContacted = !contactedIds.has(lead.id);
+    add(neverContacted && lead.status === 'New' ? 'new_lead' : 'no_contact', lead, lastActivity);
   }
 
   // 5. Customer replies not yet read
@@ -79,19 +142,79 @@ export function doNowItems({
   return items.sort((a, b) => (a.at || now) - (b.at || now));
 }
 
+const agoText = (ms, now) => {
+  const d = Math.max(0, Math.floor((now - ms) / DAY_MS));
+  return d === 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`;
+};
+const shortDate = (ymdOrMs) => {
+  const t = typeof ymdOrMs === 'number' ? ymdOrMs : dayMs(ymdOrMs);
+  return t ? new Date(t).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) : '';
+};
+/** "last: Called · No answer, 3 days ago (2 tries)" or "no call, text or email in 30 days". */
+export function contactText(f, now = Date.now()) {
+  if (!f) return '';
+  if (!f.last) return 'no call, text or email logged in 30 days';
+  return `last: ${f.last.label}, ${agoText(f.last.at, now)}${f.tries > 1 ? ` (${f.tries} tries in 30 days)` : ''}`;
+}
+
 /** Plain words for an item: { title, detail }. */
 export function describeItem(item, now = Date.now()) {
-  const days = item.at ? Math.max(0, Math.floor((now - item.at) / DAY_MS)) : 0;
-  const ago = days === 0 ? 'today' : days === 1 ? '1 day' : `${days} days`;
+  // How long it has waited is shown as a badge (waitingDays), so the detail gives dates instead.
+  const on = item.at ? shortDate(item.at) : '';
+  const f = item.facts;
+  const parts = (...xs) => xs.filter(Boolean).join(' · ');
   switch (item.kind) {
-    case 'follow_up': return { title: 'Follow-up overdue', detail: `was due ${days === 0 ? 'today' : `${ago} ago`}${item.activity?.description ? ` · "${item.activity.description}"` : ''}` };
-    case 'new_lead': return { title: 'New lead, not contacted yet', detail: `came in ${ago} ago` };
-    case 'no_contact': return { title: 'No contact with the customer', detail: `last worked ${ago} ago` };
-    case 'visit_no_quote': return { title: 'Visit done, no quote yet', detail: `visited ${ago} ago` };
-    case 'not_opened': return { title: 'Quote sent, not opened', detail: `sent ${ago} ago` };
+    case 'quote_not_sent': return {
+      title: 'Quote written, not sent',
+      detail: parts(
+        f?.visitDone ? `visited ${shortDate(f.visit)}` : '',
+        f?.drafts?.length > 1 ? `${f.drafts.length} drafts, none sent` : `written ${on}, not sent`,
+        contactText(f, now),
+      ),
+    };
+    case 'book_visit': return {
+      title: 'Book a site visit',
+      detail: parts('no visit booked', contactText(f, now), f?.source ? `from ${f.source}` : ''),
+    };
+    case 'new_lead': return { title: 'New lead, not contacted yet', detail: parts(`came in ${on}`, f?.source ? `from ${f.source}` : '') };
+    case 'no_contact': return {
+      title: 'No contact with the customer',
+      detail: parts(
+        `last worked ${on}`,
+        f?.sentAt ? `quote sent ${shortDate(f.sentAt)}` : f?.visitDone ? `visited ${shortDate(f.visit)}` : '',
+        !f?.sentAt && f?.drafts?.length ? `${f.drafts.length} draft${f.drafts.length > 1 ? 's' : ''} never sent` : '',
+        contactText(f, now),
+      ),
+    };
+    case 'follow_up': return { title: 'Follow-up overdue', detail: `was due ${on}${item.activity?.description ? ` · "${item.activity.description}"` : ''}` };
+    case 'visit_no_quote': return { title: 'Visit done, no quote yet', detail: `visited ${on}` };
+    case 'not_opened': return { title: 'Quote sent, not opened', detail: `sent ${on}` };
     case 'customer_reply': return { title: 'Customer replied', detail: item.notification?.message ? String(item.notification.message).slice(0, 90) : 'on their quote' };
     default: return { title: item.kind, detail: '' };
   }
+}
+
+// What the day count on each item counts from.
+const WAIT_SINCE = {
+  follow_up: 'the follow-up date',
+  new_lead: 'the lead came in',
+  no_contact: 'the lead was last worked',
+  visit_no_quote: 'the site visit',
+  quote_not_sent: 'the newest draft was written',
+  book_visit: 'the lead was last worked',
+  not_opened: 'the quote was sent',
+  customer_reply: 'the customer replied',
+};
+
+/** How long an item has been waiting: { days, label, title, level } (level: 'new' | 'week' | 'old'). */
+export function waitingDays(item, now = Date.now()) {
+  const days = item?.at ? Math.max(0, Math.floor((now - item.at) / DAY_MS)) : 0;
+  return {
+    days,
+    label: days === 0 ? 'today' : days === 1 ? '1 day' : `${days} days`,
+    title: `${days === 0 ? 'Today' : `${days} day${days === 1 ? '' : 's'}`} since ${WAIT_SINCE[item?.kind] || 'it came up'}`,
+    level: days >= 14 ? 'old' : days >= 7 ? 'week' : 'new',
+  };
 }
 
 /** Site visits on a given day, earliest first. */
@@ -106,6 +229,8 @@ const SHORT = {
   new_lead: 'Call: new lead',
   no_contact: 'Call: no contact',
   visit_no_quote: 'Write the quote',
+  quote_not_sent: 'Send the quote',
+  book_visit: 'Book a site visit',
   not_opened: 'Quote not opened',
   customer_reply: 'Customer replied',
 };
