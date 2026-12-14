@@ -1,3 +1,6 @@
+import SoldReviewBanner from '@/components/quote/SoldReviewBanner';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { uploadQuoteVersionSnapshot } from '@/lib/quoteVersionSnapshot';
 import { fetchCompleteRecords } from '@/lib/kpiFetch';
 import React, { useRef, useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -55,7 +58,9 @@ const getTaxLabel = (region) => {
   return 'HST';
 };
 
-export default function QuotePreview({ id: propId, embedded, onExit }) {
+// `customerView` (new UI): show only the quotation sheet, with none of the buttons, banners or
+// panels around it. Used by the quote editor's "Customer view" pop-up.
+export default function QuotePreview({ id: propId, embedded, onExit, customerView = false }) {
   const { id: paramId } = useParams();
   const id = propId || paramId;
   const navigate = useNavigate();
@@ -1050,6 +1055,24 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
       if (!['Sold', 'Sold Paid in Full', 'Cancelled'].includes(quote.status)) {
         await base44.entities.Quote.update(id, { status: 'Sent' });
       }
+      // New UI: keep a copy of the quote exactly as it was sent, in its Version history.
+      // Never blocks or fails the send.
+      try {
+        const existing = await base44.entities.QuoteVersion.filter({ quote_id: id }).catch(() => []);
+        const next = (existing.length ? Math.max(...existing.map(v => v.version_number || 0)) : 0) + 1;
+        const payload_uri = await uploadQuoteVersionSnapshot({ quote, services, materials });
+        await base44.entities.QuoteVersion.create({
+          quote_id: id,
+          version_number: next,
+          label: `Sent to customer ${new Date().toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' })}`,
+          saved_by_name: user?.full_name || '',
+          saved_by_email: user?.email || '',
+          payload_uri,
+          total: quote.total,
+        });
+      } catch (versionErr) {
+        console.warn('Could not save the sent version:', versionErr?.message || versionErr);
+      }
       if (sendData.scheduled_email_id) {
         undo.attach(sendData);
         toast({
@@ -1192,6 +1215,14 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
       rep_signature: file_url,
       rep_signature_date: today,
       status: 'Sold',
+      // New UI: a sale made by upload is flagged for an admin or sales manager to review
+      sold_review_status: 'needs_review',
+      sold_review_reason: 'Contract uploaded (signed on paper)',
+      sold_review_requested_by: user?.email || '',
+      sold_review_requested_at: new Date().toISOString(),
+      sold_review_decided_by: '',
+      sold_review_decided_at: '',
+      sold_review_note: '',
       ...(doc ? { documentation_status: doc.documentation_status, documentation_notes: doc.documentation_notes } : {}),
     });
     
@@ -1212,7 +1243,14 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
     setUploadingContract(false);
     setShowUploadContractDialog(false);
     setContractUploadFile(null);
-    toast({ title: 'Signed contract uploaded and quote marked as Sold' });
+    // Tell every admin and the region's sales managers. A failed notice must not undo the upload.
+    let told = null;
+    try { told = (await base44.functions.invoke('notifySoldByUpload', { quote_id: id }))?.data?.notified ?? null; }
+    catch (noticeErr) { console.warn('notifySoldByUpload failed:', noticeErr?.message || noticeErr); }
+    toast({
+      title: 'Contract uploaded: quote marked as Sold and sent for review',
+      description: told === null ? 'The review notice could not be sent. Tell a sales manager or admin.' : `${told} manager${told === 1 ? '' : 's'} or admin${told === 1 ? '' : 's'} notified.`,
+    });
   };
 
   const handleDownloadPDF = () => {
@@ -1414,6 +1452,8 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
     window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   };
 
+  // The quote has gone to the customer at least once
+  const quoteWasSent = ['Sent', 'Sold', 'Sold Paid in Full'].includes(quote?.status) || !!quote?.last_sent_at;
   const hasPendingCustomItems = services.some(s => s.is_custom && s.approval_status === 'Pending');
 
   const salesRepProfile = salesRepUserData[0];
@@ -1430,7 +1470,8 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
   const taxLabel = getTaxLabel(quote.region);
 
   return (
-    <div>
+    <div className={customerView ? 'quote-customer-view' : undefined}>
+      <div className="quote-keep">
       <UndoSendBar
         phase={undo.phase}
         secondsLeft={undo.secondsLeft}
@@ -1439,41 +1480,64 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
         onUndo={handleUndoQuoteSend}
         onDismiss={undo.dismiss}
       />
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex gap-2 flex-wrap items-center">
-          {/* Documents group */}
-          <div className="flex gap-2 flex-wrap items-center">
-            <ContractPDF quote={frenchMode ? frenchData.quote : quoteWithPhone} services={frenchMode ? frenchData.services : services} materials={frenchMode ? frenchData.materials : materials} report={report} sourceQuotes={(frenchMode ? frenchData.sourceQuotes : sourceQuotes).filter(Boolean)} onPreview={(html) => handleOpenContractPreview(html)} />
-            <ScopeOfWorkPDF quote={frenchMode ? frenchData.quote : quote} services={frenchMode ? frenchData.services : services} materials={frenchMode ? frenchData.materials : materials} sourceQuotes={frenchMode ? frenchData.sourceQuotes : sourceQuotes} />
-            <Button variant="outline" onClick={() => {
+      </div>
+      {/* New UI: one tidy bar. Language switch and documents on the left, the two sending actions on the
+          right, with the one that fits the quote's stage highlighted. */}
+      <div className="quote-keep mx-auto mb-5 flex max-w-6xl flex-nowrap items-center justify-between gap-6 overflow-x-auto rounded-xl border bg-card px-4 py-3 [&_button]:shrink-0 [&_button]:whitespace-nowrap" data-testid="quote-toolbar">
+        <div className="flex flex-nowrap items-center gap-3">
+          <div className="inline-flex items-center rounded-md border p-0.5 text-xs font-medium" title="Show the quote, scope and contract in English or French" data-testid="language-switch">
+            <button type="button" aria-pressed={!frenchMode} disabled={translatingFr} onClick={() => { if (frenchMode) handleToggleFrench(); }} className={`rounded px-2.5 py-1 ${!frenchMode ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground'}`}>English</button>
+            <button type="button" aria-pressed={frenchMode} disabled={translatingFr} onClick={() => { if (!frenchMode) handleToggleFrench(); }} className={`inline-flex items-center gap-1 rounded px-2.5 py-1 ${frenchMode ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground'}`}>
+              {translatingFr && <Loader2 className="h-3 w-3 animate-spin" />} Français
+            </button>
+          </div>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="gap-2" data-testid="documents-menu"><Printer className="w-4 h-4" /> Documents <ChevronDown className="w-3.5 h-3.5" /></Button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-[24rem] p-0" data-testid="documents-list">
+              {/* New UI: two documents, each one click. Both open ready to print or save as a PDF. */}
+              <div className="p-3">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Print or save as PDF</p>
+                <div className="space-y-2">
+                  <Button variant="outline" onClick={() => {
                const html = buildScopeHTML(undefined, { plainCurrency: true }, frenchMode ? frenchData : {});
                const w = window.open('', '_blank');
                w.document.write(html);
                w.document.close();
                setTimeout(() => w.print(), 400);
-             }} className="gap-2">
-               <Printer className="w-4 h-4" /> {ti('preview.printDownload')}
-             </Button>
-          </div>
-          <div className="h-7 w-px bg-border mx-1 last:hidden" />
-          {/* Send & Sign group */}
-          <div className="flex gap-2 flex-wrap items-center">
-            <Button variant="default" onClick={() => setShowQuoteLinkDialog(true)} disabled={hasPendingCustomItems || sendBlocked} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : sendBlockedTitle}>
-              <Download className="w-4 h-4" /> {ti('preview.sendQuoteLink')}
+             }} className="h-auto w-full items-start justify-start gap-3 whitespace-normal px-3 py-2.5" data-testid="doc-quote">
+                    <Printer className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span className="text-left"><span className="block font-semibold">Quote</span><span className="block text-xs font-normal text-muted-foreground">The same document the customer is emailed</span></span>
+                  </Button>
+                  <ContractPDF className="h-auto w-full items-start justify-start gap-3 whitespace-normal px-3 py-2.5" quote={frenchMode ? frenchData.quote : quoteWithPhone} services={frenchMode ? frenchData.services : services} materials={frenchMode ? frenchData.materials : materials} report={report} sourceQuotes={(frenchMode ? frenchData.sourceQuotes : sourceQuotes).filter(Boolean)} onPreview={(html) => handleOpenContractPreview(html)}>
+                  <FileSignature className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span className="text-left"><span className="block font-semibold">Contract</span><span className="block text-xs font-normal text-muted-foreground">The agreement the customer signs, for this region</span></span>
+                </ContractPDF>
+                </div>
+                <details className="group mt-2">
+                  <summary className="cursor-pointer list-none text-xs text-muted-foreground hover:text-foreground">
+                    <span className="group-open:hidden">Other layouts ▸</span><span className="hidden group-open:inline">Other layouts ▾</span>
+                  </summary>
+                  <div className="mt-2 rounded-md border p-2">
+                    <p className="mb-2 text-xs text-muted-foreground">An older scope-of-work layout. Choose whether the quote's notes print at the top or the bottom.</p>
+                    <ScopeOfWorkPDF quote={frenchMode ? frenchData.quote : quote} services={frenchMode ? frenchData.services : services} materials={frenchMode ? frenchData.materials : materials} sourceQuotes={frenchMode ? frenchData.sourceQuotes : sourceQuotes} />
+                  </div>
+                </details>
+              </div>
+              <div className="border-t bg-muted/30 p-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Customer signed on paper?</p>
+                <p className="mb-2 mt-1 text-xs text-muted-foreground">Upload the signed contract. The quote is marked sold and a manager is asked to review it.</p>
+                <Button variant="outline" onClick={() => setShowUploadContractDialog(true)} className="w-full justify-start gap-2">
+              <Upload className="w-4 h-4" /> Upload the signed contract
             </Button>
-            <Button variant="default" onClick={() => { if (!canSendContractWithImages(attachments, quote)) { toast({ title: CONTRACT_REQUIRES_IMAGE_MESSAGE, variant: 'destructive' }); return; } if (!quote?.rep_signature) { setShowRepSignFirstDialog(true); } else { setShowContractLinkDialog(true); } }} disabled={sendingContractLink || hasPendingCustomItems || sendBlocked} className={`gap-2 ${!canSendContractWithImages(attachments, quote) ? 'opacity-60' : ''}`} title={hasPendingCustomItems ? 'Custom line items pending approval' : !canSendContractWithImages(attachments, quote) ? CONTRACT_REQUIRES_IMAGE_MESSAGE : sendBlockedTitle}>
-              {sendingContractLink ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-              {sendingContractLink ? ti('preview.sending') : ti('preview.sendContractLink')}
-            </Button>
-            <Button variant="outline" onClick={() => setShowUploadContractDialog(true)} className="gap-2 border-emerald-300 text-emerald-700 hover:bg-emerald-50">
-              <Upload className="w-4 h-4" /> {ti('preview.uploadSignedContract')}
-            </Button>
-          </div>
-          <div className="h-7 w-px bg-border mx-1 last:hidden" />
-          {/* Quote actions group */}
-          <div className="flex gap-2 flex-wrap items-center">
+              </div>
+            </PopoverContent>
+          </Popover>
+          {!customerView && (
+            <>
             {!isAfsAddon && (
-              <Button variant="default" onClick={() => go(`/quote/${id}`)} className="gap-2">
+              <Button variant="outline" onClick={() => go(`/quote/${id}`)} className="gap-2">
                 <Edit className="w-4 h-4" /> {ti('preview.editQuote')}
               </Button>
             )}
@@ -1486,16 +1550,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
                 <GitBranch className="w-4 h-4" /> {ti('preview.editAfsAddon')}
               </Button>
             )}
-            <Button
-              variant={frenchMode ? 'default' : 'outline'}
-              onClick={handleToggleFrench}
-              disabled={translatingFr}
-              className="gap-2"
-               title={ti('preview.translateFrTitle')}
-              >
-               {translatingFr ? <Loader2 className="w-4 h-4 animate-spin" /> : <Languages className="w-4 h-4" />}
-               {translatingFr ? ti('preview.translating') : frenchMode ? ti('preview.backToEnglish') : ti('preview.translateFr')}
-            </Button>
+
             {quote?.parent_quote_id && quote?.renovation_type !== 'AFS Add-on' && (
               <Button variant="outline" onClick={() => go(`/quote/${quote.parent_quote_id}`)} className="gap-2" title={ti('preview.backToParentQuoteTitle')}>
                 <ArrowLeft className="w-4 h-4" /> {ti('preview.backToParentQuote')}
@@ -1507,10 +1562,21 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
                 <GitBranch className="w-4 h-4" /> {ti('preview.materialAfs')}
               </Button>
             )}
-          </div>
+
+            </>
+          )}
+        </div>
+        <div className="flex flex-nowrap items-center gap-3">
+          <Button variant={quoteWasSent ? 'outline' : 'default'} data-testid="send-quote" onClick={() => setShowQuoteLinkDialog(true)} disabled={hasPendingCustomItems || sendBlocked} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : sendBlockedTitle}>
+              <Send className="w-4 h-4" /> {quoteWasSent ? 'Send quote again' : 'Send quote to customer'}
+            </Button>
+          <Button variant={quoteWasSent ? 'default' : 'outline'} data-testid="send-contract" onClick={() => { if (!canSendContractWithImages(attachments, quote)) { toast({ title: CONTRACT_REQUIRES_IMAGE_MESSAGE, variant: 'destructive' }); return; } if (!quote?.rep_signature) { setShowRepSignFirstDialog(true); } else { setShowContractLinkDialog(true); } }} disabled={sendingContractLink || hasPendingCustomItems || sendBlocked} className={`gap-2 ${!canSendContractWithImages(attachments, quote) ? 'opacity-60' : ''}`} title={hasPendingCustomItems ? 'Custom line items pending approval' : !canSendContractWithImages(attachments, quote) ? CONTRACT_REQUIRES_IMAGE_MESSAGE : sendBlockedTitle}>
+              {sendingContractLink ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSignature className="w-4 h-4" />}
+              {sendingContractLink ? ti('preview.sending') : 'Send contract to sign'}
+            </Button>
         </div>
       </div>
-
+      <SoldReviewBanner quote={quote} user={user} className="mx-auto mb-4 max-w-4xl" onChanged={() => queryClient.invalidateQueries({ queryKey: ['quote', id] })} />
       {approveMode && quote?.approval_status === 'pending_approval' && (
         <div className="mb-4 flex items-center justify-between gap-4 rounded-lg border-2 border-emerald-300 bg-emerald-50 px-5 py-4">
           <div>
@@ -1569,7 +1635,7 @@ export default function QuotePreview({ id: propId, embedded, onExit }) {
           sourceQuotes={(frenchMode ? frenchData.sourceQuotes : sourceQuotes).filter(Boolean)}
         />
       ) : (
-      <div ref={printRef} className="bg-white text-[#111] rounded-xl shadow-lg p-8 max-w-4xl mx-auto">
+      <div ref={printRef} className="quote-sheet bg-white text-[#111] rounded-xl shadow-lg p-8 max-w-4xl mx-auto">
         {/* Header */}
         <div className="header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px', borderBottom: '3px solid #F26522', paddingBottom: '16px' }}>
           <div className="logo-area" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>

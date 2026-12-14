@@ -27,9 +27,9 @@ export default function SalesRepQuoteSummary({ totals, commission, quote, setQuo
   const [showStrataDialog, setShowStrataDialog] = useState(false);
   return (
     <>
-    <div className="space-y-4">
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-2" data-testid="quote-summary-compact">
       {!hidePrices && (
-      <div className="flex items-center justify-between pb-3 border-b">
+      <div className="flex items-center">
         <div className="flex items-center gap-2">
           <Switch
             checked={quote?.condo_charge_enabled || false}
@@ -55,7 +55,7 @@ export default function SalesRepQuoteSummary({ totals, commission, quote, setQuo
 
       {/* Permit — BC only, when condo charge is on — toggle only for sales reps */}
       {!hidePrices && quote?.region === 'British Columbia' && quote?.condo_charge_enabled && (
-        <div className="flex items-center justify-between pb-3 border-b pl-4 border-l-2 border-blue-200">
+        <div className="flex items-center gap-2 border-l-2 border-blue-200 pl-3">
           <div className="flex items-center gap-2">
             <Switch
               checked={quote?.permit_enabled || false}
@@ -74,7 +74,7 @@ export default function SalesRepQuoteSummary({ totals, commission, quote, setQuo
 
       {/* Contingency toggle */}
       {!hidePrices && (
-      <div className="flex items-center justify-between pb-3 border-b">
+      <div className="flex items-center gap-3">
         <div className="flex items-center gap-2 shrink-0">
           <Switch
             checked={quote?.contingency_enabled || false}
@@ -90,7 +90,7 @@ export default function SalesRepQuoteSummary({ totals, commission, quote, setQuo
               type="number"
               min="0"
               step="1"
-              className="h-8 text-sm w-28 text-right"
+              className="h-7 text-sm w-24 text-right"
               value={quote?.contingency_amount || 0}
               onChange={e => !readOnly && setQuote && setQuote(p => ({ ...p, contingency_amount: parseFloat(e.target.value) || 0 }))}
               disabled={readOnly}
@@ -99,18 +99,16 @@ export default function SalesRepQuoteSummary({ totals, commission, quote, setQuo
         )}
       </div>
       )}
-      <div className="flex justify-between items-center pb-4 border-b">
-        <span className="text-sm text-muted-foreground">Subtotal (+{['Alberta','Calgary','Edmonton'].includes(quote?.region) ? 'GST' : quote?.region === 'British Columbia' ? 'PST+GST' : 'HST'})</span>
-        <span className="text-lg font-semibold">{formatCurrency(totals.subtotal)}</span>
+      <div className="ml-auto flex items-baseline gap-2">
+        <span className="text-xs text-muted-foreground">Subtotal (+{['Alberta','Calgary','Edmonton'].includes(quote?.region) ? 'GST' : quote?.region === 'British Columbia' ? 'PST+GST' : 'HST'})</span>
+        <span className="text-sm font-semibold tabular-nums">{formatCurrency(totals.subtotal)}</span>
       </div>
-      <div className="flex justify-between items-center pb-4 border-b border-primary/30">
-        <span className="text-sm font-semibold">Total Cost (After Tax)</span>
-        <span className="text-xl font-bold text-primary">{formatCurrency(totals.total)}</span>
+      <div className="flex items-baseline gap-2 border-l pl-6">
+        <span className="text-xs font-semibold">Total Cost (After Tax)</span>
+        <span className="text-base font-bold tabular-nums text-primary">{formatCurrency(totals.total)}</span>
       </div>
-      <div className="flex justify-between items-center pt-2">
-        <span className="text-sm text-muted-foreground">Home Depot Project Loan (Monthly)</span>
-        <span className="text-lg font-semibold">{formatCurrency(totals.monthlyLoan)}</span>
-      </div>
+      {/* New UI: the "Home Depot Project Loan (Monthly)" line was removed from this summary. It showed
+          total x 0.00899 with no term or rate (docs/new-ui/open-questions.md, L3). */}
 
     </div>
 

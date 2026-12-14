@@ -480,3 +480,9 @@
 .dark .bg-orange-50 { background-color: rgba(249, 115, 22, 0.16); }
 .dark .text-orange-700 { color: #fdba74; }
 .dark .border-orange-300 { border-color: rgba(249, 115, 22, 0.45); }
+
+/* New UI: "Customer view" shows the Preview screen's quotation sheet and nothing around it */
+.quote-customer-view > :not(.quote-sheet):not(.quote-keep) { display: none !important; }
+.quote-customer-view > .quote-keep { max-width: none; }
+.quote-customer-view > .quote-sheet { max-width: none; }
+.quote-customer-view > [data-testid="quote-toolbar"] { padding-right: 3.75rem; }

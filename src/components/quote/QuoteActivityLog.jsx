@@ -1,26 +1,17 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { format } from 'date-fns';
 import { History, ArrowRight } from 'lucide-react';
 import { formatPersonName } from '@/lib/displayName';
+import { quoteActivityAction, isAutosaveAction } from '@/lib/quoteActivityActions';
 
-const ACTION_CONFIG = {
-  quote_created:        { label: 'Quote Created',          color: 'bg-blue-100 text-blue-700' },
-  quote_updated:        { label: 'Quote Updated',          color: 'bg-slate-100 text-slate-700' },
-  status_changed:       { label: 'Status Changed',         color: 'bg-amber-100 text-amber-700' },
-  materials_updated:    { label: 'Materials Updated',      color: 'bg-purple-100 text-purple-700' },
-  services_updated:     { label: 'Services Updated',       color: 'bg-indigo-100 text-indigo-700' },
-  custom_item_pending:  { label: 'Approval Requested',     color: 'bg-orange-100 text-orange-700' },
-  custom_item_approved: { label: 'Item Approved',          color: 'bg-emerald-100 text-emerald-700' },
-  custom_item_rejected: { label: 'Item Rejected',          color: 'bg-red-100 text-red-700' },
-  materials_complete:   { label: 'Materials Complete',     color: 'bg-teal-100 text-teal-700' },
-};
 
 export default function QuoteActivityLog({ quoteId }) {
+  const [showAutosaves, setShowAutosaves] = useState(false);
   const { data: logs = [], isLoading } = useQuery({
     queryKey: ['quoteActivityLog', quoteId],
-    queryFn: () => base44.entities.QuoteActivityLog.filter({ quote_id: quoteId }, '-created_date', 100),
+    queryFn: () => base44.entities.QuoteActivityLog.filter({ quote_id: quoteId }, '-created_date', 1000),
     enabled: !!quoteId,
   });
 
@@ -31,6 +22,9 @@ export default function QuoteActivityLog({ quoteId }) {
       </div>
     );
   }
+
+  const autosaveCount = logs.filter(l => isAutosaveAction(l.action)).length;
+  const shown = showAutosaves ? logs : logs.filter(l => !isAutosaveAction(l.action));
 
   if (logs.length === 0) {
     return (
@@ -43,8 +37,21 @@ export default function QuoteActivityLog({ quoteId }) {
 
   return (
     <div className="space-y-3">
-      {logs.map((log) => {
-        const config = ACTION_CONFIG[log.action] || { label: log.action, color: 'bg-slate-100 text-slate-600' };
+      {autosaveCount > 0 && (
+        <button
+          type="button"
+          onClick={() => setShowAutosaves(v => !v)}
+          className="text-xs text-muted-foreground underline-offset-2 hover:underline"
+          title="The editor records an entry every time it saves the line items automatically."
+        >
+          {showAutosaves ? 'Hide' : 'Show'} {autosaveCount} autosave{autosaveCount === 1 ? '' : 's'}
+        </button>
+      )}
+      {shown.length === 0 && (
+        <p className="text-sm text-muted-foreground">Only autosaves so far.</p>
+      )}
+      {shown.map((log) => {
+        const config = quoteActivityAction(log.action);
         return (
           <div key={log.id} className="flex items-start gap-3">
             {/* Timeline dot */}
@@ -54,7 +61,7 @@ export default function QuoteActivityLog({ quoteId }) {
 
             <div className="flex-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2 mb-0.5">
-                <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${config.color}`}>
+                <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${config.tone}`}>
                   {config.label}
                 </span>
                 {log.old_value && log.new_value && (

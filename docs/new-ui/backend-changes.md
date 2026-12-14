@@ -21,6 +21,10 @@ Keep it current: when a new-UI change needs anything on the backend, add it here
 | B9 | Email log entry when a team note is emailed to the consultant | None needed | Works with the existing function |
 | B10 | Cancelling one quote closes the whole lead | Function | **Fault in the app. Not fixed.** |
 | B11 | Cooling-off period is in the contracts but nothing tracks it | Function, data | **Not built. Legal question first.** |
+| B12 | A quote can become Sold without the customer signing | Function, data definition, access rule | Upload path flagged and notified on the branch. **Not enforced.** |
+| B13 | Messages to the customer in a quote's Comments | Function, data definition | Works on the branch with no backend change. **Customer is not told about a reply.** |
+| B14 | Quote activity log is mostly autosaves | Function | Hidden on the screen. **Still written.** |
+| B15 | Consultant invoices show $0: they read the payout field, not the amount owed | Function | Commission page corrected on the branch. Invoice emails **not fixed** (backend). |
 
 "Changed on the branch" means the file is edited on `new-ui` and runs on the local copy. Nothing here has been deployed to Base44.
 
@@ -176,6 +180,92 @@ The Ontario, Alberta and British Columbia contracts give the customer ten days t
 
 **What is needed, after the lawyer confirms the period per province (question L2):** a cancel-by date stored when the customer signs, shown on the job, and a decision on what waits for it.
 
+## B12. Ways a quote becomes Sold without the customer signing
+
+The intended rule: a quote is sold when the customer signs. `submitCustomerSignature` does that on the server. Four other paths also set `Sold`, all from the browser:
+
+| Path | Where | What it does |
+|---|---|---|
+| Upload a contract signed on paper | `src/pages/QuotePreview.jsx`, upload handler | Uploading any PDF, JPG or PNG sets status Sold and writes the file's address into both signature fields and both signature dates. No role check on the screen. Nothing checks that the file is a signed contract. |
+| Admin override | `src/components/quote/QuoteStatusSelect.jsx` | An admin can pick Sold with no signature. A message says "Admin override"; no reason is recorded. |
+| Both signatures present | `src/pages/QuoteBuilder.jsx`, save | Saving a quote that holds both signatures promotes it to Sold. |
+| Unrecognised status | `src/pages/QuoteBuilder.jsx`, save ("Sanitize status") | A status not in the allowed list is replaced with Sold. |
+
+**Why it matters:** Sold locks the contract value, starts the payment schedule and commission, and closes the lead. The quote's update rule lets its own consultant, and several other roles, write the status field directly, so none of these paths is enforced on the server.
+
+**What is needed:** setting Sold should happen in one server function that checks who is asking and what evidence there is (a signature captured by the signing page, or an uploaded contract with the uploader's role and a reason), and nowhere else. The unrecognised-status fallback should refuse the save, not choose Sold.
+
+**Owner's decision, 2026-12-13:** any sale made by a manual upload is flagged for review by an admin or sales manager, and they are notified.
+
+**Built on the branch:**
+
+- `base44/entities/Quote.jsonc`: new fields `sold_review_status` (needs_review, confirmed, rejected), `sold_review_reason`, `sold_review_requested_by`, `sold_review_requested_at`, `sold_review_decided_by`, `sold_review_decided_at`, `sold_review_note`.
+- `base44/functions/notifySoldByUpload/entry.ts` (new): requires a signed-in caller, re-reads the quote by id, and only acts when the quote is waiting for review. It sends an in-app notification and an email to every admin and to the sales managers for the quote's region (a manager with no regions covers all), leaving out the person who uploaded. On the local copy with the live data it reached 7 admins and 1 sales manager; a call with no sign-in was refused with 401.
+- The upload step (`src/pages/QuotePreview.jsx`) sets the flag and calls the function. `src/components/quote/SoldReviewBanner.jsx` shows the flag on the quote view and the quote editor, where an admin or sales manager can confirm the sale or flag it as not valid with a reason. The lead's quote card shows a "Sold by upload · needs review" tag.
+
+**Still needed on the backend:**
+
+1. **Enforcement.** The flag and the review are written from the browser. The quote's update rule lets the consultant write `sold_review_status` directly, so a consultant could confirm their own sale by bypassing the screen. Setting and deciding the review belongs in a server function that checks the caller's role.
+2. **The quote is Sold at once.** The review comes after: the contract value is locked, the lead is closed and commission starts before anyone has looked. If the owner wants the sale held until a manager confirms, that is a change to when the status is set.
+3. **A rejected sale stays Sold.** Flagging it as not valid records the decision and shows a red bar; it does not undo the sale. Undoing a sale (unlocking the value, reopening the lead, reversing commission) needs its own function.
+4. **A notification rule.** The other notices can be switched per role in Notification Rules. This one is not listed there.
+5. **The other three paths** in the table above are unchanged.
+
+**Not built on the screens either:** a list of all sales waiting for review. Reviewers reach each one from its notification, its email, or the tag on the lead.
+
+## B13. Messages to the customer in a quote's Comments
+
+**What the new UI does.** The Comments panel on a quote now asks who the message is for: "Staff note" (the default) or "Message the customer". Each message carries a tag: "Customer" (written by the customer on their quote page), "Sent to customer" or "Staff only".
+
+**How it works without a backend change.** The customer's quote page (`getPublicQuoteComments`) already shows comments whose `author_role` is `customer` or `consultant`. Nothing in the app ever saved `consultant` (on the copy: 64 `user`, 11 `customer`, 5 `admin`, 3 `sales_manager`, 1 `sales`, 7 blank). A message to the customer is now saved with `author_role: 'consultant'`, so the customer page shows it. Staff notes keep the writer's own role and stay hidden from the customer. Checked on the local copy: the staff note saved as `admin`, the customer message as `consultant`, and only the customer message matches what the customer page returns.
+
+**What the backend should change.**
+
+1. **Tell the customer.** The customer is not emailed or texted when staff write to them. They see the message only if they reopen their quote link. A function should send them a short notice with the link (and log it in the email log).
+2. **A proper field for who sees it.** Using `author_role: 'consultant'` as the switch means the message no longer records the writer's real role (an admin writing to the customer is saved as "consultant"). Better: add `visible_to_customer` (true/false) to QuoteComment, have `getPublicQuoteComments` use it, and keep `author_role` as the real role. Existing customer comments would need `visible_to_customer: true`.
+3. **The customer page gets whole comment records.** `getPublicQuoteComments` returns each matching comment as stored, including the writer's email address and @mentioned staff emails, and it asks only for the quote id (no link token). Once staff messages reach customers, it should return only the message, date and the writer's first name, and check the customer's link token.
+4. **Staff notified as before.** People already in the discussion and anyone @mentioned still get a notice and an email for both kinds of message. That is unchanged.
+
+## B14. Quote activity log is mostly autosaves
+
+On the copy, 16,396 of 19,649 quote activity entries are "line items saved" and 860 are "duplicate save blocked" (88%). One quote has 547 autosave entries.
+
+**What the new UI does.** The quote's Activity panel and the admin activity log hide autosaves by default, with a "Show N autosaves" link. Both now load up to 1,000 entries instead of 200 or 100, because otherwise the autosaves pushed the real events off the end of the list: on the quote checked, 197 of the latest 200 entries were autosaves.
+
+**What the backend should change.** `saveQuoteLineItems` should not write an activity entry for every save. Either write one only when something a person would care about changed (a line added or removed, a price changed), or keep autosave entries in a separate, short-lived log. Until then the list grows with every keystroke pause, and quotes with more than 1,000 entries will still lose their oldest real events on screen.
+
+## B15. Verified payments with no commission recorded
+
+*Corrected 2026-12-13. An earlier version of this entry misread `commission_paid_1/2/3` as "the commission owed for that payment". It is the amount finance has **paid out** to the consultant. Finance sets it with "Mark Paid", and verifying a customer payment deliberately leaves it alone (`populateCommissionOnVerification`, `src/lib/commissionPaidStatus.js`). So "260 verified payments with no amount" means 260 payments whose commission has not been paid out yet. That is not missing data.*
+
+**The real problem.** The three functions that send the consultant's invoice to finance (`sendConsultantBatchInvoice`, `sendConsultantUploadedInvoice`, `sendConsultantInvoice`) put `commission_paid_N` on the invoice as "Commission Owed". Before finance pays, that field is 0. So an invoice sent at the right time, before payout, tells finance $0.00.
+- Finance's own Consultant Invoices panel already works around this: it shows the expected share, with a code comment saying why.
+- The emails and the old My Commission screen do not.
+- This is the "$0 commission bills" item in the brief's data repair list.
+
+**How billing and payout actually line up on the copy** (verified payments):
+
+| | P1 | P2 | P3 |
+|---|---|---|---|
+| Billed, then paid | 52 | 23 | 6 |
+| Billed, not paid yet | 8 | 13 | 7 |
+| **Paid without ever being billed** | 133 | 78 | 35 |
+| Not billed, not paid | 77 | 85 | 70 |
+
+Finance pays most commission without an invoice in the app (246 payments). The invoice step is either done outside the app or not enforced.
+
+**What the backend should change.** The invoice functions should compute the expected share for each payment (the same split as `computeMilestones`) instead of reading `commission_paid_N`. They should also refuse to bill a payment that has already been paid out. The share rule (40/40/20, or in proportion to the payment amounts) needs finance's sign-off; see open question O21.
+
+**New UI status (fixed on the branch).** The Commission page now reads the fields correctly (`src/lib/consultantCommission.js`, tested in `tests/consultantCommission.test.js`). It shows four parts:
+- **Paid to you**: what finance paid out.
+- **Awaiting payout**: billed, not paid yet.
+- **Ready to bill**: verified, not billed, nothing paid out.
+- **Waiting on customer.**
+
+A payment finance has already paid out can no longer be selected for billing. The billable report shows the owed share instead of $0. The invoice *emails* still come from the backend functions above, so they still show $0 until those are changed.
+
+On the copy, a third of recorded payouts (117 of 346) differ from the computed share: 59 are lower and 58 are higher. The page counts what finance paid and marks those "paid *". It does not show any gap as still owed.
+
 ---
 
 ## Decisions still open
@@ -195,3 +285,7 @@ These are faults in the app as it is today. They are listed here so they are not
 - **Picking another customer on a quote** changes the region without updating the tax rate. The region dropdown beside it does update it.
 - **The scheduling hub's daily briefing** only counts jobs in districts owned by a scheduler whose first name is one of two names written into the code (`src/components/scheduling/tree/SchedulingTreeHub.jsx`), and one staff email is written in to decide who sees all jobs (`src/lib/schedulingVisibility.js`).
 - **Open read rules:** payment and commission records are readable by any signed-in account; material orders tied to a quote are readable by any signed-in account; subcontractor accounts can read and update every quote.
+- **An unrecognised quote status is "corrected" to Sold on save.** In the quote editor's save (`src/pages/QuoteBuilder.jsx`, "Sanitize status"), a status that is not in the allowed list is replaced with `Sold`. A typo or an old value would turn a quote into a sold one.
+- **The monthly loan figure is the total times 0.00899.** `src/lib/quoteUtils.js` works out "Home Depot Project Loan (Monthly)" as 0.899% of the total, with no term or rate stated on the screen. Another panel labels the same figure "Monthly Loan (2.33%)". This is finding M1 in the code review.
+- **A consultant's reply to a customer's comment never reaches the customer** (handled on the branch: see B13). Customers can comment on the online quote (`submitPublicQuoteComment`), and those comments appear in the quote's Comments panel beside staff comments. The customer's page (`getPublicQuoteComments`) only shows comments whose author role is `customer` or `consultant`. Staff comments are saved with the staff member's own role, which for a consultant is `user`, so nothing a consultant writes is ever shown to the customer. On live, 63 of 381 quote comments are from customers.
+- **The quote activity log is mostly autosaves.** In four weeks of the log, 16,395 of 19,648 entries are "line items saved"; 860 are "duplicate line items blocked". The meaningful events (status changes, approvals, texts sent, sold quote edited) are under a fifth of it.

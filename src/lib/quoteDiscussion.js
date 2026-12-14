@@ -10,14 +10,19 @@ import { base44 } from '@/api/base44Client';
  * Shared by the discussion thread (QuoteComments) and by the quick-note actions
  * elsewhere in the app so every entry point behaves the same way.
  */
-export async function addQuoteComment({ quoteId, user, message, mentionedEmails = [] }) {
+// audience 'customer': the message also shows on the customer's quote page.
+// The customer page (getPublicQuoteComments) shows comments whose author_role is
+// 'customer' or 'consultant', so a message to the customer is saved with
+// author_role 'consultant' (no backend change needed). Staff notes keep the
+// writer's own role and stay hidden from the customer.
+export async function addQuoteComment({ quoteId, user, message, mentionedEmails = [], audience = 'staff' }) {
   const existing = await base44.entities.QuoteComment.filter({ quote_id: quoteId }, 'created_date', 200);
 
   const comment = await base44.entities.QuoteComment.create({
     quote_id: quoteId,
     author_email: user.email,
     author_name: user.full_name || user.email,
-    author_role: user.role || 'user',
+    author_role: audience === 'customer' ? 'consultant' : (user.role || 'user'),
     message,
     mentioned_emails: mentionedEmails,
   });

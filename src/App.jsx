@@ -4,7 +4,7 @@ import { Toaster } from "@/components/ui/toaster"
 import { Toaster as SonnerToaster } from "@/components/ui/sonner"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate, useLocation } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import { LanguageProvider } from '@/lib/LanguageContext';
@@ -23,6 +23,9 @@ const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
 const OAuthConsent = lazy(() => import('@/pages/OAuthConsent'));
 const Dashboard = lazy(() => import('@/pages/Dashboard'));
+// New UI: a consultant's home page is Today (what to do now), not the dashboard.
+const ConsultantToday = lazy(() => import('@/pages/ConsultantToday'));
+const MyMoney = lazy(() => import('@/pages/MyMoney'));
 const Metrics = lazy(() => import('@/pages/Metrics')); // New UI
 const QuoteBuilder = lazy(() => import('@/pages/QuoteBuilder'));
 const QuotePreview = lazy(() => import('@/pages/QuotePreview'));
@@ -117,6 +120,23 @@ const SubcontractorInvoicing = lazy(() => import('@/pages/SubcontractorInvoicing
 const MyJobs = lazy(() => import('@/pages/MyJobs'));
 const Resources = lazy(() => import('@/pages/Resources'));
 
+// New UI: consultants (role 'user') land on Today; everyone else keeps the dashboard.
+function HomePage() {
+  const { user } = useAuth();
+  return user?.role === 'user' ? <ConsultantToday user={user} /> : <Dashboard />;
+}
+
+// New UI: the old Sales page is not a consultant page any more; send them to its replacements.
+function SalesRoute() {
+  const { user } = useAuth();
+  const location = useLocation();
+  if (user?.role === 'user') {
+    const tab = new URLSearchParams(location.search).get('tab');
+    return <Navigate to={tab === 'commission' ? '/my-money' : '/leads'} replace />;
+  }
+  return <SalesDashboard />;
+}
+
 function PageLoader() {
   return (
     <div className="flex items-center justify-center min-h-[60vh]">
@@ -135,7 +155,7 @@ const AuthenticatedApp = () => {
       <Route path="/oauth/consent" element={<OAuthConsent />} />
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
       <Route element={<Layout />}>
-        <Route path="/" element={<PullToRefresh><Dashboard /></PullToRefresh>} />
+        <Route path="/" element={<PullToRefresh><HomePage /></PullToRefresh>} />
         <Route path="/metrics" element={<Metrics />} />
         <Route path="/metrics/:section" element={<Metrics />} />
         <Route path="/quote/:id" element={<QuoteBuilder />} />
@@ -174,7 +194,8 @@ const AuthenticatedApp = () => {
         <Route path="/resources" element={<Resources />} />
         <Route path="/invoicing" element={<SubcontractorInvoicing />} />
         <Route path="/lead-performance" element={<LeadPerformance />} />
-        <Route path="/sales" element={<SalesDashboard />} />
+        <Route path="/sales" element={<SalesRoute />} />
+        <Route path="/my-money" element={<MyMoney />} />
         <Route path="/sales-manager" element={<SalesManagerDashboard />} />
         <Route path="/finance" element={<FinanceHub />} />
         <Route path="/subcontractor-payments" element={<SubcontractorPayments />} />

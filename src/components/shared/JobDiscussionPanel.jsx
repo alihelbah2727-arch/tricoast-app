@@ -25,7 +25,7 @@ export default function JobDiscussionPanel({ quoteId, defaultOpen = false }) {
       >
         {open ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
         <MessageSquare className="w-4 h-4 text-muted-foreground" />
-        <span className="font-semibold text-sm flex-1">Internal Discussion</span>
+        <span className="font-semibold text-sm flex-1">Comments</span>
         {count > 0 && (
           <span className="text-[10px] font-medium bg-primary/10 text-primary rounded-full px-2 py-0.5">{count}</span>
         )}

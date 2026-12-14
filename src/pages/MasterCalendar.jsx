@@ -229,7 +229,8 @@ export default function MasterCalendar() {
     });
     data.quotes.forEach(q => {
       const ctxQ = { customer: q.customer_name || q.quote_number || '', rep: q.sales_rep_name || '', region: q.region || '', reno: q.renovation_type || '', pm: q.project_manager_name || '', status: q.status || '' };
-      push(q.job_start_date, 'job_start', `Job Start — ${q.customer_name || q.quote_number}`, q.renovation_type, `/quote/${q.id}`, { kind: 'quote', id: q.id, field: 'job_start_date' }, ctxQ);
+      // New UI: a consultant sees job starts for their sold jobs only (owner, 2026-12-13).
+      if (!(role === 'user' && !['Sold', 'Sold Paid in Full'].includes(q.status))) push(q.job_start_date, 'job_start', `Job Start — ${q.customer_name || q.quote_number}`, q.renovation_type, `/quote/${q.id}`, { kind: 'quote', id: q.id, field: 'job_start_date' }, ctxQ);
       push(q.customer_delivery_date, 'delivery_date', `Delivery Date — ${q.customer_name || q.quote_number}`, q.renovation_type, `/quote/${q.id}`, { kind: 'quote', id: q.id, field: 'customer_delivery_date' }, ctxQ);
       if (q.trade_start_dates && typeof q.trade_start_dates === 'object') {
         Object.entries(q.trade_start_dates).forEach(([trade, dt]) => {
@@ -286,6 +287,9 @@ export default function MasterCalendar() {
     });
     data.activities.forEach(a => {
       const l = leadMap[a.lead_id];
+      // New UI: a consultant sees follow-ups on their own leads or set by them, not everyone's.
+      if (role === 'user' && !l && a.actor_email !== user?.email) return;
+      if (role === 'user' && l && l.assigned_to_email && l.assigned_to_email !== user?.email && a.actor_email !== user?.email) return;
       const ctxA = { customer: l?.customer_name || '', rep: l?.assigned_to_name || '', region: l?.region || '', reno: l?.renovation_type || '' };
       push(a.follow_up_date, 'follow_up', `Follow-up — ${l?.customer_name || 'Lead'}`, a.notes || '', '/leads', { kind: 'activity', id: a.id, field: 'follow_up_date' }, ctxA);
     });
@@ -342,7 +346,7 @@ export default function MasterCalendar() {
       push(m.meeting_date, 'meeting', `${isEvent ? 'Event' : 'Virtual Meeting'} — ${m.title}`, sub, null, { kind: 'meeting', id: m.id, field: 'meeting_date', rsvp, isEvent }, {});
     });
     return evs;
-  }, [data, quoteMap, leadMap]);
+  }, [data, quoteMap, leadMap, role, user?.email]);
 
   // All filters except the "overlapping trade starts" toggle — used as the
   // base for computing overlap days so the conflict detection respects the

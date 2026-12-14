@@ -9,6 +9,7 @@ import { useAuth } from '@/lib/AuthContext';
 import NotificationBell from '@/components/NotificationBell';
 import WhatsNewPopover from '@/components/WhatsNewPopover';
 import RoleSwitcher from '@/components/RoleSwitcher';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import DataSourceSwitch from '@/components/DataSourceSwitch';
 import SearchPopover from '@/components/SearchPopover';
 import { CommentSidebarProvider } from '@/lib/CommentSidebarContext';
@@ -52,10 +53,16 @@ function NavLink({ path, className, onClick, children }) {
 // Nav groups definition — each group can be a direct link or a dropdown
 // `label` stays as the English fallback; `labelKey` is the reviewed translation
 // key the nav is rendered from, so switching language re-renders in place.
+const CONSULTANT_MENU = new Set(['/', '/leads', '/quotes', '/master-calendar', '/my-money']);
+
 const NAV_GROUPS = [
   { type: 'link', path: '/', label: 'Dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
+  // New UI: a consultant's own menu is Today, Leads, Quotes, Calendar, My money (see filterItem).
+  { type: 'link', path: '/leads', label: 'Leads', icon: Users, consultantOnly: true },
+  { type: 'link', path: '/quotes', label: 'Quotes', icon: FileText, consultantOnly: true },
   { type: 'link', path: '/messages', label: 'Messages', labelKey: 'nav.messages', icon: MessageSquare },
   { type: 'link', path: '/master-calendar', label: 'Calendar', labelKey: 'nav.calendar', icon: CalendarDays, masterCalendar: true },
+  { type: 'link', path: '/my-money', label: 'Commission', icon: DollarSign, consultantOnly: true },
   { type: 'link', path: '/sales', label: 'Sales', labelKey: 'nav.sales', icon: UserCheck },
   { type: 'link', path: '/reporting', label: 'Reporting', labelKey: 'nav.reporting', icon: BarChart2, reportingAccess: true },
   // New UI: the Metrics page, for the roles whose dashboard shows the insights
@@ -205,6 +212,9 @@ export default function Layout() {
 
   const filterItem = (item) => {
     if (!item) return false;
+    // New UI: consultants get five entries only; everything else they reach from these.
+    if (isConsultant) return CONSULTANT_MENU.has(item.path);
+    if (item.consultantOnly) return false;
     // QA is internal-tooling: available to every staff role, never to the
     // external contractor/subcontractor logins.
     if (item.qaAccess) return !isContractor && !isSubcontractor;
@@ -287,7 +297,7 @@ export default function Layout() {
   // the navigation in place — no reload, nothing beneath it loses its state.
   const navGroups = useMemo(() => visibleGroups.map(group => ({
     ...group,
-    label: t(group.labelKey || group.label),
+    label: isConsultant && group.path === '/' ? 'Today' : t(group.labelKey || group.label),
     items: group.items
       ? group.items.map(item => ({ ...item, label: t(item.labelKey || item.label) }))
       : group.items,
@@ -518,6 +528,22 @@ export default function Layout() {
             </button>
             <DataSourceSwitch />
             <RoleSwitcher />
+            {isConsultant && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="p-1.5 rounded-md text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground transition-all" title="Your account, documents and help" data-testid="account-menu">
+                    <UserCircle className="w-5 h-5" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuItem onClick={() => navigate('/profile')}><UserCircle className="mr-2 h-4 w-4" />My profile &amp; password</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/resources')}><FolderOpen className="mr-2 h-4 w-4" />Documents &amp; SOPs</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/support')}><Headphones className="mr-2 h-4 w-4" />Help &amp; support</DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => base44.auth.logout()}><LogOut className="mr-2 h-4 w-4" />{t('common.signOut')}</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
             <button
               onClick={() => base44.auth.logout()}
               title={t('common.signOut')}

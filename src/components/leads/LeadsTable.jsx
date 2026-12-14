@@ -74,7 +74,7 @@ function SortIcon({ column, sortCol, sortDir }) {
 // rows fall back to their parent's real booking ID in that case.
 const isHashBookingId = (v) => !v || /^[0-9a-f]{24}$/i.test(String(v));
 
-function LeadRow({ lead, isChild, parentBookingId, isAdmin, allQuotes, allReports, allMaterialOrders, onlineOrderDateByQuote, usersByEmail, onOpen, onEdit, onDelete, onQuickEmail, onQuickLogCall, onQuickCreateQuote, onQuickMoveToSold, duplicateLeads, expanded, onToggleExpand, canBulkDelete, isSelected, onToggleSelect }) {
+function LeadRow({ nextStep, lead, isChild, parentBookingId, isAdmin, allQuotes, allReports, allMaterialOrders, onlineOrderDateByQuote, usersByEmail, onOpen, onEdit, onDelete, onQuickEmail, onQuickLogCall, onQuickCreateQuote, onQuickMoveToSold, duplicateLeads, expanded, onToggleExpand, canBulkDelete, isSelected, onToggleSelect }) {
   const quotes = allQuotes.filter(q => q.lead_id === lead.id);
   const latestQuote = quotes[0];
   const report = allReports.find(r => r.quote_id === latestQuote?.id);
@@ -179,9 +179,19 @@ function LeadRow({ lead, isChild, parentBookingId, isAdmin, allQuotes, allReport
             </div>
           ) : '—'}
         </td>
-        <td className="px-2 py-3 text-xs text-muted-foreground truncate">
-          {formatPersonName(lead.assigned_to_name) || '—'}
-        </td>
+        {nextStep !== undefined ? (
+          <td className="px-2 py-3 text-xs" data-testid="lead-next-step">
+            {nextStep ? (
+              <span className={nextStep.urgent ? 'inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300' : 'text-muted-foreground'}>
+                {nextStep.text}
+              </span>
+            ) : '—'}
+          </td>
+        ) : (
+          <td className="px-2 py-3 text-xs text-muted-foreground truncate">
+            {formatPersonName(lead.assigned_to_name) || '—'}
+          </td>
+        )}
         <td className="px-2 py-3">
           <LeadOriginCell lead={lead} usersByEmail={usersByEmail} />
         </td>
@@ -220,7 +230,7 @@ function LeadRow({ lead, isChild, parentBookingId, isAdmin, allQuotes, allReport
   );
 }
 
-export default function LeadsTable({ leads, allChildren = [], allQuotes, allReports = [], allMaterialOrders = [], onlineOrderDateByQuote = {}, usersByEmail = {}, isAdmin, onOpen, onEdit, onDelete, onBulkDelete, onQuickEmail, onQuickLogCall, onQuickCreateQuote, onQuickMoveToSold, autoExpandIds }) {
+export default function LeadsTable({ nextSteps = null, leads, allChildren = [], allQuotes, allReports = [], allMaterialOrders = [], onlineOrderDateByQuote = {}, usersByEmail = {}, isAdmin, onOpen, onEdit, onDelete, onBulkDelete, onQuickEmail, onQuickLogCall, onQuickCreateQuote, onQuickMoveToSold, autoExpandIds }) {
   const [sortCol, setSortCol] = useState('created_date');
   const [sortDir, setSortDir] = useState('desc');
   const [expandedRows, setExpandedRows] = useState({});
@@ -454,7 +464,11 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
               <th className="w-[130px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('phone')}><div className="flex items-center gap-1">Contact<SortIcon column="phone" sortCol={sortCol} sortDir={sortDir} /></div></th>
               <th className="w-[130px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('lead_type')}><div className="flex items-center gap-1">Lead Type<SortIcon column="lead_type" sortCol={sortCol} sortDir={sortDir} /></div></th>
               <th className="w-[80px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('store_number')}><div className="flex items-center gap-1">Store<SortIcon column="store_number" sortCol={sortCol} sortDir={sortDir} /></div></th>
-              <th className="w-[110px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('assigned_to_name')}><div className="flex items-center gap-1">Assigned<SortIcon column="assigned_to_name" sortCol={sortCol} sortDir={sortDir} /></div></th>
+              {nextSteps ? (
+                <th className="w-[150px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider" title="What to do next on this lead. Highlighted ones are on your Do now list.">Next step</th>
+              ) : (
+                <th className="w-[110px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('assigned_to_name')}><div className="flex items-center gap-1">Assigned<SortIcon column="assigned_to_name" sortCol={sortCol} sortDir={sortDir} /></div></th>
+              )}
               <th className="w-[130px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Origin</th>
               <th className="w-[90px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('created_date')}><div className="flex items-center gap-1">Created<SortIcon column="created_date" sortCol={sortCol} sortDir={sortDir} /></div></th>
               <th className="w-[160px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Notes</th>
@@ -469,6 +483,7 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
                 <LeadRow
                   key={lead.id}
                   lead={lead}
+                  nextStep={nextSteps ? (nextSteps[lead.id] || null) : undefined}
                   isAdmin={isAdmin}
                   allQuotes={allQuotes}
                   allReports={allReports}

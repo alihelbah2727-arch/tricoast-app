@@ -443,15 +443,15 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
             </div>
             <div className="flex gap-1.5 flex-wrap items-center justify-end">
               {newIds.size > 0 && (
-                <Badge className="bg-amber-100 text-amber-800 text-xs animate-pulse">{newIds.size} new</Badge>
+                <Badge className="border border-amber-400/70 bg-amber-100 text-amber-900 text-xs hover:bg-amber-100 dark:bg-amber-500/20 dark:text-amber-200 dark:hover:bg-amber-500/20" title="Items that arrived since you last looked">{newIds.size} new</Badge>
               )}
               {actionItems.filter(i => i.urgency === 'high').length > 0 && (
-                <Badge className="bg-red-50 text-red-700 text-xs">
+                <Badge className="border border-red-300 bg-red-50 text-red-700 text-xs hover:bg-red-50 dark:border-red-500/50 dark:bg-red-500/15 dark:text-red-300 dark:hover:bg-red-500/15">
                   {actionItems.filter(i => i.urgency === 'high').length} urgent
                 </Badge>
               )}
               {overdueActivities.length > 0 && (
-                <Badge className="bg-orange-50 text-orange-700 text-xs">{overdueActivities.length} overdue</Badge>
+                <Badge className="border border-orange-300 bg-orange-50 text-orange-700 text-xs hover:bg-orange-50 dark:border-orange-500/50 dark:bg-orange-500/15 dark:text-orange-300 dark:hover:bg-orange-500/15">{overdueActivities.length} overdue</Badge>
               )}
               {hiddenCount > 0 && (
                 <span className="text-xs text-muted-foreground flex items-center gap-1">

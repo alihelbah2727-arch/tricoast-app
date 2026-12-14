@@ -1,5 +1,5 @@
 import { fetchCompleteRecords } from '@/lib/kpiFetch';
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef, Suspense, lazy } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
@@ -60,13 +60,18 @@ import RenovationVisualizer from '@/components/quote/RenovationVisualizer';
 import SaveTemplateDialog from '@/components/quote/SaveTemplateDialog';
 import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
 import ServiceCatalogDialog from '@/components/quote/ServiceCatalogDialog';
-import ApprovalsPanel from '@/components/quote/ApprovalsPanel';
+import QuoteStillNeeded from '@/components/quote/QuoteStillNeeded';
+import CustomerViewDialog from '@/components/quote/CustomerViewDialog';
+import SoldReviewBanner from '@/components/quote/SoldReviewBanner';
+import { quoteRequirements } from '@/lib/quoteRequirements';
 import QuoteEngagementWidget from '@/components/quote/QuoteEngagementWidget';
 import RoughMaterialsTab from '@/components/quote/RoughMaterialsTab';
 import MergeQuotesDialog from '@/components/MergeQuotesDialog';
 import AfsUpdateFromAddon from '@/components/quote/AfsUpdateFromAddon';
 import MaterialAfsSidePanel from '@/components/quote/MaterialAfsSidePanel';
 import JobActivityDrawer from '@/components/quote/JobActivityDrawer';
+// New UI: "View Lead" opens the lead on top of the quote instead of leaving it.
+const LeadDetailDialog = lazy(() => import('@/components/leads/LeadDetailDialog'));
 import QuoteLabelEditor from '@/components/quote/QuoteLabelEditor';
 import RepAssignPicker from '@/components/quote/RepAssignPicker';
 import QuoteDetailsFields from '@/components/quote/QuoteDetailsFields';
@@ -166,8 +171,10 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
   };
   const [saving, setSaving] = useState(false);
   const [hideprices, setHideprices] = useState(false);
+  const [customerViewOpen, setCustomerViewOpen] = useState(false); // the pop-up shown when Customer view is turned on
   const [validationErrors, setValidationErrors] = useState([]);
   const [missingFields, setMissingFields] = useState(() => new Set());
+  const [needOpen, setNeedOpen] = useState(0); // set when Save is pressed with something missing
 
   const { openComments } = useCommentSidebar();
   const { registerGuard } = useNavigationGuard() || {};
@@ -214,12 +221,16 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
   const [savingVersion, setSavingVersion] = useState(false);
   const [versionLabel, setVersionLabel] = useState('');
   const [showVersionLabelDialog, setShowVersionLabelDialog] = useState(false);
+  const [toolOpen, setToolOpen] = useState(null); // 'emails' | 'versions' | 'history': opened from the More menu
   const [showSaveTemplateDialog, setShowSaveTemplateDialog] = useState(false);
   const [showLoadTemplateDialog, setShowLoadTemplateDialog] = useState(false);
   const [showServiceCatalog, setShowServiceCatalog] = useState(false);
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [showStrataDialogTop, setShowStrataDialogTop] = useState(false);
   const [activityOpen, setActivityOpen] = useState(false);
+  const [viewLead, setViewLead] = useState(null);
+  const [leadOpening, setLeadOpening] = useState(false);
+  const leadOpenedAtRef = useRef(null);
   const [showMergeDialog, setShowMergeDialog] = useState(false);
   // Auto-open the AFS configurator when arriving via the "Edit AFS Add-on"
   // action on an add-on's preview (?afs=1&addonId=<id>), which points back at
@@ -534,28 +545,10 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
       if (!isAutoSave) toast.error('Quote details are still loading. Saving will be available after the related records load.');
       return false;
     }
-    const errors = [];
-    const missing = new Set();
-    if (!quote.customer_name) { errors.push('Customer name is required'); missing.add('customer_name'); }
-    if (!quote.renovation_type) { errors.push('Renovation type is required'); missing.add('renovation_type'); }
-    if (!quote.quote_date) { errors.push('Quote date is required'); missing.add('quote_date'); }
-    if (!quote.sales_rep_name) { errors.push('Sales rep name is required'); missing.add('sales_rep_name'); }
-    if (!quote.region) { errors.push('Region is required'); missing.add('region'); }
-    const isPrivateLead = quote.is_private_lead === true || (quote.lead_id || '').startsWith('PL-');
-    if (!quote.store_number && !isPrivateLead) { errors.push('Store is required'); missing.add('store_number'); }
-    if (!quote.lead_id) { errors.push('Lead ID is required'); missing.add('lead_id'); }
-    // AFS add-on quotes are exempt from the site-visit-date requirement — they
-    // are price/scope adjustments to an already-sold contract, not new jobs
-    // that need a site visit. (The documentation check is already exempt for
-    // all child quotes via documentationIncompleteReason's parent_quote_id flag.)
-    const isAfsAddon = !!quote.parent_quote_id && quote.renovation_type === 'AFS Add-on';
-    if (!isAfsAddon && !report.site_visit_date) { errors.push('Site visit date is required'); missing.add('site_visit_date'); }
-    if (quote.condo_charge_enabled) {
-      if (!quote.buzz_code || !String(quote.buzz_code).trim()) { errors.push('Buzz code is required for condo properties'); missing.add('buzz_code'); }
-      if (quote.has_concierge && (!quote.concierge_info || !String(quote.concierge_info).trim())) { errors.push('Concierge info is required when the building has a concierge'); missing.add('concierge_info'); }
-    }
-    if (serviceItems.length === 0) { errors.push('At least one service line item is required'); missing.add('services'); }
-    if (catalog.incompatBlockMessage) { errors.push(catalog.incompatBlockMessage); missing.add('services'); }
+    // New UI: the same list the Save bar shows (src/lib/quoteRequirements.js)
+    const { needed } = quoteRequirements({ quote, report, serviceItems, attachments: existingAttachments, incompatMessage: catalog.incompatBlockMessage });
+    const errors = needed.map((n) => n.text);
+    const missing = new Set(needed.map((n) => n.key));
 
     if (errors.length > 0) {
       // Always surface which fields are missing (red rings). Manual save also
@@ -564,7 +557,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
       setMissingFields(missing);
       if (!isAutoSave) {
         setValidationErrors(errors);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        setNeedOpen(Date.now()); // open the list beside the Save button instead of jumping to the top
       }
       return false;
     }
@@ -825,6 +818,52 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
       navigate(path);
     }
   }, [hasUnsavedChanges, navigate]);
+
+  // New UI: open the quote's lead in a window over the editor. Unsaved changes are
+  // saved first. If the quote is changed from inside the lead window, the editor
+  // reloads when the window closes so it never saves over those changes.
+  // What the quote holds, without its save stamps: the editor's own idle saves
+  // change only those, so they must not count as "changed in the lead window".
+  const quoteFingerprint = (q) => {
+    if (!q) return null;
+    const { updated_date, updated_by, updated_by_id, ...rest } = q; // eslint-disable-line no-unused-vars
+    return JSON.stringify(rest, Object.keys(rest).sort());
+  };
+
+  const openLeadWindow = useCallback(async () => {
+    if (!quote?.lead_id || leadOpening) return;
+    setLeadOpening(true);
+    try {
+      if (isDirty()) {
+        const saved = await saveQuote();
+        if (!saved) return;
+      }
+      const [lead, fresh] = await Promise.all([
+        base44.entities.Lead.get(quote.lead_id),
+        base44.entities.Quote.get(id).catch(() => null),
+      ]);
+      if (!lead) { navigate(`/leads?leadId=${quote.lead_id}`); return; }
+      leadOpenedAtRef.current = quoteFingerprint(fresh);
+      setViewLead(lead);
+    } catch (err) {
+      console.warn('Could not open the lead here, going to the Leads page:', err?.message || err);
+      navigate(`/leads?leadId=${quote.lead_id}`);
+    } finally {
+      setLeadOpening(false);
+    }
+  }, [quote?.lead_id, quote?.updated_date, id, leadOpening, saveQuote, navigate]);
+
+  const closeLeadWindow = useCallback(async () => {
+    setViewLead(null);
+    try {
+      const fresh = await base44.entities.Quote.get(id);
+      if (fresh && leadOpenedAtRef.current && quoteFingerprint(fresh) !== leadOpenedAtRef.current) {
+        window.location.reload();
+        return;
+      }
+    } catch { /* keep the editor as it is */ }
+    queryClient.invalidateQueries({ queryKey: ['quote', id] });
+  }, [id, queryClient]);
 
   // Warn on browser tab close / refresh
   useEffect(() => {
@@ -1536,11 +1575,13 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
               ) : (
                 <StatusPill status={quote.status} />
               )}
-              {quote.lead_id && !quote.is_private_lead && !String(quote.lead_id).startsWith('PL-') && (
+              {!embedded && quote.lead_id && !quote.is_private_lead && !String(quote.lead_id).startsWith('PL-') && (
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => safeNavigate(`/leads?leadId=${quote.lead_id}`)}
+                  onClick={openLeadWindow}
+                  disabled={leadOpening}
+                  data-testid="view-lead"
                   className="gap-1 h-6 px-2 text-xs"
                   title={t('builder.openParentLead')}
                   >
@@ -1566,12 +1607,34 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
         </div>
         <div className="flex gap-1.5 items-center flex-wrap [&_button]:h-8 [&_button]:px-2.5 [&_button]:text-xs [&_button]:gap-1.5">
 
-          {/* Client View toggle */}
-          <div className="flex items-center gap-2 border rounded-lg px-2.5 py-1 bg-muted/50">
-            <EyeOff className="w-3.5 h-3.5 text-muted-foreground" />
-            <span className="text-xs text-muted-foreground">{t('builder.clientView')}</span>
-            <Switch checked={hideprices} onCheckedChange={setHideprices} />
-          </div>
+          {/* New UI: "Customer view". One button. Turning it on opens what the customer would see and
+              hides the prices in the editor; they stay hidden after the pop-up is closed, until the
+              button is pressed again. */}
+          <Button
+            type="button"
+            variant={hideprices ? 'default' : 'outline'}
+            aria-pressed={hideprices}
+            data-testid="customer-view-button"
+            title={hideprices
+              ? 'Customer view is on: prices are hidden on this screen. Click to turn it off and show prices again.'
+              : 'See the quote as the customer does, and send it from there. Saves the quote, opens the quotation, and hides the prices on this screen until you turn it off.'}
+            onClick={async () => {
+              if (hideprices) { setHideprices(false); setCustomerViewOpen(false); return; }
+              setHideprices(true);
+              // The customer's view is drawn from the saved quote, so save any changes first.
+              if (!isNew && hasUnsavedChanges) { try { await saveQuote(); } catch { /* shown as it was last saved */ } }
+              setCustomerViewOpen(true);
+            }}
+            className="gap-1.5"
+          >
+            {hideprices ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+            {hideprices ? 'Customer view: on' : 'Customer view'}
+          </Button>
+          {hideprices && !customerViewOpen && (
+            <Button type="button" variant="ghost" onClick={() => setCustomerViewOpen(true)} title="Open the customer's view again" data-testid="customer-view-reopen">
+              Show it again
+            </Button>
+          )}
 
           {/* Merge Quotes — hidden for now; set MERGE_QUOTES_ENABLED to true to restore */}
           {MERGE_QUOTES_ENABLED && !isNew && (isAdmin || isSalesRep) && !isSold && (
@@ -1635,12 +1698,8 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
             </Button>
           )}
 
-          {/* Preview */}
-          {!isNew && quote.status !== 'Cancelled' && (
-            <Button variant="outline" disabled={saving} onClick={() => { if (hasUnsavedChanges) setShowPreviewSaveDialog(true); else navigate(`/quote-preview/${id}`); }} className="gap-2">
-              <Eye className="w-4 h-4" /> {t('builder.preview')}
-            </Button>
-          )}
+          {/* New UI: the separate Preview button was removed. "Customer view" shows the same sheet, with
+              the language switch, documents and the sending actions on it. */}
 
           {/* Send for Approval — voluntary consultant-initiated review, routes to Approvals → Quote Approvals */}
           {!isNew && !isAdmin && !repRequiresApproval && quote.status !== 'Cancelled' && (quoteApprovalStatus === 'not_required' || quoteApprovalStatus === 'rejected') && (
@@ -1656,9 +1715,10 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" className="gap-2">
                   <MoreHorizontal className="w-4 h-4" /> {t('builder.more')}
+                  {newReplyCount > 0 && <span className="ml-0.5 rounded-full bg-primary px-1.5 text-[10px] font-bold text-primary-foreground" title="New replies from the customer">{newReplyCount}</span>}
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-52">
+              <DropdownMenuContent align="end" className="w-72">
                 <DropdownMenuLabel className="text-xs text-muted-foreground">{t('builder.tools')}</DropdownMenuLabel>
                 {(isSalesRep || isAdmin) && !isSold && (
                   <DropdownMenuItem onClick={() => setCalcOpen(true)} className="gap-2">
@@ -1688,11 +1748,46 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
                     <DropdownMenuItem onClick={() => setShowSaveTemplateDialog(true)} className="gap-2">
                       <FileText className="w-4 h-4" /> {t('builder.saveTemplate')}
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setShowVersionLabelDialog(true)} disabled={savingVersion} className="gap-2">
-                      <GitBranch className="w-4 h-4" /> {t('builder.saveVersion')}
+                    <DropdownMenuItem
+                      onClick={() => setShowVersionLabelDialog(true)}
+                      disabled={savingVersion}
+                      className="items-start gap-2"
+                      title="Keeps a copy of this quote as it is right now: its details and every service and material line. Use it before a big change, such as removing a room or re-pricing, so you can go back. A version is also saved by itself each time the quote is sent."
+                      data-testid="more-save-version"
+                    >
+                      <GitBranch className="mt-0.5 w-4 h-4 shrink-0" />
+                      <span>
+                        <span className="block">{t('builder.saveVersion')}</span>
+                        <span className="block text-[11px] leading-snug text-muted-foreground">Keep a copy before a big change</span>
+                      </span>
                     </DropdownMenuItem>
                   </>
                 )}
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="text-xs text-muted-foreground">This quote's records</DropdownMenuLabel>
+                <DropdownMenuItem onClick={() => setToolOpen('emails')} className="items-start gap-2" title="Every email sent to and received from the customer about this quote, with quick replies." data-testid="more-emails">
+                  <Mail className="mt-0.5 w-4 h-4 shrink-0" />
+                  <span>
+                    <span className="block">Emails{newReplyCount > 0 ? ` · ${newReplyCount} new repl${newReplyCount === 1 ? 'y' : 'ies'}` : ''}</span>
+                    <span className="block text-[11px] leading-snug text-muted-foreground">Sent and received about this quote</span>
+                  </span>
+                </DropdownMenuItem>
+                {(isAdmin || isSalesRep) && (
+                  <DropdownMenuItem onClick={() => setToolOpen('versions')} className="items-start gap-2" title="The saved copies of this quote. Open one to look at it, or restore it. Restoring replaces the quote with that copy and saves at once, so save a version of the current quote first if you may want it back." data-testid="more-versions">
+                    <History className="mt-0.5 w-4 h-4 shrink-0" />
+                    <span>
+                      <span className="block">Version history</span>
+                      <span className="block text-[11px] leading-snug text-muted-foreground">Look at or go back to a saved copy</span>
+                    </span>
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem onClick={() => setToolOpen('history')} className="items-start gap-2" title="The record of hand-typed lines on this quote: who added them, and who approved or rejected them." data-testid="more-history">
+                  <ClipboardList className="mt-0.5 w-4 h-4 shrink-0" />
+                  <span>
+                    <span className="block">{t('builder.section.customHistory')}</span>
+                    <span className="block text-[11px] leading-snug text-muted-foreground">Hand-typed lines and their approvals</span>
+                  </span>
+                </DropdownMenuItem>
                 {(user?.role === 'admin' || user?.role === 'finance' || user?.role === 'contract_admin') && quote.status !== 'Cancelled' && (
                   <>
                     <DropdownMenuSeparator />
@@ -1746,6 +1841,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
 
       {/* Validation Banner */}
       <ValidationErrorBanner errors={validationErrors} onDismiss={() => setValidationErrors([])} />
+      {!isNew && <SoldReviewBanner quote={quote} user={user} onChanged={() => { queryClient.invalidateQueries({ queryKey: ['quote', id] }); window.location.reload(); }} />}
 
       {/* Quote Approval Banner */}
       <QuoteBuilderApprovalBanners
@@ -2054,38 +2150,6 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
         <Textarea value={quote.notes || ''} onChange={e => setQuote(p => ({ ...p, notes: e.target.value }))} placeholder="Additional notes..." rows={3} className="whitespace-pre-wrap resize-y text-sm" readOnly={isSold && !isAdmin} disabled={isSold && !isAdmin} />
       </Card>
 
-      {/* Approvals & Dependencies */}
-      {!isNew && (
-        <>
-          <div id="section-approvals" className="scroll-mt-16" />
-          <Card className="px-4 py-2.5">
-            <div className="flex items-center gap-2 mb-2">
-              <div className="p-1.5 rounded-md bg-emerald-500/10">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-              </div>
-              <div className="flex items-baseline gap-2">
-                <h3 className="text-base font-semibold">{t('builder.section.approvals')}</h3>
-                <p className="text-[11px] text-muted-foreground">{t('builder.section.approvalsSub')}</p>
-              </div>
-            </div>
-            <ApprovalsPanel
-              quote={quote}
-              serviceItems={serviceItems}
-              existingAttachments={existingAttachments}
-              isAdmin={isAdmin}
-            />
-          </Card>
-        </>
-      )}
-
-      {/* Email Communication Chain */}
-      {!isNew && (
-        <>
-          <div id="section-communication" className="scroll-mt-16" />
-          {activeSection === 'communication' ? <QuoteEmailChain quoteId={id} quoteNumber={quote.quote_number} quoteRecord={quoteRecord} /> : <Button variant="outline" onClick={() => scrollToSection('communication')}>{t('builder.openCommunication')}</Button>}
-        </>
-      )}
-
       {/* After Sold Notes — only visible once quote is Sold */}
       {isSold && (
         <Card className="px-4 py-2.5 border-amber-200 bg-amber-50/30">
@@ -2102,55 +2166,9 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
         </Card>
       )}
 
-      {/* Version History — admin and sales reps */}
-      {(isAdmin || isSalesRep) && !isNew && (
-        <>
-        <div id="section-version-history" className="scroll-mt-16" />
-        <Card className="px-4 py-2.5">
-          <div className="flex items-center justify-between gap-3 mb-2">
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 rounded-md bg-muted">
-                <GitBranch className="w-3.5 h-3.5 text-muted-foreground" />
-              </div>
-              <h3 className="text-base font-semibold">{t('builder.section.versions')}</h3>
-            </div>
-            <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => setShowVersionLabelDialog(true)} disabled={savingVersion}>
-              <GitBranch className="w-3.5 h-3.5" /> {label('Save Version')}
-            </Button>
-          </div>
-          {activeSection === 'version-history' ? <QuoteVersionHistory quoteId={id} quote={quote} onRestore={handleRestore} /> : <Button variant="outline" onClick={() => scrollToSection('version-history')}>{t('builder.openVersions')}</Button>}
-        </Card>
-        </>
-      )}
-
-      {/* Activity & History Tabs */}
-      {!isNew && (
-        <Card className="px-4 py-2.5">
-          <Tabs defaultValue="closed">
-            <TabsList className="mb-2 h-8">
-              <TabsTrigger value="custom-history" className="gap-2">
-                <ClipboardList className="w-3.5 h-3.5" /> {t('builder.section.customHistory')}
-              </TabsTrigger>
-              {isAdmin && (
-                <TabsTrigger value="activity-log" className="gap-2">
-                  <History className="w-3.5 h-3.5" /> {t('builder.section.activityLog')}
-                </TabsTrigger>
-              )}
-            </TabsList>
-            <TabsContent value="custom-history" className="mt-0">
-              <QuoteActivityPanel quoteId={id} />
-            </TabsContent>
-            {isAdmin && (
-              <TabsContent value="activity-log" className="mt-0">
-                <QuoteActivityLog quoteId={id} />
-              </TabsContent>
-            )}
-          </Tabs>
-        </Card>
-      )}
-
-      {/* Contract Value Lock — original / approved changes / credits / revised */}
-      {!isNew && (
+      {/* Contract Value Lock — original / approved changes / credits / revised.
+          New UI: only shown once the value is locked (or to an admin on a sold job that should have a lock). */}
+      {!isNew && (contractLock || (isAdmin && isSold)) && (
         <ContractValueLockPanel
           quote={quote}
           lock={contractLock}
@@ -2180,9 +2198,9 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
         </>
       )}
       {isSalesRep && (
-        <Card className="px-4 py-2.5">
-          <h3 className="text-[13px] font-semibold text-foreground mb-2">{t('builder.section.quoteSummary')}</h3>
-          <SalesRepQuoteSummary totals={totals} commission={commission} quote={quote} setQuote={setQuote} setServiceItems={setServiceItems} readOnly={isSold && !isAdmin} hidePrices={hideprices} />
+        <Card className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3">
+          <h3 className="text-sm font-semibold text-foreground">{t('builder.section.quoteSummary')}</h3>
+          <div className="min-w-0 flex-1"><SalesRepQuoteSummary totals={totals} commission={commission} quote={quote} setQuote={setQuote} setServiceItems={setServiceItems} readOnly={isSold && !isAdmin} hidePrices={hideprices} /></div>
           {!isNew && (
             <div className="mt-4">
               <QuoteEngagementWidget quoteId={id} quote={quote} quoteStatus={quote.status} quoteSentDate={quote.updated_date} />
@@ -2213,7 +2231,8 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
               </div>
             </div>
           )}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
+            <QuoteStillNeeded {...quoteRequirements({ quote, report, serviceItems, attachments: existingAttachments, incompatMessage: catalog.incompatBlockMessage })} openSignal={needOpen} />
             <span className="text-[11px] text-muted-foreground">
               {hasUnsavedChanges ? t('builder.unsavedChanges') : t('builder.allSaved')}
             </span>
@@ -2223,6 +2242,49 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
             </Button>
           </div>
         </div>
+      )}
+
+      {/* New UI: what the customer would see, opened by the Customer view button */}
+      <CustomerViewDialog open={customerViewOpen} onClose={() => setCustomerViewOpen(false)} quoteId={isNew ? null : id} />
+
+      {/* New UI: records opened from the More menu */}
+      {!isNew && (
+        <Dialog open={!!toolOpen} onOpenChange={(o) => { if (!o) setToolOpen(null); }}>
+          <DialogContent className="max-h-[88vh] w-[96vw] max-w-5xl overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>
+                {toolOpen === 'emails' ? 'Emails about this quote' : toolOpen === 'versions' ? 'Version history' : t('builder.section.customHistory')}
+              </DialogTitle>
+              <DialogDescription>
+                {toolOpen === 'emails' && 'Everything sent to and received from the customer about this quote.'}
+                {toolOpen === 'versions' && 'Saved copies of this quote. Restoring one replaces the current quote with that copy and saves at once.'}
+                {toolOpen === 'history' && 'Hand-typed lines on this quote, and who approved or rejected them.'}
+              </DialogDescription>
+            </DialogHeader>
+            {toolOpen === 'emails' && <QuoteEmailChain quoteId={id} quoteNumber={quote.quote_number} quoteRecord={quoteRecord} />}
+            {toolOpen === 'versions' && (
+              <div className="space-y-3">
+                {!isSold && (
+                  <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setShowVersionLabelDialog(true)} disabled={savingVersion}>
+                    <GitBranch className="w-3.5 h-3.5" /> {t('builder.saveVersion')}
+                  </Button>
+                )}
+                <QuoteVersionHistory quoteId={id} quote={quote} onRestore={(snap) => { setToolOpen(null); handleRestore(snap); }} />
+              </div>
+            )}
+            {toolOpen === 'history' && (
+              <div className="space-y-4">
+                <QuoteActivityPanel quoteId={id} />
+                {isAdmin && (
+                  <div className="border-t pt-3">
+                    <p className="mb-2 text-sm font-semibold">{t('builder.section.activityLog')}</p>
+                    <QuoteActivityLog quoteId={id} />
+                  </div>
+                )}
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       )}
 
       {/* Template Dialogs */}
@@ -2449,7 +2511,8 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
       {/* Sticky save bar — visible on mobile/tablet where right column is hidden */}
       {!isPOOrderer && (
         <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-background/95 backdrop-blur border-t px-4 py-3 flex justify-between items-center gap-3">
-          <span className="text-xs text-muted-foreground">
+          <span className="flex flex-col items-start gap-1 text-xs text-muted-foreground">
+            <QuoteStillNeeded {...quoteRequirements({ quote, report, serviceItems, attachments: existingAttachments, incompatMessage: catalog.incompatBlockMessage })} openSignal={needOpen} />
             {hasUnsavedChanges ? t('builder.unsavedChanges') : t('builder.allSaved')}
           </span>
           <Button onClick={() => saveQuote()} disabled={saving} className="gap-2">
@@ -2461,6 +2524,21 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
 
       {!isNew && (
         <JobActivityDrawer quoteId={id} quote={quote} open={activityOpen} onOpenChange={setActivityOpen} />
+      )}
+
+      {viewLead && (
+        <Suspense fallback={null}>
+          <LeadDetailDialog
+            lead={viewLead}
+            open={!!viewLead}
+            onClose={closeLeadWindow}
+            currentUser={user}
+            onLeadUpdate={async () => {
+              try { const updated = await base44.entities.Lead.get(viewLead.id); if (updated) setViewLead(updated); } catch { /* keep what is shown */ }
+            }}
+            allLeads={[]}
+          />
+        </Suspense>
       )}
 
       {!isNew && !quote.parent_quote_id && (

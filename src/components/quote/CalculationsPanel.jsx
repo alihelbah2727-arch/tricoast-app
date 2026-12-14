@@ -290,10 +290,7 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
       )}
 
       <div className="bg-muted/50 rounded-lg p-3 space-y-2">
-        <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">Monthly Loan (2.33%)</span>
-          <span className="font-medium">{formatCurrency(totals.monthlyLoan)}</span>
-        </div>
+        {/* New UI: the "Monthly Loan (2.33%)" row was removed (see docs/new-ui/open-questions.md, L3) */}
       </div>
 
       {/* Overall Profit Margin — matches Reporting Dashboard logic */}

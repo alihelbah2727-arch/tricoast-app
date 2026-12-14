@@ -4,7 +4,8 @@ import { Loader2, Wrench, Package, StickyNote } from 'lucide-react';
 import { fetchCompleteRecords } from '@/lib/kpiFetch';
 
 /**
- * New UI: what is in the quote shown in the lead panel, written to be read.
+ * New UI: what is in the quote shown in the lead panel, laid out like the invoice.
+ * `totals` is placed under the table, before the notes.
  * - "Work included": each service line once (the old list printed long typed scopes twice),
  *   with a long typed scope broken into points.
  * - "Materials": what is supplied, at cost.
@@ -60,7 +61,7 @@ function bySection(rows) {
   return names.map((name) => ({ name: name || 'Other', rows: rows.filter((r) => tidy(r.section_name) === name) }));
 }
 
-export default function LeadQuoteLineSummary({ quote, onLoaded }) {
+export default function LeadQuoteLineSummary({ quote, onLoaded, totals = null }) {
   const services = useQuery({
     queryKey: ['leadQuotePanelServices', quote.id],
     queryFn: () => fetchCompleteRecords('ServiceLineItem', { quote_id: quote.id }, { sort: 'sort_order' }),
@@ -99,77 +100,101 @@ export default function LeadQuoteLineSummary({ quote, onLoaded }) {
   }
 
   const hasNotes = !!(quote.notes || quote.after_sold_notes);
+  const cell = 'px-3 py-2.5 align-top';
 
+  // New UI: laid out like the customer's invoice, one table with a column for the amount.
   return (
     <div className="space-y-6" data-testid="quote-lines">
-      <div className="space-y-2">
-        <Heading icon={Wrench} count={sv.length ? `${sv.length} line${sv.length === 1 ? '' : 's'}` : null}>Work included</Heading>
-        {sv.length === 0 && <p className="text-sm text-muted-foreground">No work has been added to this quote yet.</p>}
-        {bySection(sv).map((group) => (
-          <div key={group.name || 'all'} className="space-y-2">
-            {group.name && <p className="pt-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{group.name}</p>}
-            {group.rows.map((s) => {
-              const name = tidy(s.line_item_name);
-              const desc = tidy(s.description);
-              // A scope typed into the name field is the scope: show it once, as points.
-              const nameIsScope = name.length > 140 || points(s.line_item_name).length > 0;
-              const descRepeats = !desc || desc === name || name.startsWith(desc.replace(/…$/, '').slice(0, 80));
-              return (
-                <div key={s.id} className={`rounded-lg border p-3 ${s.is_optional ? 'border-dashed bg-muted/20' : 'bg-card'}`}>
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="min-w-0 flex-1 space-y-1.5">
-                      {s.is_optional && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">Optional</span>}
-                      {nameIsScope ? <Scope text={s.line_item_name} /> : <p className="text-sm font-semibold text-foreground">{name || 'Unnamed line'}</p>}
-                      {!descRepeats && (nameIsScope ? <p className="text-xs text-muted-foreground">{desc}</p> : <Scope text={s.description} />)}
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <p className="text-sm font-semibold tabular-nums text-foreground">{money(s.total_price)}</p>
-                      {(s.quantity || 1) !== 1 && <p className="text-xs tabular-nums text-muted-foreground">{s.quantity} × {money(s.unit_price)}</p>}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ))}
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-sm">
+          <thead>
+            <tr className="border-y-2 border-foreground/70 text-left text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              <th className={`${cell} w-full`}>Description</th>
+              <th className={`${cell} whitespace-nowrap text-right`}>Qty</th>
+              <th className={`${cell} whitespace-nowrap text-right`}>Price</th>
+              <th className={`${cell} whitespace-nowrap text-right`}>Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr className="border-b bg-muted/40">
+              <td colSpan={4} className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-foreground">
+                <Wrench className="mr-1.5 inline h-3.5 w-3.5 text-primary" />Work included
+                {sv.length > 0 && <span className="ml-2 font-normal normal-case tracking-normal text-muted-foreground">{sv.length} line{sv.length === 1 ? '' : 's'}</span>}
+              </td>
+            </tr>
+            {sv.length === 0 && (
+              <tr className="border-b"><td colSpan={4} className={`${cell} text-muted-foreground`}>No work has been added to this quote yet.</td></tr>
+            )}
+            {bySection(sv).map((group) => (
+              <React.Fragment key={group.name || 'all'}>
+                {group.name && (
+                  <tr className="border-b"><td colSpan={4} className="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{group.name}</td></tr>
+                )}
+                {group.rows.map((s) => {
+                  const name = tidy(s.line_item_name);
+                  const desc = tidy(s.description);
+                  // A scope typed into the name field is the scope: show it once, as points.
+                  const nameIsScope = name.length > 140 || points(s.line_item_name).length > 0;
+                  const descRepeats = !desc || desc === name || name.startsWith(desc.replace(/…$/, '').slice(0, 80));
+                  const qty = s.quantity || 1;
+                  return (
+                    <tr key={s.id} className={`border-b ${s.is_optional ? 'bg-muted/20' : ''}`}>
+                      <td className={`${cell} space-y-1.5`}>
+                        {s.is_optional && <span className="mr-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">Optional</span>}
+                        {nameIsScope ? <Scope text={s.line_item_name} /> : <p className="font-semibold text-foreground">{name || 'Unnamed line'}</p>}
+                        {!descRepeats && (nameIsScope ? <p className="text-xs text-muted-foreground">{desc}</p> : <Scope text={s.description} />)}
+                      </td>
+                      <td className={`${cell} text-right tabular-nums text-muted-foreground`}>{qty}</td>
+                      <td className={`${cell} whitespace-nowrap text-right tabular-nums text-muted-foreground`}>{money(s.unit_price ?? (s.total_price || 0) / qty)}</td>
+                      <td className={`${cell} whitespace-nowrap text-right font-semibold tabular-nums text-foreground`}>{money(s.total_price)}</td>
+                    </tr>
+                  );
+                })}
+              </React.Fragment>
+            ))}
+
+            <tr className="border-b bg-muted/40">
+              <td colSpan={4} className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-foreground">
+                <Package className="mr-1.5 inline h-3.5 w-3.5 text-primary" />Materials
+                <span className="ml-2 font-normal normal-case tracking-normal text-muted-foreground">
+                  {mt.length ? `${mt.length} item${mt.length === 1 ? '' : 's'}, shown at cost` : 'none'}
+                </span>
+              </td>
+            </tr>
+            {bySection(mt).map((group) => (
+              <React.Fragment key={group.name || 'all'}>
+                {group.name && (
+                  <tr className="border-b"><td colSpan={4} className="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{group.name}</td></tr>
+                )}
+                {group.rows.map((m) => (
+                  <tr key={m.id} className="border-b">
+                    <td className={cell}>
+                      <p className="font-medium text-foreground">{tidy(m.material) || tidy(m.description) || 'Unnamed material'}</p>
+                      {(m.sku || m.vendor_name || m.is_optional) && (
+                        <p className="text-xs text-muted-foreground">{[m.is_optional ? 'Optional' : null, m.vendor_name, m.sku ? `SKU ${m.sku}` : null].filter(Boolean).join(' · ')}</p>
+                      )}
+                    </td>
+                    <td className={`${cell} whitespace-nowrap text-right tabular-nums text-muted-foreground`}>{m.quantity || 1}{m.qty_unit ? ` ${m.qty_unit}` : ''}</td>
+                    <td className={`${cell} whitespace-nowrap text-right tabular-nums text-muted-foreground`}>{money(unitOf(m))}</td>
+                    <td className={`${cell} whitespace-nowrap text-right font-semibold tabular-nums text-foreground`}>{money((m.quantity || 1) * unitOf(m))}</td>
+                  </tr>
+                ))}
+              </React.Fragment>
+            ))}
+          </tbody>
+        </table>
       </div>
 
-      <div className="space-y-2">
-        <Heading icon={Package} count={mt.length ? `${mt.length} item${mt.length === 1 ? '' : 's'} · ${money(materialsCost)} at cost` : null}>Materials</Heading>
-        {mt.length === 0 && <p className="text-sm text-muted-foreground">No materials on this quote.</p>}
-        {mt.length > 0 && (
-          <div className="overflow-hidden rounded-lg border">
-            {bySection(mt).map((group) => (
-              <div key={group.name || 'all'}>
-                {group.name && <p className="border-b bg-muted/40 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{group.name}</p>}
-                {group.rows.map((m) => (
-                  <div key={m.id} className="flex items-center justify-between gap-4 border-b px-3 py-2 last:border-b-0">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-foreground">{tidy(m.material) || tidy(m.description) || 'Unnamed material'}</p>
-                      {(m.sku || m.vendor_name || m.is_optional) && (
-                        <p className="truncate text-xs text-muted-foreground">{[m.is_optional ? 'Optional' : null, m.vendor_name, m.sku ? `SKU ${m.sku}` : null].filter(Boolean).join(' · ')}</p>
-                      )}
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <p className="text-sm font-semibold tabular-nums text-foreground">{money((m.quantity || 1) * unitOf(m))}</p>
-                      <p className="text-xs tabular-nums text-muted-foreground">{m.quantity || 1}{m.qty_unit ? ` ${m.qty_unit}` : ''} × {money(unitOf(m))}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      {totals}
 
       {hasNotes && (
-        <div className="space-y-2">
+        <div className="space-y-2 border-t pt-4">
           <Heading icon={StickyNote}>Notes the customer sees</Heading>
-          {quote.notes && <p className="whitespace-pre-wrap rounded-lg border bg-muted/20 p-3 text-sm text-foreground">{quote.notes}</p>}
+          {quote.notes && <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">{quote.notes}</p>}
           {quote.after_sold_notes && (
             <div>
               <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Added after the sale</p>
-              <p className="whitespace-pre-wrap rounded-lg border bg-muted/20 p-3 text-sm text-foreground">{quote.after_sold_notes}</p>
+              <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">{quote.after_sold_notes}</p>
             </div>
           )}
         </div>

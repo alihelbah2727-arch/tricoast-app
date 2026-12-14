@@ -81,15 +81,15 @@ ${contextString}`;
   if (!contextString) return null;
 
   return (
-    <Card className="rounded-md border-[#e7dfd1] bg-[#fbf9f4] text-[#17243a] shadow-none">
-      <div className="flex items-center justify-between border-b border-[#e7dfd1] px-4 py-1.5">
+    <Card className="rounded-md border-[#e7dfd1] bg-[#fbf9f4] text-[#17243a] shadow-none dark:border-border dark:bg-card dark:text-foreground">
+      <div className="flex items-center justify-between border-b border-[#e7dfd1] dark:border-border px-4 py-1.5">
         <div className="flex items-center gap-2">
           <span className="shrink-0 text-[#d95c2b]">
             <Sparkles className="h-4 w-4" />
           </span>
           <div className="flex items-baseline gap-2">
-            <h3 className="text-[13px] font-bold uppercase tracking-wide text-[#17243a]">AI Briefing</h3>
-            <p className="hidden text-[12px] text-[#5b6577] sm:block">Your dashboard, summarized</p>
+            <h3 className="text-[13px] font-bold uppercase tracking-wide text-[#17243a] dark:text-foreground">AI Briefing</h3>
+            <p className="hidden text-[12px] text-[#5b6577] dark:text-muted-foreground sm:block">Your dashboard, summarized</p>
           </div>
         </div>
         <Button variant="ghost" size="sm" onClick={generate} disabled={loading} className="h-8 px-2">

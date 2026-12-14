@@ -3,10 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  ArrowLeft, FileText, Calendar, Hammer,
-  UserCheck, Clock, MapPin, CheckCircle, Eye, Loader2, Pencil,
-} from 'lucide-react';
+import { ArrowLeft, MapPin, Eye, Loader2, Pencil } from 'lucide-react';
 import { format } from 'date-fns';
 import LeadQuoteLineSummary from '@/components/leads/LeadQuoteLineSummary';
 
@@ -71,16 +68,14 @@ function PriceRow({ label, value, hint, strong, line }) {
   );
 }
 
-function Detail({ icon: Icon, label, value }) {
+// One date in the invoice heading; left out when empty.
+function MetaRow({ label, value }) {
   if (!value) return null;
   return (
-    <div className="flex items-start gap-2">
-      <Icon className="w-3.5 h-3.5 mt-0.5 shrink-0 text-muted-foreground" />
-      <p className="text-xs">
-        <span className="text-muted-foreground">{label}: </span>
-        <span className="font-medium">{value}</span>
-      </p>
-    </div>
+    <>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="text-right font-medium tabular-nums text-foreground">{value}</dd>
+    </>
   );
 }
 
@@ -179,61 +174,73 @@ export default function LeadQuotePanel({ quote: quoteProp, lead, onBack }) {
         </div>
       </div>
 
-      <div className="rounded-xl border bg-card p-5 space-y-6" data-testid="lead-quote-panel">
-        {/* What this is */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-base font-mono font-semibold text-primary">
-            {isJob ? 'Job' : 'Quote'} {quote.quote_number}
-          </span>
-          {quote.renovation_type ? (
-            <span className="job-type inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-bold" style={jobTypeStyle(quote.renovation_type)} title="Kind of job on this quote">{quote.renovation_type}</span>
-          ) : (
-            <span className="rounded border border-dashed border-border px-1.5 py-0.5 text-[11px] text-muted-foreground">Type not set</span>
+      <div className="rounded-xl border bg-card p-6 shadow-sm sm:p-8 space-y-6" data-testid="lead-quote-panel">
+        {/* Invoice heading: what it is on the left, its dates on the right */}
+        <div className="flex flex-wrap items-start justify-between gap-6 border-b-2 border-foreground/70 pb-5">
+          <div className="space-y-2">
+            <p className="text-2xl font-bold uppercase tracking-[0.2em] text-foreground">{isJob ? 'Job' : 'Quote'}</p>
+            <p className="font-mono text-sm font-semibold text-primary">{quote.quote_number}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              {quote.renovation_type ? (
+                <span className="job-type inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-bold" style={jobTypeStyle(quote.renovation_type)} title="Kind of job on this quote">{quote.renovation_type}</span>
+              ) : (
+                <span className="rounded border border-dashed border-border px-1.5 py-0.5 text-[11px] text-muted-foreground">Type not set</span>
+              )}
+              <Badge variant="outline" className={`text-xs ${STATUS_COLORS[quote.status] || 'bg-slate-50 text-slate-700'}`}>
+                {quote.status === 'Pending' || quote.status === 'New' ? 'Draft' : quote.status}
+              </Badge>
+              <span className="text-xs text-muted-foreground">{STAGE_HINT[quote.status] || ''}</span>
+            </div>
+          </div>
+          <dl className="grid grid-cols-[auto_auto] gap-x-6 gap-y-1 text-sm" data-testid="quote-dates">
+            <MetaRow label="Quote date" value={dateLabel(quote.quote_date)} />
+            <MetaRow label="Site visit" value={dateLabel(quote.site_visit_date)} />
+            <MetaRow label="Last sent" value={dateLabel(quote.last_sent_at)} />
+            <MetaRow label="Sold" value={dateLabel(quote.sold_date)} />
+            <MetaRow label="Job start" value={dateLabel(quote.job_start_date)} />
+            <MetaRow label="Duration" value={quote.projected_duration} />
+          </dl>
+        </div>
+
+        {/* Who it is for and who wrote it */}
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+          <div>
+            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Prepared for</p>
+            <p className="font-semibold text-foreground">{quote.customer_name || lead?.customer_name || 'Customer not set'}</p>
+            {quote.customer_address && <p className="flex items-start gap-1.5 text-sm text-muted-foreground"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />{quote.customer_address}</p>}
+          </div>
+          <div className="sm:text-right">
+            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Prepared by</p>
+            <p className="font-semibold text-foreground">{quote.sales_rep_name || 'No consultant set'}</p>
+            {quote.project_manager_name && <p className="text-sm text-muted-foreground">Project manager: {quote.project_manager_name}</p>}
+          </div>
+        </div>
+
+        <LeadQuoteLineSummary
+          quote={quote}
+          onLoaded={({ materialsCost: c }) => setMaterialsCost(c)}
+          totals={(
+            <div className="flex justify-end">
+              <dl className="w-full max-w-sm space-y-1.5 text-sm" data-testid="quote-price">
+                <PriceRow label="Work" value={money(quote.service_total)} />
+                <PriceRow
+                  label="Materials"
+                  value={money(quote.material_total)}
+                  hint={materialsCost > 0 && Math.abs((quote.material_total || 0) - materialsCost) > 0.5
+                    ? `${money(materialsCost)} at cost, charged at ${(Number(quote.material_total || 0) / materialsCost).toFixed(2)} times cost`
+                    : null}
+                />
+                {Math.abs(otherCharges) > 0.5 && <PriceRow label="Other charges and adjustments" value={money(otherCharges)} hint="Fees, credits or extras set in the quote editor" />}
+                <PriceRow label="Subtotal" value={money(quote.subtotal)} strong line />
+                <PriceRow label={`Tax${quote.tax_rate ? ` (${quote.tax_rate}%)` : ''}`} value={money(taxAmount)} />
+                <div className="flex items-baseline justify-between gap-4 border-t-2 border-foreground/70 pt-2">
+                  <dt className="text-sm font-bold uppercase tracking-wide text-foreground">Total</dt>
+                  <dd className="text-xl font-bold tabular-nums text-foreground">{money(quote.total)}</dd>
+                </div>
+              </dl>
+            </div>
           )}
-          <Badge variant="outline" className={`text-xs ${STATUS_COLORS[quote.status] || 'bg-slate-50 text-slate-700'}`}>
-            {quote.status === 'Pending' || quote.status === 'New' ? 'Draft' : quote.status}
-          </Badge>
-          <span className="text-xs text-muted-foreground">{STAGE_HINT[quote.status] || ''}</span>
-        </div>
-
-        {/* The price, and how it is made up */}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
-          <div className="rounded-lg border bg-muted/20 p-4 lg:col-span-3" data-testid="quote-price">
-            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">How the price is made up</p>
-            <dl className="space-y-1.5 text-sm">
-              <PriceRow label="Work (labour and trades)" value={money(quote.service_total)} />
-              <PriceRow
-                label="Materials"
-                value={money(quote.material_total)}
-                hint={materialsCost > 0 && Math.abs((quote.material_total || 0) - materialsCost) > 0.5
-                  ? `${money(materialsCost)} at cost, charged at ${(Number(quote.material_total || 0) / materialsCost).toFixed(2)} times cost`
-                  : null}
-              />
-              {Math.abs(otherCharges) > 0.5 && <PriceRow label="Other charges and adjustments" value={money(otherCharges)} hint="Fees, credits or extras set in the quote editor" />}
-              <PriceRow label="Subtotal" value={money(quote.subtotal)} strong line />
-              <PriceRow label={`Tax${quote.tax_rate ? ` (${quote.tax_rate}%)` : ''}`} value={money(taxAmount)} />
-              <div className="flex items-baseline justify-between gap-4 border-t pt-2">
-                <dt className="text-sm font-semibold text-foreground">Total the customer pays</dt>
-                <dd className="text-xl font-bold tabular-nums text-foreground">{money(quote.total)}</dd>
-              </div>
-            </dl>
-          </div>
-
-          <div className="space-y-2 lg:col-span-2">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Key facts</p>
-            <Detail icon={Calendar} label="Site visit" value={dateLabel(quote.site_visit_date)} />
-            <Detail icon={FileText} label="Quote written" value={dateLabel(quote.quote_date)} />
-            <Detail icon={FileText} label="Last sent to the customer" value={dateLabel(quote.last_sent_at)} />
-            <Detail icon={CheckCircle} label="Sold" value={dateLabel(quote.sold_date)} />
-            <Detail icon={Hammer} label="Job start" value={dateLabel(quote.job_start_date)} />
-            <Detail icon={Clock} label="Duration" value={quote.projected_duration} />
-            <Detail icon={UserCheck} label="Consultant" value={quote.sales_rep_name} />
-            <Detail icon={UserCheck} label="Project manager" value={quote.project_manager_name} />
-            <Detail icon={MapPin} label="Job address" value={quote.customer_address} />
-          </div>
-        </div>
-
-        <LeadQuoteLineSummary quote={quote} onLoaded={({ materialsCost: c }) => setMaterialsCost(c)} />
+        />
 
         {lead?.booking_id && (
           <div className="flex items-center justify-between border-t pt-3 text-xs">

@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileText, Wrench, Hammer, Paperclip, ClipboardList, MessageSquare, CheckCircle2, Mail, GitBranch } from 'lucide-react';
+import { FileText, Wrench, Hammer, Paperclip, ClipboardList, MessageSquare } from 'lucide-react';
 
 /**
  * Compact sticky section bar for the Quote Builder. Purely navigational —
@@ -13,9 +13,6 @@ export default function QuoteBuilderTabs({ t, isEstimator, isSalesRep, isPOOrder
     { id: 'attachments', label: t('builder.tab.drawings'), icon: <Paperclip className="w-3.5 h-3.5" /> },
     ...(!isEstimator && !isSalesRep && !isPOOrderer ? [{ id: 'reporting', label: t('builder.tab.reporting'), icon: <ClipboardList className="w-3.5 h-3.5" /> }] : []),
     { id: 'notes', label: t('builder.tab.notes'), icon: <MessageSquare className="w-3.5 h-3.5" /> },
-    { id: 'approvals', label: t('builder.tab.approvals'), icon: <CheckCircle2 className="w-3.5 h-3.5" /> },
-    { id: 'communication', label: t('builder.tab.communication'), icon: <Mail className="w-3.5 h-3.5" /> },
-    ...(isAdmin || isSalesRep ? [{ id: 'version-history', label: t('builder.tab.versions'), icon: <GitBranch className="w-3.5 h-3.5" /> }] : []),
   ];
 
   return (

@@ -38,6 +38,13 @@ import { toast } from 'sonner';
 const QuotePreviewModal = lazy(() => import('@/components/sales/QuotePreviewModal'));
 
 const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full'];
+// New UI: a consultant picks quotes by where they stand, not by raw status.
+const CONSULTANT_GROUPS = [
+  { id: 'All', label: 'All quotes', statuses: null },
+  { id: 'group:drafts', label: 'Drafts', statuses: ['New', 'Pending'], hint: 'Written, not sent to the customer yet' },
+  { id: 'group:waiting', label: 'Waiting on customer', statuses: ['Sent'], hint: 'Sent; the customer has not signed yet' },
+  { id: 'group:signed', label: 'Signed', statuses: ['Sold', 'Sold Paid in Full'], hint: 'Sold jobs' },
+];
 const QUOTE_STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
 
 // One page of quotes per read. The table shows 15 rows, so a page is plenty for
@@ -196,7 +203,9 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
     const filterQuery = {};
     if (isSalesRep) filterQuery.sales_rep_email = user?.email;
     if (isPurchaser || isEstimator) filterQuery.status = 'Sold';
-    if (statusFilter !== 'All' && !isPurchaser && !isEstimator) filterQuery.status = statusFilter;
+    const group = CONSULTANT_GROUPS.find((g) => g.id === statusFilter && g.statuses);
+    if (group) filterQuery.status = group.statuses.length === 1 ? group.statuses[0] : { $in: group.statuses };
+    else if (statusFilter !== 'All' && !isPurchaser && !isEstimator) filterQuery.status = statusFilter;
     if (isAdmin && regionFilter !== 'All') filterQuery.region = regionFilter;
     // A sales manager only sees their own regions. The list is rebuilt as plain
     // region names before it is sent: a stored value that is not a plain string
@@ -689,6 +698,20 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
   const engagementIds = useMemo(() => flatList.map(q => q.id), [flatList]);
   const engagementMap = useQuoteEngagement(engagementIds);
 
+  // New UI: how many of the consultant's quotes are in each group (active quotes only, like the list).
+  const { data: groupCounts = null } = useQuery({
+    queryKey: ['quote-group-counts', user?.email],
+    queryFn: async () => {
+      const mine = await base44.entities.Quote.filter({ sales_rep_email: user.email, is_active: true }, '-updated_date', 2000);
+      const live = mine.filter((q) => q.is_deleted !== true && !['archived', 'trashed'].includes(q.lifecycle_state));
+      const out = { All: live.length };
+      for (const g of CONSULTANT_GROUPS) if (g.statuses) out[g.id] = live.filter((q) => g.statuses.includes(q.status)).length;
+      return out;
+    },
+    enabled: !!user && isSalesRep,
+    staleTime: 60000,
+  });
+
   const allQuotesSelected = filtered.length > 0 && filtered.every(q => selectedQuoteIds.has(q.id));
   // Declared below `filtered` on purpose: it reads the filtered list, so defining
   // it further up would reference a binding that is still uninitialized during
@@ -742,6 +765,23 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
     <div>
       {showMainView && !showMyApprovals && (
         <>
+          {isSalesRep && (
+            <div className="mb-3 flex flex-wrap items-center gap-2" role="tablist" aria-label="Which quotes" data-testid="quote-group-switch">
+              {CONSULTANT_GROUPS.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={statusFilter === g.id}
+                  title={g.hint || 'Every active quote'}
+                  onClick={() => setStatusFilter(g.id)}
+                  className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors ${statusFilter === g.id ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-muted-foreground hover:bg-muted'}`}
+                >
+                  {g.label}{groupCounts && groupCounts[g.id] !== undefined ? ` (${groupCounts[g.id]})` : ''}
+                </button>
+              ))}
+            </div>
+          )}
           {/* Filters — moved to top */}
           <Card className="p-3 mb-3">
             <QuotesFilterBar

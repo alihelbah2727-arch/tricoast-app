@@ -132,6 +132,16 @@ function QuoteRow({ quote, materialOrders, onOpenQuote, lines, label, notChosen,
               <AlertTriangle className="h-3 w-3" /> Check type
             </span>
           )}
+          {quote.sold_review_status === 'needs_review' && (
+            <span className="inline-flex items-center gap-1 rounded border border-amber-400/60 bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300" title="The customer did not sign online. A contract signed on paper was uploaded, and an admin or sales manager has to review the sale." data-testid="quote-sold-review">
+              <AlertTriangle className="h-3 w-3" /> Sold by upload · needs review
+            </span>
+          )}
+          {quote.sold_review_status === 'rejected' && (
+            <span className="inline-flex items-center gap-1 rounded border border-red-400/60 bg-red-500/10 px-1.5 py-0.5 text-[11px] font-semibold text-red-700 dark:text-red-300" title={quote.sold_review_note || 'The uploaded contract was reviewed and flagged as not valid.'} data-testid="quote-sold-review">
+              <AlertTriangle className="h-3 w-3" /> Sale flagged as not valid
+            </span>
+          )}
           <Badge variant="outline" data-testid="quote-status" className={`text-xs ${(quote.status === 'New' || quote.status === 'Pending') ? NOT_SENT_TAG : (STATUS_COLORS[quote.status] || 'bg-slate-50 text-slate-700')}`}>
             {STATUS_LABEL[quote.status] || quote.status}
           </Badge>

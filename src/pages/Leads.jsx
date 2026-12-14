@@ -1,5 +1,7 @@
 import { logSiteVisitChange } from '@/lib/siteVisitLog';
 import { CONTACT_TYPES, staleLeads } from '@/lib/leadContact';
+import { doNowItems, nextStepByLead } from '@/lib/consultantWork';
+import useQuoteEngagement from '@/lib/useQuoteEngagement';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
@@ -198,6 +200,13 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
     // New UI: calls, texts and emails of the last 30 days (the list ignores anything older)
     queryFn: () => base44.entities.LeadActivity.filter({ type: { $in: CONTACT_TYPES }, created_date: { $gte: new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString() } }, '-created_date', 5000),
     enabled: !!currentUser,
+  });
+
+  // New UI: the consultant's own follow-ups, for the "Needs you now" view
+  const { data: myFollowUps = [] } = useQuery({
+    queryKey: ['lead-followups-mine', currentUser?.email],
+    queryFn: () => base44.entities.LeadActivity.filter({ type: 'follow_up', actor_email: currentUser.email }, 'follow_up_date', 500),
+    enabled: currentUser?.role === 'user',
   });
 
   // Fetch stores for the form
@@ -732,6 +741,19 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
         return (parentMatchesSearch || childMatches) && matchesOtherFilters(l);
       });
 
+  // New UI: for a consultant, one "next step" per lead and a "Needs you now" view,
+  // using the same rules as the Today page (src/lib/consultantWork.js).
+  const isConsultantView = currentUser?.role === 'user';
+  const sentQuoteIds = useMemo(() => (isConsultantView ? allQuotes.filter((q) => q.status === 'Sent').map((q) => q.id) : []), [isConsultantView, allQuotes]);
+  const quoteViews = useQuoteEngagement(sentQuoteIds);
+  const workItems = useMemo(() => (isConsultantView
+    ? doNowItems({ leads, contacts: allLeadActivities, followUps: myFollowUps, quotes: allQuotes, views: quoteViews })
+    : []), [isConsultantView, leads, allLeadActivities, myFollowUps, allQuotes, quoteViews]);
+  const nextSteps = useMemo(() => (isConsultantView ? nextStepByLead(leads, allQuotes, workItems) : null), [isConsultantView, leads, allQuotes, workItems]);
+  const needsIds = useMemo(() => new Set(workItems.map((i) => i.lead?.id || i.quote?.lead_id).filter(Boolean)), [workItems]);
+  const [leadView, setLeadView] = useState('all');
+  const tableLeads = isConsultantView && leadView === 'needs' ? filtered.filter((l) => needsIds.has(l.id)) : filtered;
+
   // When searching, matching children are already surfaced as top-level rows above.
   const filteredChildren = searchActive ? [] : deduplicatedLeads.allChildren;
 
@@ -751,38 +773,16 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
 
   return (
     <div>
-      {/* Global Filters — moved to top */}
-      <LeadsGlobalFilters
-        search={search} setSearch={setSearch}
-        statusFilter={statusFilter} setStatusFilter={setStatusFilter}
-        renoFilter={renoFilter} setRenoFilter={setRenoFilter}
-        repFilter={repFilter} setRepFilter={setRepFilter}
-        regionFilter={regionFilter} setRegionFilter={setRegionFilter}
-        dateFrom={dateFrom} setDateFrom={setDateFrom}
-        dateTo={dateTo} setDateTo={setDateTo}
-        staleOnly={staleOnly} setStaleOnly={setStaleOnly}
-        leadTypeFilter={leadTypeFilter} setLeadTypeFilter={setLeadTypeFilter}
-        renovationTypes={RENOVATION_TYPES}
-        leadTypes={LEAD_TYPES}
-        repOptions={repOptions}
-        showAdminFilters={canSeeAllLeads}
-        filteredCount={filtered.length}
-        hideSearch={hideSearch}
-        hideStatus={hideSearch}
-      />
-
       {/* Header — hidden when a Sales tab forces a specific view */}
       {!isForced && (
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Leads</h1>
+          {/* New UI: a consultant sees the count on the "All leads" switch instead */}
+          {currentUser?.role !== 'user' && (
           <p className="text-sm text-muted-foreground mt-1">
             {t(canSeeAllLeads ? 'leads.countTotal' : 'leads.countAssigned', { n: filtered.length })}
           </p>
-          {filtered.length > 0 && filtered[0].lead_number && (
-            <p className="text-xs text-muted-foreground mt-1">
-              {t('leads.numberRange', { from: filtered[0].lead_number, to: filtered[filtered.length - 1].lead_number })}
-            </p>
           )}
         </div>
         <div className="flex items-center gap-2">
@@ -810,6 +810,71 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
         </div>
       </div>
       )}
+
+      {/* New UI: title, then what needs doing, then the filters for the list below */}
+      {activeView === 'leads' && isConsultantView && (
+        <div className="mb-4 flex flex-wrap items-center gap-2" role="tablist" aria-label="Which leads" data-testid="lead-view-switch">
+          {[
+            { id: 'all', label: `All leads (${filtered.length})` },
+            { id: 'needs', label: `Needs you now (${filtered.filter((l) => needsIds.has(l.id)).length})` },
+          ].map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              role="tab"
+              aria-selected={leadView === o.id}
+              onClick={() => setLeadView(o.id)}
+              className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors ${leadView === o.id ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-muted-foreground hover:bg-muted'}`}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {activeView === 'leads' && !isConsultantView && (
+        <>
+        {/* Action items & stale-lead alerts — side by side so they don't stack and split the table */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6 items-start">
+          {!isDataAdmin && (
+            <UpcomingActivities
+              currentUser={currentUser}
+              leads={filtered}
+              isAdmin={isAdmin}
+              onLeadClick={lead => setSelectedLeadId(lead?.id || null)}
+            />
+          )}
+          <div className={isDataAdmin ? 'lg:col-span-2' : ''}>
+            <NonactionedLeadsBanner
+              leads={filtered}
+              leadActivities={allLeadActivities}
+              quotes={allQuotes}
+              onLeadClick={lead => setSelectedLeadId(lead?.id || null)}
+            />
+          </div>
+        </div>
+  
+        </>
+      )}
+
+      {/* Global Filters — under the title and action items (new UI) */}
+      <LeadsGlobalFilters
+        search={search} setSearch={setSearch}
+        statusFilter={statusFilter} setStatusFilter={setStatusFilter}
+        renoFilter={renoFilter} setRenoFilter={setRenoFilter}
+        repFilter={repFilter} setRepFilter={setRepFilter}
+        regionFilter={regionFilter} setRegionFilter={setRegionFilter}
+        dateFrom={dateFrom} setDateFrom={setDateFrom}
+        dateTo={dateTo} setDateTo={setDateTo}
+        staleOnly={staleOnly} setStaleOnly={setStaleOnly}
+        leadTypeFilter={leadTypeFilter} setLeadTypeFilter={setLeadTypeFilter}
+        renovationTypes={RENOVATION_TYPES}
+        leadTypes={LEAD_TYPES}
+        repOptions={repOptions}
+        showAdminFilters={canSeeAllLeads}
+        filteredCount={filtered.length}
+        hideSearch={hideSearch}
+        hideStatus={hideSearch}
+      />
 
       {/* Funnel filter banner (from ERP & POS tab) */}
       {funnelLabel && (
@@ -847,26 +912,6 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
       )}
 
       {activeView === 'leads' && <>
-      {/* Action items & stale-lead alerts — side by side so they don't stack and split the table */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6 items-start">
-        {!isDataAdmin && (
-          <UpcomingActivities
-            currentUser={currentUser}
-            leads={filtered}
-            isAdmin={isAdmin}
-            onLeadClick={lead => setSelectedLeadId(lead?.id || null)}
-          />
-        )}
-        <div className={isDataAdmin ? 'lg:col-span-2' : ''}>
-          <NonactionedLeadsBanner
-            leads={filtered}
-            leadActivities={allLeadActivities}
-            quotes={allQuotes}
-            onLeadClick={lead => setSelectedLeadId(lead?.id || null)}
-          />
-        </div>
-      </div>
-
       {/* Leads Table */}
       {isLoading ? (
         <div className="flex justify-center py-20">
@@ -879,7 +924,8 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
         </Card>
       ) : (
         <LeadsTable
-          leads={filtered}
+          leads={tableLeads}
+          nextSteps={nextSteps}
           allChildren={filteredChildren}
           allQuotes={allQuotes}
           allReports={allReports}

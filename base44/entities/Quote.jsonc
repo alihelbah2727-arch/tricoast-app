@@ -320,6 +320,17 @@
       "format": "date",
       "description": "Actual job start date set by scheduling"
     },
+    "sold_review_status": {
+      "type": "string",
+      "enum": ["needs_review", "confirmed", "rejected"],
+      "description": "New UI: set to needs_review when a quote is marked Sold by uploading a contract signed on paper (no online signature). An admin or sales manager then confirms or rejects it."
+    },
+    "sold_review_reason": { "type": "string", "description": "New UI: why the sale needs review, e.g. 'Contract uploaded (signed on paper)'." },
+    "sold_review_requested_by": { "type": "string", "description": "New UI: email of the person whose upload marked the quote sold." },
+    "sold_review_requested_at": { "type": "string", "description": "New UI: when the upload happened." },
+    "sold_review_decided_by": { "type": "string", "description": "New UI: email of the admin or sales manager who reviewed the sale." },
+    "sold_review_decided_at": { "type": "string", "description": "New UI: when it was reviewed." },
+    "sold_review_note": { "type": "string", "description": "New UI: the reviewer's note when the sale is rejected." },
     "status": {
       "type": "string",
       "enum": [

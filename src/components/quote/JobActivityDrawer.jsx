@@ -9,18 +9,8 @@ import {
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import QuoteComments from '@/components/quote/QuoteComments';
+import { quoteActivityAction, isAutosaveAction } from '@/lib/quoteActivityActions';
 
-const ACTIVITY_ACTION_CONFIG = {
-  quote_created: { label: 'Quote Created', tone: 'bg-blue-100 text-blue-700' },
-  quote_updated: { label: 'Quote Updated', tone: 'bg-slate-100 text-slate-700' },
-  status_changed: { label: 'Status Changed', tone: 'bg-amber-100 text-amber-700' },
-  materials_updated: { label: 'Materials Updated', tone: 'bg-purple-100 text-purple-700' },
-  services_updated: { label: 'Services Updated', tone: 'bg-indigo-100 text-indigo-700' },
-  custom_item_pending: { label: 'Approval Requested', tone: 'bg-orange-100 text-orange-700' },
-  custom_item_approved: { label: 'Item Approved', tone: 'bg-emerald-100 text-emerald-700' },
-  custom_item_rejected: { label: 'Item Rejected', tone: 'bg-red-100 text-red-700' },
-  materials_complete: { label: 'Materials Complete', tone: 'bg-teal-100 text-teal-700' },
-};
 
 const TYPE_META = {
   comment:    { label: 'Comments', icon: MessageSquare, tone: 'bg-emerald-100 text-emerald-700' },
@@ -32,7 +22,7 @@ const TYPE_META = {
 };
 
 function normalizeActivity(log) {
-  const cfg = ACTIVITY_ACTION_CONFIG[log.action] || { label: log.action, tone: 'bg-slate-100 text-slate-600' };
+  const cfg = quoteActivityAction(log.action);
   const isApproval = log.action?.startsWith('custom_item_');
   return {
     id: log.id,
@@ -42,6 +32,7 @@ function normalizeActivity(log) {
     badge: cfg.label,
     title: log.description || cfg.label,
     actor: log.actor_name || log.actor_email,
+    autosave: isAutosaveAction(log.action),
     extra: (log.old_value && log.new_value)
       ? { old: log.old_value, new: log.new_value }
       : null,
@@ -150,10 +141,11 @@ function EntryRow({ entry }) {
 
 function Timeline({ quoteId, quote }) {
   const [filter, setFilter] = useState('all');
+  const [showAutosaves, setShowAutosaves] = useState(false);
 
   const activityQ = useQuery({
     queryKey: ['quoteActivityLog', quoteId, 'job-activity'],
-    queryFn: () => base44.entities.QuoteActivityLog.filter({ quote_id: quoteId }, '-created_date', 200),
+    queryFn: () => base44.entities.QuoteActivityLog.filter({ quote_id: quoteId }, '-created_date', 1000),
     enabled: !!quoteId,
   });
   const commentQ = useQuery({
@@ -186,13 +178,16 @@ function Timeline({ quoteId, quote }) {
     return all.sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime());
   }, [activityQ.data, commentQ.data, materialQ.data, emailQ.data, schedulingNotes.length]);
 
+  const autosaveCount = useMemo(() => entries.filter(e => e.autosave).length, [entries]);
+  const visibleEntries = useMemo(() => (showAutosaves ? entries : entries.filter(e => !e.autosave)), [entries, showAutosaves]);
+
   const typeCounts = useMemo(() => {
     const counts = {};
-    for (const e of entries) counts[e.type] = (counts[e.type] || 0) + 1;
+    for (const e of visibleEntries) counts[e.type] = (counts[e.type] || 0) + 1;
     return counts;
-  }, [entries]);
+  }, [visibleEntries]);
 
-  const filtered = filter === 'all' ? entries : entries.filter(e => e.type === filter);
+  const filtered = filter === 'all' ? visibleEntries : visibleEntries.filter(e => e.type === filter);
 
   if (loading) {
     return (
@@ -214,7 +209,7 @@ function Timeline({ quoteId, quote }) {
             filter === 'all' ? 'bg-secondary text-secondary-foreground' : 'bg-muted/60 text-muted-foreground hover:bg-muted'
           }`}
         >
-          All ({entries.length})
+          All ({visibleEntries.length})
         </button>
         {Object.entries(TYPE_META).map(([key, meta]) => {
           if (!typeCounts[key]) return null;
@@ -232,6 +227,17 @@ function Timeline({ quoteId, quote }) {
             </button>
           );
         })}
+        {autosaveCount > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowAutosaves(v => !v)}
+            className="ml-auto text-xs text-muted-foreground underline-offset-2 hover:underline"
+            title="The editor records an entry every time it saves the line items automatically. They are hidden so you can see what people did."
+            data-testid="toggle-autosaves"
+          >
+            {showAutosaves ? 'Hide' : 'Show'} {autosaveCount} autosave{autosaveCount === 1 ? '' : 's'}
+          </button>
+        )}
       </div>
 
       {filtered.length === 0 ? (

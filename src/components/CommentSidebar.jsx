@@ -13,7 +13,7 @@ export default function CommentSidebar() {
         <SheetHeader className="px-6 py-4 border-b flex-shrink-0">
           <SheetTitle className="flex items-center gap-2 text-base">
             <MessageSquare className="w-4 h-4 text-muted-foreground" />
-            Internal Discussion
+            Comments
             {quoteLabel && (
               <span className="text-xs font-normal text-muted-foreground ml-1">— {quoteLabel}</span>
             )}
