@@ -164,7 +164,7 @@ export default function Layout() {
   const { data: messagesUnreadCount = 0 } = useQuery({
     queryKey: ['messages-unread-count', userEmail],
     queryFn: () => base44.entities.Notification.count(
-      { user_email: userEmail, read: false, type: { $in: ['mention', 'comment'] } }
+      { user_email: userEmail, read: false, type: { $in: ['mention', 'comment', 'customer_reply'] } } // the three tabs of the Messages page
     ),
     enabled: !!userEmail,
     staleTime: 30000,
@@ -296,16 +296,23 @@ export default function Layout() {
 
   // Labels are translated here, at render time, so a language switch re-renders
   // the navigation in place — no reload, nothing beneath it loses its state.
-  const navGroups = useMemo(() => visibleGroups.map(group => ({
+  // New UI: a consultant's Messages entry sits at the end of the menu.
+  const orderedGroups = isConsultant
+    ? [...visibleGroups.filter((g) => g.path !== '/messages'), ...visibleGroups.filter((g) => g.path === '/messages')]
+    : visibleGroups;
+  const navGroups = useMemo(() => orderedGroups.map(group => ({
     ...group,
     label: isConsultant && group.path === '/' ? 'Today' : t(group.labelKey || group.label),
     items: group.items
       ? group.items.map(item => ({ ...item, label: t(item.labelKey || item.label) }))
       : group.items,
-  })), [visibleGroups, t]);
+  })), [orderedGroups, t]);
 
   // New UI: count how many menu entries fit on one line (from the unseen copy), again on every resize.
-  const navKey = navGroups.map(g => g.label).join('|');
+  // New UI: on a wide screen a consultant's Messages is its own button after the menu, so it never
+  // moves under "More" and its unread badge is always in sight. The phone menu keeps it, last.
+  const desktopGroups = isConsultant ? navGroups.filter((g) => g.path !== '/messages') : navGroups;
+  const navKey = desktopGroups.map(g => g.label).join('|');
   useLayoutEffect(() => {
     const nav = navRef.current, measure = navMeasureRef.current;
     if (!nav || !measure) return undefined;
@@ -381,7 +388,7 @@ export default function Layout() {
 
           {/* New UI: an unseen copy of every menu entry, only there to be measured */}
           <div ref={navMeasureRef} aria-hidden="true" className="pointer-events-none invisible absolute left-0 top-0 hidden h-0 items-center overflow-hidden lg:flex">
-            {navGroups.map((group) => (
+            {desktopGroups.map((group) => (
               <span key={group.path || group.label} className="flex items-center gap-2 px-2.5 xl:px-3 py-1.5 text-sm font-medium whitespace-nowrap">
                 <group.icon className="w-4 h-4 shrink-0" />
                 {group.path !== '/messages' && group.label}
@@ -393,7 +400,7 @@ export default function Layout() {
 
           {/* Desktop Nav Items. New UI: always one line. Entries that do not fit the width move under "More". */}
           <nav ref={navRef} className="hidden lg:flex flex-1 min-w-0 items-center flex-nowrap gap-x-0.5 xl:gap-x-1">
-            {navGroups.slice(0, navFit).map((group, idx) => {
+            {desktopGroups.slice(0, navFit).map((group, idx) => {
               if (group.type === 'link') {
                 const active = location.pathname === group.path;
                 return (
@@ -409,8 +416,8 @@ export default function Layout() {
                     <group.icon className="w-4 h-4 shrink-0" />
                     {group.path !== '/messages' && group.label}
                     {group.path === '/messages' && messagesUnreadCount > 0 && (
-                      <span className="ml-1 inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold leading-none">
-                        {messagesUnreadCount}
+                      <span className="ml-1 inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold leading-none" title={`${messagesUnreadCount} unread: mentions, comments and customer replies`} data-testid="messages-badge">
+                        {messagesUnreadCount > 99 ? '99+' : messagesUnreadCount}
                       </span>
                     )}
                   </NavLink>
@@ -466,8 +473,8 @@ export default function Layout() {
                 </div>
               );
             })}
-            {navGroups.length > navFit && (() => {
-              const hidden = navGroups.slice(navFit);
+            {desktopGroups.length > navFit && (() => {
+              const hidden = desktopGroups.slice(navFit);
               const isOpen = openDropdown === 'more';
               const isActive = hidden.some(g => (g.type === 'link' ? g.path === location.pathname : g.items.some(i => i.path === location.pathname)));
               const row = (item, key) => {
@@ -512,6 +519,25 @@ export default function Layout() {
               );
             })()}
           </nav>
+          {isConsultant && (
+            <NavLink
+              path="/messages"
+              className={`hidden lg:flex shrink-0 items-center gap-1.5 px-2.5 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
+                location.pathname === '/messages'
+                  ? 'bg-primary text-primary-foreground shadow shadow-primary/25'
+                  : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground'
+              }`}
+            >
+              <span className="inline-flex items-center gap-1.5" title={messagesUnreadCount > 0 ? `Messages: ${messagesUnreadCount} unread (mentions, comments, customer replies)` : 'Messages: mentions, comments and customer replies'} data-testid="consultant-messages">
+                <MessageSquare className="w-4 h-4 shrink-0" aria-label={t('nav.messages')} />
+                {messagesUnreadCount > 0 && (
+                  <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold leading-none" data-testid="messages-badge">
+                    {messagesUnreadCount > 99 ? '99+' : messagesUnreadCount}
+                  </span>
+                )}
+              </span>
+            </NavLink>
+          )}
 
           {/* Right side actions */}
           <div className="ml-auto flex items-center gap-3">
