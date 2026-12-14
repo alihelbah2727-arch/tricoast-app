@@ -2,7 +2,7 @@ import React from 'react';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Eye, GitMerge } from 'lucide-react';
+import { Eye, GitMerge, Info } from 'lucide-react';
 import { formatPersonName } from '@/lib/displayName';
 
 const STATUS_COLORS = {
@@ -21,6 +21,15 @@ const STATUS_COLORS = {
 // key details (booking ID, created date, status, store, rep, notes) so the
 // table stays one-row-per-customer while the duplicate details remain
 // inspectable.
+// What the panel is, shown on hover. Nothing is merged in the data: each lead stays its own record.
+const LINKED_LEADS_HELP =
+  'Other lead records for the same customer, shown under their main lead so the list has one row per customer. ' +
+  'Nothing is merged: each lead keeps its own status, quotes and activity, and must be worked or closed on its own. ' +
+  'A lead lands here when it was created for a customer who already had a lead (same email or same name), ' +
+  'for example from New Quote, Add lead, a bulk import or the email intake, when someone linked it in Duplicates Review, ' +
+  'or when two leads are identical (same customer, booking number, status and consultant). ' +
+  'Check each status: an open lead under a Lost or No Opportunity lead still needs work, or closing.';
+
 export default function MergedDuplicatesSummary({ parent, duplicates, onOpen }) {
   if (!duplicates || duplicates.length === 0) return null;
 
@@ -38,16 +47,19 @@ export default function MergedDuplicatesSummary({ parent, duplicates, onOpen }) 
       <td colSpan={9} className="px-4 py-3">
         <div className="rounded-lg border border-primary/20 bg-card overflow-hidden">
           {/* Header */}
-          <div className="flex items-center gap-2 px-3 py-2 bg-primary/5 border-b border-primary/10">
+          <div className="flex items-center gap-2 px-3 py-2 bg-primary/5 border-b border-primary/10" title={LINKED_LEADS_HELP}>
             <GitMerge className="w-4 h-4 text-primary" />
             <span className="text-sm font-semibold text-foreground">
-              Merged duplicates
+              Other leads for this customer
             </span>
             <span className="text-xs px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-semibold">
-              {count} merged
+              {count} linked
+            </span>
+            <span className="inline-flex cursor-help items-center gap-1 text-xs text-muted-foreground" data-testid="linked-leads-help" aria-label={LINKED_LEADS_HELP}>
+              <Info className="w-3.5 h-3.5" /> What is this?
             </span>
             <span className="text-xs text-muted-foreground ml-auto hidden sm:block">
-              Parent: <span className="font-mono">#{parent.booking_id || '—'}</span>
+              Main lead: <span className="font-mono">#{parent.booking_id || '—'}</span>{parent.status ? ` (${parent.status})` : ''}
             </span>
           </div>
 

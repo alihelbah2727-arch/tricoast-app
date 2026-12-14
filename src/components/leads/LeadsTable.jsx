@@ -150,8 +150,17 @@ function LeadRow({ nextStep, lead, isChild, parentBookingId, isAdmin, allQuotes,
               <div className="font-medium text-xs text-foreground flex items-center gap-1 truncate">
                 {lead.customer_name}
                 {missingFields.length > 0 && <span className="inline-flex" onClick={e => e.stopPropagation()}><MissingInfoBadge missingFields={missingFields} /></span>}
+                {lead._linkedTo && (
+                  <span
+                    className="shrink-0 rounded-full border border-primary/30 bg-primary/5 px-1.5 py-0.5 text-[10px] font-medium text-primary"
+                    title="This lead is linked to another lead for the same customer. It shows on its own here because it matches the filters and its main lead does not."
+                    data-testid="linked-to"
+                  >
+                    linked to #{lead._linkedTo.booking_id || '—'}{lead._linkedTo.status ? ` (${lead._linkedTo.status})` : ''}
+                  </span>
+                )}
                 {hasChildren && (
-                  <span className="text-xs text-muted-foreground font-normal flex items-center gap-0.5 shrink-0">
+                  <span className="text-xs text-muted-foreground font-normal flex items-center gap-0.5 shrink-0" title={`${duplicateLeads.length} other lead${duplicateLeads.length === 1 ? '' : 's'} for this customer (open the row to see them)`}>
                     <GitBranch className="w-3 h-3" />{duplicateLeads.length}
                   </span>
                 )}
@@ -316,6 +325,9 @@ export default function LeadsTable({ nextSteps = null, leads, allChildren = [], 
 
   const visibleRows = showAll ? sorted : sorted.slice(0, PAGE_SIZE);
   const hiddenCount = sorted.length - PAGE_SIZE;
+  // Linked leads counted only under rows that are on the list (the filters apply to them too).
+  const shownIds = new Set(leads.map((l) => l.id));
+  const shownLinked = allChildren.filter((c) => shownIds.has(c.parent_lead_id)).length;
 
   return (
     <div className="rounded-xl border bg-card shadow overflow-hidden">
@@ -512,7 +524,7 @@ export default function LeadsTable({ nextSteps = null, leads, allChildren = [], 
 
       <div className="px-4 py-2.5 border-t bg-muted/30 flex items-center justify-between gap-2 flex-wrap">
         <span className="text-xs text-muted-foreground">
-          {leads.length + allChildren.length} lead{(leads.length + allChildren.length) !== 1 ? 's' : ''} ({leads.length} unique customer{leads.length !== 1 ? 's' : ''})
+          {leads.length + shownLinked} lead{(leads.length + shownLinked) !== 1 ? 's' : ''} ({leads.length} unique customer{leads.length !== 1 ? 's' : ''})
         </span>
         {sorted.length > PAGE_SIZE && (
           <button

@@ -729,7 +729,7 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
   // primary lead would never surface in the table (and could be hidden by row
   // pagination on the parent), even though global search finds it.
   const searchActive = !!search.trim();
-  const filtered = searchActive
+  const filteredMain = searchActive
     ? leads.filter(l => {
         if (funnelLeadIds && !funnelLeadIds.has(l.id)) return false;
         return matchesSearch(l) && matchesOtherFilters(l);
@@ -740,6 +740,24 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
         const childMatches = matchingChildIds.has(l.id);
         return (parentMatchesSearch || childMatches) && matchesOtherFilters(l);
       });
+
+  // A linked lead (one shown under its customer's main lead) is filtered on its own status,
+  // consultant, type and dates. When the filters drop its main lead but match the linked lead,
+  // it gets its own row, marked "linked to #… (status)". Before, it was dropped with its main
+  // lead: an In Progress lead under a Lost one never showed under "In Progress".
+  const filtered = (() => {
+    if (searchActive) return filteredMain;
+    const shown = new Set(filteredMain.map((l) => l.id));
+    const byId = new Map(leads.map((l) => [l.id, l]));
+    const promoted = deduplicatedLeads.allChildren
+      .filter((c) => !shown.has(c.parent_lead_id))
+      .filter((c) => (!funnelLeadIds || funnelLeadIds.has(c.id)) && matchesOtherFilters(c))
+      .map((c) => {
+        const main = byId.get(c.parent_lead_id);
+        return { ...c, _linkedTo: main ? { booking_id: main.booking_id, status: main.status } : { booking_id: '', status: '' } };
+      });
+    return promoted.length ? [...filteredMain, ...promoted] : filteredMain;
+  })();
 
   // New UI: for a consultant, one "next step" per lead and a "Needs you now" view,
   // using the same rules as the Today page (src/lib/consultantWork.js).
