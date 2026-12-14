@@ -28,6 +28,7 @@ import { getScopeDesc } from '@/lib/getScopeDesc';
 import { isHiddenFlooringAdditionalLine } from '@/lib/quotePreviewVisibility';
 import { translateQuoteToFrench, buildFrenchData } from '@/lib/quoteFrench';
 import { useToast } from '@/components/ui/use-toast';
+import { quoteSendBlock } from '@/lib/quoteSendRules';
 import { format } from 'date-fns';
 import { fr as frLocale } from 'date-fns/locale';
 import { useAuth } from '@/lib/AuthContext';
@@ -69,6 +70,9 @@ export default function QuotePreview({ id: propId, embedded, onExit, customerVie
   const go = (path) => (embedded ? (onExit ? onExit(path) : undefined) : navigate(path));
   const approveMode = new URLSearchParams(window.location.search).get('approve') === 'true';
   const autoContract = new URLSearchParams(window.location.search).get('contract') === 'true';
+  // New UI: the quote editor's Send menu opens this screen with ?send=quote or ?send=contract,
+  // and the matching send window opens by itself once the quote has loaded.
+  const autoSend = new URLSearchParams(window.location.search).get('send');
   const { user } = useAuth();
   const { t: ti } = useLanguage();
   const { toast } = useToast();
@@ -100,7 +104,7 @@ export default function QuotePreview({ id: propId, embedded, onExit, customerVie
     retry: false,
   });
 
-  const { data: services = [] } = useQuery({
+  const { data: services = [], isFetched: servicesFetched } = useQuery({
     queryKey: ['serviceLines', id],
     queryFn: () => fetchCompleteRecords('ServiceLineItem', { quote_id: id }),
     select: (rows) => rows.filter((s) => s.service_type !== 'AFS Service Archive'),
@@ -1090,7 +1094,7 @@ export default function QuotePreview({ id: propId, embedded, onExit, customerVie
   };
 
   // Quote approval gating — declared before early return to satisfy Rules of Hooks
-  const { data: salesRepUserData = [] } = useQuery({
+  const { data: salesRepUserData = [], isFetched: salesRepFetched } = useQuery({
     queryKey: ['salesRepUser', quote?.sales_rep_email],
     queryFn: () => base44.entities.User.filter({ email: quote.sales_rep_email }),
     enabled: !!quote?.sales_rep_email,
@@ -1105,6 +1109,23 @@ export default function QuotePreview({ id: propId, embedded, onExit, customerVie
     }
     return quote;
   }, [quote, salesRepUserData]);
+
+  // ?send=quote / ?send=contract (from the quote editor's Send menu). Waits for the lines and
+  // the consultant's profile so the same send rule as the buttons below is applied.
+  const autoSendDone = useRef(false);
+  useEffect(() => {
+    if (customerView || autoSendDone.current || (autoSend !== 'quote' && autoSend !== 'contract')) return;
+    if (!quote || !user || !servicesFetched || (quote.sales_rep_email && !salesRepFetched)) return;
+    autoSendDone.current = true;
+    const block = quoteSendBlock({ quote, user, repProfile: salesRepUserData[0], services });
+    if (block.blocked) {
+      toast({ title: 'This quote can\'t be sent yet', description: block.reason, variant: 'destructive' });
+      return;
+    }
+    if (autoSend === 'quote') { setShowQuoteLinkDialog(true); return; }
+    if (!canSendContractWithImages(attachments, quote)) { toast({ title: CONTRACT_REQUIRES_IMAGE_MESSAGE, variant: 'destructive' }); return; }
+    if (!quote.rep_signature) setShowRepSignFirstDialog(true); else setShowContractLinkDialog(true);
+  }, [autoSend, quote?.id, user, servicesFetched, salesRepFetched]);
 
   if (!quote) {
     const exhausted = quoteFetchAttempts.current >= 3;
@@ -1454,15 +1475,13 @@ export default function QuotePreview({ id: propId, embedded, onExit, customerVie
 
   // The quote has gone to the customer at least once
   const quoteWasSent = ['Sent', 'Sold', 'Sold Paid in Full'].includes(quote?.status) || !!quote?.last_sent_at;
-  const hasPendingCustomItems = services.some(s => s.is_custom && s.approval_status === 'Pending');
-
-  const salesRepProfile = salesRepUserData[0];
-  const repRequiresApproval = !!salesRepProfile?.requires_quote_approval;
-  const approvalStatus = quote?.approval_status || 'not_required';
-  const isApprover = user?.role === 'admin' || user?.role === 'sales_manager';
   // Block sending while a quote is awaiting approval (and for reps who require approval
-  // before any send). Approvers (admins / sales managers) can always send.
-  const sendBlocked = !isApprover && (approvalStatus === 'pending_approval' || (repRequiresApproval && approvalStatus !== 'approved'));
+  // before any send). Approvers (admins / sales managers) can always send. The rule lives in
+  // quoteSendRules so the quote editor's Send menu applies exactly the same one.
+  const sendRule = quoteSendBlock({ quote, user, repProfile: salesRepUserData[0], services });
+  const hasPendingCustomItems = sendRule.customItemsPending;
+  const approvalStatus = quote?.approval_status || 'not_required';
+  const sendBlocked = sendRule.approvalBlocked;
   const sendBlockedTitle = sendBlocked ? 'Quote must be approved by an admin before sending' : undefined;
 
   // Use fresh calculated totals for the on-screen display too

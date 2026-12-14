@@ -72,7 +72,8 @@ export default function CustomerSection({ quote, setQuote, readOnly = false, lea
   const { user: currentUser } = useAuth();
   // New UI: once a quote belongs to a lead, moving it to another customer or store is for a
   // sales manager or admin. A quote started blank can still be given its customer and store.
-  const isManager = currentUser?.role === 'admin' || currentUser?.role === 'sales_manager';
+  // Only consultants (role 'user') are locked to the lead's customer and store (O4/O5).
+  const isManager = !!currentUser && currentUser.role !== 'user';
   const lockToLead = !readOnly && !isManager && !!quote.lead_id && !!quote.customer_id && !!(quote.id || quote.created_date);
   const managerNote = lockToLead ? <p className="mt-0.5 text-[10px] leading-tight text-muted-foreground" data-testid="manager-only">Manager or admin only</p> : null;
 

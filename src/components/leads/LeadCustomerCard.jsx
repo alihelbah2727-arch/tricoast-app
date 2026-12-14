@@ -23,7 +23,9 @@ function Shell({ icon: Icon, label, children }) {
 }
 
 /** One value that turns into an input (or a list) when clicked. */
-function Field({ icon, label, value, display, onSave, type = 'text', options = [], placeholder = 'Add', readOnly = false, readOnlyHint, field }) {
+// linkLabel + a tel / email field: also shows a Call / Email link beside the value (the old lead
+// header had tap-to-call and tap-to-email; this keeps them on phones).
+function Field({ icon, label, value, display, onSave, type = 'text', options = [], placeholder = 'Add', readOnly = false, readOnlyHint, field, linkLabel }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value || '');
   const [busy, setBusy] = useState(false);
@@ -75,6 +77,15 @@ function Field({ icon, label, value, display, onSave, type = 'text', options = [
           <span className="min-w-0 break-words">{shown === null && display && current ? display : (current || placeholder)}</span>
           {busy ? <Loader2 className="h-3 w-3 shrink-0 animate-spin text-muted-foreground" /> : !readOnly && <Pencil className="h-3 w-3 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100" />}
         </button>
+      )}
+      {!editing && linkLabel && current && (type === 'tel' || type === 'email') && (
+        <a
+          href={type === 'tel' ? `tel:${String(current).replace(/[^\d+]/g, '')}` : `mailto:${current}`}
+          className="ml-1 inline-block rounded px-1 py-0.5 text-xs font-medium text-primary hover:underline"
+          data-testid={`${field}-link`}
+        >
+          {linkLabel}
+        </a>
       )}
     </Shell>
   );
@@ -150,8 +161,8 @@ export default function LeadCustomerCard({ lead, createdLabel, onSave, leadTypes
 
       <div className="grid grid-cols-1 gap-x-10 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
         <Field field="customer_name" icon={User} label="Name" value={lead.customer_name} onSave={set('customer_name')} />
-        <Field field="phone" icon={Phone} label="Phone" type="tel" value={lead.phone} onSave={set('phone')} />
-        <Field field="email" icon={Mail} label="Email" type="email" value={lead.email} onSave={set('email')} />
+        <Field field="phone" icon={Phone} label="Phone" type="tel" value={lead.phone} onSave={set('phone')} linkLabel="Call" />
+        <Field field="email" icon={Mail} label="Email" type="email" value={lead.email} onSave={set('email')} linkLabel="Email" />
         <AddressField lead={lead} onSave={onSave} />
         <Field field="renovation_type" icon={Hammer} label="Asked for" type="select" options={renovationTypesFor(lead.lead_type)} value={lead.renovation_type} onSave={set('renovation_type')} />
         <Field field="source" icon={Sparkles} label="Came from" type="select" options={sourceOptions(lead.source)} value={lead.source} display={[lead.source, [lead.store_number, lead.store_name].filter(Boolean).join(' · ')].filter(Boolean).join(' · ')} onSave={set('source')} />

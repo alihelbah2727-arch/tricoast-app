@@ -817,7 +817,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                 {currentUser && (
                   <Popover>
                     <PopoverTrigger asChild>
-                      <Button size="sm" variant="outline" title="Have the AI phone this lead now, or add it to the call queue" className="hidden h-8 gap-1.5 text-xs font-semibold sm:inline-flex" data-testid="lead-ai-call">
+                      <Button size="sm" variant="outline" title="Have the AI phone this lead now, or add it to the call queue" className="inline-flex h-8 gap-1.5 text-xs font-semibold" data-testid="lead-ai-call">
                         <PhoneCall className="w-3.5 h-3.5 shrink-0" /> AI call
                       </Button>
                     </PopoverTrigger>
@@ -875,7 +875,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
           {[
             { key: 'overview', label: 'Lead Overview', icon: <FileText className="w-3.5 h-3.5" /> },
             { key: 'edit', label: 'Edit Info', icon: <Pencil className="w-3.5 h-3.5" />, hidden: true },
-            { key: 'ai_calls', label: 'AI Calls', icon: <PhoneCall className="w-3.5 h-3.5" />, hidden: true }, // New UI: AI calling lives behind the "AI call" button in the header for now
+            { key: 'ai_calls', label: 'AI Calls', icon: <PhoneCall className="w-3.5 h-3.5" /> }, // the full call record (recording, transcript, answers); the header "AI call" button has the short summary
             { key: 'email', label: 'Send Email', icon: <Mail className="w-3.5 h-3.5" />, hidden: true },
             { key: 'files', label: 'Files', icon: <Paperclip className="w-3.5 h-3.5" />, badge: (lead.project_photos || []).length + (lead.email_attachments || []).length + (lead.lead_documents || []).length },
             { key: 'emails', label: 'Email Thread', icon: <Inbox className="w-3.5 h-3.5" />, badge: allEmailLogs.length, hidden: true }, // New UI: each quote card shows its own emails

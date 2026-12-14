@@ -3,7 +3,7 @@
 // leave a note for the team), one short confirm step, and the history underneath.
 // The rules for what counts as contact are in src/lib/leadContact.js.
 import React, { useEffect, useMemo, useState } from 'react';
-import { PhoneCall, MessageSquareText, Mail, CalendarClock, CalendarCheck, Users, History, Loader2, Check, ArrowRight, MessageSquare, ChevronDown, X } from 'lucide-react';
+import { PhoneCall, MessageSquareText, Mail, CalendarClock, CalendarCheck, Users, History, Loader2, Check, ArrowRight, MessageSquare, ChevronDown, X, MoreHorizontal } from 'lucide-react';
 import { format, addDays, formatDistanceToNowStrict } from 'date-fns';
 import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
@@ -12,6 +12,7 @@ import ExpandableNote from '@/components/leads/ExpandableNote';
 import { useAllUsers } from '@/lib/useAllUsers';
 import { markCallPreQualified } from '@/lib/leadPreQualification';
 import { formatPersonName } from '@/lib/displayName';
+import ActivityLogComposer from '@/components/leads/ActivityLogComposer';
 import { CALL_OUTCOMES, activityLabel, activityTime, callOutcome, followUpState, isContact, lastContact } from '@/lib/leadContact';
 
 const ACTIONS = [
@@ -40,6 +41,9 @@ const dayLabel = (v) => { const d = new Date(`${String(v).slice(0, 10)}T12:00:00
 // Without it, both are drawn together.
 export default function LeadActivityPanel({ part, lead, currentUser, activities = [], onLogged, onSendEmail, onEmailConsultant, onReachedCustomer, openAction }) {
   const [action, setAction] = useState(null);
+  // "More…": the original activity form, for what the quick bar does not cover (a plain note,
+  // an email sent outside the app, Materials shopping with its calendar booking).
+  const [showOther, setShowOther] = useState(false);
   const [outcome, setOutcome] = useState('spoke');
   const [note, setNote] = useState('');
   const [mentions, setMentions] = useState([]);
@@ -59,7 +63,7 @@ export default function LeadActivityPanel({ part, lead, currentUser, activities 
   const shown = showAll ? main : main.slice(0, 6);
 
   const reset = () => { setAction(null); setOutcome('spoke'); setNote(''); setMentions([]); setSubject(''); setAlsoEmail(false); setFollowDate(iso(addDays(new Date(), 1))); };
-  const pick = (key) => { if (action === key) reset(); else { reset(); setAction(key); } };
+  const pick = (key) => { setShowOther(false); if (action === key) reset(); else { reset(); setAction(key); } };
 
   // Another part of the lead screen can ask for an action to be opened (for example "Send email").
   useEffect(() => { if (openAction?.key) { setAction(openAction.key); document.querySelector('[data-testid="lead-activity-panel"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, [openAction?.at]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -152,7 +156,23 @@ export default function LeadActivityPanel({ part, lead, currentUser, activities 
             <Icon className="h-4 w-4" /> {label}
           </button>
         ))}
+        <button
+          type="button"
+          title="Other things to record: a plain note, an email you sent outside the app, or materials shopping with the customer (booked on the calendar)"
+          aria-pressed={showOther}
+          onClick={() => { reset(); setShowOther((v) => !v); }}
+          className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-2 text-sm font-medium transition-colors ${showOther ? 'border-primary bg-primary text-primary-foreground' : 'bg-background text-foreground hover:bg-muted'}`}
+          data-testid="lead-activity-more"
+        >
+          <MoreHorizontal className="h-4 w-4" /> More…
+        </button>
       </div>
+
+      {showOther && (
+        <div className="mt-3" data-testid="lead-activity-other">
+          <ActivityLogComposer lead={lead} currentUser={currentUser} defaultOpen onLogged={(...a) => { setShowOther(false); onLogged?.(...a); }} />
+        </div>
+      )}
 
       {/* The confirm step for the chosen action */}
       {action && (

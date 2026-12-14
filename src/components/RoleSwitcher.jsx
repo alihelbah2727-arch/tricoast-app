@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Check, UserCircle } from 'lucide-react';
+import { isLocalCopy } from '@/lib/localOnly';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { toast } from 'sonner';
@@ -29,6 +30,7 @@ const ALL_ROLES = Object.keys(ROLE_LABELS);
 // in as any of them, so a role can be tried as a real person with their own work.
 // On the real app these addresses do not exist and the switcher behaves as before.
 async function localAsk(path, method = 'GET', body) {
+  if (!isLocalCopy()) throw new Error('local copy only');
   const r = await fetch(`/api/apps/${path}`, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   if (!r.ok) throw new Error(`Answer ${r.status}`);
   return r.json();

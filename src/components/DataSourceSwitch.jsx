@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Database } from 'lucide-react';
+import { isLocalCopy } from '@/lib/localOnly';
 
 // Local copy only: switch the whole app between the made-up test data and the
 // anonymised copy of live data. The local server answers this address; anywhere
@@ -8,6 +9,7 @@ const URL = '/api/apps/local-data-source';
 const LABEL = { test: 'Test data', 'live-copy': 'Live copy' };
 
 async function ask(method, body) {
+  if (!isLocalCopy()) throw new Error('local copy only');
   const r = await fetch(URL, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || `Answer ${r.status}`);
   return r.json();

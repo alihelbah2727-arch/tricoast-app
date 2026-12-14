@@ -156,6 +156,9 @@ const AuthenticatedApp = () => {
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
       <Route element={<Layout />}>
         <Route path="/" element={<PullToRefresh><HomePage /></PullToRefresh>} />
+        {/* New UI: a consultant's old dashboard (sold-job progress / Job Search, approvals, cycle time),
+            reached from the account menu now that their home page is Today. */}
+        <Route path="/dashboard" element={<PullToRefresh><Dashboard /></PullToRefresh>} />
         <Route path="/metrics" element={<Metrics />} />
         <Route path="/metrics/:section" element={<Metrics />} />
         <Route path="/quote/:id" element={<QuoteBuilder />} />

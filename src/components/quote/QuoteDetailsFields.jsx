@@ -28,8 +28,9 @@ export default function QuoteDetailsFields({
   renoTypes, canadianRegions,
   missingFields,
 }) {
-  // canEditRep is true for a sales manager or an admin (set in QuoteBuilder).
-  const isManager = !!canEditRep;
+  // New UI locks (open questions O4/O5) are for consultants only. Every other office role
+  // (admin, sales manager, finance, contract admin, scheduling...) keeps the old editing rights.
+  const isManager = !!canEditRep || !isSalesRep;
   const wasSent = quote.status === 'Sent' || !!quote.last_sent_at;
   const lockDate = (isSold && !isAdmin) || (!isManager && !!quote.quote_date);
   const lockStatus = (isSold && !isAdmin) || !isManager;

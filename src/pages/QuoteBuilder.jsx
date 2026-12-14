@@ -14,7 +14,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useLanguage } from '@/lib/LanguageContext';
 import useFrenchDomTranslation from '@/lib/i18n/useFrenchDomTranslation';
-import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch, AlertCircle, CheckCircle2, PenLine, Wand2, BellRing, Upload, FileText, GitMerge, MoreHorizontal, UserCircle, Mail, Lock } from 'lucide-react';
+import { Send, FileSignature, Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch, AlertCircle, CheckCircle2, PenLine, Wand2, BellRing, Upload, FileText, GitMerge, MoreHorizontal, UserCircle, Mail, Lock } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuLabel } from '@/components/ui/dropdown-menu';
 import DrawingPad from '@/components/leads/DrawingPad';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
@@ -62,6 +62,8 @@ import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
 import ServiceCatalogDialog from '@/components/quote/ServiceCatalogDialog';
 import QuoteStillNeeded from '@/components/quote/QuoteStillNeeded';
 import CustomerViewDialog from '@/components/quote/CustomerViewDialog';
+import ApprovalsPanel from '@/components/quote/ApprovalsPanel';
+import { quoteSendBlock } from '@/lib/quoteSendRules';
 import SoldReviewBanner from '@/components/quote/SoldReviewBanner';
 import { quoteRequirements } from '@/lib/quoteRequirements';
 import QuoteEngagementWidget from '@/components/quote/QuoteEngagementWidget';
@@ -159,14 +161,17 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
     if (sectionId === 'reporting') setReportingOpen(true);
     // approvals, attachments, notes have no collapsible to open
     // Mark customer-reply notifications as read when the Communication tab is opened
-    if (sectionId === 'communication') {
-      const now = new Date().toISOString();
-      try { localStorage.setItem(lastSeenKey, now); } catch {}
-      setLastSeenRepliesAt(now);
-      if (unreadReplies.length > 0) {
-        Promise.all(unreadReplies.map(n => base44.entities.Notification.update(n.id, { read: true }).catch(() => {})))
-          .then(() => refetchUnreadReplies());
-      }
+    if (sectionId === 'communication') markRepliesSeen();
+  };
+  // Clears the "new customer replies" count. Called by the old Communication tab and by the new
+  // UI's More → Emails, which replaced that tab.
+  const markRepliesSeen = () => {
+    const now = new Date().toISOString();
+    try { localStorage.setItem(lastSeenKey, now); } catch {}
+    setLastSeenRepliesAt(now);
+    if (unreadReplies.length > 0) {
+      Promise.all(unreadReplies.map(n => base44.entities.Notification.update(n.id, { read: true }).catch(() => {})))
+        .then(() => refetchUnreadReplies());
     }
   };
   const [saving, setSaving] = useState(false);
@@ -239,6 +244,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
   const afsAddonId = addonIdProp !== undefined ? addonIdProp : (searchParams.get('addonId') || undefined);
   const [showCatalogPanel, setShowCatalogPanel] = useState(false);
   const [showPreviewSaveDialog, setShowPreviewSaveDialog] = useState(false);
+  const [previewTarget, setPreviewTarget] = useState(''); // where the save prompt continues to (Send menu)
 
   const handleTopCondoToggle = (v) => {
     if (v) {
@@ -1617,7 +1623,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
             data-testid="customer-view-button"
             title={hideprices
               ? 'Customer view is on: prices are hidden on this screen. Click to turn it off and show prices again.'
-              : 'See the quote as the customer does, and send it from there. Saves the quote, opens the quotation, and hides the prices on this screen until you turn it off.'}
+              : 'See the quote as the customer does. Saves the quote, opens the quotation, and hides the prices on this screen until you turn it off. To send it, use Send.'}
             onClick={async () => {
               if (hideprices) { setHideprices(false); setCustomerViewOpen(false); return; }
               setHideprices(true);
@@ -1635,6 +1641,46 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
               Show it again
             </Button>
           )}
+
+          {/* New UI: Send. The editor's Preview button was replaced by Customer view, which shows no
+              buttons, so the sending actions live here. Each opens the Preview screen with the matching
+              send window already open; the same send rule as the Preview screen's buttons applies
+              (src/lib/quoteSendRules.js). Unsaved changes get the usual save prompt first. */}
+          {!isNew && (() => {
+            const sendRule = quoteSendBlock({ quote, user, repProfile: salesRepUser, services: serviceItems });
+            const sentBefore = ['Sent', 'Sold', 'Sold Paid in Full'].includes(quote.status) || !!quote.last_sent_at;
+            const goPreview = (query = '') => {
+              const path = `/quote-preview/${id}${query}`;
+              if (hasUnsavedChanges) { setPreviewTarget(path); setShowPreviewSaveDialog(true); } else navigate(path);
+            };
+            return (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" className="gap-2" data-testid="send-menu" disabled={saving}>
+                    <Send className="w-4 h-4" /> Send <ChevronDown className="w-3.5 h-3.5 opacity-60" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-72">
+                  {sendRule.blocked && (
+                    <DropdownMenuLabel className="text-xs font-normal text-amber-700" data-testid="send-blocked-reason">
+                      Can't send yet: {sendRule.reason}.
+                    </DropdownMenuLabel>
+                  )}
+                  <DropdownMenuItem disabled={sendRule.blocked} onClick={() => goPreview('?send=quote')} className="gap-2" data-testid="send-menu-quote">
+                    <Send className="w-4 h-4" /> {sentBefore ? 'Send quote again' : 'Send quote to customer'}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem disabled={sendRule.blocked} onClick={() => goPreview('?send=contract')} className="gap-2" data-testid="send-menu-contract">
+                    <FileSignature className="w-4 h-4" /> Send contract to sign
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => goPreview()} className="items-start gap-2" data-testid="send-menu-preview" title="The full Preview screen: French version, documents, signed-contract upload, contract print, links and Outlook drafts.">
+                    <Eye className="mt-0.5 w-4 h-4 shrink-0" />
+                    <span>Preview screen<span className="block text-[11px] text-muted-foreground">French, documents, signed-contract upload, print, links</span></span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            );
+          })()}
 
           {/* Merge Quotes — hidden for now; set MERGE_QUOTES_ENABLED to true to restore */}
           {MERGE_QUOTES_ENABLED && !isNew && (isAdmin || isSalesRep) && !isSold && (
@@ -1698,8 +1744,8 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
             </Button>
           )}
 
-          {/* New UI: the separate Preview button was removed. "Customer view" shows the same sheet, with
-              the language switch, documents and the sending actions on it. */}
+          {/* New UI: the separate Preview button was removed. "Customer view" shows the sheet only;
+              sending and the rest of the Preview screen are under the Send button. */}
 
           {/* Send for Approval — voluntary consultant-initiated review, routes to Approvals → Quote Approvals */}
           {!isNew && !isAdmin && !repRequiresApproval && quote.status !== 'Cancelled' && (quoteApprovalStatus === 'not_required' || quoteApprovalStatus === 'rejected') && (
@@ -1765,7 +1811,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
                 )}
                 <DropdownMenuSeparator />
                 <DropdownMenuLabel className="text-xs text-muted-foreground">This quote's records</DropdownMenuLabel>
-                <DropdownMenuItem onClick={() => setToolOpen('emails')} className="items-start gap-2" title="Every email sent to and received from the customer about this quote, with quick replies." data-testid="more-emails">
+                <DropdownMenuItem onClick={() => { setToolOpen('emails'); markRepliesSeen(); }} className="items-start gap-2" title="Every email sent to and received from the customer about this quote, with quick replies." data-testid="more-emails">
                   <Mail className="mt-0.5 w-4 h-4 shrink-0" />
                   <span>
                     <span className="block">Emails{newReplyCount > 0 ? ` · ${newReplyCount} new repl${newReplyCount === 1 ? 'y' : 'ies'}` : ''}</span>
@@ -1781,6 +1827,13 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
                     </span>
                   </DropdownMenuItem>
                 )}
+                <DropdownMenuItem onClick={() => setToolOpen('ready')} className="items-start gap-2" title="The old Approvals & Dependencies checklist: consultant and customer signatures, sold, hand-typed lines approved, drawing or photo." data-testid="more-ready">
+                  <CheckCircle2 className="mt-0.5 w-4 h-4 shrink-0" />
+                  <span>
+                    <span className="block">Ready to schedule?</span>
+                    <span className="block text-[11px] leading-snug text-muted-foreground">Signatures, sold, approvals, drawings</span>
+                  </span>
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setToolOpen('history')} className="items-start gap-2" title="The record of hand-typed lines on this quote: who added them, and who approved or rejected them." data-testid="more-history">
                   <ClipboardList className="mt-0.5 w-4 h-4 shrink-0" />
                   <span>
@@ -1856,6 +1909,14 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
         t={t}
         label={label}
       />
+
+      {/* Commission override warning (was on the old Approvals & Dependencies card) */}
+      {!isNew && isAdmin && quote.commission_override_by_finance && (
+        <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs text-amber-800" data-testid="commission-override-warning">
+          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span><span className="font-semibold">Commission override active.</span> {quote.documentation_notes || 'An admin override was applied.'}</span>
+        </div>
+      )}
 
       {/* Pending Custom Items Banner */}
       {hasPendingCustomItems && (
@@ -2167,8 +2228,9 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
       )}
 
       {/* Contract Value Lock — original / approved changes / credits / revised.
-          New UI: only shown once the value is locked (or to an admin on a sold job that should have a lock). */}
-      {!isNew && (contractLock || (isAdmin && isSold)) && (
+          New UI: only shown once the value is locked, or to admin / finance / contract admin when the
+          quote can be locked (sold, customer signed, or signed contract uploaded), so "Lock now" stays reachable. */}
+      {!isNew && (contractLock || (isAdmin && (isSold || !!quote.customer_signature || !!quote.signed_contract_url))) && (
         <ContractValueLockPanel
           quote={quote}
           lock={contractLock}
@@ -2253,14 +2315,16 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
           <DialogContent className="max-h-[88vh] w-[96vw] max-w-5xl overflow-y-auto">
             <DialogHeader>
               <DialogTitle>
-                {toolOpen === 'emails' ? 'Emails about this quote' : toolOpen === 'versions' ? 'Version history' : t('builder.section.customHistory')}
+                {toolOpen === 'emails' ? 'Emails about this quote' : toolOpen === 'versions' ? 'Version history' : toolOpen === 'ready' ? 'Ready to schedule?' : t('builder.section.customHistory')}
               </DialogTitle>
               <DialogDescription>
                 {toolOpen === 'emails' && 'Everything sent to and received from the customer about this quote.'}
                 {toolOpen === 'versions' && 'Saved copies of this quote. Restoring one replaces the current quote with that copy and saves at once.'}
                 {toolOpen === 'history' && 'Hand-typed lines on this quote, and who approved or rejected them.'}
+                {toolOpen === 'ready' && 'What this job still needs before it can be scheduled.'}
               </DialogDescription>
             </DialogHeader>
+            {toolOpen === 'ready' && <ApprovalsPanel quote={quote} serviceItems={serviceItems} existingAttachments={existingAttachments} isAdmin={isAdmin} />}
             {toolOpen === 'emails' && <QuoteEmailChain quoteId={id} quoteNumber={quote.quote_number} quoteRecord={quoteRecord} />}
             {toolOpen === 'versions' && (
               <div className="space-y-3">
@@ -2474,7 +2538,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
             <AlertDialogCancel onClick={() => setShowPreviewSaveDialog(false)}>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-secondary text-secondary-foreground hover:bg-secondary/80"
-              onClick={() => { setShowPreviewSaveDialog(false); navigate(`/quote-preview/${id}`); }}
+              onClick={() => { setShowPreviewSaveDialog(false); navigate(previewTarget || `/quote-preview/${id}`); }}
             >
               {t('builder.dlg.previewNoSave')}
             </AlertDialogAction>
@@ -2482,7 +2546,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
               onClick={async () => {
                 setShowPreviewSaveDialog(false);
                 const saved = await saveQuote();
-                if (saved) navigate(`/quote-preview/${id}`);
+                if (saved) navigate(previewTarget || `/quote-preview/${id}`);
               }}
             >
               {t('builder.dlg.savePreview')}

@@ -53,7 +53,8 @@ function NavLink({ path, className, onClick, children }) {
 // Nav groups definition — each group can be a direct link or a dropdown
 // `label` stays as the English fallback; `labelKey` is the reviewed translation
 // key the nav is rendered from, so switching language re-renders in place.
-const CONSULTANT_MENU = new Set(['/', '/leads', '/quotes', '/master-calendar', '/my-money']);
+// Messages stays in a consultant's menu: it carries the unread mentions / comments badge.
+const CONSULTANT_MENU = new Set(['/', '/leads', '/quotes', '/messages', '/master-calendar', '/my-money']);
 
 const NAV_GROUPS = [
   { type: 'link', path: '/', label: 'Dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
@@ -537,6 +538,12 @@ export default function Layout() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
                   <DropdownMenuItem onClick={() => navigate('/profile')}><UserCircle className="mr-2 h-4 w-4" />My profile &amp; password</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate(`/sales-rep/${encodeURIComponent(user?.email || '')}`)} data-testid="account-sales-profile"><UserCheck className="mr-2 h-4 w-4" />My sales profile</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/dashboard')} data-testid="account-dashboard"><LayoutDashboard className="mr-2 h-4 w-4" />My dashboard &amp; job progress</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/signed-contracts')} data-testid="account-signed-contracts"><FileSignature className="mr-2 h-4 w-4" />Signed contracts</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/ai-calling')} data-testid="account-ai-calling"><Workflow className="mr-2 h-4 w-4" />AI calling</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/email-logs')} data-testid="account-email-logs"><Mail className="mr-2 h-4 w-4" />Email logs</DropdownMenuItem>
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => navigate('/resources')}><FolderOpen className="mr-2 h-4 w-4" />Documents &amp; SOPs</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate('/support')}><Headphones className="mr-2 h-4 w-4" />Help &amp; support</DropdownMenuItem>
                   <DropdownMenuSeparator />
