@@ -12,7 +12,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { exportBillableReportPdf } from '@/lib/exportBillableReportPdf';
 import { buildCommissionRollup } from '@/lib/commissionRollup';
 import { kpiSoldDate, soldJobRevenue } from '@/lib/kpiDefinitions';
-import { paymentShares, paymentCommission, isPaymentLate, LATE_RULES } from '@/lib/consultantCommission';
+import { paymentShares, paymentCommission, paymentFlag, LATE_RULES } from '@/lib/consultantCommission';
 
 const CURRENT_YEAR = new Date().getFullYear();
 const CURRENT_MONTH = new Date().getMonth();
@@ -313,7 +313,7 @@ export default function CommissionTracker({ mode = 'tracker' }) {
     const jobs = live.filter((q) => { if (!start) return true; const d = kpiSoldDate(q); return d && d >= start; });
     // commission_paid_N is what finance has paid out (its "Mark Paid"), not what is owed.
     // The job and its sold add-ons each count their own commission, split per customer payment.
-    let paid = 0, awaiting = 0, ready = 0, waiting = 0, late = 0;
+    let paid = 0, awaiting = 0, ready = 0, waiting = 0, late = 0, check = 0;
     for (const q of jobs) {
       const docs = [q, ...rollup.addOnsFor(q.id).map((a) => a.quote).filter(isSoldDoc)];
       for (const d of docs) {
@@ -323,7 +323,8 @@ export default function CommissionTracker({ mode = 'tracker' }) {
           const c = paymentCommission(r, p.num, shares[i]);
           paid += c.paid; awaiting += c.awaiting; ready += c.ready; waiting += c.waiting;
           // An add-on with no start date of its own follows the main job's.
-          if (c.waiting && isPaymentLate(d, p.num, now, q.job_start_date)) late += c.waiting;
+          const flag = c.waiting ? paymentFlag(d, p.num, now, q.job_start_date) : null;
+          if (flag === 'late') late += c.waiting; else if (flag === 'check') check += c.waiting;
         });
       }
     }
@@ -340,7 +341,7 @@ export default function CommissionTracker({ mode = 'tracker' }) {
     }
     const soldValue = jobs.reduce((n, q) => n + soldJobRevenue(q), 0);
     return {
-      jobList: jobs, jobs: jobs.length, soldValue, earned, paid, awaiting, ready, waiting, late, notDue: waiting - late, months,
+      jobList: jobs, jobs: jobs.length, soldValue, earned, paid, awaiting, ready, waiting, late, check, notDue: waiting - late - check, months,
       avgJob: jobs.length ? soldValue / jobs.length : 0,
       rate: soldValue ? (earned / soldValue) * 100 : 0,
     };
@@ -522,6 +523,7 @@ export default function CommissionTracker({ mode = 'tracker' }) {
       ready: { text: 'ready to bill', tone: 'font-semibold text-amber-700 dark:text-amber-300' },
       waiting: { text: 'not due yet', tone: 'text-muted-foreground' },
       late: { text: 'late', tone: 'font-semibold text-rose-600 dark:text-rose-400' },
+      check: { text: 'check job', tone: 'font-semibold text-amber-700 dark:text-amber-300', title: 'The job started over 3 months ago (or was sold over 4 months ago with no start date) and this payment is still open. It was probably not closed properly: check with finance or the project manager.' },
     };
     const stateOf = (q, num) => {
       const shares = paymentShares(q.report, docTotalById[q.id] || 0);
@@ -529,7 +531,8 @@ export default function CommissionTracker({ mode = 'tracker' }) {
       if (c.state === 'paid' && Math.abs(c.differs) >= 1) {
         return { ...STATE.paid, text: 'paid *', title: `Finance paid $${formatCurrency(c.paid)}; the expected share was $${formatCurrency(c.share)}` };
       }
-      if (c.state === 'waiting' && isPaymentLate(q, num)) return STATE.late;
+      const flag = c.state === 'waiting' ? paymentFlag(q, num) : null;
+      if (flag) return STATE[flag];
       return STATE[c.state];
     };
 
@@ -558,9 +561,10 @@ export default function CommissionTracker({ mode = 'tracker' }) {
           </p>
           <ol className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4" data-testid="commission-parts">
             <Stage step={1} who="With the customer" testid="stage-customer"
-              help={`Commission on customer payments that haven't come in yet. Late is a rule of thumb (the app stores no due dates): the deposit ${LATE_RULES.depositDays} days after signing, the start payment once the job start date has passed, the final payment ${LATE_RULES.finalDaysAfterStart} days after the start. A job with no start date counts as not due yet.`}>
+              help={`Commission on customer payments that haven't come in yet. The app stores no due dates and no completion date, so these are rules of thumb. Late: the deposit ${LATE_RULES.depositDays} days after signing, the start payment once the job start date has passed. The final payment is never called late, because the app can't tell the job is finished. Check job: the job started over ${Math.round(LATE_RULES.checkDaysAfterStart / 30)} months ago (or was sold over ${Math.round(LATE_RULES.checkDaysAfterSaleNoStart / 30)} months ago with no start date) and payments are still open, so it was probably not closed properly.`}>
               <StageLine label="Not due yet" value={money.notDue} />
               <StageLine label="Late" value={money.late} tone={money.late > 0.5 ? 'text-rose-600 dark:text-rose-400' : ''} />
+              <StageLine label="Check job" value={money.check} tone={money.check > 0.5 ? 'text-amber-700 dark:text-amber-300' : ''} />
             </Stage>
             <Stage step={2} who="Your turn" highlight={money.ready > 0.5} testid="stage-you"
               help="The customer paid and finance verified it, so your share is owed to you. Bill it: tick the payments below and send your invoice or the billable report. Billing is open all of the week before a pay week, and on the Monday of the pay week.">

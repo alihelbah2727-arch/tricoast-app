@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { paymentShares, paymentCommission, canBillPayment, summariseCommission, isPaymentLate } from '../src/lib/consultantCommission.js';
+import { paymentShares, paymentCommission, canBillPayment, summariseCommission, isPaymentLate, paymentFlag } from '../src/lib/consultantCommission.js';
 
 describe('paymentShares', () => {
   it('uses 40/40/20 when no customer payment amounts are recorded', () => {
@@ -46,24 +46,33 @@ describe('summariseCommission', () => {
   });
 });
 
-describe('isPaymentLate', () => {
+describe('paymentFlag', () => {
   const now = new Date('2026-12-13T12:00:00');
   it('deposit is late more than 14 days after signing', () => {
-    expect(isPaymentLate({ sold_date: '2026-11-20' }, 1, now)).toBe(true);
-    expect(isPaymentLate({ sold_date: '2026-12-05' }, 1, now)).toBe(false);
+    expect(paymentFlag({ sold_date: '2026-11-20' }, 1, now)).toBe('late');
+    expect(paymentFlag({ sold_date: '2026-12-05' }, 1, now)).toBe(null);
     expect(isPaymentLate({ customer_signature_date: '2026-11-01' }, 1, now)).toBe(true);
   });
-  it('second payment is late once the job start date has passed', () => {
-    expect(isPaymentLate({ job_start_date: '2026-12-10' }, 2, now)).toBe(true);
-    expect(isPaymentLate({ job_start_date: '2026-12-20' }, 2, now)).toBe(false);
+  it('start payment is late once the job start date has passed', () => {
+    expect(paymentFlag({ job_start_date: '2026-12-10' }, 2, now)).toBe('late');
+    expect(paymentFlag({ job_start_date: '2026-12-20' }, 2, now)).toBe(null);
   });
-  it('final payment is late 30 days after the start', () => {
-    expect(isPaymentLate({ job_start_date: '2026-11-01' }, 3, now)).toBe(true);
-    expect(isPaymentLate({ job_start_date: '2026-11-25' }, 3, now)).toBe(false);
+  it('the final payment is never late: the app cannot tell the job is finished', () => {
+    expect(paymentFlag({ job_start_date: '2026-11-01' }, 3, now)).toBe(null);
+    expect(isPaymentLate({ job_start_date: '2026-10-01' }, 3, now)).toBe(false);
   });
-  it('no date to go on means not due yet; add-ons can use the main job start', () => {
-    expect(isPaymentLate({}, 1, now)).toBe(false);
-    expect(isPaymentLate({}, 2, now)).toBe(false);
-    expect(isPaymentLate({}, 2, now, '2026-12-01')).toBe(true);
+  it('a job started over 3 months ago with payments open is flagged to check', () => {
+    expect(paymentFlag({ job_start_date: '2026-09-01' }, 3, now)).toBe('check');
+    expect(paymentFlag({ job_start_date: '2026-09-20' }, 3, now)).toBe(null);
+  });
+  it('with no start date, a job sold over 4 months ago with payments open is flagged to check', () => {
+    expect(paymentFlag({ sold_date: '2026-07-01' }, 2, now)).toBe('check');
+    expect(paymentFlag({ sold_date: '2026-07-01' }, 3, now)).toBe('check');
+    expect(paymentFlag({ sold_date: '2026-10-01' }, 3, now)).toBe(null);
+  });
+  it('no dates at all: not due yet; add-ons can use the main job start', () => {
+    expect(paymentFlag({}, 1, now)).toBe(null);
+    expect(paymentFlag({}, 3, now)).toBe(null);
+    expect(paymentFlag({}, 2, now, '2026-12-01')).toBe('late');
   });
 });

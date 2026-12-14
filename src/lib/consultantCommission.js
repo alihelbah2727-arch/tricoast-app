@@ -73,11 +73,14 @@ export function summariseCommission(docs = []) {
   return sum;
 }
 
-// When a customer payment counts as late. The app stores no due dates, so these are
-// rules of thumb (owner, 2026-12-13): the deposit is due at signing, the second payment
-// when the job starts, the final one at completion (no completion date is stored, so
-// 30 days after the start). Payments with no date to go on count as not due yet.
-export const LATE_RULES = { depositDays: 14, finalDaysAfterStart: 30 };
+// When an open customer payment needs attention. The app stores no due dates and no completion
+// date, so these are rules of thumb (owner, 2026-12-13):
+//  - late: the deposit 14 days after signing; the start payment once the job start date has passed.
+//  - check: the final payment is never called late (the app can't tell the job is finished), but a
+//    job that started more than 3 months ago, or was sold more than 4 months ago with no start date,
+//    and still has payments open was probably not closed properly, so it is flagged to check.
+// Anything else is not due yet.
+export const LATE_RULES = { depositDays: 14, checkDaysAfterStart: 90, checkDaysAfterSaleNoStart: 120 };
 
 const daysSince = (d, now) => {
   if (!d) return null;
@@ -85,12 +88,20 @@ const daysSince = (d, now) => {
   return Number.isNaN(t.getTime()) ? null : (now - t) / 86400000;
 };
 
-/** True when customer payment `num` on this job is past when it is normally due. */
-export function isPaymentLate(quote, num, now = new Date(), startFallback = null) {
+/** 'late' | 'check' | null for open customer payment `num` on this job. */
+export function paymentFlag(quote, num, now = new Date(), startFallback = null) {
   const sold = quote?.sold_date || quote?.customer_signature_date;
   const start = quote?.job_start_date || startFallback;
-  if (num === 1) { const d = daysSince(sold, now); return d != null && d > LATE_RULES.depositDays; }
-  const d = daysSince(start, now);
-  if (d == null) return false;
-  return num === 2 ? d > 0 : d > LATE_RULES.finalDaysAfterStart;
+  const sinceSold = daysSince(sold, now);
+  const sinceStart = daysSince(start, now);
+  if (num === 1 && sinceSold != null && sinceSold > LATE_RULES.depositDays) return 'late';
+  if (num === 2 && sinceStart != null && sinceStart > 0) return 'late';
+  const stale = sinceStart != null ? sinceStart > LATE_RULES.checkDaysAfterStart
+    : sinceSold != null && sinceSold > LATE_RULES.checkDaysAfterSaleNoStart;
+  return num !== 1 && stale ? 'check' : null;
+}
+
+/** True when the payment is late by the rules above (never the final payment). */
+export function isPaymentLate(quote, num, now = new Date(), startFallback = null) {
+  return paymentFlag(quote, num, now, startFallback) === 'late';
 }

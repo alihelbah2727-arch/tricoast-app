@@ -262,7 +262,7 @@ Finance pays most commission without an invoice in the app (246 payments). The i
 - **Ready to bill**: verified, not billed, nothing paid out.
 - **Waiting on customer.**
 
-A payment finance has already paid out can no longer be selected for billing. The billable report shows the owed share instead of $0. The invoice *emails* still come from the backend functions above, so they still show $0 until those are changed.
+A payment finance has already paid out can no longer be selected for billing. The billable report shows the owed share instead of $0. The invoice *emails* still come from the backend functions above, so they still show $0 until those are changed. The Test Lab reproduces this for the single invoice (F04) and for the billable report the Commission page sends (F29). Live System Log L35; what live shows about payouts is L34.
 
 On the copy, a third of recorded payouts (117 of 346) differ from the computed share: 59 are lower and 58 are higher. The page counts what finance paid and marks those "paid *". It does not show any gap as still owed.
 
