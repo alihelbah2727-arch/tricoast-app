@@ -22,13 +22,13 @@ const isContractSigned = (q) =>
   !!(q && ((q.rep_signature && q.rep_signature_date && q.customer_signature && q.customer_signature_date) || q.signed_contract_url));
 
 const STATUS_COLORS = {
-  'New':              'bg-blue-50 text-blue-700 border-blue-200',
-  'Pending':          'bg-amber-50 text-amber-700 border-amber-200',
-  'Sent':             'bg-purple-50 text-purple-700 border-purple-200',
-  'Sold':             'bg-emerald-50 text-emerald-700 border-emerald-200',
-  'Sold Paid in Full':'bg-emerald-100 text-emerald-800 border-emerald-300',
-  'Merged':           'bg-slate-100 text-slate-600 border-slate-200',
-  'Cancelled':        'bg-red-50 text-red-600 border-red-200',
+  'New':              'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800',
+  'Pending':          'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800',
+  'Sent':             'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800',
+  'Sold':             'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800',
+  'Sold Paid in Full':'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-900/50 dark:text-emerald-200 dark:border-emerald-700',
+  'Merged':           'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+  'Cancelled':        'bg-red-50 text-red-600 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800',
 };
 
 export default function QuoteRow({
@@ -207,7 +207,7 @@ export default function QuoteRow({
               ))}</SelectContent>
             </Select>
           ) : (
-            <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${q.status === 'Sold Paid in Full' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>{q.status}</span>
+            <span data-testid="quote-status-readonly" className={`inline-flex items-center px-2 py-0.5 rounded border text-xs font-medium ${STATUS_COLORS[q.status] || 'bg-muted text-foreground border-input'}`}>{q.status}</span>
           )}
         </div>
       </td>

@@ -17,6 +17,24 @@ import { useLanguage } from '@/lib/LanguageContext';
 // item statuses, so both are normalised to the pill labels.
 const QUOTE_STATUS_LABEL = { pending_approval: 'Pending', approved: 'Approved', rejected: 'Rejected' };
 const FILTERS = ['All', 'Pending', 'Approved', 'Rejected'];
+const LINE_STATUSES = ['Pending', 'Approved', 'Rejected'];
+const QUOTE_FIELDS = ['id', 'quote_number', 'customer_name', 'total', 'approval_status', 'approval_requested_at', 'approved_at', 'approved_by'];
+const LINE_FIELDS = ['id', 'quote_id', 'line_item_name', 'unit_price', 'quantity', 'approval_status', 'created_date', 'approved_at', 'approved_by'];
+
+// The SDK returns a list, or { items } when options are passed.
+const asList = (p) => (Array.isArray(p) ? p : (p?.items || []));
+
+// New UI: a long id list in one request is slow on Base44 (a 198-id read took 20 s);
+// batches of 25 in parallel are fast.
+async function linesForQuotes(quoteIds) {
+  const batches = [];
+  for (let i = 0; i < quoteIds.length; i += 25) batches.push(quoteIds.slice(i, i + 25));
+  const parts = await Promise.all(batches.map((ids) => base44.entities.ServiceLineItem.filter(
+    { quote_id: { $in: ids }, is_custom: true, approval_status: { $in: LINE_STATUSES } },
+    { limit: 500, fields: LINE_FIELDS },
+  )));
+  return parts.map(asList).flat();
+}
 
 const fmtDate = (value) => {
   if (!value) return '—';
@@ -33,25 +51,18 @@ export default function MyApprovalsPanel({ user }) {
     queryKey: ['myApprovalSubmissions', user?.email],
     enabled: !!user?.email,
     queryFn: async () => {
-      const [items, quoteRequests] = await Promise.all([
-        base44.entities.ServiceLineItem.filter(
-          { approval_status: { $in: ['Pending', 'Approved', 'Rejected'] } },
-          { sort: '-updated_date', limit: 500 }
-        ),
-        base44.entities.Quote.filter(
-          { approval_status: { $in: ['pending_approval', 'approved', 'rejected'], sales_rep_email: user.email } },
-          { sort: '-approval_requested_at', limit: 100 }
-        ),
-      ]);
-
-      // Only my own submissions: line items I created, plus quotes I requested approval on.
-      const mine = (items || []).filter(i => i.created_by_id === user.id);
-      const quoteIds = [...new Set([
-        ...mine.map(i => i.quote_id),
-        ...(quoteRequests || []).map(q => q.id),
-      ].filter(Boolean))];
-      const quotes = quoteIds.length ? await base44.entities.Quote.filter({ id: { $in: quoteIds } }) : [];
-      const quoteMap = new Map(quotes.map(q => [q.id, q]));
+      // New UI fix (2026-12-14, Test Lab QA02 and QA04): the old search put the email inside the
+      // status condition, so it found no quote requests, and it read only the newest 500 custom
+      // lines of the whole company and kept the ones this user created. Most custom lines are
+      // created by the system account when the quote is saved, so they never matched. Now: this
+      // consultant's quotes, then the custom lines on them.
+      const myQuotes = asList(await base44.entities.Quote.filter(
+        { sales_rep_email: user.email },
+        { sort: '-created_date', limit: 2000, fields: QUOTE_FIELDS },
+      ));
+      const quoteMap = new Map((myQuotes || []).map(q => [q.id, q]));
+      const mine = await linesForQuotes([...quoteMap.keys()]);
+      const quoteRequests = (myQuotes || []).filter(q => QUOTE_STATUS_LABEL[q.approval_status]);
 
       const itemRows = mine
         .filter(i => quoteMap.has(i.quote_id))
@@ -118,9 +129,9 @@ export default function MyApprovalsPanel({ user }) {
 
       <div className="grid grid-cols-3 gap-2">
         {[
-          { label: 'Pending', tone: 'text-amber-700 bg-amber-50 border-amber-200' },
-          { label: 'Approved', tone: 'text-emerald-700 bg-emerald-50 border-emerald-200' },
-          { label: 'Rejected', tone: 'text-red-700 bg-red-50 border-red-200' },
+          { label: 'Pending', tone: 'text-amber-700 bg-amber-50 border-amber-200 dark:text-amber-300 dark:bg-amber-950/40 dark:border-amber-800' },
+          { label: 'Approved', tone: 'text-emerald-700 bg-emerald-50 border-emerald-200 dark:text-emerald-300 dark:bg-emerald-950/40 dark:border-emerald-800' },
+          { label: 'Rejected', tone: 'text-red-700 bg-red-50 border-red-200 dark:text-red-300 dark:bg-red-950/40 dark:border-red-800' },
         ].map(tile => (
           <div key={tile.label} className={`rounded-lg border px-3 py-2 ${tile.tone}`}>
             <p className="text-[10px] font-semibold uppercase tracking-wide opacity-80">{tile.label}</p>

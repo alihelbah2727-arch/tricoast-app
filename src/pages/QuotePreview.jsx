@@ -351,7 +351,10 @@ export default function QuotePreview({ id: propId, embedded, onExit, customerVie
     await base44.entities.Quote.update(id, {
       approval_status: 'approved',
       approved_by: user?.email,
-      approval_requested_at: new Date().toISOString(),
+      // New UI fix (2026-12-14, Test Lab QA06): record when it was approved. This used to
+      // overwrite approval_requested_at (when the consultant asked) and leave approved_at empty,
+      // so no approved quote on live has an approval date and the waiting time is lost.
+      approved_at: new Date().toISOString(),
     });
     queryClient.invalidateQueries({ queryKey: ['quote', id] });
     setApprovingQuote(false);

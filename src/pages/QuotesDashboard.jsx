@@ -4,7 +4,7 @@ import { useQuery, useInfiniteQuery, useMutation, useQueryClient, keepPreviousDa
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, FileText, GitMerge, EyeOff, Eye, PenLine, Activity, Hammer, Wand2, MoreVertical, LayoutTemplate, ChevronDown, ChevronRight, ChevronsDownUp, Layers, Loader2, MinusCircle, Trash2, Archive, ClipboardList } from 'lucide-react';
+import { Plus, Search, FileText, GitMerge, PenLine, Activity, Hammer, Wand2, MoreVertical, LayoutTemplate, ChevronDown, ChevronRight, ChevronsDownUp, Layers, Loader2, MinusCircle, Trash2, Archive, ClipboardList } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
@@ -759,6 +759,23 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
     toast.success(`${rows.length} customer${rows.length === 1 ? '' : 's'} exported`);
   };
 
+  // New UI (owner, 2026-12-14): Inactive, Auto-Archived, Trash and Deleted Archive are one
+  // "Closed & archived" view, with a row to pick which list. Each role keeps the lists it had.
+  const closedKinds = [
+    !isDataAdmin && !isSalesRep && !isConsultant && { id: 'inactive', label: t('quotes.inactiveQuotes') },
+    (isAdmin || isSalesManager || isConsultant || isSalesRep) && { id: 'archived', label: t('quotes.autoArchived') },
+    (isAdmin || isSalesManager) && { id: 'trash', label: t('quotes.trash') },
+    isAdmin && { id: 'deleted', label: t('quotes.deletedArchive') },
+  ].filter(Boolean);
+  const closedView = showInactive ? 'inactive' : showLifecycleArchived ? 'archived' : showLifecycleTrash ? 'trash' : showDeleted ? 'deleted' : null;
+  const openClosed = (kind) => {
+    setShowInactive(kind === 'inactive');
+    setShowLifecycleArchived(kind === 'archived');
+    setShowLifecycleTrash(kind === 'trash');
+    setShowDeleted(kind === 'deleted');
+    if (kind) setShowMyApprovals(false);
+  };
+
   const showMainView = !showDeleted && !showLifecycleArchived && !showLifecycleTrash;
 
   return (
@@ -844,7 +861,14 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
               <GitMerge className="w-4 h-4" /> {t('quotes.mergeQuotes')}
             </Button>
           )}
-          {(isConsultant || isSalesRep || isAdmin || isSalesManager) && (
+          {/* New UI: managers and admins approve on the Approvals page; My Approvals is the
+              consultant's own list of what they sent for approval. */}
+          {(isAdmin || isSalesManager) && (
+            <Button variant="outline" data-testid="open-approvals" onClick={() => navigate('/approvals')} className="gap-2">
+              <ClipboardList className="w-4 h-4" /> {t('quotes.approvalsPage')}
+            </Button>
+          )}
+          {(isConsultant || isSalesRep) && !isAdmin && !isSalesManager && (
             <Button
               variant="outline"
               onClick={() => setShowMyApprovals(v => !v)}
@@ -853,28 +877,10 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
               <ClipboardList className="w-4 h-4" /> {showMyApprovals ? t('quotes.title') : t('quotes.myApprovals')}
             </Button>
           )}
-          {!isDataAdmin && !isSalesRep && !isConsultant && (
-            <Button variant="outline" onClick={() => setShowInactive(v => !v)} className={`gap-2 ${showInactive ? 'border-amber-400 text-amber-700 bg-amber-50' : ''}`}>
-              {showInactive ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-              {showInactive ? t('quotes.activeQuotes') : t('quotes.inactiveQuotes')}
-            </Button>
-          )}
-          {(isAdmin || isSalesManager || isConsultant || isSalesRep) && (
-            <Button variant="outline" onClick={() => { setShowLifecycleArchived(v => !v); setShowLifecycleTrash(false); setShowDeleted(false); }} className={`gap-2 ${showLifecycleArchived ? 'border-amber-500 text-amber-700 bg-amber-50' : ''}`}>
+          {closedKinds.length > 0 && (
+            <Button variant="outline" data-testid="closed-archived-btn" onClick={() => openClosed(closedView ? null : closedKinds[0].id)} className={`gap-2 ${closedView ? 'border-amber-500 text-amber-700 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-300' : ''}`}>
               <Archive className="w-4 h-4" />
-              {showLifecycleArchived ? t('quotes.activeQuotes') : t('quotes.autoArchived')}
-            </Button>
-          )}
-          {(isAdmin || isSalesManager) && (
-            <Button variant="outline" onClick={() => { setShowLifecycleTrash(v => !v); setShowLifecycleArchived(false); setShowDeleted(false); }} className={`gap-2 ${showLifecycleTrash ? 'border-orange-500 text-orange-700 bg-orange-50' : ''}`}>
-              <Trash2 className="w-4 h-4" />
-              {showLifecycleTrash ? t('quotes.activeQuotes') : t('quotes.trash')}
-            </Button>
-          )}
-          {isAdmin && (
-            <Button variant="outline" onClick={() => setShowDeleted(v => !v)} className={`gap-2 ${showDeleted ? 'border-red-400 text-red-700 bg-red-50' : ''}`}>
-              <Trash2 className="w-4 h-4" />
-              {showDeleted ? t('quotes.activeQuotes') : t('quotes.deletedArchive')}
+              {closedView ? t('quotes.activeQuotes') : t('quotes.closedArchived')}
             </Button>
           )}
           <Button variant="outline" onClick={() => setGroupByCustomer(v => !v)} className={`gap-2 ${groupByCustomer ? 'border-indigo-400 text-indigo-700 bg-indigo-50' : ''}`}>
@@ -932,6 +938,17 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
         </div>
       </div>
 
+      {closedView && closedKinds.length > 1 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2" role="tablist" aria-label={t('quotes.closedArchived')} data-testid="closed-views">
+          <span className="mr-1 text-sm font-medium text-muted-foreground">{t('quotes.closedArchived')}:</span>
+          {closedKinds.map((k) => (
+            <button key={k.id} type="button" role="tab" aria-selected={closedView === k.id} data-testid={`closed-view-${k.id}`} onClick={() => openClosed(k.id)}
+              className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${closedView === k.id ? 'border-primary bg-primary text-primary-foreground' : 'bg-background text-foreground hover:bg-muted'}`}>
+              {k.label}
+            </button>
+          ))}
+        </div>
+      )}
       {showDeleted ? (
         <DeletedArchiveTab />
       ) : showLifecycleArchived ? (
