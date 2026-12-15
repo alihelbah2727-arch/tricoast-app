@@ -1333,6 +1333,8 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
       approval_status: approved ? 'approved' : 'rejected',
       approved_by: me?.email || '',
       approval_notes: approvalNotes,
+      // New UI: record when the decision was made (the editor never did; see QuotePreview, QA06).
+      approved_at: new Date().toISOString(),
     });
     queryClient.invalidateQueries({ queryKey: ['quote', id] });
     setQuote_raw(prev => ({ ...prev, approval_status: approved ? 'approved' : 'rejected', approved_by: me?.email || '', approval_notes: approvalNotes }));
@@ -1904,6 +1906,7 @@ function QuoteBuilderScreen({ id, afsProp, addonIdProp, embedded, onExit }) {
         requestingApproval={requestingApproval}
         handleRequestApproval={handleRequestApproval}
         isAdmin={isAdmin}
+        canApprove={isAdmin || user?.role === 'sales_manager'}
         onDecide={setShowApprovalNotesDialog}
         quote={quote}
         t={t}

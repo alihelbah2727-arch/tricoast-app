@@ -4,7 +4,7 @@ import { useQuery, useInfiniteQuery, useMutation, useQueryClient, keepPreviousDa
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, FileText, GitMerge, PenLine, Activity, Hammer, Wand2, MoreVertical, LayoutTemplate, ChevronDown, ChevronRight, ChevronsDownUp, Layers, Loader2, MinusCircle, Trash2, Archive, ClipboardList } from 'lucide-react';
+import { Plus, Search, FileText, GitMerge, PenLine, Activity, Hammer, Wand2, MoreVertical, LayoutTemplate, ChevronDown, ChevronRight, Loader2, MinusCircle, Trash2, Archive, ClipboardList } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
@@ -17,9 +17,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import QuotesFilterBar from '@/components/quote/QuotesFilterBar';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuCheckboxItem } from '@/components/ui/dropdown-menu';
+import QuotesFilterMenu from '@/components/quote/QuotesFilterMenu';
 import MyApprovalsPanel from '@/components/quote/MyApprovalsPanel';
+import ApprovalQueueList from '@/components/approvals/ApprovalQueueList';
 import DataLoadErrorNotice from '@/components/shared/DataLoadErrorNotice';
 import { formatCurrency, generateQuoteNumber, getAddOnType } from '@/lib/quoteUtils';
 import { buildChildQuotesByParent } from '@/lib/purchasingAddOnLink';
@@ -37,14 +38,17 @@ import { toast } from 'sonner';
 // never opens it) doesn't pay for it in its bundle.
 const QuotePreviewModal = lazy(() => import('@/components/sales/QuotePreviewModal'));
 
-const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full'];
-// New UI: a consultant picks quotes by where they stand, not by raw status.
-const CONSULTANT_GROUPS = [
-  { id: 'All', label: 'All quotes', statuses: null },
-  { id: 'group:drafts', label: 'Drafts', statuses: ['New', 'Pending'], hint: 'Written, not sent to the customer yet' },
+// New UI: quotes are picked by where they stand (what needs doing), not by raw status.
+// One row of tabs with counts, for every role that sees more than sold jobs. The exact
+// status (New, Pending, Merged, Cancelled...) is still in the Filters panel.
+const QUOTE_TABS = [
+  { id: 'All', label: 'All quotes', hint: 'Every active quote' },
+  { id: 'group:drafts', label: 'To send', statuses: ['New', 'Pending'], hint: 'Written, not sent to the customer yet' },
+  { id: 'group:approval', label: 'Waiting for approval', managerLabel: 'To approve', approval: true, hint: 'Sent to a manager for approval and not decided yet' },
   { id: 'group:waiting', label: 'Waiting on customer', statuses: ['Sent'], hint: 'Sent; the customer has not signed yet' },
   { id: 'group:signed', label: 'Signed', statuses: ['Sold', 'Sold Paid in Full'], hint: 'Sold jobs' },
 ];
+const TAB_IDS = QUOTE_TABS.map((g) => g.id);
 const QUOTE_STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
 
 // One page of quotes per read. The table shows 15 rows, so a page is plenty for
@@ -60,7 +64,7 @@ const EXPORT_MAX_PAGES = 20;
 
 
 export default function QuotesDashboard({ hideSearch = false, openInline = false, externalSearch, externalStatus }) {
-  const { t, tp, formatNumber: formatCount, formatCurrency: formatMoney } = useLanguage();
+  const { t, tp, label, formatNumber: formatCount, formatCurrency: formatMoney } = useLanguage();
   const [search, setSearch] = useState(() => {
     try { return sessionStorage.getItem('quotesSearch') || ''; } catch { return ''; }
   });
@@ -91,7 +95,6 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
   const [showDeleted, setShowDeleted] = useState(false);
   const [showLifecycleArchived, setShowLifecycleArchived] = useState(false);
   const [showLifecycleTrash, setShowLifecycleTrash] = useState(false);
-  const [showAllQuotes, setShowAllQuotes] = useState(false);
   const [showMyApprovals, setShowMyApprovals] = useState(false);
   const [groupByCustomer, setGroupByCustomer] = useState(false);
   const [expandedCustomers, setExpandedCustomers] = useState({});
@@ -199,13 +202,14 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
   // quotes are found across the whole history: the list pages through them (see
   // QUOTE_PAGE_SIZE) rather than downloading a capped pool, and the count gives
   // the complete number of matches without transferring a single record.
-  const quoteFilterQuery = useMemo(() => {
+  const buildQuoteQuery = (statusKey) => {
     const filterQuery = {};
     if (isSalesRep) filterQuery.sales_rep_email = user?.email;
     if (isPurchaser || isEstimator) filterQuery.status = 'Sold';
-    const group = CONSULTANT_GROUPS.find((g) => g.id === statusFilter && g.statuses);
-    if (group) filterQuery.status = group.statuses.length === 1 ? group.statuses[0] : { $in: group.statuses };
-    else if (statusFilter !== 'All' && !isPurchaser && !isEstimator) filterQuery.status = statusFilter;
+    const group = QUOTE_TABS.find((g) => g.id === statusKey && (g.statuses || g.approval));
+    if (group?.statuses) filterQuery.status = group.statuses.length === 1 ? group.statuses[0] : { $in: group.statuses };
+    else if (group?.approval) filterQuery.approval_status = 'pending_approval';
+    else if (statusKey !== 'All' && !isPurchaser && !isEstimator) filterQuery.status = statusKey;
     if (isAdmin && regionFilter !== 'All') filterQuery.region = regionFilter;
     // A sales manager only sees their own regions. The list is rebuilt as plain
     // region names before it is sent: a stored value that is not a plain string
@@ -231,7 +235,7 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
     // out and leaves the database with a list it cannot read.
     else if (siteVisitFilter === 'Not Booked') filterQuery.site_visit_date = { $in: [null] };
     // Cancelled jobs are inactive — surface them only when explicitly filtering for Cancelled
-    filterQuery.is_active = (statusFilter === 'Cancelled' || showInactive) ? false : true;
+    filterQuery.is_active = (statusKey === 'Cancelled' || showInactive) ? false : true;
     // Soft-deleted (archived) quotes live in the Deleted Archive tab — never in active lists.
     filterQuery.is_deleted = { $ne: true };
     // Auto-archived (60 days unsold) and auto-trashed (6 months unsold) quotes live in
@@ -264,7 +268,8 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
     }
     if (conditions.length) filterQuery.$and = conditions;
     return filterQuery;
-  }, [contractTypeFilter, privateLeadFilter, dateFrom, dateTo, user, isSalesRep, isPurchaser, isEstimator, statusFilter, regionFilter, salesRepFilter, repFilter, siteVisitFilter, showInactive, searchDebounced, isAdmin, isSalesManager]);
+  };
+  const quoteFilterQuery = useMemo(() => buildQuoteQuery(statusFilter), [contractTypeFilter, privateLeadFilter, dateFrom, dateTo, user, isSalesRep, isPurchaser, isEstimator, statusFilter, regionFilter, salesRepFilter, repFilter, siteVisitFilter, showInactive, searchDebounced, isAdmin, isSalesManager]);
 
   const {
     data: quotesPages,
@@ -697,19 +702,39 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
   // shown as a compact badge on each quote row.
   const engagementIds = useMemo(() => flatList.map(q => q.id), [flatList]);
   const engagementMap = useQuoteEngagement(engagementIds);
+  // New UI: ONE "Show more" for the list. It used to be two controls: "Load more" read the
+  // next 50 quotes from the server, but the table kept showing only the first 15 rows until
+  // "Show all loaded" was also pressed, so loading looked like it did nothing. Now each press
+  // shows 25 more rows and reads the next page from the server when the rows run out.
+  const ROWS_STEP = 25;
+  const [rowsShown, setRowsShown] = useState(ROWS_STEP);
+  useEffect(() => { setRowsShown(ROWS_STEP); }, [quoteFilterQuery, serverSort]);
+  useEffect(() => {
+    if (rowsShown > flatList.length && hasNextPage && !isFetchingNextPage) fetchNextPage();
+  }, [rowsShown, flatList.length, hasNextPage, isFetchingNextPage, fetchNextPage]);
+  const moreRowsToShow = flatList.length > rowsShown || hasNextPage;
 
-  // New UI: how many of the consultant's quotes are in each group (active quotes only, like the list).
+  // New UI: the approval tab is a list of cards (why each quote waits, what to check), oldest first.
+  const onApprovalTab = statusFilter === 'group:approval';
+  const approvalQueue = useMemo(() => (onApprovalTab
+    ? filtered.filter((q) => q.approval_status === 'pending_approval')
+      .sort((a, b) => String(a.approval_requested_at || '').localeCompare(String(b.approval_requested_at || '')))
+    : []), [onApprovalTab, filtered]);
+
+  // New UI: how many quotes each tab holds, with the other filters applied: one server
+  // count per tab, never a download of the quotes themselves.
+  const showTabs = !hideSearch && !isPurchaser && !isEstimator;
+  const tabQueries = useMemo(() => QUOTE_TABS.map((g) => [g.id, buildQuoteQuery(g.id)]), [quoteFilterQuery]);
   const { data: groupCounts = null } = useQuery({
-    queryKey: ['quote-group-counts', user?.email],
+    queryKey: ['quote-tab-counts', user?.email, tabQueries],
     queryFn: async () => {
-      const mine = await base44.entities.Quote.filter({ sales_rep_email: user.email, is_active: true }, '-updated_date', 2000);
-      const live = mine.filter((q) => q.is_deleted !== true && !['archived', 'trashed'].includes(q.lifecycle_state));
-      const out = { All: live.length };
-      for (const g of CONSULTANT_GROUPS) if (g.statuses) out[g.id] = live.filter((q) => g.statuses.includes(q.status)).length;
+      const out = {};
+      await Promise.all(tabQueries.map(async ([id, q]) => { try { out[id] = await base44.entities.Quote.count(q); } catch { /* a count that fails just shows no number */ } }));
       return out;
     },
-    enabled: !!user && isSalesRep,
+    enabled: !!user && showTabs,
     staleTime: 60000,
+    refetchOnWindowFocus: false,
   });
 
   const allQuotesSelected = filtered.length > 0 && filtered.every(q => selectedQuoteIds.has(q.id));
@@ -780,62 +805,12 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
 
   return (
     <div>
-      {showMainView && !showMyApprovals && (
-        <>
-          {isSalesRep && (
-            <div className="mb-3 flex flex-wrap items-center gap-2" role="tablist" aria-label="Which quotes" data-testid="quote-group-switch">
-              {CONSULTANT_GROUPS.map((g) => (
-                <button
-                  key={g.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={statusFilter === g.id}
-                  title={g.hint || 'Every active quote'}
-                  onClick={() => setStatusFilter(g.id)}
-                  className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors ${statusFilter === g.id ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-muted-foreground hover:bg-muted'}`}
-                >
-                  {g.label}{groupCounts && groupCounts[g.id] !== undefined ? ` (${groupCounts[g.id]})` : ''}
-                </button>
-              ))}
-            </div>
-          )}
-          {/* Filters — moved to top */}
-          <Card className="p-3 mb-3">
-            <QuotesFilterBar
-              search={search} setSearch={setSearch}
-              statusFilter={statusFilter} setStatusFilter={setStatusFilter} statuses={STATUSES} specialStatuses={['Merged', 'Cancelled']}
-              contractTypeFilter={contractTypeFilter} setContractTypeFilter={setContractTypeFilter}
-              privateLeadFilter={privateLeadFilter} setPrivateLeadFilter={setPrivateLeadFilter}
-              siteVisitFilter={siteVisitFilter} setSiteVisitFilter={setSiteVisitFilter}
-              salesRepFilter={salesRepFilter} setSalesRepFilter={setSalesRepFilter} allSalesReps={allSalesReps}
-              regionFilter={regionFilter} setRegionFilter={setRegionFilter} allRegions={allRegions}
-              dateFrom={dateFrom} setDateFrom={setDateFrom} dateTo={dateTo} setDateTo={setDateTo}
-              showRep={isAdmin || isSalesManager}
-              showRegion={isAdmin || isSalesManager}
-              onClear={() => { setSearch(''); if (!hideSearch) setStatusFilter('All'); setRegionFilter('All'); setSalesRepFilter('All'); setSiteVisitFilter('All'); setContractTypeFilter('All'); setPrivateLeadFilter('All'); setDateFrom(''); setDateTo(''); }}
-              hasActiveFilters={!!(search || statusFilter !== 'All' || regionFilter !== 'All' || salesRepFilter !== 'All' || siteVisitFilter !== 'All' || contractTypeFilter !== 'All' || privateLeadFilter !== 'All' || dateFrom || dateTo)}
-              hideSearch={hideSearch}
-              hideStatus={hideSearch}
-            />
-          </Card>
-          <div className="flex items-center gap-2 mb-6">
-            <label htmlFor="quote-server-sort" className="text-sm">Sort quotes</label>
-            <select id="quote-server-sort" value={serverSort} onChange={e => setServerSort(e.target.value)} className="border rounded-md p-2 text-sm bg-background">
-              <option value="-created_date">Newest created</option>
-              <option value="-updated_date">Newest updated</option>
-              <option value="quote_number">Quote number A–Z</option>
-              <option value="customer_name">Customer A–Z</option>
-              <option value="-pinned">Pinned first</option>
-            </select>
-          </div>
-        </>
-      )}
-
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-        <div>
+      {/* Header: title and count on the left, the main actions on the right. Everything
+          used less often is in the ⋮ menu. */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-baseline gap-3">
           <h1 className="text-2xl font-bold text-foreground">{t('quotes.title')}</h1>
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="text-sm text-muted-foreground" data-testid="quotes-count">
             {/* How many quotes this view actually matches, read as ONE server-side
                 count — never the number of rows loaded so far, which a paged list
                 makes look like a total. */}
@@ -850,15 +825,9 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {/* Primary Actions */}
           {!isPurchaser && !isDataAdmin && (
             <Button data-tour="create-quote-btn" onClick={() => setShowNewQuotePrompt(true)} className="gap-2 shadow-lg shadow-primary/20">
               <Plus className="w-4 h-4" /> {t('quotes.newQuote')}
-            </Button>
-          )}
-          {MERGE_QUOTES_ENABLED && !isDataAdmin && (
-            <Button variant="outline" onClick={() => setMergeDialogOpen(true)} className="gap-2">
-              <GitMerge className="w-4 h-4" /> {t('quotes.mergeQuotes')}
             </Button>
           )}
           {/* New UI: managers and admins approve on the Approvals page; My Approvals is the
@@ -871,42 +840,53 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
           {(isConsultant || isSalesRep) && !isAdmin && !isSalesManager && (
             <Button
               variant="outline"
-              onClick={() => setShowMyApprovals(v => !v)}
+              data-testid="my-approvals-btn"
+              onClick={() => { setShowMyApprovals(v => !v); openClosed(null); }}
               className={`gap-2 ${showMyApprovals ? 'border-primary text-primary bg-primary/5' : ''}`}
             >
               <ClipboardList className="w-4 h-4" /> {showMyApprovals ? t('quotes.title') : t('quotes.myApprovals')}
             </Button>
           )}
-          {closedKinds.length > 0 && (
-            <Button variant="outline" data-testid="closed-archived-btn" onClick={() => openClosed(closedView ? null : closedKinds[0].id)} className={`gap-2 ${closedView ? 'border-amber-500 text-amber-700 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-300' : ''}`}>
-              <Archive className="w-4 h-4" />
-              {closedView ? t('quotes.activeQuotes') : t('quotes.closedArchived')}
-            </Button>
-          )}
-          <Button variant="outline" onClick={() => setGroupByCustomer(v => !v)} className={`gap-2 ${groupByCustomer ? 'border-indigo-400 text-indigo-700 bg-indigo-50' : ''}`}>
-            <Layers className="w-4 h-4" />
-            {groupByCustomer ? t('quotes.ungroup') : t('quotes.groupByCustomer')}
-          </Button>
-          {!groupByCustomer && (
-            <Button variant="outline" onClick={() => setShowSeparateAddOns(v => !v)} className={`gap-2 ${showSeparateAddOns ? 'border-primary/40 text-primary bg-primary/10' : ''}`}>
-              <ChevronsDownUp className="w-4 h-4" />
-              {showSeparateAddOns ? '✓ ' : ''}{t('quotes.showAddOnsSeparately')}
-            </Button>
-          )}
-          {(isAdmin || isSalesManager || isConsultant) && (
-            <Button variant="outline" onClick={() => setSketchPadOpen(true)} className="gap-2">
-              <PenLine className="w-4 h-4" /> {t('quotes.designSketch')}
-            </Button>
-          )}
 
-          {/* More Actions Dropdown */}
+          {/* ⋮ More: views, tools and exports */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon" className="w-9 h-9">
+              <Button variant="outline" size="icon" className="w-9 h-9" data-testid="quotes-more-menu" aria-label="More">
                 <MoreVertical className="w-4 h-4" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuContent align="end" className="w-60">
+              {closedKinds.length > 0 && (
+                <>
+                  <DropdownMenuLabel className="text-xs text-muted-foreground">{t('quotes.closedArchived')}</DropdownMenuLabel>
+                  {closedKinds.map((k) => (
+                    <DropdownMenuItem key={k.id} data-testid={`menu-closed-${k.id}`} onClick={() => openClosed(k.id)}>
+                      <Archive className="w-4 h-4 mr-2" /> {k.label}
+                    </DropdownMenuItem>
+                  ))}
+                  <DropdownMenuSeparator />
+                </>
+              )}
+              <DropdownMenuLabel className="text-xs text-muted-foreground">View</DropdownMenuLabel>
+              <DropdownMenuCheckboxItem checked={groupByCustomer} onCheckedChange={(v) => setGroupByCustomer(!!v)} data-testid="menu-group-customer">
+                {t('quotes.groupByCustomer')}
+              </DropdownMenuCheckboxItem>
+              {!groupByCustomer && (
+                <DropdownMenuCheckboxItem checked={showSeparateAddOns} onCheckedChange={(v) => setShowSeparateAddOns(!!v)} data-testid="menu-separate-addons">
+                  {t('quotes.showAddOnsSeparately')}
+                </DropdownMenuCheckboxItem>
+              )}
+              <DropdownMenuSeparator />
+              {(isAdmin || isSalesManager || isConsultant || isSalesRep) && (
+                <DropdownMenuItem onClick={() => setSketchPadOpen(true)}>
+                  <PenLine className="w-4 h-4 mr-2" /> {t('quotes.designSketch')}
+                </DropdownMenuItem>
+              )}
+              {MERGE_QUOTES_ENABLED && !isDataAdmin && (
+                <DropdownMenuItem onClick={() => setMergeDialogOpen(true)}>
+                  <GitMerge className="w-4 h-4 mr-2" /> {t('quotes.mergeQuotes')}
+                </DropdownMenuItem>
+              )}
               {(isAdmin || isEstimator || isFinance) && (
                 <>
                   <DropdownMenuItem onClick={exportQuotes}><FileText className="w-4 h-4 mr-2" /> {t('quotes.exportQuotes')}</DropdownMenuItem>
@@ -938,15 +918,59 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
         </div>
       </div>
 
-      {closedView && closedKinds.length > 1 && (
-        <div className="mb-3 flex flex-wrap items-center gap-2" role="tablist" aria-label={t('quotes.closedArchived')} data-testid="closed-views">
-          <span className="mr-1 text-sm font-medium text-muted-foreground">{t('quotes.closedArchived')}:</span>
+      {showMainView && !showMyApprovals && (
+        <>
+          {showTabs && !closedView && (
+            <div className="mb-3 flex flex-wrap items-center gap-2" role="tablist" aria-label="Which quotes" data-testid="quote-group-switch">
+              {QUOTE_TABS.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  role="tab"
+                  data-testid={`quote-tab-${g.id.replace('group:', '')}`}
+                  aria-selected={statusFilter === g.id}
+                  title={g.hint}
+                  onClick={() => setStatusFilter(g.id)}
+                  className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors ${statusFilter === g.id ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-muted-foreground hover:bg-muted'}`}
+                >
+                  {(isAdmin || isSalesManager) && g.managerLabel ? g.managerLabel : g.label}{groupCounts && groupCounts[g.id] !== undefined ? ` (${formatCount(groupCounts[g.id])})` : ''}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            {!hideSearch && (
+              <div className="relative min-w-[220px] flex-1 max-w-xl">
+                <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input placeholder={label('Search by customer name...')} value={search} onChange={(e) => setSearch(e.target.value)} className="h-9 pl-8 text-sm" data-testid="quote-search" />
+              </div>
+            )}
+            <QuotesFilterMenu
+              filters={{ statusFilter, contractTypeFilter, privateLeadFilter, siteVisitFilter, salesRepFilter, regionFilter, dateFrom, dateTo, serverSort }}
+              set={{ statusFilter: setStatusFilter, contractTypeFilter: setContractTypeFilter, privateLeadFilter: setPrivateLeadFilter, siteVisitFilter: setSiteVisitFilter, salesRepFilter: setSalesRepFilter, regionFilter: setRegionFilter, dateFrom: setDateFrom, dateTo: setDateTo, serverSort: setServerSort }}
+              tabIds={TAB_IDS}
+              allSalesReps={allSalesReps} allRegions={allRegions}
+              showRep={isAdmin || isSalesManager} showRegion={isAdmin || isSalesManager}
+              hideStatus={hideSearch}
+              onClear={() => { if (!hideSearch && !TAB_IDS.includes(statusFilter)) setStatusFilter('All'); setRegionFilter('All'); setSalesRepFilter('All'); setSiteVisitFilter('All'); setContractTypeFilter('All'); setPrivateLeadFilter('All'); setDateFrom(''); setDateTo(''); setServerSort('-created_date'); }}
+            />
+          </div>
+        </>
+      )}
+
+      {closedView && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-50 px-3 py-2 dark:bg-amber-950/30" role="tablist" aria-label={t('quotes.closedArchived')} data-testid="closed-bar">
+          <Archive className="h-4 w-4 text-amber-700 dark:text-amber-300" />
+          <span className="mr-1 text-sm font-medium text-amber-800 dark:text-amber-200">{t('quotes.closedArchived')}:</span>
           {closedKinds.map((k) => (
             <button key={k.id} type="button" role="tab" aria-selected={closedView === k.id} data-testid={`closed-view-${k.id}`} onClick={() => openClosed(k.id)}
               className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${closedView === k.id ? 'border-primary bg-primary text-primary-foreground' : 'bg-background text-foreground hover:bg-muted'}`}>
               {k.label}
             </button>
           ))}
+          <Button size="sm" variant="outline" className="ml-auto h-8" data-testid="closed-archived-btn" onClick={() => openClosed(null)}>
+            {t('quotes.backToActive')}
+          </Button>
         </div>
       )}
       {showDeleted ? (
@@ -960,14 +984,6 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
       ) : (
         <React.Fragment>
 
-
-      {/* Filter result count */}
-      {(search || statusFilter !== 'All' || regionFilter !== 'All' || salesRepFilter !== 'All' || siteVisitFilter !== 'All' || contractTypeFilter !== 'All' || privateLeadFilter !== 'All' || dateFrom || dateTo) && (
-        <p className="text-sm text-muted-foreground mb-3">
-          <span className="font-semibold text-foreground">{formatCount(typeof matchCount === 'number' ? matchCount : filtered.length)}</span> {tp('quotes.matchFiltersTail', typeof matchCount === 'number' ? matchCount : filtered.length)}
-          {typeof matchCount === 'number' && hasNextPage ? ` · ${t('quotes.loadedSoFar', { n: formatCount(flatList.length) })}` : ''}
-        </p>
-      )}
 
       {/* Bulk selection action bar (admin only) */}
       {isAdmin && selectedQuoteIds.size > 0 && (
@@ -1031,6 +1047,13 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
             </p>
           )}
         </Card>
+      ) : onApprovalTab ? (
+        <ApprovalQueueList
+          quotes={approvalQueue}
+          canApprove={isAdmin || isSalesManager}
+          onReview={(q) => navigate(`/quote-preview/${q.id}?approve=true`)}
+          onOpen={(q) => (onOpenQuote ? onOpenQuote(q) : navigate(`/quote/${q.id}`))}
+        />
       ) : (
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
@@ -1086,7 +1109,7 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
                     );
                   })
                 ) : (
-                  (showAllQuotes ? flatList : flatList.slice(0, 15)).map(q => {
+                  flatList.slice(0, rowsShown).map(q => {
                     const isAddOn = !!getAddOnType(q);
                     const children = folded && !isAddOn ? (childQuotesByParent[q.id] || []) : [];
                     const hasChildren = children.length > 0;
@@ -1106,36 +1129,31 @@ export default function QuotesDashboard({ hideSearch = false, openInline = false
           </div>
         </Card>
       )}
-      {/* The complete match total (one server-side count) plus on-demand paging:
-          every matching quote is reachable and nothing is capped or hidden. */}
-      {typeof matchCount === 'number' && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-muted-foreground">
-            {/* Every matching record IS paged in, but the rows on screen are fewer:
-                add-ons are grouped under their parent and archived jobs are held
-                back. Showing a bare row count next to the match count read as
-                "part of my book is missing", so state which one it is. */}
-            {tp('quotes.matchFilters', matchCount)} · {hasNextPage ? t('quotes.loadedSoFar', { n: formatCount(flatList.length) }) : t('quotes.allLoaded')}
-          </p>
+      {/* How many rows are on screen out of the whole match (one server-side count), and one
+          button for the next rows. Add-ons folded under their job and archived jobs are not
+          rows of their own, so the shown count can stay below the match count. */}
+      {groupByCustomer && !onApprovalTab && typeof matchCount === 'number' && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3" data-testid="quotes-list-footer">
+          <p className="text-sm text-muted-foreground">{t('quotes.loadedSoFar', { n: formatCount(flatList.length) })} · {formatCount(matchCount)} quotes{!hasNextPage ? ' · all shown' : ''}</p>
           {hasNextPage && (
-            <button
-              onClick={() => fetchNextPage()}
-              disabled={isFetchingNextPage}
-              className="text-sm text-primary hover:underline font-medium disabled:opacity-60"
-            >
+            <Button variant="outline" size="sm" onClick={() => fetchNextPage()} disabled={isFetchingNextPage} data-testid="quotes-show-more">
               {isFetchingNextPage ? t('common.loadingMore') : t('quotes.loadMore', { loaded: formatCount(flatList.length), total: formatCount(matchCount) })}
-            </button>
+            </Button>
           )}
         </div>
       )}
-      {flatList.length > 15 && (
-        <div className="mt-4 flex items-center justify-between gap-4">
+      {!groupByCustomer && !onApprovalTab && flatList.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3" data-testid="quotes-list-footer">
           <p className="text-sm text-muted-foreground">
-            {t('quotes.showingLoaded', { shown: formatCount(showAllQuotes ? flatList.length : Math.min(15, flatList.length)), loaded: formatCount(flatList.length) })}
+            Showing <span className="font-semibold text-foreground">{formatCount(Math.min(rowsShown, flatList.length))}</span>
+            {typeof matchCount === 'number' ? <> of {formatCount(matchCount)} quotes</> : ' quotes'}
+            {!moreRowsToShow ? ' · all shown' : ''}
           </p>
-          <button onClick={() => setShowAllQuotes(v => !v)} className="text-sm text-primary hover:underline font-medium">
-            {showAllQuotes ? t('common.showLess') : t('quotes.showAllLoaded', { n: formatCount(flatList.length) })}
-          </button>
+          {moreRowsToShow && (
+            <Button variant="outline" size="sm" onClick={() => setRowsShown((n) => n + ROWS_STEP)} disabled={isFetchingNextPage && rowsShown > flatList.length} data-testid="quotes-show-more">
+              {isFetchingNextPage && rowsShown > flatList.length ? t('common.loadingMore') : `Show ${ROWS_STEP} more`}
+            </Button>
+          )}
         </div>
       )}
       </React.Fragment>

@@ -55,9 +55,11 @@ function NavLink({ path, className, onClick, children }) {
 // key the nav is rendered from, so switching language re-renders in place.
 // Messages stays in a consultant's menu: it carries the unread mentions / comments badge.
 const CONSULTANT_MENU = new Set(['/', '/leads', '/quotes', '/messages', '/master-calendar', '/my-money']);
-// New UI: a sales manager's menu: Today (Team today), Leads, Quotes, Approvals, Calendar, then the
-// report pages. The old Dashboard stays at /dashboard and the Sales page under More.
-const MANAGER_MENU = ['/', '/leads', '/quotes', '/approvals', '/master-calendar', '/messages', '/sales', '/reporting', '/metrics'];
+// New UI: a sales manager's menu: Today (Team today), Leads, Quotes, Calendar, then the report
+// pages. The old Dashboard stays at /dashboard and the Sales page under More. Approvals is not in
+// a manager's top bar (owner, 2026-12-14: it is in Quotes): the Quotes page has the To approve tab
+// and an Approvals button for the rest (custom lines, reopen requests, PO approvals).
+const MANAGER_MENU = ['/', '/leads', '/quotes', '/master-calendar', '/messages', '/sales', '/reporting', '/metrics'];
 
 const NAV_GROUPS = [
   { type: 'link', path: '/', label: 'Dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
@@ -263,6 +265,7 @@ export default function Layout() {
     if (isFinance && item.path && !['/', '/messages', '/finance', '/sales', '/contractor-report', '/subcontractors', '/vendors', '/operations', '/profile', '/reporting', '/support', '/payment-summary', '/payment-alerts', '/payment-holds', '/signed-contracts', '/overdue-payments', '/subcontractor-payments', '/invoice-reconciliation', '/receipts', '/po-tracking', '/email-logs', '/system-docs', '/hr'].includes(item.path)) return false;
     if (isContractAdmin && item.path && !['/', '/messages', '/master-calendar', '/finance', '/contractor-report', '/subcontractors', '/vendors', '/operations', '/profile', '/support', '/payment-summary', '/payment-alerts', '/payment-holds', '/signed-contracts', '/overdue-payments', '/subcontractor-payments', '/invoice-reconciliation', '/receipts', '/po-tracking', '/email-logs', '/system-docs', '/hr'].includes(item.path)) return false;
     if (isDataAdmin && item.path && !['/subcontractors', '/vendors', '/leads', '/customers', '/hr', '/profile', '/operations', '/support', '/rough-materials-advisor', '/quote-engagement', '/scheduling', '/lead-automation', '/email-logs', '/sales', '/messages', '/'].includes(item.path)) return false;
+    if (isSalesManager && item.path === '/approvals') return false;
     if (isSalesManager && item.path && !['/sales', '/leads', '/customers', '/quotes', '/quote-engagement', '/sales-reps', '/sales-manager', '/approvals', '/profile', '/support', '/email-logs', '/messages', '/master-calendar', '/'].includes(item.path)) return false;
     if (isProjectManager && item.path && !['/messages', '/master-calendar', '/project-manager', '/profile', '/support'].includes(item.path)) return false;
     if (isOperationsManager && item.path && !['/', '/messages', '/master-calendar', '/operations-manager', '/operations', '/scheduling', '/purchasing', '/project-manager', '/subcontractors', '/vendors', '/escalations', '/warranties', '/material-orders', '/materials-status', '/quote-engagement', '/contractor-report', '/system-docs', '/profile', '/support'].includes(item.path)) return false;

@@ -17,6 +17,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { useResolveUserName } from '@/lib/useResolveUserName';
 import { formatPersonName } from '@/lib/displayName';
 import WaitBadge from '@/components/WaitBadge';
+import ApprovalQueueList from '@/components/approvals/ApprovalQueueList';
 
 const PAGE = 25;
 
@@ -137,6 +138,34 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All', inScope
           <ClipboardList className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
           <p className="text-muted-foreground">{filter === 'Pending' ? 'No quotes waiting for approval' : 'No quotes found'}</p>
         </Card>
+      ) : filter === 'Pending' ? (
+        // New UI: waiting quotes as cards: why each one waits, what to check, and the decision.
+        <>
+        <ApprovalQueueList
+          quotes={visibleQuotes}
+          onOpen={(q) => navigate(`/quote/${q.id}`)}
+          renderActions={(q) => (
+            <div className="flex flex-wrap items-center gap-1.5 lg:justify-end">
+              <Button size="sm" variant="ghost" className="h-8 px-2" title="Open the quote" onClick={() => navigate(`/quote-preview/${q.id}`)}>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </Button>
+              <Button size="sm" variant="outline" className="h-8 gap-1 border-red-300 text-red-700 hover:bg-red-50 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950/40" onClick={() => { setRejectDialog(q); setRejectNote(''); }} data-testid="approval-card-reject">
+                <X className="h-3.5 w-3.5" /> Reject
+              </Button>
+              <Button size="sm" className="h-8 gap-1 bg-emerald-600 text-white hover:bg-emerald-700" onClick={() => handleApprove(q)} data-testid="approval-card-approve">
+                <Check className="h-3.5 w-3.5" /> Review &amp; approve
+              </Button>
+            </div>
+          )}
+        />
+        {filteredQuotes.length > shown && (
+          <div className="mt-3 text-center">
+            <Button variant="outline" size="sm" onClick={() => setShown((n) => n + PAGE)} data-testid="approvals-show-more">
+              Show {Math.min(PAGE, filteredQuotes.length - shown)} more of {filteredQuotes.length - shown}
+            </Button>
+          </div>
+        )}
+        </>
       ) : (
         <>
           {/* Desktop Table */}
