@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { ChevronDown, KeyRound } from 'lucide-react';
 
-const fieldClass = "w-full min-h-[44px] text-base sm:min-h-0 sm:text-xs border border-input rounded-md px-2 py-2 sm:py-[3px] bg-white focus:outline-none focus:ring-1 focus:ring-ring";
+const fieldClass = "w-full min-h-[44px] text-base sm:min-h-0 sm:text-xs border border-input rounded-md px-2 py-2 sm:py-[3px] bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-ring";
 
 const isDesktop = () =>
   typeof window !== 'undefined' && window.matchMedia('(min-width: 640px)').matches;

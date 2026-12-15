@@ -80,10 +80,10 @@ export function lastContact(activities = []) {
  * arriving. It does NOT count the record merely being saved (the old rule used updated_date,
  * so editing any field made a neglected lead look looked-after).
  */
-export function lastWorkedMs(lead, lastContactMs = 0, quoteSentMs = 0) {
+export function lastWorkedMs(lead, lastContactMs = 0, quoteSentMs = 0, now = Date.now()) {
   const conversation = Array.isArray(lead?.conversation) ? lead.conversation.reduce((m, x) => Math.max(m, toMs(x.timestamp)), 0) : 0;
   const visit = toMs(lead?.site_visit_date ? `${String(lead.site_visit_date).slice(0, 10)}T12:00:00` : null);
-  const visitDone = visit && visit <= Date.now() ? visit : 0;
+  const visitDone = visit && visit <= now ? visit : 0;
   return Math.max(lastContactMs || 0, quoteSentMs || 0, visitDone, conversation, toMs(lead?.date_lead_captured), toMs(lead?.created_date));
 }
 
@@ -105,16 +105,15 @@ export function quoteSentByLead(quotes = []) {
  * A lead with a site visit still to come is not stale: the next step is booked.
  * maxAgeMs drops leads untouched for longer than that (the app closes those by itself).
  */
-export function staleLeads(leads = [], activities = [], quotes = [], { maxAgeMs = Infinity } = {}) {
+export function staleLeads(leads = [], activities = [], quotes = [], { maxAgeMs = Infinity, now = Date.now() } = {}) {
   const contact = lastContactByLead(activities);
   const sent = quoteSentByLead(quotes);
-  const now = Date.now();
   const out = [];
   for (const lead of leads) {
     if (!OPEN.has(lead.status)) continue;
     const visit = toMs(lead.site_visit_date ? `${String(lead.site_visit_date).slice(0, 10)}T23:59:59` : null);
     if (visit > now) continue;
-    const lastActivity = lastWorkedMs(lead, contact[lead.id], sent[lead.id]);
+    const lastActivity = lastWorkedMs(lead, contact[lead.id], sent[lead.id], now);
     if (!lastActivity) continue;
     const age = now - lastActivity;
     if (age > STALE_MS && age <= maxAgeMs) out.push({ lead, lastActivity });
@@ -134,12 +133,12 @@ export function lastContactByLead(activities = []) {
 }
 
 /** 'done' | 'closed' (customer contacted on or after its date) | 'overdue' | 'due' */
-export function followUpState(a, activities = []) {
+export function followUpState(a, activities = [], now = Date.now()) {
   if (a?.type !== 'follow_up') return null;
   if (a.completed_at) return 'done';
   const due = toMs(a.follow_up_date ? `${String(a.follow_up_date).slice(0, 10)}T00:00:00` : null);
   if (!due) return 'due';
   if (activities.some((x) => isContact(x) && activityTime(x) >= due)) return 'closed';
   const endOfDue = due + 24 * 3600 * 1000;
-  return Date.now() > endOfDue ? 'overdue' : 'due';
+  return now > endOfDue ? 'overdue' : 'due';
 }

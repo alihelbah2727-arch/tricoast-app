@@ -8,7 +8,7 @@ import LeadAddressLink from '@/components/leads/LeadAddressLink';
 import { formatPersonName } from '@/lib/displayName';
 import { SOURCES } from '@/lib/leadFormConfig';
 
-const inputClass = 'mt-1.5 mb-1 block w-full rounded-md border border-primary/60 bg-white px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40';
+const inputClass = 'mt-1.5 mb-1 block w-full rounded-md border border-primary/60 bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40';
 
 function Shell({ icon: Icon, label, children }) {
   return (

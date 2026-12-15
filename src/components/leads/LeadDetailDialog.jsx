@@ -1004,8 +1004,8 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
 
               {/* Win / Loss Reason — moved from header */}
               {(lead.status === 'Sold' || lead.status === 'Lost' || lead.status === 'No Opportunity') && (
-                <div className={`rounded-lg border p-3 sm:order-3 ${lead.status === 'Sold' ? 'bg-emerald-50 border-emerald-200' : lead.status === 'No Opportunity' ? 'bg-slate-50 border-slate-200' : 'bg-red-50 border-red-200'}`}>
-                  <p className={`text-xs font-semibold mb-2 ${lead.status === 'Sold' ? 'text-emerald-700' : lead.status === 'No Opportunity' ? 'text-slate-600' : 'text-red-700'}`}>
+                <div className={`rounded-lg border p-3 sm:order-3 ${lead.status === 'Sold' ? 'bg-emerald-50 border-emerald-200 dark:bg-emerald-500/10 dark:border-emerald-400/30' : lead.status === 'No Opportunity' ? 'bg-slate-50 border-slate-200 dark:bg-slate-500/10 dark:border-slate-400/30' : 'bg-red-50 border-red-200 dark:bg-red-500/10 dark:border-red-400/30'}`}>
+                  <p className={`text-xs font-semibold mb-2 ${lead.status === 'Sold' ? 'text-emerald-700 dark:text-emerald-300' : lead.status === 'No Opportunity' ? 'text-slate-600 dark:text-slate-300' : 'text-red-700 dark:text-red-300'}`}>
                     {lead.status === 'Sold' ? '🏆 Reason for Win' : lead.status === 'No Opportunity' ? '🚫 Reason — No Opportunity' : '📋 Reason for Loss'}
                   </p>
                   <div className="flex flex-col gap-2">
@@ -1013,11 +1013,13 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                       value={lead.closing_reason_category || ''}
                       onValueChange={v => handleClosingReasonSave('closing_reason_category', v)}
                     >
-                      <SelectTrigger className="h-11 bg-white text-base sm:h-8 sm:text-xs">
+                      <SelectTrigger className="h-11 bg-background text-foreground text-base sm:h-8 sm:text-xs" data-testid="closing-reason-select">
                         <SelectValue placeholder="Select a reason..." />
                       </SelectTrigger>
                       <SelectContent>
-                        {closingReasonsFor(lead.status).map(r => (
+                        {/* New UI: a reason saved earlier that is no longer in the list (e.g. "Project Cancelled",
+                            written by quote cancellation) is still shown instead of a blank box. */}
+                        {[...(lead.closing_reason_category && !closingReasonsFor(lead.status).includes(lead.closing_reason_category) ? [lead.closing_reason_category] : []), ...closingReasonsFor(lead.status)].map(r => (
                           <SelectItem key={r} value={r}>{r}</SelectItem>
                         ))}
                       </SelectContent>
@@ -1027,7 +1029,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                       onBlur={e => handleClosingReasonSave('closing_reason_notes', e.target.value)}
                       placeholder={lead.closing_reason_category === 'Other' ? 'Please specify the reason...' : 'Add notes (optional)...'}
                       rows={2}
-                      className={`w-full text-base sm:text-xs rounded-md border px-3 py-2 resize-none focus:outline-none focus:ring-1 focus:ring-ring bg-white ${lead.closing_reason_category === 'Other' && !lead.closing_reason_notes ? 'border-amber-400' : 'border-input'}`}
+                      className={`w-full text-base sm:text-xs rounded-md border px-3 py-2 resize-none focus:outline-none focus:ring-1 focus:ring-ring bg-background text-foreground ${lead.closing_reason_category === 'Other' && !lead.closing_reason_notes ? 'border-amber-400' : 'border-input'}`}
                     />
                     {lead.closing_reason_updated_at && (
                       <p className="text-[10px] text-muted-foreground">

@@ -33,13 +33,27 @@ export const LOST_REASONS = [
   'Other',
 ];
 
+// New UI (owner, 2026-12-14): a lead put On Hold or Pending needs a reason too. DRAFT list,
+// to be confirmed by the owner (open question O29); kept in the same reason field, which
+// means "the reason for the lead's current status".
+export const HOLD_REASONS = [
+  'Customer not ready yet',
+  'Waiting on financing',
+  'Waiting on Home Depot',
+  'Waiting on permits or condo approval',
+  'Waiting on product or design choices',
+  'Customer away for now',
+  'Other',
+];
+
 // Statuses that must never be saved without a reason code.
-export const REASON_REQUIRED_STATUSES = ['Lost', 'No Opportunity'];
+export const REASON_REQUIRED_STATUSES = ['Lost', 'No Opportunity', 'On Hold', 'Pending'];
 
 export const requiresClosingReason = (status) => REASON_REQUIRED_STATUSES.includes(status);
 
 export const closingReasonsFor = (status) => {
   if (status === 'Lost') return LOST_REASONS;
   if (status === 'No Opportunity') return NO_OPPORTUNITY_REASONS;
+  if (status === 'On Hold' || status === 'Pending') return HOLD_REASONS;
   return WIN_REASONS;
 };

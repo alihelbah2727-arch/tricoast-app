@@ -9,7 +9,7 @@ import { closingReasonsFor } from '@/lib/closingReasons';
 
 /**
  * Forces a closing reason before a lead is moved into a status that requires one
- * (Lost or No Opportunity), so every closed lead keeps its loss reason.
+ * (Lost, No Opportunity, On Hold or Pending), so every such lead keeps its reason.
  *
  * Props:
  *  - open: boolean
@@ -26,8 +26,11 @@ export default function ClosingReasonDialog({ open, lead, status, onConfirm, onC
 
   useEffect(() => {
     if (open && lead) {
-      setCategory(lead.closing_reason_category || '');
-      setNotes(lead.closing_reason_notes || '');
+      // Prefill only a reason that belongs to the new status: an On Hold reason must not
+      // carry over as the reason the lead was lost.
+      const keep = closingReasonsFor(status).includes(lead.closing_reason_category);
+      setCategory(keep ? lead.closing_reason_category : '');
+      setNotes(keep ? lead.closing_reason_notes || '' : '');
       setShowError(false);
     }
   }, [open, lead, status]);
@@ -58,7 +61,7 @@ export default function ClosingReasonDialog({ open, lead, status, onConfirm, onC
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Reason *</Label>
             <Select value={category} onValueChange={(v) => { setCategory(v); setShowError(false); }}>
-              <SelectTrigger className={`w-full bg-white ${showError && !category ? 'border-destructive' : ''}`}>
+              <SelectTrigger className={`w-full bg-background text-foreground ${showError && !category ? 'border-destructive' : ''}`}>
                 <SelectValue placeholder="Select a reason..." />
               </SelectTrigger>
               <SelectContent>

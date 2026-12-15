@@ -28,6 +28,11 @@ import { formatPersonName } from '@/lib/displayName';
  * fetched here. The optional `autoAssign(region, store, renovationType)` rule lets
  * the Leads page keep rep routing on region / store / renovation-type changes.
  */
+// Wide layout (Leads page): each section in its own box, with room between boxes and fields.
+const SECTION_BOX = 'rounded-lg border bg-muted/30 p-4';
+const SECTION_TITLE = 'mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground';
+const SECTION_GRID = 'grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-4';
+
 export default function LeadFormFields({
   form,
   setForm,
@@ -38,6 +43,7 @@ export default function LeadFormFields({
   onClearWarning,
   autoAssign,
   reasonError = false,
+  wide = false, // New UI: the Leads page edits in a wide window, fields grouped in sections
 }) {
   const { user: currentUser } = useAuth();
   const [privateLeadNumber, setPrivateLeadNumber] = useState('');
@@ -103,8 +109,11 @@ export default function LeadFormFields({
   return (
     <>
       <div className="space-y-3">
-        <div className="grid grid-cols-2 gap-3">
-
+        {/* In the narrow layout the sections are 'contents', so every field sits in the one two-column grid as before. */}
+        <div className={wide ? 'space-y-4' : 'grid grid-cols-2 gap-3'}>
+          <section className={wide ? SECTION_BOX : 'contents'}>
+          {wide && <h3 className={SECTION_TITLE}>Customer</h3>}
+          <div className={wide ? SECTION_GRID : 'contents'}>
           <div className="col-span-2">
             <Label>Customer Name *</Label>
             <Input value={form.customer_name} onChange={e => { onClearWarning?.(); setForm(p => ({ ...p, customer_name: e.target.value })); }} placeholder="Full name" />
@@ -125,12 +134,12 @@ export default function LeadFormFields({
             )}
           </div>
           <div>
-            <Label>Email *</Label>
-            <Input type="email" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} placeholder="email@example.com" />
-          </div>
-          <div>
             <Label>Phone</Label>
             <Input value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))} placeholder="(555) 555-5555" />
+          </div>
+          <div className="col-span-2">
+            <Label>Email *</Label>
+            <Input type="email" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} placeholder="email@example.com" />
           </div>
           <div className="col-span-2">
             <Label>Address *</Label>
@@ -150,6 +159,29 @@ export default function LeadFormFields({
             <Label>Postal Code *</Label>
             <Input value={form.postal_code} onChange={e => setForm(p => ({ ...p, postal_code: e.target.value.toUpperCase() }))} placeholder="A1A 1A1" />
           </div>
+          <div>
+            <Label>Region</Label>
+            <Select value={form.region} onValueChange={handleRegionChange}>
+              <SelectTrigger><SelectValue placeholder="Select region" /></SelectTrigger>
+              <SelectContent>
+                {CANADIAN_REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label>Source</Label>
+            <Select value={form.source} onValueChange={v => setForm(p => ({ ...p, source: v }))}>
+              <SelectTrigger><SelectValue placeholder="Lead source" /></SelectTrigger>
+              <SelectContent>
+                {SOURCES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          </div>
+          </section>
+          <section className={wide ? SECTION_BOX : 'contents'}>
+          {wide && <h3 className={SECTION_TITLE}>Job</h3>}
+          <div className={wide ? SECTION_GRID : 'contents'}>
           <div>
             <Label>Lead Type *</Label>
             <Select
@@ -178,25 +210,7 @@ export default function LeadFormFields({
               </SelectContent>
             </Select>
           </div>
-          <div>
-            <Label>Source</Label>
-            <Select value={form.source} onValueChange={v => setForm(p => ({ ...p, source: v }))}>
-              <SelectTrigger><SelectValue placeholder="Lead source" /></SelectTrigger>
-              <SelectContent>
-                {SOURCES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label>Region</Label>
-            <Select value={form.region} onValueChange={handleRegionChange}>
-              <SelectTrigger><SelectValue placeholder="Select region" /></SelectTrigger>
-              <SelectContent>
-                {CANADIAN_REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
+          <div className="col-span-2">
             <Label>Store {!isPrivateLead && '*'}</Label>
             <Combobox
               value={form.store_number}
@@ -207,6 +221,11 @@ export default function LeadFormFields({
               emptyText="No store found."
             />
           </div>
+          </div>
+          </section>
+          <section className={wide ? SECTION_BOX : 'contents'}>
+          {wide && <h3 className={SECTION_TITLE}>Consultant and status</h3>}
+          <div className={wide ? SECTION_GRID : 'contents'}>
           <div>
             <Label>Assign To (auto)</Label>
             {canAssign ? (
@@ -235,38 +254,17 @@ export default function LeadFormFields({
           </div>
           <div>
             <Label>Status</Label>
-            <Select value={form.status} onValueChange={v => setForm(p => ({ ...p, status: v }))}>
+            <Select value={form.status} onValueChange={v => setForm(p => (
+              // a reason belongs to its status: switching status clears one that is not on the new list
+              requiresClosingReason(v) && p.closing_reason_category && !closingReasonsFor(v).includes(p.closing_reason_category)
+                ? { ...p, status: v, closing_reason_category: '', closing_reason_notes: '' }
+                : { ...p, status: v }))}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 {LEAD_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
-          {requiresClosingReason(form.status) && (
-            <div className="col-span-2">
-              <Label>Reason *</Label>
-              <Select
-                value={form.closing_reason_category || ''}
-                onValueChange={v => setForm(p => ({ ...p, closing_reason_category: v }))}
-              >
-                <SelectTrigger className={reasonError && !form.closing_reason_category ? 'border-destructive' : ''}>
-                  <SelectValue placeholder="Select a reason..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {closingReasonsFor(form.status).map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-                </SelectContent>
-              </Select>
-              {reasonError && !form.closing_reason_category && (
-                <p className="text-xs text-destructive mt-1">A reason is required when the status is {form.status}.</p>
-              )}
-              <Input
-                className="mt-2"
-                value={form.closing_reason_notes || ''}
-                onChange={e => setForm(p => ({ ...p, closing_reason_notes: e.target.value }))}
-                placeholder={form.closing_reason_category === 'Other' ? 'Please specify the reason...' : 'Add notes (optional)...'}
-              />
-            </div>
-          )}
           <div>
             <Label>Site Visit Date</Label>
             <Input
@@ -290,7 +288,38 @@ export default function LeadFormFields({
               </p>
             )}
           </div>
-          <div className="col-span-2">
+          {wide && <div className="hidden lg:block" />}
+          {requiresClosingReason(form.status) && (
+            <div className={wide ? 'col-span-2 lg:col-span-4' : 'col-span-2'}>
+              <Label>Reason *</Label>
+              <Select
+                value={form.closing_reason_category || ''}
+                onValueChange={v => setForm(p => ({ ...p, closing_reason_category: v }))}
+              >
+                <SelectTrigger className={reasonError && !form.closing_reason_category ? 'border-destructive' : ''}>
+                  <SelectValue placeholder="Select a reason..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {closingReasonsFor(form.status).map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              {reasonError && !form.closing_reason_category && (
+                <p className="text-xs text-destructive mt-1">A reason is required when the status is {form.status}.</p>
+              )}
+              <Input
+                className="mt-2"
+                value={form.closing_reason_notes || ''}
+                onChange={e => setForm(p => ({ ...p, closing_reason_notes: e.target.value }))}
+                placeholder={form.closing_reason_category === 'Other' ? 'Please specify the reason...' : 'Add notes (optional)...'}
+              />
+            </div>
+          )}
+          </div>
+          </section>
+          <section className={wide ? SECTION_BOX : 'contents'}>
+          {wide && <h3 className={SECTION_TITLE}>Notes</h3>}
+          <div className={wide ? SECTION_GRID : 'contents'}>
+          <div className={wide ? 'col-span-2 lg:col-span-4' : 'col-span-2'}>
             <Label>Notes</Label>
             <textarea
               className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 min-h-[100px] resize-y"
@@ -300,7 +329,7 @@ export default function LeadFormFields({
             />
           </div>
           {!editingLead && (
-            <div className="col-span-2 flex items-center gap-2 pt-2">
+            <div className={wide ? 'col-span-2 lg:col-span-4 flex items-center gap-2 pt-2' : 'col-span-2 flex items-center gap-2 pt-2'}>
               <Switch
                 checked={isPrivateLead}
                 onCheckedChange={(val) => {
@@ -314,6 +343,8 @@ export default function LeadFormFields({
               </label>
             </div>
           )}
+          </div>
+          </section>
         </div>
       </div>
 

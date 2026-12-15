@@ -1,7 +1,11 @@
 import { logSiteVisitChange } from '@/lib/siteVisitLog';
 import { CONTACT_TYPES, staleLeads } from '@/lib/leadContact';
-import { doNowItems, nextStepByLead } from '@/lib/consultantWork';
+import { doNowItems, nextStepByLead, isClosedItem } from '@/lib/consultantWork';
+import { repeatCustomerIndex } from '@/lib/repeatCustomers';
+import { TEAM_COLUMNS } from '@/lib/managerWork';
 import useQuoteEngagement from '@/lib/useQuoteEngagement';
+import { useManagerScope } from '@/lib/managerRegions';
+import ManagerRegionSwitch from '@/components/ManagerRegionSwitch';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
@@ -50,6 +54,14 @@ const STATUS_COLORS = {
   Sold: 'bg-emerald-50 text-emerald-700',
   'No Opportunity': 'bg-slate-100 text-slate-700',
 };
+
+// One shared empty list: a new [] on every render made the "needs attention" rules re-run on each tab switch.
+const NO_ROWS = [];
+// New UI: On Hold and Pending are one filter for now (nobody could say how they differ).
+const HOLD_STATUSES = ['On Hold', 'Pending'];
+const matchesStatus = (status, filter) => filter === 'All' || (filter === 'Hold' ? HOLD_STATUSES.includes(status) : status === filter);
+// What-to-do chips on the Needs attention tab: the same groups as Team today, plus customer replies.
+const WORK_CHIPS = [...TEAM_COLUMNS, { id: 'reply', label: 'Customer replied', title: 'The customer wrote back', kinds: ['customer_reply'] }];
 
 export default function Leads({ hideSearch = false, externalSearch, externalStatus, externalSourceGroup, forcedView }) {
   const { label, t } = useLanguage();
@@ -135,6 +147,8 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
   // full book to work from.
   const canSeeAllLeads = isAdmin || isDataAdmin || isSalesManager;
   const isForced = !!forcedView;
+  // New UI: a sales manager sees their own regions, or all of them (src/lib/managerRegions.js)
+  const regionScope = useManagerScope(currentUser);
 
   // Fetch all leads
   const { data: leads = [], isLoading } = useQuery({
@@ -149,8 +163,9 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
 
   // Fetch all quotes (to display on lead cards)
   const { data: allQuotes = [] } = useQuery({
-    queryKey: ['quotes-for-leads'],
-    queryFn: () => base44.entities.Quote.list('-created_date', 500),
+    // New UI: a sales manager's next steps need the quotes of every consultant's leads, not the latest 500
+    queryKey: ['quotes-for-leads', isSalesManager ? 'team' : 'latest'],
+    queryFn: () => base44.entities.Quote.list('-created_date', isSalesManager ? 5000 : 500),
     enabled: !!currentUser,
   });
 
@@ -203,10 +218,19 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
   });
 
   // New UI: the consultant's own follow-ups, for the "Needs you now" view
-  const { data: myFollowUps = [] } = useQuery({
+  const { data: myFollowUps = NO_ROWS } = useQuery({
     queryKey: ['lead-followups-mine', currentUser?.email],
     queryFn: () => base44.entities.LeadActivity.filter({ type: 'follow_up', actor_email: currentUser.email }, 'follow_up_date', 500),
     enabled: currentUser?.role === 'user',
+  });
+
+  // New UI: a sales manager's "Needs attention" counts every consultant's follow-ups.
+  // Follow-ups dated in the last 60 days only: older ones were never marked done (there was
+  // no way to) and would bury the current ones.
+  const { data: teamFollowUps = NO_ROWS } = useQuery({
+    queryKey: ['lead-followups-team'],
+    queryFn: () => base44.entities.LeadActivity.filter({ type: 'follow_up', follow_up_date: { $gte: new Date(Date.now() - 60 * 24 * 3600 * 1000).toISOString().slice(0, 10) } }, '-follow_up_date', 3000),
+    enabled: currentUser?.role === 'sales_manager',
   });
 
   // Fetch stores for the form
@@ -593,64 +617,10 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
     });
   };
 
-  // Deduplicate: only show leads that are either top-level OR whose parent doesn't exist in the list
-  // This prevents duplicate rows when the same customer has multiple leads without parent_lead_id set
-  const deduplicatedLeads = (() => {
-    const topLevel = leads.filter(l => !l.parent_lead_id);
-    const children = leads.filter(l => !!l.parent_lead_id);
-    // Two records are only folded together when they are the same lead in every
-    // respect a rep works with: same customer, same booking reference, same
-    // status and same owner. A lead with its own booking, status or rep is
-    // separate work in flight and always keeps its own row — otherwise leads
-    // that Lead Intake lists would silently disappear from this dashboard.
-    const dedupKey = (lead) => {
-      const identity = lead.email?.toLowerCase().trim()
-        ? `${lead.email.toLowerCase().trim()}|${lead.customer_name?.toLowerCase().trim()}`
-        : `${lead.customer_name?.toLowerCase().trim()}|${lead.phone?.trim()}`;
-      return [
-        identity,
-        String(lead.booking_id || '').trim().toLowerCase(),
-        lead.status || '',
-        lead.assigned_to_email?.toLowerCase().trim() || '',
-      ].join('|');
-    };
-    const seen = new Map(); // key -> earliest lead
-    const extras = []; // leads that are duplicates of an already-seen lead
-    for (const lead of topLevel) {
-      const key = dedupKey(lead);
-      if (!key) { seen.set(lead.id, lead); continue; }
-      if (!seen.has(key)) {
-        seen.set(key, lead);
-      } else {
-        extras.push(lead); // treat as child of the first seen
-      }
-    }
-    // Re-attach extras as virtual children under their parent
-    const primaryLeads = [...seen.values()];
-    // Build a map: for each extra, find the primary by same key and attach
-    const virtualChildren = [...children];
-    for (const extra of extras) {
-      const primary = seen.get(dedupKey(extra));
-      if (primary) {
-        virtualChildren.push({ ...extra, parent_lead_id: primary.id });
-      } else {
-        primaryLeads.push(extra);
-      }
-    }
-    // A child is only rendered under a parent row that is actually on screen.
-    // When its parent was itself folded away, the child is shown as its own row
-    // instead of never appearing at all.
-    const renderedParentIds = new Set([
-      ...primaryLeads.map((l) => l.id),
-      ...virtualChildren.map((l) => l.id),
-    ]);
-    const visibleChildren = [];
-    for (const child of virtualChildren) {
-      if (renderedParentIds.has(child.parent_lead_id)) visibleChildren.push(child);
-      else primaryLeads.push(child);
-    }
-    return { primaryLeads, allChildren: visibleChildren };
-  })();
+  // New UI: every lead is its own row. Before, a customer's other leads were folded into a
+  // panel under one "main" row. Leads of the same customer are now marked "Repeat" instead,
+  // and listed together under the Repeat customers tab (rule: src/lib/repeatCustomers.js).
+  const repeatIndex = useMemo(() => repeatCustomerIndex(leads), [leads]);
 
   // The Leads search matches a customer's first or last name, a lead number,
   // a Home Depot Booking ID No. or a phone number — nothing else. Every word
@@ -676,14 +646,15 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
   // Leads with no activity in 48h+ (same logic as NonactionedLeadsBanner)
   const staleLeadIds = useMemo(() => new Set(staleLeads(leads, allLeadActivities, allQuotes).map((x) => x.lead.id)), [leads, allLeadActivities, allQuotes]);
 
-  const matchesOtherFilters = (l) => {
-    const matchStatus = statusFilter === 'All' || l.status === statusFilter;
+  // withStatus=false leaves out the status and "No activity 48h+" filters (the Needs attention tab has its own chips).
+  const matchesOtherFilters = (l, withStatus = true) => {
+    const matchStatus = !withStatus || matchesStatus(l.status, statusFilter);
     const matchLeadType = leadTypeFilter === 'all' || l.lead_type === leadTypeFilter;
     const matchReno = renoFilter === 'all' || l.renovation_type === renoFilter;
     const matchRep = repFilter === 'all' || l.assigned_to_email === repFilter;
-    const matchRegion = regionFilter === 'all' || l.region === regionFilter;
+    const matchRegion = (regionFilter === 'all' || l.region === regionFilter) && regionScope.inScope(l.region);
     const matchSourceGroup = matchesLeadSourceGroup(l, sourceGroupFilter);
-    const matchStale = !staleOnly || staleLeadIds.has(l.id);
+    const matchStale = !withStatus || !staleOnly || staleLeadIds.has(l.id);
     const leadDate = l.date_lead_captured || (l.created_date ? l.created_date.slice(0, 10) : null);
     const matchDateFrom = !dateFrom || (leadDate && leadDate >= dateFrom);
     const matchDateTo = !dateTo || (leadDate && leadDate <= dateTo);
@@ -715,65 +686,73 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
     : funnelParam === 'lost' ? 'Lost leads'
     : null;
 
-  // Find child leads that match the search (so we can surface their parents)
-  const matchingChildIds = new Set(
-    deduplicatedLeads.allChildren
-      .filter(c => matchesSearch(c))
-      .map(c => c.parent_lead_id)
-      .filter(Boolean)
+  // Worked out once per change of the leads or a filter, not on every redraw (tab switches were slow).
+  const baseLeads = useMemo(() => leads.filter((l) => {
+    if (funnelLeadIds && !funnelLeadIds.has(l.id)) return false;
+    return matchesSearch(l) && matchesOtherFilters(l, false);
+  }), [leads, funnelLeadIds, searchQuery, leadTypeFilter, renoFilter, repFilter, regionFilter, regionScope, sourceGroupFilter, dateFrom, dateTo]);
+  const filtered = useMemo(
+    () => baseLeads.filter((l) => matchesStatus(l.status, statusFilter) && (!staleOnly || staleLeadIds.has(l.id))),
+    [baseLeads, statusFilter, staleOnly, staleLeadIds]
   );
-
-  // When a search term is active, flatten the customer-identity dedup so every
-  // lead matching the term (e.g. a specific lead #) shows as its own top-level
-  // row. Without this, a lead collapsed as a virtual child of another customer's
-  // primary lead would never surface in the table (and could be hidden by row
-  // pagination on the parent), even though global search finds it.
-  const searchActive = !!search.trim();
-  const filteredMain = searchActive
-    ? leads.filter(l => {
-        if (funnelLeadIds && !funnelLeadIds.has(l.id)) return false;
-        return matchesSearch(l) && matchesOtherFilters(l);
-      })
-    : deduplicatedLeads.primaryLeads.filter(l => {
-        if (funnelLeadIds && !funnelLeadIds.has(l.id)) return false;
-        const parentMatchesSearch = matchesSearch(l);
-        const childMatches = matchingChildIds.has(l.id);
-        return (parentMatchesSearch || childMatches) && matchesOtherFilters(l);
-      });
-
-  // A linked lead (one shown under its customer's main lead) is filtered on its own status,
-  // consultant, type and dates. When the filters drop its main lead but match the linked lead,
-  // it gets its own row, marked "linked to #… (status)". Before, it was dropped with its main
-  // lead: an In Progress lead under a Lost one never showed under "In Progress".
-  const filtered = (() => {
-    if (searchActive) return filteredMain;
-    const shown = new Set(filteredMain.map((l) => l.id));
-    const byId = new Map(leads.map((l) => [l.id, l]));
-    const promoted = deduplicatedLeads.allChildren
-      .filter((c) => !shown.has(c.parent_lead_id))
-      .filter((c) => (!funnelLeadIds || funnelLeadIds.has(c.id)) && matchesOtherFilters(c))
-      .map((c) => {
-        const main = byId.get(c.parent_lead_id);
-        return { ...c, _linkedTo: main ? { booking_id: main.booking_id, status: main.status } : { booking_id: '', status: '' } };
-      });
-    return promoted.length ? [...filteredMain, ...promoted] : filteredMain;
-  })();
 
   // New UI: for a consultant, one "next step" per lead and a "Needs you now" view,
   // using the same rules as the Today page (src/lib/consultantWork.js).
+  // A sales manager gets the same rules across the leads of every consultant in their regions.
   const isConsultantView = currentUser?.role === 'user';
-  const sentQuoteIds = useMemo(() => (isConsultantView ? allQuotes.filter((q) => q.status === 'Sent').map((q) => q.id) : []), [isConsultantView, allQuotes]);
+  const isManagerView = isSalesManager;
+  const isWorkView = isConsultantView || isManagerView;
+  const workLeads = useMemo(() => (isManagerView ? leads.filter((l) => regionScope.inScope(l.region)) : leads), [isManagerView, leads, regionScope]);
+  const sentQuoteIds = useMemo(() => {
+    if (!isWorkView) return [];
+    const ids = new Set(workLeads.map((l) => l.id));
+    return allQuotes.filter((q) => q.status === 'Sent' && (isConsultantView || ids.has(q.lead_id))).map((q) => q.id);
+  }, [isWorkView, isConsultantView, workLeads, allQuotes]);
   const quoteViews = useQuoteEngagement(sentQuoteIds);
-  const workItems = useMemo(() => (isConsultantView
-    ? doNowItems({ leads, contacts: allLeadActivities, followUps: myFollowUps, quotes: allQuotes, views: quoteViews })
-    : []), [isConsultantView, leads, allLeadActivities, myFollowUps, allQuotes, quoteViews]);
-  const nextSteps = useMemo(() => (isConsultantView ? nextStepByLead(leads, allQuotes, workItems) : null), [isConsultantView, leads, allQuotes, workItems]);
-  const needsIds = useMemo(() => new Set(workItems.map((i) => i.lead?.id || i.quote?.lead_id).filter(Boolean)), [workItems]);
+  const workQuotes = useMemo(() => {
+    if (!isManagerView) return allQuotes;
+    const ids = new Set(workLeads.map((l) => l.id));
+    return allQuotes.filter((q) => (q.lead_id ? ids.has(q.lead_id) : regionScope.inScope(q.region)));
+  }, [isManagerView, allQuotes, workLeads, regionScope]);
+  // Items of closed leads are kept apart: left out of Needs attention, shown behind the
+  // "Closed leads (ignored)" chip (owner, 2026-12-14, O29).
+  const allWorkItems = useMemo(() => (isWorkView
+    ? doNowItems({ leads: workLeads, contacts: allLeadActivities, followUps: isManagerView ? teamFollowUps : myFollowUps, quotes: workQuotes, views: quoteViews, includeClosed: true })
+    : NO_ROWS), [isWorkView, isManagerView, workLeads, allLeadActivities, teamFollowUps, myFollowUps, workQuotes, quoteViews]);
+  const nextSteps = useMemo(() => (isWorkView ? nextStepByLead(workLeads, allQuotes, allWorkItems) : null), [isWorkView, workLeads, allQuotes, allWorkItems]);
+  const needsIds = useMemo(() => new Set(allWorkItems.filter((i) => !isClosedItem(i)).map((i) => i.lead?.id || i.quote?.lead_id).filter(Boolean)), [allWorkItems]);
+  const closedNeedsIds = useMemo(() => new Set(allWorkItems.filter(isClosedItem).map((i) => i.lead.id)), [allWorkItems]);
   const [leadView, setLeadView] = useState('all');
-  const tableLeads = isConsultantView && leadView === 'needs' ? filtered.filter((l) => needsIds.has(l.id)) : filtered;
-
-  // When searching, matching children are already surfaced as top-level rows above.
-  const filteredChildren = searchActive ? [] : deduplicatedLeads.allChildren;
+  const [workChip, setWorkChip] = useState('all');
+  // Repeat customers is a filter (on either tab), not a tab of its own.
+  const [repeatOnly, setRepeatOnly] = useState(false);
+  // Needs attention ignores the status chips: only open leads can need attention.
+  const needsBase = useMemo(() => (isWorkView ? baseLeads.filter((l) => needsIds.has(l.id)) : NO_ROWS), [isWorkView, baseLeads, needsIds]);
+  const closedNeeds = useMemo(() => (isWorkView ? baseLeads.filter((l) => closedNeedsIds.has(l.id) && !needsIds.has(l.id)) : NO_ROWS), [isWorkView, baseLeads, closedNeedsIds, needsIds]);
+  const workChips = useMemo(() => {
+    const counts = {};
+    for (const l of needsBase) {
+      if (repeatOnly && !repeatIndex.groupOf.has(l.id)) continue;
+      const kind = nextSteps?.[l.id]?.kind;
+      const chip = WORK_CHIPS.find((c) => c.kinds.includes(kind));
+      if (chip) counts[chip.id] = (counts[chip.id] || 0) + 1;
+    }
+    const closedCount = closedNeeds.filter((l) => !repeatOnly || repeatIndex.groupOf.has(l.id)).length;
+    return [
+      ...WORK_CHIPS.filter((c) => counts[c.id] || c.id === workChip).map((c) => ({ id: c.id, label: c.label, title: c.title, count: counts[c.id] || 0 })),
+      ...(closedCount || workChip === 'closed' ? [{ id: 'closed', label: 'Closed leads (ignored)', title: 'Lost or No Opportunity leads with something still pending (an unopened quote, a follow-up). They are left out of Needs attention; shown here only.', count: closedCount }] : []),
+    ];
+  }, [needsBase, closedNeeds, nextSteps, workChip, repeatOnly, repeatIndex]);
+  const needsLeads = useMemo(() => {
+    if (workChip === 'closed') return closedNeeds;
+    const chip = WORK_CHIPS.find((c) => c.id === workChip);
+    return chip ? needsBase.filter((l) => chip.kinds.includes(nextSteps?.[l.id]?.kind)) : needsBase;
+  }, [needsBase, closedNeeds, nextSteps, workChip]);
+  const onNeedsTab = isWorkView && leadView === 'needs';
+  const tabLeads = onNeedsTab ? needsLeads : filtered;
+  const tabRepeatLeads = useMemo(() => tabLeads.filter((l) => repeatIndex.groupOf.has(l.id)), [tabLeads, repeatIndex]);
+  const tableLeads = repeatOnly ? tabRepeatLeads : tabLeads;
+  const statusChips = useMemo(() => ['New', 'In Progress', { id: 'Hold', label: 'On Hold / Pending' }, 'Lost', 'Sold', 'No Opportunity', ...(leads.some((l) => l.status === 'Cancelled') ? ['Cancelled'] : [])], [leads]);
 
   // Stats for admin
   const repStats = (isAdmin || isDataAdmin) ? salesReps.map(rep => ({
@@ -795,7 +774,10 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
       {!isForced && (
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Leads</h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl font-bold text-foreground">Leads</h1>
+            <ManagerRegionSwitch scope={regionScope} />
+          </div>
           {/* New UI: a consultant sees the count on the "All leads" switch instead */}
           {currentUser?.role !== 'user' && (
           <p className="text-sm text-muted-foreground mt-1">
@@ -830,17 +812,19 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
       )}
 
       {/* New UI: title, then what needs doing, then the filters for the list below */}
-      {activeView === 'leads' && isConsultantView && (
+      {activeView === 'leads' && (
         <div className="mb-4 flex flex-wrap items-center gap-2" role="tablist" aria-label="Which leads" data-testid="lead-view-switch">
           {[
             { id: 'all', label: `All leads (${filtered.length})` },
-            { id: 'needs', label: `Needs you now (${filtered.filter((l) => needsIds.has(l.id)).length})` },
+            ...(isWorkView ? [{ id: 'needs', label: `${isManagerView ? 'Needs attention' : 'Needs you now'} (${needsBase.length})` }] : []),
           ].map((o) => (
             <button
               key={o.id}
               type="button"
               role="tab"
               aria-selected={leadView === o.id}
+              title={o.title}
+              data-testid={`lead-view-${o.id}`}
               onClick={() => setLeadView(o.id)}
               className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors ${leadView === o.id ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-muted-foreground hover:bg-muted'}`}
             >
@@ -849,7 +833,7 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
           ))}
         </div>
       )}
-      {activeView === 'leads' && !isConsultantView && (
+      {activeView === 'leads' && !isWorkView && (
         <>
         {/* Action items & stale-lead alerts — side by side so they don't stack and split the table */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6 items-start">
@@ -889,7 +873,14 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
         leadTypes={LEAD_TYPES}
         repOptions={repOptions}
         showAdminFilters={canSeeAllLeads}
-        filteredCount={filtered.length}
+        filteredCount={tableLeads.length}
+        statuses={statusChips}
+        workChips={onNeedsTab ? workChips : null}
+        workChip={workChip}
+        setWorkChip={setWorkChip}
+        repeatOnly={repeatOnly}
+        setRepeatOnly={setRepeatOnly}
+        repeatCount={tabRepeatLeads.length}
         hideSearch={hideSearch}
         hideStatus={hideSearch}
       />
@@ -944,7 +935,9 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
         <LeadsTable
           leads={tableLeads}
           nextSteps={nextSteps}
-          allChildren={filteredChildren}
+          showAssigned={isManagerView}
+          repeatIndex={repeatIndex}
+          groupRepeats={repeatOnly}
           allQuotes={allQuotes}
           allReports={allReports}
           allMaterialOrders={allMaterialOrders}
@@ -960,7 +953,6 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
           onQuickLogCall={handleQuickLogCall}
           onQuickCreateQuote={handleQuickCreateQuote}
           onQuickMoveToSold={handleQuickMoveToSold}
-          autoExpandIds={matchingChildIds}
         />
       )}
 
@@ -1048,7 +1040,8 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
 
       {/* Create / Edit Dialog */}
       <Dialog open={showForm} onOpenChange={setShowForm}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        {/* New UI: a wide window with the fields in sections, Save always in view (was a narrow pop-up) */}
+        <DialogContent className="max-w-5xl w-[96vw] max-h-[92vh] overflow-y-auto pb-0" data-testid="lead-form-dialog">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <UserCheck className="w-5 h-5 text-primary" />
@@ -1065,8 +1058,9 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
             duplicateWarning={duplicateWarning}
             autoAssign={autoAssign}
             reasonError={reasonError}
+            wide
           />
-          <DialogFooter>
+          <DialogFooter className="sticky bottom-0 -mx-6 mt-2 border-t bg-background px-6 py-3">
             <Button variant="outline" onClick={closeForm}>Cancel</Button>
             <Button onClick={handleSubmit} disabled={!form.customer_name.trim() || (!isPrivateLead && !form.booking_id.trim()) || !form.email.trim() || !form.address.trim() || !form.city.trim() || !form.postal_code.trim() || !form.lead_type || (!isPrivateLead && !form.store_number) || !!duplicateWarning || createMutation.isPending || updateMutation.isPending}>
               {editingLead ? 'Save Changes' : 'Add Lead'}

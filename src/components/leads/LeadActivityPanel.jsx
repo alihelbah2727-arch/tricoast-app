@@ -204,7 +204,7 @@ export default function LeadActivityPanel({ part, lead, currentUser, activities 
                   </button>
                 );
               })}
-              <input type="date" value={followDate} onChange={(e) => setFollowDate(e.target.value)} className="rounded-md border bg-white px-2 py-1 text-sm" />
+              <input type="date" value={followDate} onChange={(e) => setFollowDate(e.target.value)} className="rounded-md border bg-background text-foreground px-2 py-1 text-sm" />
             </div>
           )}
           {action === 'email' && (
@@ -218,7 +218,7 @@ export default function LeadActivityPanel({ part, lead, currentUser, activities 
                   </button>
                 ))}
               </div>
-              <input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Subject" className="w-full rounded-md border bg-white px-3 py-2 text-sm" />
+              <input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Subject" className="w-full rounded-md border bg-background text-foreground px-3 py-2 text-sm" />
             </div>
           )}
           <MentionTextarea

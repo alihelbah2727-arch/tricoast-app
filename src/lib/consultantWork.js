@@ -37,11 +37,29 @@ const usableQuote = (q) => q && q.is_deleted !== true && q.is_active !== false &
 const SENT = new Set(['Sent', 'Sold', 'Sold Paid in Full']);
 const wasSent = (q) => SENT.has(q.status) || !!q.last_sent_at;
 
+// Lists grouped by lead id, built once per list (the same list object is reused across calls).
+// Before, every lead scanned every contact and quote: about 350 ms per redraw for a sales manager.
+const byLeadCache = new WeakMap();
+function byLead(list) {
+  let m = byLeadCache.get(list);
+  if (!m) {
+    m = new Map();
+    for (const x of list) {
+      if (!x?.lead_id) continue;
+      const a = m.get(x.lead_id);
+      if (a) a.push(x); else m.set(x.lead_id, [x]);
+    }
+    byLeadCache.set(list, m);
+  }
+  return m;
+}
+const NONE = [];
+
 /** What is known about one lead, for the detail line: tries, last contact, visit, quotes. */
 export function leadFacts(lead, contacts = [], quotes = [], now = Date.now()) {
-  const mine = contacts.filter((c) => c.lead_id === lead.id && isContact(c));
+  const mine = (byLead(contacts).get(lead.id) || NONE).filter(isContact);
   const last = mine.reduce((b, c) => (!b || activityTime(c) > activityTime(b) ? c : b), null);
-  const qs = quotes.filter((q) => q.lead_id === lead.id && usableQuote(q));
+  const qs = (byLead(quotes).get(lead.id) || NONE).filter(usableQuote);
   const visit = lead.site_visit_date ? String(lead.site_visit_date).slice(0, 10) : '';
   const sentAt = qs.reduce((m, q) => Math.max(m, toMs(q.last_sent_at)), 0);
   return {
@@ -59,15 +77,24 @@ export function leadFacts(lead, contacts = [], quotes = [], now = Date.now()) {
  * The "Do now" list: [{ kind, key, at, lead?, quote?, activity?, notification? }],
  * the item waiting longest first. `at` is when it became due.
  */
+/** Closed lead statuses. New UI (owner, 2026-12-14, O29): left out of Needs attention. */
+export const CLOSED_LEAD = new Set(['Lost', 'No Opportunity', 'Cancelled']);
+/** Whether a work item belongs to a closed lead (Lost, No Opportunity, Cancelled). */
+export const isClosedItem = (item) => Boolean(item?.lead && CLOSED_LEAD.has(item.lead.status));
+
+/**
+ * includeClosed: also return items of closed leads (the Leads page shows them behind a
+ * "Closed leads (ignored)" filter). Off by default, so Today and Team today skip them.
+ */
 export function doNowItems({
-  leads = [], followUps = [], contacts = [], quotes = [], views = {}, replies = [], now = Date.now(),
+  leads = [], followUps = [], contacts = [], quotes = [], views = {}, replies = [], now = Date.now(), includeClosed = false,
 } = {}) {
   const items = [];
   const leadById = new Map(leads.map((l) => [l.id, l]));
 
   // 1. Follow-ups past their date
   for (const a of followUps) {
-    if (followUpState(a, contacts.filter((c) => c.lead_id === a.lead_id)) !== 'overdue') continue;
+    if (followUpState(a, byLead(contacts).get(a.lead_id) || NONE, now) !== 'overdue') continue;
     const lead = leadById.get(a.lead_id);
     if (!lead) continue;
     items.push({ kind: 'follow_up', key: `f:${a.id}`, at: dayMs(a.follow_up_date), lead, activity: a });
@@ -119,8 +146,8 @@ export function doNowItems({
   for (const lead of open) {
     if (lead.site_visit_date || usableByLead[lead.id]) continue;
     if (!contactedIds.has(lead.id) && lead.status === 'New') continue; // not called yet: that is "new lead"
-    const lastContactMs = contacts.filter((c) => c.lead_id === lead.id && isContact(c)).reduce((m, c) => Math.max(m, activityTime(c)), 0);
-    const at = lastWorkedMs(lead, lastContactMs, sentBy[lead.id]);
+    const lastContactMs = (byLead(contacts).get(lead.id) || NONE).filter(isContact).reduce((m, c) => Math.max(m, activityTime(c)), 0);
+    const at = lastWorkedMs(lead, lastContactMs, sentBy[lead.id], now);
     // A day after the last call / text / email; with none logged, the usual 48 hours.
     const wait = lastContactMs ? BOOK_VISIT_DAYS * DAY_MS : 2 * DAY_MS;
     if (!at || now - at < wait || now - at > STALE_MAX_AGE_MS) continue;
@@ -128,7 +155,7 @@ export function doNowItems({
   }
 
   // 2. Open leads not worked for 48 hours, not already listed above
-  for (const { lead, lastActivity } of staleLeads(leads, contacts, quotes, { maxAgeMs: STALE_MAX_AGE_MS })) {
+  for (const { lead, lastActivity } of staleLeads(leads, contacts, quotes, { maxAgeMs: STALE_MAX_AGE_MS, now })) {
     const neverContacted = !contactedIds.has(lead.id);
     add(neverContacted && lead.status === 'New' ? 'new_lead' : 'no_contact', lead, lastActivity);
   }
@@ -139,7 +166,8 @@ export function doNowItems({
     items.push({ kind: 'customer_reply', key: `r:${n.id}`, at: toMs(n.created_date), notification: n, quote: quotes.find((q) => q.id === n.quote_id) || null });
   }
 
-  return items.sort((a, b) => (a.at || now) - (b.at || now));
+  const kept = includeClosed ? items : items.filter((i) => !isClosedItem(i));
+  return kept.sort((a, b) => (a.at || now) - (b.at || now));
 }
 
 const agoText = (ms, now) => {
