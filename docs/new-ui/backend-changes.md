@@ -1,6 +1,6 @@
 # New UI: what it needs from the backend
 
-Branch: `new-ui`. Last updated: 2026-12-13.
+Branch: `new-ui`. Last updated: 2026-12-14.
 
 The new UI is mostly screen code (`src/`). This file lists every place where the screens depend on something outside `src/`: a data definition, an access rule or a backend function. It is the list to work from before any of this goes near the live app.
 
@@ -25,6 +25,9 @@ Keep it current: when a new-UI change needs anything on the backend, add it here
 | B13 | Messages to the customer in a quote's Comments | Function, data definition | Works on the branch with no backend change. **Customer is not told about a reply.** |
 | B14 | Quote activity log is mostly autosaves | Function | Hidden on the screen. **Still written.** |
 | B15 | Consultant invoices show $0: they read the payout field, not the amount owed | Function | Commission page corrected on the branch. Invoice emails **not fixed** (backend). |
+| B16 | Sales manager role: HR access, alerts by region, user edits, a broken installer save | Access rules, functions | **Not built.** Owner decisions 2026-12-14. |
+| B17 | Payment fields: only finance, admin and sales manager may change them | Access rule (per field) | **Not built.** Owner decision 2026-12-14. |
+| B18 | A reason is required for On Hold and Pending, and for Lost and No Opportunity on every path | Function or workflow on Lead | Screens changed on the branch. Server check **not built.** Owner decision 2026-12-14. |
 
 "Changed on the branch" means the file is edited on `new-ui` and runs on the local copy. Nothing here has been deployed to Base44.
 
@@ -91,6 +94,10 @@ On the screen, a consultant can no longer change these on a quote. A sales manag
 **What is needed:** Base44 access rules work per record, not per field, so the check has to be in code. Either route these fields through a function that checks the caller's role and compares against the stored quote, or add the check to the function that saves the quote. The function must read the stored quote by id and the caller's role from the session, never from the request (ground rule 4 in the project brief).
 
 **Related, already in the code review:** the subcontractor role on the quote's read and update rules (finding S13).
+
+**Owner decision, 2026-12-14 (open question O30), changed the same day:** consultants keep the status menu on the Quotes list for quotes that are not Sold, as before. The procedure also sets the status by itself (sending sets Sent, the e-signature or an uploaded paper contract sets Sold). No server change is wanted for `status` now. The Test Lab keeps QA03 as "behaviour to confirm".
+
+**Approving a quote (found 2026-12-14):** Approve is a direct save of the quote from the preview screen, like custom lines (B16.5). The quote's update rule lets its own consultant save it, so a consultant who must get approval can approve their own quote (Test Lab QA07). Who may approve is the owner's call (O27); enforcing it needs the same server check as the other B3 fields (`approval_status`, `approved_by`, `approved_at`).
 
 ## B4. "Needs attention" for a consultant misses contact logged by others
 
@@ -266,7 +273,143 @@ A payment finance has already paid out can no longer be selected for billing. Th
 
 On the copy, a third of recorded payouts (117 of 346) differ from the computed share: 59 are lower and 58 are higher. The page counts what finance paid and marks those "paid *". It does not show any gap as still owed.
 
+## B16. Sales manager role
+
+*Added 2026-12-14 from a review of the role in screens and backend. The owner's decisions are below; each is also in [open-questions.md](open-questions.md) as O25 so it can be corrected if the guess was wrong. The screen side was built on 2026-12-14 with no backend change: Team today (`src/pages/ManagerToday.jsx`), the managers' Leads page, and the "My regions / All regions" switch (`src/lib/managerRegions.js`, `src/lib/managerWork.js`). Its open choices are question O26.*
+
+**Owner decisions (2026-12-14)**
+
+| Decision | What it means for the backend |
+|---|---|
+| There are two sales managers and they cover for each other. Each sees their own regions by default, with an option to see all regions. | Access rules stay company-wide for sales managers. The region choice is a screen filter, not a lock. No change needed to the read rules. |
+| Sales managers have no HR access. | Remove them from the HR records (B16.1). |
+| A sales manager may approve and send their own quotes. | No change. Today's rules already allow it. |
+| Only finance, admin and sales manager may change payment records. | See B17. |
+
+**How a manager's team is defined today.** By region only: a consultant belongs to a manager when the consultant's `User.region` is in the manager's `User.managed_regions`. Only an admin can set `managed_regions`. On the copy: one manager has Ontario (21 consultants); the other has British Columbia, Alberta, Calgary and Edmonton (13). The employee record also has `manager_name` / `manager_email` ("Reports to" in the staff directory), but nothing on the sales side uses it.
+
+### B16.1 Remove sales manager access to HR records
+
+| Record | Today | Change |
+|---|---|---|
+| `Employee` (`base44/entities/Employee.jsonc`) | Sales manager can read every employee: address, emergency contacts, manager, onboarding notes | Remove `sales_manager` from the read rule |
+| `TimeOffRecord` (`base44/entities/TimeOffRecord.jsonc`) | Sales manager can read everyone's time off, including the reason | Remove `sales_manager` from the read rule |
+| `HRDocument` | No access | No change |
+
+**Screens that must change with it** (new UI, `src/`):
+- The HR pages (`/hr`, `/hr/staff`, `/hr/documents`, `/hr/installers`, `/hr/compliance`, `/hr/legal`) and `/payroll` have no role check. They are hidden from a sales manager's menu, but typing the address opens them. Checked 2026-12-14 on the local copy: `/hr/staff` opened as a sales manager and showed the full staff directory with Edit, Delete and Add Employee buttons. These pages need a role check.
+- The "change the rep on this quote" picker (`src/components/quote/RepAssignPicker.jsx`) lists names from `Employee`. Once managers lose read access it will be empty for them. It should list active consultants from `User` instead.
+
+**Must be checked before release:** any other screen a manager uses that reads `Employee` or `TimeOffRecord`. Leave cover for lead assignment runs in backend functions with service access (`syncTimeOffToRepCapacity`, `syncEmployeeLeaveStatus`), so it is not affected.
+
+### B16.2 Alerts follow the manager's regions
+
+The screen switch decides what a manager *sees*. Alerts are pushed, so they need their own rule. Some alerts are filtered by region today and some go to every sales manager:
+
+| Alert (function) | Who gets it today |
+|---|---|
+| Quote sold (`notifyQuoteSold`) | Managers whose `managed_regions` include the quote's region; falls back to the manager's own `region`. Every manager if the quote has no region. |
+| Approval request (`notifyQuoteApprovalRequest`), paper-signed sale (`notifySoldByUpload`) | Managers whose `managed_regions` include the quote's region. A manager with **no** regions set gets **every** region. |
+| Custom line waiting (`notifyAdminCustomLineItemPending`), custom line overdue (`notifyCustomLineItemStaleApproval`) | Every sales manager (and admin). The overdue one also lists a role `estimator` that no user has. |
+| New leads not touched (`notifyStaleNewLeads`, daily), untouched-lead summary (`staleLadReminder`, Monday and Friday) | Every sales manager (and admin for the summary) |
+| Reopen request (`requestQuoteReactivation`) | Every sales manager |
+| Documentation flagged (`notifyDocumentationFlagged`) | Every sales manager, finance and contract admin |
+| Lead reassigned (`base44/shared/leadAssignmentAudit.ts`) | Every sales manager |
+
+**Proposed:** one shared helper that picks the managers for a region, used by all of the above. A manager with no regions set gets everything; a record with no region goes to every manager. This matches the screen switch, where "my regions" is the default. **Not yet confirmed by the owner** (open question O25, part 3).
+
+**Small fix found along the way:** `notifyStaleNewLeads` is described as 8am but runs at `0 12 * * *` UTC (7am Eastern in winter, 8am in summer).
+
+### B16.3 Sales managers can change any user's region and stores
+
+`base44/shared/userUpdateGuard.ts` lets a sales manager change `display_name`, `language`, `region`, `assigned_stores` and `assigned_districts` on **any** user, admins included. Changing a consultant's `region` moves them into the other manager's team and changes where their alerts go. Moving a user's stores changes lead routing.
+
+**Decision needed** (O25, part 4): should a manager be able to change these at all, and if so, only for consultants?
+
+### B16.4 Installer price and assignment saves refuse sales managers
+
+`base44/shared/installerScopeWrites.ts` lists sales managers (and scheduling, project managers, data admin, contract admin) as staff allowed to write installer scope data. But `loadScopeWriteContext` only lets `admin` through. Every other role is treated as a subcontractor and gets "No subcontractor company is linked to your account". This affects `saveInstallerPayAllocation`, `saveInstallerScopePrice` and `unassignInstaller`, for every staff role except admin, not only managers. Confirmed by running it 2026-12-14 (Test Lab JS01): admin saved; sales manager, scheduling and project manager got 403 "No subcontractor company is linked to your account".
+
+**Fix:** let the roles in `SCOPE_WRITE_STAFF_ROLES` through before the subcontractor check, with a unit test.
+
+### B16.5 Other sales manager powers to confirm
+
+The review also found these. They are allowed today and nothing has been decided:
+- **Marking a job "Sold Paid in Full"** (`updateFinancialFields`, `PAID_IN_FULL_ROLES`), which archives the job. A manager can do this; finance's contract-value correction (`correctContractValue`) does not allow them.
+- **Commission deductions and sales targets** for any consultant, including the manager themselves (`CommissionDeduction` create, `SalesTarget` create/update).
+- **AI call recordings and transcripts** for the whole company (`getAICallRecordingUrl`, `getAICallListenUrl`, `getAICallDetails`). This is consistent with "can see all regions".
+- **Repeat-customer leads from the Outlook inbox** are assigned to whichever manager has had fewer of the last 200 leads (`parseOutlookLeadEmail`), not to the manager of the customer's region.
+- **Direct writes to a quote.** The quote's update rule lets a manager write any field, including commission and approval fields, without going through the checked functions. This is the same gap as B3, and it applies to most office roles, not only managers.
+- **Approving custom lines (found 2026-12-14).** The Approvals page's Approve button for custom lines has no role check, and the line's approval fields are written straight to the record (`ServiceLineItem.update`, no checked function). On live, a consultant approved custom lines on their own quote (Test Lab QA01, Live System Log L38). Deciding who may approve is the owner's call (open-questions O27); enforcing it needs a server check, because hiding the button is not enough.
+
+### B16.6 Old documentation of the role is wrong
+
+`src/pages/SystemDocumentation.jsx` describes the sales manager as "View-only oversight role… cannot edit leads, quotes or settings", and says "Manages: All Consultants". The code gives them approvals, sending, lead reassignment, quote edits, targets and reopening quotes, and limits their reporting to their regions. The newer procedure (`RoleSOPSalesManager.jsx`) matches the code. The old page should be corrected or removed (screen change).
+
+## B17. Payment fields: only finance, admin and sales manager
+
+*Owner decision 2026-12-14: only finance, admin and sales managers may change payment records.*
+
+**Today:** the payment record (`QuoteReport`, `base44/entities/QuoteReport.jsonc`) can be read, created and updated by **any signed-in account**: consultants, subcontractors, everyone. Admin, data admin, sales manager, finance and contract admin can delete it.
+
+**Why it cannot simply be locked as a whole.** The same record holds fields other roles save as part of their normal work:
+
+| Who | What they write | Where |
+|---|---|---|
+| Consultant | Site visit date and the other non-payment fields, on every quote save | `src/pages/QuoteBuilder.jsx` (payment fields are already stripped from this save) |
+| Consultant | Commission billing (`commission_billed_N`, `_date`, `commission_invoice_url_N`) when they invoice | Commission page and invoice functions |
+| Scheduling | Disposal fee | `src/components/scheduling/ScopeSlidePanel.jsx` |
+| Scheduling (calendar) | Payment dates, by dragging on the calendar | `src/pages/MasterCalendar.jsx` |
+| Finance | Commission paid out (`commission_paid_N`) | `src/components/finance/ConsultantInvoicesPanel.jsx` |
+| Admin tools | Deleting reports with stale quotes | `src/pages/StaleQuotes.jsx` |
+| Backend functions | Many, with service access (18 functions) | Not affected by access rules |
+
+Locking the whole record would break every consultant's quote save.
+
+**Proposed: a per-field lock.** Only `admin`, `finance` and `sales_manager` may write these fields:
+- `payment_1/2/3_amount`, `_date`, `_verified`, `_status`, `_declined_notes`, `_reprocess_date`
+- `payment_1_email_sent`, `payment_1_email_sent_at`
+- `addon_payment_date`, `addon_payment_verified`
+- `commission_paid_1/2/3`
+
+Deleting the record would also be limited to those three roles.
+
+Everything else on the record keeps today's rule. `src/lib/quoteBuilderConstants.js` (`PAYMENT_MILESTONE_FIELDS`) already lists most of these for the quote editor; the two lists should be kept as one.
+
+**Consequences to confirm** (O25, parts 5 and 6):
+- Scheduling could no longer move payment dates on the calendar. An earlier review flagged that as risky, so this may be wanted.
+- Contract admin could no longer change payments. The code says "contract_admin collects customer payments" (`updateFinancialFields`), and their menu has Payment Summary, Payment Alerts and Overdue Payments. If they record payments, they need to be on the list.
+- The read rule stays open to every signed-in account. Reading was not part of the decision, but it means consultants and subcontractors can read every job's payments and commission (already listed under "Found along the way").
+
+**Must be checked first:** whether Base44 enforces per-field rules (question D12). `Lead.jsonc` already uses one (`assigned_to_email`), but B3 above assumed Base44 rules are per record only. The local server does not enforce per-field rules, so this cannot be tested on the owner's PC. If Base44 does not support them, the payment fields have to go through a function that checks the role, like B3.
+
 ---
+
+## B18. A reason for On Hold and Pending, on every path
+
+**Owner decision, 2026-12-14 (open question O29 part 2):** a lead put On Hold or Pending needs a reason, as Lost and No Opportunity already do.
+
+**Built on the new UI branch (screens only):**
+- `src/lib/closingReasons.js`: On Hold and Pending added to the statuses that need a reason, with their own reason list (`HOLD_REASONS`, a **draft** for the owner to confirm: Customer not ready yet, Waiting on financing, Waiting on Home Depot, Waiting on permits or condo approval, Waiting on product or design choices, Customer away for now, Other).
+- The reason goes in the same field as Lost and No Opportunity (`closing_reason_category`, `closing_reason_notes`, `closing_reason_updated_at`). The field now means "the reason for the lead's current status". The Leads table already shows it under the status. No schema change.
+- A reason never carries over to another status's list: the reason dialog pre-fills only a reason from the new status's list, and the edit form clears a reason that does not belong to the status picked.
+- Existing leads: 111 Pending and 27 On Hold on live, nearly all with no reason. They are left as they are; the reason is asked for the next time someone saves the lead with that status.
+
+**The gap (same as for Lost today):** the rule is in the screens only. These paths set a status with no reason:
+
+| Path | What it writes |
+|---|---|
+| Home Depot status feed (`hdLeadStatus`) | ONHOLD → On Hold, PENDING → Pending, LOST → Lost, CANCELLED → No Opportunity, all without a reason; Home Depot's reason goes into the notes (Test Lab LM01). Today the feed refuses normal messages (W12), so it has not happened on live yet. |
+| Historical import (`importHistoricalLeads`) | Maps "on hold", "hold", "pending" to the statuses, no reason |
+| Quote cancellation (`cancelQuote`) | No Opportunity with "Project Cancelled", a reason in no list (Test Lab QA05; the owner chose to leave this as is) |
+| A direct save of the Lead record | Any status, any reason or none |
+
+**What is needed:**
+1. One server check that refuses a Lead save into Lost, No Opportunity, On Hold or Pending with no `closing_reason_category`. Base44 rules cannot check a field's value against another field, so it must be a function that saves leads, or a Lead update workflow that flags (it cannot refuse) a save without a reason. The shared list must move to `base44/shared/` so the server and the screens use the same one.
+2. The Home Depot feed maps Home Depot's reason to a reason code, or uses "Other" with Home Depot's text in `closing_reason_notes`.
+3. Optional, owner's call: separate fields for the hold reason and a check-back date (`hold_until`), if the history of why a lead was on hold should survive the lead later being lost or sold. Today the next status's reason replaces it. The old reason survives only in the activity title when the status was changed from the lead window ("Status changed: In Progress → On Hold (Waiting on financing)"); the edit form logs no reason.
+
+**Tests:** `tests/closingReasons.test.js` (screens' rule), Test Lab LM01 (Home Depot path), live check `closed_leads_reason` (Lost and No Opportunity only; extend it to On Hold and Pending once leads start getting reasons).
 
 ## Decisions still open
 
@@ -275,13 +418,16 @@ These are also in [open-questions.md](open-questions.md), which holds every unan
 1. **B5:** does a lead leave New on any attempt, or only on real contact?
 2. **B3:** which route to enforce the quote locks: a dedicated function, or a check inside the existing save.
 3. **B6:** a workflow on the Lead record, or the entry added to each function.
+4. **B16 / B17:** the sales manager items in open question O25 (alerts by region, user edits, scheduling and contract admin on payments).
+5. **B18:** confirm the draft On Hold / Pending reason list, and whether a check-back date is wanted (open question O29).
 
 ## Found along the way, not part of the new UI
 
 These are faults in the app as it is today. They are listed here so they are not lost; they belong in the main findings register.
 
 - **Dates shown a day early.** A plain date such as a site visit date is read as midnight UTC and displayed in local time, so it shows the day before in Canada. Fixed on the lead's quote cards only. The quote preview has the same fault.
-- **A quote's status is a free dropdown** in the quote editor. Before B3, a consultant could set Sent, Cancelled or Merged by hand.
+- **A quote's status is a free dropdown** in the quote editor and on the Quotes list. The editor is manager and admin only on the branch (B3); the list keeps it for consultants on quotes that are not Sold (owner, 2026-12-14).
+- **Approving a quote recorded no date.** The Approve button wrote the approval time over `approval_requested_at` and never set `approved_at`: none of the 342 approved quotes on live has an approval date. Fixed on the branch (`src/pages/QuotePreview.jsx`, Test Lab QA06). Existing approved quotes keep the wrong request date; their real request date is lost.
 - **Picking another customer on a quote** changes the region without updating the tax rate. The region dropdown beside it does update it.
 - **The scheduling hub's daily briefing** only counts jobs in districts owned by a scheduler whose first name is one of two names written into the code (`src/components/scheduling/tree/SchedulingTreeHub.jsx`), and one staff email is written in to decide who sees all jobs (`src/lib/schedulingVisibility.js`).
 - **Open read rules:** payment and commission records are readable by any signed-in account; material orders tied to a quote are readable by any signed-in account; subcontractor accounts can read and update every quote.
