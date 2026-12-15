@@ -15,7 +15,6 @@ import ApprovalPill from '@/components/ApprovalPill';
 import { formatCurrency, calculateQuoteTotals } from '@/lib/quoteUtils';
 import { useToast } from '@/components/ui/use-toast';
 import { format } from 'date-fns';
-import ApprovalsMetrics from '@/components/approvals/ApprovalsMetrics';
 import CommentPopover from '@/components/approvals/CommentPopover';
 import QuoteApprovalsTab from '@/components/approvals/QuoteApprovalsTab';
 import ReactivationRequestsTab from '@/components/approvals/ReactivationRequestsTab';
@@ -27,13 +26,28 @@ import QASignoffsTab from '@/components/approvals/QASignoffsTab';
 import UnapproveConfirmDialog from '@/components/approvals/UnapproveConfirmDialog';
 import { Lightbulb } from 'lucide-react';
 import { useResolveUserName } from '@/lib/useResolveUserName';
+import { useManagerScope } from '@/lib/managerRegions';
+import ManagerRegionSwitch from '@/components/ManagerRegionSwitch';
+import WaitBadge from '@/components/WaitBadge';
+import { formatPersonName } from '@/lib/displayName';
 
-const FILTERS = ['All', 'Pending', 'Approved', 'Rejected'];
+// New UI: the page opens on what is waiting; decided items are one click away.
+const FILTERS = [
+  { id: 'Pending', label: 'Waiting' },
+  { id: 'Approved', label: 'Approved' },
+  { id: 'Rejected', label: 'Rejected' },
+  { id: 'All', label: 'All' },
+];
+const GROUPS_PAGE = 25;
 
 export default function Approvals() {
   const navigate = useNavigate();
-  const [filter, setFilter] = useState('All');
-  const [activeTab, setActiveTab] = useState('quotes');
+  const [filter, setFilter] = useState('Pending');
+  const [shownGroups, setShownGroups] = useState(GROUPS_PAGE);
+  // New UI: Team today links straight to a tab (?tab=lines, ?tab=reactivation-requests)
+  const [activeTab, setActiveTab] = useState(() => {
+    try { return new URLSearchParams(window.location.search).get('tab') || 'quotes'; } catch { return 'quotes'; }
+  });
   const [search, setSearch] = useState('');
   const [approveDialog, setApproveDialog] = useState(null);
   const [approvePrice, setApprovePrice] = useState(0);
@@ -52,15 +66,18 @@ export default function Approvals() {
   const [attachmentIdx, setAttachmentIdx] = useState(0);
   const [approvingLine, setApprovingLine] = useState(false);
   const [unapproveLine, setUnapproveLine] = useState(null);
+  // A sales manager sees their own regions, or all of them (src/lib/managerRegions.js).
+  const scope = useManagerScope(user);
 
   // Kept fresh: a custom line can be submitted, approved or rejected from the quote
   // builder, another approver's session, or an automation while this page is open.
-  const { data: allLines = [], isLoading, refetch: refetchAllLines } = useQuery({
+  const LINE_FIELDS = ['id', 'created_date', 'updated_date', 'quote_id', 'line_item_name', 'description', 'contractor_notes', 'quantity', 'unit_price', 'is_custom', 'is_optional', 'approval_status', 'approved_by', 'approved_at', 'assigned_scopes', 'scope_labour_prices', 'scope_description', 'include_management_fee'];
+  const { data: recentLines = [], isLoading } = useQuery({
     queryKey: ['customLines'],
     staleTime: 0,
     refetchOnWindowFocus: true,
     queryFn: async () => {
-      const p = await base44.entities.ServiceLineItem.filter({ is_custom: true, approval_status: { $ne: 'N/A' } }, { sort: '-created_date', limit: 500, fields: ['id', 'created_date', 'updated_date', 'quote_id', 'line_item_name', 'description', 'contractor_notes', 'quantity', 'unit_price', 'is_custom', 'is_optional', 'approval_status', 'approved_by', 'approved_at', 'assigned_scopes', 'scope_labour_prices', 'scope_description', 'include_management_fee'] });
+      const p = await base44.entities.ServiceLineItem.filter({ is_custom: true, approval_status: { $ne: 'N/A' } }, { sort: '-created_date', limit: 500, fields: LINE_FIELDS });
       return Array.isArray(p) ? p : (p.items || []);
     },
   });
@@ -74,7 +91,7 @@ export default function Approvals() {
     'subtotal', 'tax_rate', 'total', 'monthly_loan_estimate', 'commission_amount',
     'rep_signature', 'customer_signature', 'customer_signature_date', 'signed_contract_url'];
 
-  const { data: quotes = [] } = useQuery({
+  const { data: quotes = [], isSuccess: quotesLoaded } = useQuery({
     queryKey: ['allQuotes'],
     queryFn: async () => {
       const p = await base44.entities.Quote.list({ sort: '-created_date', limit: 500, fields: APPROVAL_QUOTE_FIELDS });
@@ -85,22 +102,78 @@ export default function Approvals() {
   // Custom line items may belong to quotes that fall outside the 500 most-recently-updated
   // quotes above (e.g. an old, already-approved quote). Backfill the specific quotes those
   // lines reference so Customer / Sales Rep columns resolve instead of showing "—".
+  // New UI: waiting lines are loaded on their own with no cap. The list above holds only
+  // the newest 500 custom lines, so an older line still waiting for a decision was never shown.
+  const { data: waitingLines = [] } = useQuery({
+    queryKey: ['customLines', 'waiting'],
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    queryFn: async () => {
+      const p = await base44.entities.ServiceLineItem.filter({ is_custom: true, approval_status: 'Pending' }, { sort: '-created_date', limit: 2000, fields: LINE_FIELDS });
+      return Array.isArray(p) ? p : (p.items || []);
+    },
+  });
+  // Refreshes both line lists (the key prefix matches both).
+  const refetchAllLines = () => queryClient.invalidateQueries({ queryKey: ['customLines'] });
+  const allLines = useMemo(() => {
+    const byId = new Map(recentLines.map((l) => [l.id, l]));
+    for (const l of waitingLines) if (!byId.has(l.id)) byId.set(l.id, l);
+    return [...byId.values()];
+  }, [recentLines, waitingLines]);
+
   const customLineQuoteIds = useMemo(
     () => [...new Set(allLines.map((l) => l.quote_id).filter(Boolean))],
     [allLines]
   );
-  const missingQuoteIds = useMemo(
-    () => customLineQuoteIds.filter((id) => !quotes.some((q) => q.id === id)),
-    [customLineQuoteIds, quotes]
+  // New UI: the quotes behind waiting lines are looked up first, on their own (a few),
+  // and the rest (often ~200, slow) separately, so the default Waiting view is not held up.
+  const quoteIdSet = useMemo(() => new Set(quotes.map((q) => q.id)), [quotes]);
+  const missingPendingIds = useMemo(
+    () => [...new Set(allLines.filter((l) => l.approval_status === 'Pending').map((l) => l.quote_id))]
+      .filter((id) => id && !quoteIdSet.has(id)).sort(),
+    [allLines, quoteIdSet]
   );
-  const { data: extraQuotes = [] } = useQuery({
-    queryKey: ['customLineQuotes', missingQuoteIds],
-    queryFn: async () => {
-      const p = await base44.entities.Quote.filter({ id: { $in: missingQuoteIds } }, { limit: 500, fields: APPROVAL_QUOTE_FIELDS });
+  const missingOtherIds = useMemo(() => {
+    const pend = new Set(missingPendingIds);
+    return customLineQuoteIds.filter((id) => !quoteIdSet.has(id) && !pend.has(id)).sort();
+  }, [customLineQuoteIds, quoteIdSet, missingPendingIds]);
+  // In batches of 25 sent together: one request with ~200 ids took about 20s locally.
+  const fetchQuotesById = async (ids) => {
+    const batches = [];
+    for (let i = 0; i < ids.length; i += 25) batches.push(ids.slice(i, i + 25));
+    const parts = await Promise.all(batches.map(async (batch) => {
+      const p = await base44.entities.Quote.filter({ id: { $in: batch } }, { limit: 50, fields: APPROVAL_QUOTE_FIELDS });
       return Array.isArray(p) ? p : (p.items || []);
-    },
-    enabled: missingQuoteIds.length > 0,
+    }));
+    return parts.flat();
+  };
+  // Only once the main list has loaded (before, the lookup started over when it arrived),
+  // and the previous result is kept while a refresh runs. An error counts as done, so
+  // the tab never spins forever (those lines then show without customer details).
+  const pendingLookup = useQuery({
+    queryKey: ['customLineQuotes', 'pending', missingPendingIds.join(',')],
+    queryFn: () => fetchQuotesById(missingPendingIds),
+    enabled: quotesLoaded && missingPendingIds.length > 0,
+    placeholderData: (prev) => prev,
+    retry: 1,
   });
+  const otherLookup = useQuery({
+    queryKey: ['customLineQuotes', 'other', missingOtherIds.join(',')],
+    queryFn: () => fetchQuotesById(missingOtherIds),
+    enabled: quotesLoaded && missingOtherIds.length > 0,
+    placeholderData: (prev) => prev,
+    retry: 1,
+  });
+  const lookupDone = (ids, q) => ids.length === 0 || q.isSuccess || q.isError;
+  const extraQuotes = useMemo(
+    () => [...(pendingLookup.data || []), ...(otherLookup.data || [])],
+    [pendingLookup.data, otherLookup.data]
+  );
+  // A line's region is only known once its quote is; until then a manager's
+  // region filter waits instead of showing every line. The Waiting view needs only
+  // the pending lookup; the other views need both.
+  const quotesResolved = quotesLoaded && lookupDone(missingPendingIds, pendingLookup)
+    && (filter === 'Pending' || lookupDone(missingOtherIds, otherLookup));
   const allQuotes = useMemo(() => [...quotes, ...extraQuotes], [quotes, extraQuotes]);
 
   const { data: pendingQuotes = [] } = useQuery({
@@ -341,14 +414,6 @@ export default function Approvals() {
     });
   };
 
-  const toggleSelectAll = () => {
-    if (selectedIds.size === filtered.length) {
-      setSelectedIds(new Set());
-    } else {
-      setSelectedIds(new Set(filtered.map(l => l.id)));
-    }
-  };
-
   const getQuoteInfo = (quoteId) => allQuotes.find(q => q.id === quoteId);
 
   // Sales rep display: prefer the quote's rep name; fall back to a real email
@@ -363,8 +428,14 @@ export default function Approvals() {
     return '—';
   };
 
+  const lineInScope = (line) => {
+    if (!scope.filtering) return true;
+    if (!quotesResolved) return false;
+    return scope.inScope(getQuoteInfo(line.quote_id)?.region);
+  };
   const filtered = allLines.filter(line => {
     if (line.approval_status === 'N/A') return false;
+    if (!lineInScope(line)) return false;
     const matchFilter = filter === 'All' || line.approval_status === filter;
     if (!search) return matchFilter;
     const qInfo = getQuoteInfo(line.quote_id);
@@ -523,12 +594,37 @@ export default function Approvals() {
     return { margin, subtotal };
   };
 
-  const pendingLineCount = allLines.filter(l => l.approval_status === 'Pending').length;
+  // Counts follow the region switch, so every count matches the list it labels.
+  const pendingLineCount = allLines.filter(l => l.approval_status === 'Pending' && lineInScope(l)).length;
+  const pendingQuotesShown = pendingQuotes.filter((q) => scope.inScope(q.region));
+  const pendingReopenShown = pendingReactivationRequests.filter((r) => scope.inScope(r.region));
+
+  // Custom lines, one group per quote. Waiting: the quote whose line has waited longest
+  // first. History: the newest first.
+  const lineGroups = (() => {
+    const byQuote = new Map();
+    for (const line of filtered) {
+      const key = line.quote_id || line.id;
+      if (!byQuote.has(key)) byQuote.set(key, { quoteId: line.quote_id || null, lines: [], oldestPending: null, newest: '' });
+      const g = byQuote.get(key);
+      g.lines.push(line);
+      if (line.approval_status === 'Pending' && line.created_date && (!g.oldestPending || line.created_date < g.oldestPending)) g.oldestPending = line.created_date;
+      if ((line.created_date || '') > g.newest) g.newest = line.created_date || '';
+    }
+    const list = [...byQuote.values()];
+    if (filter === 'Pending') list.sort((a, b) => String(a.oldestPending || '').localeCompare(String(b.oldestPending || '')));
+    else list.sort((a, b) => b.newest.localeCompare(a.newest));
+    return list;
+  })();
+  const waitingTotal = pendingQuotesShown.length + pendingLineCount + pendingReopenShown.length + pendingPOApprovals.length
+    + (isSalesManager ? 0 : pendingScopeReviews.length)
+    + (isAdmin ? pendingSignoffs.length + pendingCatalogSuggestions.length : 0);
 
   // Opening the Custom Line Items tab re-reads the queue, so a decision made
   // elsewhere is reflected in the rows and the pending count right away.
   const handleTabChange = (value) => {
     setActiveTab(value);
+    setShownGroups(GROUPS_PAGE);
     if (value === 'lines') refetchAllLines();
   };
 
@@ -547,19 +643,17 @@ export default function Approvals() {
 
   return (
     <div>
-      <div className="mb-8">
-        <div className="p-2.5 rounded-xl bg-primary/10 inline-block mb-2">
-          <ShieldCheck className="w-5 h-5 text-primary" />
-        </div>
+      {/* New UI: title, one count, the region switch. The four number cards and the
+          "Pending by sales rep" box were removed; each item shows how long it has waited. */}
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Approvals</h1>
-          <p className="text-sm text-muted-foreground">
-            {pendingLineCount} custom line items · {pendingQuotes.length} quotes · {pendingScopeReviews.length} scope reviews · {pendingReactivationRequests.length} reactivation requests · {pendingPOApprovals.length} POs · {pendingCatalogSuggestions.length} catalog suggestions pending
+          <p className="text-sm text-muted-foreground" data-testid="approvals-waiting-total">
+            {waitingTotal === 0 ? 'Nothing waiting for a decision' : `${waitingTotal} waiting for a decision`}
           </p>
         </div>
+        <ManagerRegionSwitch scope={scope} />
       </div>
-
-      <ApprovalsMetrics lines={allLines} quotes={quotes} />
 
       {/* Global filter bar */}
       <div className="flex flex-col sm:flex-row gap-3 mt-6 mb-4">
@@ -575,15 +669,17 @@ export default function Approvals() {
         <div className="flex gap-1.5">
           {FILTERS.map(f => (
             <button
-              key={f}
-              onClick={() => setFilter(f)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                filter === f
-                  ? 'bg-secondary text-secondary-foreground'
+              key={f.id}
+              onClick={() => { setFilter(f.id); setShownGroups(GROUPS_PAGE); }}
+              data-testid={`approvals-filter-${f.id.toLowerCase()}`}
+              aria-pressed={filter === f.id}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                filter === f.id
+                  ? 'bg-primary text-primary-foreground'
                   : 'bg-muted text-muted-foreground hover:bg-muted/80'
               }`}
             >
-              {f}
+              {f.label}
             </button>
           ))}
         </div>
@@ -593,16 +689,16 @@ export default function Approvals() {
         <TabsList className="mb-6">
           <TabsTrigger value="quotes" className="gap-2">
             <ClipboardList className="w-4 h-4" />
-            Quote Approvals
-            {pendingQuotes.length > 0 && (
+            Quotes
+            {pendingQuotesShown.length > 0 && (
               <span className="ml-1 bg-primary text-primary-foreground text-xs rounded-full px-1.5 py-0.5 font-bold">
-                {pendingQuotes.length}
+                {pendingQuotesShown.length}
               </span>
             )}
           </TabsTrigger>
           <TabsTrigger value="lines" className="gap-2">
             <ShieldCheck className="w-4 h-4" />
-            Custom Line Items
+            Custom lines
             {pendingLineCount > 0 && (
               <span className="ml-1 bg-primary text-primary-foreground text-xs rounded-full px-1.5 py-0.5 font-bold">
                 {pendingLineCount}
@@ -634,10 +730,10 @@ export default function Approvals() {
           {(isAdmin || isSalesManager) && (
             <TabsTrigger value="reactivation-requests" className="gap-2">
               <RotateCcw className="w-4 h-4" />
-              Reactivation Requests
-              {pendingReactivationRequests.length > 0 && (
+              Reopen requests
+              {pendingReopenShown.length > 0 && (
                 <span className="ml-1 bg-amber-500 text-white text-xs rounded-full px-1.5 py-0.5 font-bold">
-                  {pendingReactivationRequests.length}
+                  {pendingReopenShown.length}
                 </span>
               )}
             </TabsTrigger>
@@ -665,18 +761,18 @@ export default function Approvals() {
         </TabsList>
 
         <TabsContent value="quotes">
-          <QuoteApprovalsTab search={search} filter={filter} />
+          <QuoteApprovalsTab search={search} filter={filter} inScope={scope.inScope} />
         </TabsContent>
 
         <TabsContent value="lines">
-          {isLoading ? (
+          {isLoading || !quotesResolved ? (
             <div className="flex justify-center py-20">
               <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
             </div>
-          ) : filtered.length === 0 ? (
+          ) : lineGroups.length === 0 ? (
             <Card className="p-12 text-center">
               <ShieldCheck className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
-              <p className="text-muted-foreground">No custom lines found</p>
+              <p className="text-muted-foreground">{filter === 'Pending' ? 'No custom lines waiting for approval' : 'No custom lines found'}</p>
             </Card>
           ) : (
             <>
@@ -690,183 +786,91 @@ export default function Approvals() {
                 </div>
               )}
 
-              {/* Desktop Table */}
-              <div className="hidden lg:block">
-                <Card className="overflow-hidden">
-                  <div className="overflow-x-auto min-h-0" style={{ WebkitOverflowScrolling: 'touch' }}>
-                    <table className="w-full" style={{ minWidth: '768px' }}>
-                      <thead>
-                        <tr className="border-b bg-muted/50">
-                          {isAdmin && (
-                            <th className="px-4 py-3 w-8 shrink-0">
-                              <Checkbox
-                                checked={filtered.length > 0 && selectedIds.size === filtered.length}
-                                onCheckedChange={toggleSelectAll}
-                              />
-                            </th>
-                          )}
-                          <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-40">Line Item</th>
-                          <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-32">Customer</th>
-                          <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-32">Sales Rep</th>
-                          <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3 w-28">Unit Price</th>
-                          <th className="text-center text-xs font-semibold text-muted-foreground px-4 py-3 w-24">Status</th>
-                          <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-32">Approved By</th>
-                          <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-28">Date</th>
-                          <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-36">Comments</th>
-                          <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3 w-40 shrink-0 sticky right-0 bg-muted-50 backdrop-blur z-10 border-l border-border/60">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {filtered.map(line => {
-                          const qInfo = getQuoteInfo(line.quote_id);
-                          return (
-                            <tr key={line.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
-                              {isAdmin && (
-                                <td className="px-4 py-3 w-8 shrink-0">
-                                  <Checkbox checked={selectedIds.has(line.id)} onCheckedChange={() => toggleSelect(line.id)} />
-                                </td>
-                              )}
-                              <td className="px-4 py-3 w-40">
-                                <div className="text-sm font-medium">{line.line_item_name}</div>
-                                <div className="text-xs text-muted-foreground">{line.description}</div>
-                              </td>
-                              <td className="px-4 py-3 text-sm w-32">{qInfo?.customer_name || '—'}</td>
-                              <td className="px-4 py-3 text-sm w-32">{repDisplay(qInfo, line)}</td>
-                              <td className="px-4 py-3 text-sm text-right font-medium w-28">{formatCurrency(line.unit_price)}</td>
-                              <td className="px-4 py-3 text-center w-24"><ApprovalPill status={line.approval_status} /></td>
-                              <td className="px-4 py-3 text-sm w-32">
-                                {(line.approval_status === 'Approved' || line.approval_status === 'Rejected') ? (
-                                  <div>
-                                    <div className="text-xs font-medium truncate" title={line.approved_by}>{resolveName(line.approved_by) || '—'}</div>
-                                    {line.approved_at && <div className="text-xs text-muted-foreground">{format(new Date(line.approved_at), 'MMM d')}</div>}
-                                  </div>
-                                ) : '—'}
-                              </td>
-                              <td className="px-4 py-3 text-sm text-muted-foreground w-28">
-                                 {line.created_date ? format(new Date(line.created_date), 'MMM d, yyyy') : '—'}
-                               </td>
-                               <td className="px-4 py-3 w-16">
-                                 <CommentPopover
-                                   comment={line.contractor_notes}
-                                   onSave={async (val) => {
-                                     await base44.entities.ServiceLineItem.update(line.id, { contractor_notes: val });
-                                     queryClient.invalidateQueries({ queryKey: ['customLines'] });
-                                   }}
-                                 />
-                               </td>
-                               <td className="px-4 py-3 text-right w-40 shrink-0 sticky right-0 bg-card z-10 border-l border-border/60">
-                                 <div className="flex gap-1.5 justify-end flex-wrap">
-                                  {line.approval_status === 'Pending' && (
-                                    <>
-                                      <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-emerald-600 border-emerald-200 hover:bg-emerald-50 whitespace-nowrap" onClick={() => handleApprove(line)}>
-                                        <Check className="w-3 h-3" /> Approve
-                                      </Button>
-                                      <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-red-600 border-red-200 hover:bg-red-50 whitespace-nowrap" onClick={() => handleReject(line)}>
-                                        <X className="w-3 h-3" /> Reject
-                                      </Button>
-                                    </>
-                                  )}
-                                  {isAdmin && line.approval_status === 'Approved' && (
-                                    <Button
-                                      size="sm"
-                                      variant="outline"
-                                      className="h-7 text-xs gap-1 text-amber-600 border-amber-200 hover:bg-amber-50 whitespace-nowrap"
-                                      title="Return this line item to the pending approval queue"
-                                      onClick={() => setUnapproveLine(line)}
-                                    >
-                                      <RotateCcw className="w-3 h-3" /> Unapprove
-                                    </Button>
-                                  )}
-                                  {isAdmin && (
-                                    <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0" onClick={() => handleDelete(line)}>
-                                      <Trash2 className="w-3 h-3" />
-                                    </Button>
-                                  )}
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </Card>
-              </div>
-
-              {/* Mobile Card Layout */}
-              <div className="lg:hidden space-y-3">
-                {filtered.map(line => {
-                  const qInfo = getQuoteInfo(line.quote_id);
+              {/* New UI: one card per quote, its custom lines inside. Approve opens the price
+                  and trade dialog for each line, as before; there is no "approve all". */}
+              <div className="space-y-3" data-testid="custom-line-groups">
+                {lineGroups.slice(0, shownGroups).map(({ quoteId, lines, oldestPending }) => {
+                  const qInfo = getQuoteInfo(quoteId);
                   return (
-                    <Card key={line.id} className="p-4">
-                      <div className="space-y-3">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex-1 min-w-0">
-                            <div className="font-semibold text-sm">{line.line_item_name}</div>
-                            <div className="text-xs text-muted-foreground mt-1">{line.description}</div>
-                          </div>
-                          <ApprovalPill status={line.approval_status} />
-                        </div>
-                        <div className="grid grid-cols-2 gap-3 text-xs">
-                          <div>
-                            <p className="text-muted-foreground">Customer</p>
-                            <p className="font-medium">{qInfo?.customer_name || '—'}</p>
-                          </div>
-                          <div>
-                            <p className="text-muted-foreground">Sales Rep</p>
-                            <p className="font-medium">{repDisplay(qInfo, line)}</p>
-                          </div>
-                          <div>
-                            <p className="text-muted-foreground">Unit Price</p>
-                            <p className="font-medium">{formatCurrency(line.unit_price)}</p>
-                          </div>
-                          <div>
-                            <p className="text-muted-foreground">Date</p>
-                            <p className="font-medium">{line.created_date ? format(new Date(line.created_date), 'MMM d') : '—'}</p>
-                          </div>
-                          <div>
-                            <p className="text-muted-foreground">Approved By</p>
-                            <p className="font-medium">{(line.approval_status === 'Approved' || line.approval_status === 'Rejected') ? (resolveName(line.approved_by) || '—') : '—'}</p>
-                          </div>
-                          </div>
-                          <div className="flex items-center gap-1.5 pt-1">
-                            <span className="text-xs text-muted-foreground">Comments:</span>
-                            <CommentPopover
-                              comment={line.contractor_notes}
-                              onSave={async (val) => {
-                                await base44.entities.ServiceLineItem.update(line.id, { contractor_notes: val });
-                                queryClient.invalidateQueries({ queryKey: ['customLines'] });
-                              }}
-                            />
-                            {line.contractor_notes && <span className="text-xs text-muted-foreground italic truncate max-w-[140px]">{line.contractor_notes}</span>}
-                          </div>
-                        <div className="flex gap-2 pt-2 border-t">
-                          {line.approval_status === 'Pending' && (
-                            <>
-                              <Button size="sm" className="flex-1 h-8 text-xs gap-1 text-emerald-600 border-emerald-200 hover:bg-emerald-50 bg-emerald-50 border" onClick={() => handleApprove(line)}>
-                                <Check className="w-3 h-3" /> Approve
-                              </Button>
-                              <Button size="sm" className="flex-1 h-8 text-xs gap-1 text-red-600 border-red-200 hover:bg-red-50 bg-red-50 border" onClick={() => handleReject(line)}>
-                                <X className="w-3 h-3" /> Reject
-                              </Button>
-                            </>
-                          )}
-                          {isAdmin && line.approval_status === 'Approved' && (
-                            <Button size="sm" variant="outline" className="flex-1 h-8 text-xs gap-1 text-amber-600 border-amber-200 hover:bg-amber-50" onClick={() => setUnapproveLine(line)}>
-                              <RotateCcw className="w-3 h-3" /> Unapprove
+                    <Card key={quoteId || lines[0].id} className="overflow-hidden" data-testid="custom-line-group">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b bg-muted/40 px-4 py-2.5">
+                        <span className="text-sm font-semibold text-foreground">{qInfo?.customer_name || 'Customer'}</span>
+                        {qInfo?.quote_number && <span className="font-mono text-xs text-muted-foreground">{qInfo.quote_number}</span>}
+                        <span className="text-xs text-muted-foreground">{formatPersonName(repDisplay(qInfo, lines[0]))}{qInfo?.region ? ` · ${qInfo.region}` : ''}</span>
+                        <span className="ml-auto flex items-center gap-2">
+                          {oldestPending && <WaitBadge since={oldestPending} />}
+                          {quoteId && (
+                            <Button size="sm" variant="ghost" className="h-7 gap-1 px-2 text-xs" onClick={() => navigate(`/quote/${quoteId}`)} title="Open the quote">
+                              <ExternalLink className="h-3.5 w-3.5" /> Open quote
                             </Button>
                           )}
-                          {isAdmin && (
-                            <Button size="sm" variant="ghost" className="h-8 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => handleDelete(line)}>
-                              <Trash2 className="w-3 h-3" />
-                            </Button>
-                          )}
-                        </div>
+                        </span>
                       </div>
+                      <ul className="divide-y">
+                        {lines.map((line) => (
+                          <li key={line.id} className="flex flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3" data-testid="custom-line" data-status={line.approval_status}>
+                            {isAdmin && (
+                              <Checkbox className="mt-1" checked={selectedIds.has(line.id)} onCheckedChange={() => toggleSelect(line.id)} />
+                            )}
+                            <div className="min-w-[200px] flex-1">
+                              <div className="text-sm font-medium text-foreground">{line.line_item_name}</div>
+                              {line.description && <div className="line-clamp-3 text-xs text-muted-foreground">{line.description}</div>}
+                              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                                <ApprovalPill status={line.approval_status} />
+                                <span>asked {line.created_date ? format(new Date(line.created_date), 'MMM d') : '—'}</span>
+                                {(line.approval_status === 'Approved' || line.approval_status === 'Rejected') && (
+                                  <span title={line.approved_by}>· by {resolveName(line.approved_by) || '—'}{line.approved_at ? `, ${format(new Date(line.approved_at), 'MMM d')}` : ''}</span>
+                                )}
+                                <span className="inline-flex items-center gap-1">
+                                  ·
+                                  <CommentPopover
+                                    comment={line.contractor_notes}
+                                    onSave={async (val) => {
+                                      await base44.entities.ServiceLineItem.update(line.id, { contractor_notes: val });
+                                      queryClient.invalidateQueries({ queryKey: ['customLines'] });
+                                    }}
+                                  />
+                                  {line.contractor_notes && <span className="max-w-[220px] truncate italic">{line.contractor_notes}</span>}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="w-24 text-right text-sm font-semibold tabular-nums text-foreground">{formatCurrency(line.unit_price)}</div>
+                            <div className="flex w-full flex-wrap justify-end gap-1.5 sm:w-auto">
+                              {line.approval_status === 'Pending' && (
+                                <>
+                                  <Button size="sm" variant="outline" className="h-8 gap-1 text-xs text-emerald-700 border-emerald-300 hover:bg-emerald-50 dark:text-emerald-300 dark:border-emerald-500/40 dark:hover:bg-emerald-500/10" onClick={() => handleApprove(line)}>
+                                    <Check className="w-3.5 h-3.5" /> Approve
+                                  </Button>
+                                  <Button size="sm" variant="outline" className="h-8 gap-1 text-xs text-red-700 border-red-300 hover:bg-red-50 dark:text-red-300 dark:border-red-500/40 dark:hover:bg-red-500/10" onClick={() => handleReject(line)}>
+                                    <X className="w-3.5 h-3.5" /> Reject
+                                  </Button>
+                                </>
+                              )}
+                              {isAdmin && line.approval_status === 'Approved' && (
+                                <Button size="sm" variant="outline" className="h-8 gap-1 text-xs text-amber-700 border-amber-300 hover:bg-amber-50 dark:text-amber-300" title="Return this line item to the pending approval queue" onClick={() => setUnapproveLine(line)}>
+                                  <RotateCcw className="w-3.5 h-3.5" /> Unapprove
+                                </Button>
+                              )}
+                              {isAdmin && (
+                                <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-destructive hover:text-destructive hover:bg-destructive/10" title="Delete this line" onClick={() => handleDelete(line)}>
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </Button>
+                              )}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
                     </Card>
                   );
                 })}
               </div>
+              {lineGroups.length > shownGroups && (
+                <div className="mt-3 text-center">
+                  <Button variant="outline" size="sm" onClick={() => setShownGroups((n) => n + GROUPS_PAGE)} data-testid="approvals-show-more">
+                    Show {Math.min(GROUPS_PAGE, lineGroups.length - shownGroups)} more of {lineGroups.length - shownGroups} quotes
+                  </Button>
+                </div>
+              )}
             </>
           )}
         </TabsContent>
@@ -882,7 +886,7 @@ export default function Approvals() {
 
         {(isAdmin || isSalesManager) && (
           <TabsContent value="reactivation-requests">
-            <ReactivationRequestsTab search={search} filter={filter} />
+            <ReactivationRequestsTab search={search} filter={filter} inScope={scope.inScope} />
           </TabsContent>
         )}
 
@@ -901,7 +905,6 @@ export default function Approvals() {
             <Card className="p-12 text-center">
               <HardHat className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
               <p className="text-muted-foreground">No scope reviews found</p>
-              <p className="text-xs text-muted-foreground mt-1">Total loaded: {scopeReviews.length} · Filter: {filter}</p>
             </Card>
           ) : (
             <div className="space-y-3">

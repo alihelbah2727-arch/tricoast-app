@@ -20,7 +20,8 @@ const STATUS_STYLE = {
  * same reactivation as the direct admin action (quote returns to New, pricing
  * review required); declining closes the request without touching the quote.
  */
-export default function ReactivationRequestsTab({ search = '', filter = 'All' }) {
+// inScope(region): the sales manager's "My regions / All regions" switch (src/lib/managerRegions.js).
+export default function ReactivationRequestsTab({ search = '', filter = 'All', inScope = () => true }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [busyId, setBusyId] = useState(null);
@@ -65,12 +66,13 @@ export default function ReactivationRequestsTab({ search = '', filter = 'All' })
         (filter === 'Approved' && r.status === 'Approved') ||
         (filter === 'Rejected' && r.status === 'Closed');
       if (!matchFilter) return false;
+      if (!inScope(r.region)) return false;
       if (!s) return true;
       return [r.quote_number, r.customer_name, r.requested_by_name, r.requested_by_email, r.sales_rep_name, r.region]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(s));
     });
-  }, [requests, search, filter]);
+  }, [requests, search, filter, inScope]);
 
   const decide = async (request, decision) => {
     setBusyId(request.id);
@@ -114,7 +116,7 @@ export default function ReactivationRequestsTab({ search = '', filter = 'All' })
     return (
       <Card className="p-12 text-center">
         <Inbox className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
-        <p className="text-muted-foreground">No reactivation requests found</p>
+        <p className="text-muted-foreground">{filter === 'Pending' ? 'No reopen requests waiting' : 'No reopen requests found'}</p>
       </Card>
     );
   }

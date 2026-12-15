@@ -35,7 +35,9 @@ const OPEN_LEAD = new Set(['New', 'In Progress', 'On Hold', 'Pending']);
 const money = (v) => `$${Math.round(Number(v || 0)).toLocaleString('en-CA')}`;
 const SHOW_FIRST = 7;
 
-export default function ConsultantToday({ user }) {
+// readOnly: a sales manager looking at a consultant's Today from Team today. Same list,
+// no "Done" buttons, no AI summary, and the consultant's private replies are not read.
+export default function ConsultantToday({ user, readOnly = false }) {
   const me = user?.email;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -66,7 +68,7 @@ export default function ConsultantToday({ user }) {
   const repliesQ = useQuery({
     queryKey: ['today', 'replies', me],
     queryFn: () => base44.entities.Notification.filter({ user_email: me, type: 'customer_reply', read: false }, '-created_date', 50),
-    enabled: !!me,
+    enabled: !!me && !readOnly,
   });
   const { soldQuotes: allSold } = useKpiSoldQuotes({ enabled: !!me });
 
@@ -146,18 +148,20 @@ export default function ConsultantToday({ user }) {
     <div className="w-full space-y-6" data-testid="consultant-today">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">{greeting()}{user?.full_name ? `, ${String(user.full_name).split(' ')[0]}` : ''}</h1>
+          <h1 className="text-2xl font-bold text-foreground">
+            {readOnly ? `${user?.full_name || user?.email || 'Consultant'}: Today` : `${greeting()}${user?.full_name ? `, ${String(user.full_name).split(' ')[0]}` : ''}`}
+          </h1>
           <p className="text-sm text-muted-foreground">{format(new Date(), 'EEEE, MMMM d')}</p>
         </div>
       </div>
 
-      <DashboardAIBriefing role={user?.role} contextString={briefingContext} />
+      {!readOnly && <DashboardAIBriefing role={user?.role} contextString={briefingContext} />}
 
       {/* My week: one line of three numbers, each opening its page */}
       <section className="flex flex-wrap items-stretch divide-x divide-border overflow-hidden rounded-xl border bg-card" data-testid="my-week">
-        <Stat icon={Users} label="Leads to work" value={week.openLeads} sub="open" to="/leads" />
-        <Stat icon={FileText} label="Quotes waiting" value={week.waiting} sub={`${money(week.waitingValue)} sent`} to="/quotes" />
-        <Stat icon={Trophy} label="Sold this month" value={week.soldCount} sub={money(week.soldValue)} to="/my-money" />
+        <Stat icon={Users} label="Leads to work" value={week.openLeads} sub="open" to={readOnly ? null : '/leads'} />
+        <Stat icon={FileText} label="Quotes waiting" value={week.waiting} sub={`${money(week.waitingValue)} sent`} to={readOnly ? null : '/quotes'} />
+        <Stat icon={Trophy} label="Sold this month" value={week.soldCount} sub={money(week.soldValue)} to={readOnly ? null : '/my-money'} />
       </section>
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
@@ -172,7 +176,7 @@ export default function ConsultantToday({ user }) {
           ) : items.length === 0 ? (
             <div className="px-5 py-12 text-center text-sm text-muted-foreground">
               <Check className="mx-auto mb-2 h-8 w-8 text-emerald-500" />
-              Nothing waiting on you. Nice.
+              {readOnly ? 'Nothing waiting.' : 'Nothing waiting on you. Nice.'}
             </div>
           ) : (
             <ul className="divide-y">
@@ -206,7 +210,7 @@ export default function ConsultantToday({ user }) {
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
-                      {item.kind === 'follow_up' && (
+                      {item.kind === 'follow_up' && !readOnly && (
                         <Button size="sm" variant="outline" className="h-8 gap-1 text-xs" onClick={() => markFollowUpDone(item.activity)} title="Mark this follow-up done">
                           <Check className="h-3.5 w-3.5" /> Done
                         </Button>
@@ -290,13 +294,15 @@ function greeting() {
 }
 
 function Stat({ icon: Icon, label, value, sub, to }) {
+  // Without a page to open (read-only view of another consultant) it is plain text.
+  const Box = to ? Link : 'div';
   return (
-    <Link to={to} className="group flex min-w-[220px] flex-1 items-center gap-3 px-5 py-3 transition-colors hover:bg-muted/40">
+    <Box {...(to ? { to } : {})} className={`group flex min-w-[220px] flex-1 items-center gap-3 px-5 py-3 transition-colors ${to ? 'hover:bg-muted/40' : ''}`}>
       <Icon className="h-4 w-4 shrink-0 text-primary" />
       <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</span>
       <span className="text-xl font-bold tabular-nums text-foreground">{value}</span>
       <span className="truncate text-xs text-muted-foreground">{sub}</span>
-      <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-    </Link>
+      {to && <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />}
+    </Box>
   );
 }

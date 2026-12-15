@@ -55,6 +55,9 @@ function NavLink({ path, className, onClick, children }) {
 // key the nav is rendered from, so switching language re-renders in place.
 // Messages stays in a consultant's menu: it carries the unread mentions / comments badge.
 const CONSULTANT_MENU = new Set(['/', '/leads', '/quotes', '/messages', '/master-calendar', '/my-money']);
+// New UI: a sales manager's menu: Today (Team today), Leads, Quotes, Approvals, Calendar, then the
+// report pages. The old Dashboard stays at /dashboard and the Sales page under More.
+const MANAGER_MENU = ['/', '/leads', '/quotes', '/approvals', '/master-calendar', '/messages', '/sales', '/reporting', '/metrics'];
 
 const NAV_GROUPS = [
   { type: 'link', path: '/', label: 'Dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
@@ -215,6 +218,7 @@ export default function Layout() {
     if (!item) return false;
     // New UI: consultants get five entries only; everything else they reach from these.
     if (isConsultant) return CONSULTANT_MENU.has(item.path);
+    if (isSalesManager && (item.path === '/leads' || item.path === '/quotes')) return true;
     if (item.consultantOnly) return false;
     // QA is internal-tooling: available to every staff role, never to the
     // external contractor/subcontractor logins.
@@ -297,21 +301,29 @@ export default function Layout() {
   // Labels are translated here, at render time, so a language switch re-renders
   // the navigation in place — no reload, nothing beneath it loses its state.
   // New UI: a consultant's Messages entry sits at the end of the menu.
-  const orderedGroups = isConsultant
-    ? [...visibleGroups.filter((g) => g.path !== '/messages'), ...visibleGroups.filter((g) => g.path === '/messages')]
+  // Consultants and sales managers: Messages last (shown as a fixed icon on wide screens).
+  // A manager's entries follow MANAGER_MENU; anything else they can open comes after.
+  const managerRank = (g) => { const i = MANAGER_MENU.indexOf(g.path); return i === -1 ? MANAGER_MENU.length : i; };
+  const orderedGroups = isConsultant || isSalesManager
+    ? [
+      ...(isSalesManager
+        ? visibleGroups.filter((g) => g.path !== '/messages').map((g, i) => [g, i]).sort((a, b) => managerRank(a[0]) - managerRank(b[0]) || a[1] - b[1]).map(([g]) => g)
+        : visibleGroups.filter((g) => g.path !== '/messages')),
+      ...visibleGroups.filter((g) => g.path === '/messages'),
+    ]
     : visibleGroups;
   const navGroups = useMemo(() => orderedGroups.map(group => ({
     ...group,
-    label: isConsultant && group.path === '/' ? 'Today' : t(group.labelKey || group.label),
+    label: (isConsultant || isSalesManager) && group.path === '/' ? 'Today' : t(group.labelKey || group.label),
     items: group.items
       ? group.items.map(item => ({ ...item, label: t(item.labelKey || item.label) }))
       : group.items,
-  })), [orderedGroups, t]);
+  })), [orderedGroups, t, isConsultant, isSalesManager]);
 
   // New UI: count how many menu entries fit on one line (from the unseen copy), again on every resize.
   // New UI: on a wide screen a consultant's Messages is its own button after the menu, so it never
   // moves under "More" and its unread badge is always in sight. The phone menu keeps it, last.
-  const desktopGroups = isConsultant ? navGroups.filter((g) => g.path !== '/messages') : navGroups;
+  const desktopGroups = isConsultant || isSalesManager ? navGroups.filter((g) => g.path !== '/messages') : navGroups;
   const navKey = desktopGroups.map(g => g.label).join('|');
   useLayoutEffect(() => {
     const nav = navRef.current, measure = navMeasureRef.current;
@@ -519,7 +531,7 @@ export default function Layout() {
               );
             })()}
           </nav>
-          {isConsultant && (
+          {(isConsultant || isSalesManager) && (
             <NavLink
               path="/messages"
               className={`hidden lg:flex shrink-0 items-center gap-1.5 px-2.5 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap ${

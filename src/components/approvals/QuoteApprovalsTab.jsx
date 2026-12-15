@@ -16,8 +16,14 @@ import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/lib/AuthContext';
 import { useResolveUserName } from '@/lib/useResolveUserName';
 import { formatPersonName } from '@/lib/displayName';
+import WaitBadge from '@/components/WaitBadge';
 
-export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
+const PAGE = 25;
+
+// inScope(region): the sales manager's "My regions / All regions" switch (src/lib/managerRegions.js).
+export default function QuoteApprovalsTab({ search = '', filter = 'All', inScope = () => true }) {
+  const [shown, setShown] = React.useState(PAGE);
+  React.useEffect(() => { setShown(PAGE); }, [filter, search]);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -39,20 +45,11 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
     },
   });
 
-  // For sales managers: restrict to their managed_regions; admins see all
-  const isSalesManager = user?.role === 'sales_manager';
-  const managedRegions = user?.managed_regions || [];
-
   // Filter client-side for flexibility
   const filteredQuotes = allQuotes
     .filter(q => q.approval_status && q.approval_status !== 'not_required')
-    .filter(q => {
-      // Sales managers with managed_regions only see quotes in their regions
-      if (isSalesManager && managedRegions.length > 0) {
-        return managedRegions.includes(q.region);
-      }
-      return true;
-    })
+    // A sales manager sees their own regions, or all of them, by the shared switch.
+    .filter(q => inScope(q.region))
     .filter(q => filter === 'All' || q.approval_status === (filter === 'Pending' ? 'pending_approval' : filter.toLowerCase()))
     .filter(q => {
       if (!search) return true;
@@ -64,6 +61,11 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
         q.quote_number?.toLowerCase().includes(s)
       );
     });
+  // Waiting: the one that has waited longest first. History: newest first.
+  if (filter === 'Pending') {
+    filteredQuotes.sort((a, b) => String(a.approval_requested_at || a.created_date || '').localeCompare(String(b.approval_requested_at || b.created_date || '')));
+  }
+  const visibleQuotes = filteredQuotes.slice(0, shown);
 
   const updateQuote = useMutation({
     mutationFn: ({ id, data }) => base44.entities.Quote.update(id, data),
@@ -122,10 +124,7 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
     setRejectNote('');
   };
 
-  const statusLabel = (s) => {
-    if (s === 'pending_approval') return 'pending_approval';
-    return s;
-  };
+  const statusLabel = (s) => s;
 
   return (
     <div>
@@ -136,7 +135,7 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
       ) : filteredQuotes.length === 0 ? (
         <Card className="p-12 text-center">
           <ClipboardList className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
-          <p className="text-muted-foreground">No quotes found</p>
+          <p className="text-muted-foreground">{filter === 'Pending' ? 'No quotes waiting for approval' : 'No quotes found'}</p>
         </Card>
       ) : (
         <>
@@ -149,29 +148,31 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
                     <tr className="border-b bg-muted/50">
                       <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Quote #</th>
                       <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Customer</th>
-                      <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Requested By</th>
-                      <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Renovation Type</th>
-                      <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Requested At</th>
+                      <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Consultant</th>
+                      <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Job type</th>
+                      <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Asked</th>
                       <th className="text-center text-xs font-semibold text-muted-foreground px-4 py-3">Status</th>
-                      <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Approved By</th>
-                      <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Comments</th>
+                      <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Decided by</th>
+                      <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Notes</th>
                       <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3 sticky right-0 bg-muted-50 backdrop-blur z-10 border-l border-border/60">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredQuotes.map(q => (
+                    {visibleQuotes.map(q => (
                       <tr key={q.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
                         <td className="px-4 py-3">
                           <span className="text-sm font-mono font-semibold text-primary">{q.quote_number || '—'}</span>
                         </td>
                         <td className="px-4 py-3 text-sm">{q.customer_name || '—'}</td>
                         <td className="px-4 py-3">
-                          <div className="text-sm font-medium">{formatPersonName(q.sales_rep_name) || '—'}</div>
-                          <div className="text-xs text-muted-foreground">{q.sales_rep_email}</div>
+                          <div className="text-sm font-medium">{formatPersonName(q.sales_rep_name) || q.sales_rep_email || '—'}</div>
                         </td>
                         <td className="px-4 py-3 text-sm text-muted-foreground">{q.renovation_type || '—'}</td>
                         <td className="px-4 py-3 text-sm text-muted-foreground">
-                          {q.approval_requested_at ? format(new Date(q.approval_requested_at), 'MMM d, yyyy') : '—'}
+                          <div className="flex items-center gap-2">
+                            {q.approval_requested_at ? format(new Date(q.approval_requested_at), 'MMM d') : '—'}
+                            {q.approval_status === 'pending_approval' && q.approval_requested_at && <WaitBadge since={q.approval_requested_at} />}
+                          </div>
                         </td>
                         <td className="px-4 py-3 text-center">
                           <ApprovalPill status={statusLabel(q.approval_status)} />
@@ -249,7 +250,7 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
 
           {/* Mobile Card Layout */}
           <div className="lg:hidden space-y-3">
-            {filteredQuotes.map(q => (
+            {visibleQuotes.map(q => (
               <Card key={q.id} className="p-4">
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-2">
@@ -262,12 +263,12 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
                   </div>
                   <div className="text-xs">
                     <span className="text-muted-foreground">Requested by: </span>
-                    <span className="font-medium">{formatPersonName(q.sales_rep_name)}</span>
-                    {q.sales_rep_email && <span className="text-muted-foreground"> ({q.sales_rep_email})</span>}
+                    <span className="font-medium">{formatPersonName(q.sales_rep_name) || q.sales_rep_email}</span>
                   </div>
                   {q.approval_requested_at && (
-                    <div className="text-xs text-muted-foreground">
-                      {format(new Date(q.approval_requested_at), 'MMM d, yyyy')}
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      Asked {format(new Date(q.approval_requested_at), 'MMM d')}
+                      {q.approval_status === 'pending_approval' && <WaitBadge since={q.approval_requested_at} />}
                     </div>
                   )}
                   {(q.approval_status === 'approved' || q.approval_status === 'rejected') && (
@@ -314,6 +315,13 @@ export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
               </Card>
             ))}
           </div>
+          {filteredQuotes.length > shown && (
+            <div className="mt-3 text-center">
+              <Button variant="outline" size="sm" onClick={() => setShown((n) => n + PAGE)} data-testid="approvals-show-more">
+                Show {Math.min(PAGE, filteredQuotes.length - shown)} more of {filteredQuotes.length - shown}
+              </Button>
+            </div>
+          )}
         </>
       )}
 

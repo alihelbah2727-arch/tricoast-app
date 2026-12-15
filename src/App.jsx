@@ -25,6 +25,7 @@ const OAuthConsent = lazy(() => import('@/pages/OAuthConsent'));
 const Dashboard = lazy(() => import('@/pages/Dashboard'));
 // New UI: a consultant's home page is Today (what to do now), not the dashboard.
 const ConsultantToday = lazy(() => import('@/pages/ConsultantToday'));
+const ManagerToday = lazy(() => import('@/pages/ManagerToday'));
 const MyMoney = lazy(() => import('@/pages/MyMoney'));
 const Metrics = lazy(() => import('@/pages/Metrics')); // New UI
 const QuoteBuilder = lazy(() => import('@/pages/QuoteBuilder'));
@@ -120,10 +121,13 @@ const SubcontractorInvoicing = lazy(() => import('@/pages/SubcontractorInvoicing
 const MyJobs = lazy(() => import('@/pages/MyJobs'));
 const Resources = lazy(() => import('@/pages/Resources'));
 
-// New UI: consultants (role 'user') land on Today; everyone else keeps the dashboard.
+// New UI: consultants (role 'user') land on Today, sales managers on Team today;
+// everyone else keeps the dashboard (also at /dashboard for a manager).
 function HomePage() {
   const { user } = useAuth();
-  return user?.role === 'user' ? <ConsultantToday user={user} /> : <Dashboard />;
+  if (user?.role === 'user') return <ConsultantToday user={user} />;
+  if (user?.role === 'sales_manager') return <ManagerToday user={user} />;
+  return <Dashboard />;
 }
 
 // New UI: the old Sales page is not a consultant page any more; send them to its replacements.

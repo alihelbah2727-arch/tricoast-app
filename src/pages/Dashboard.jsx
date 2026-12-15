@@ -1,3 +1,4 @@
+import { managerRegions as managerRegionList } from '@/lib/managerRegions';
 import { fetchCompleteRecords } from '@/lib/kpiFetch';
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -237,13 +238,10 @@ export default function Dashboard() {
     staleTime: 60000,
   });
 
-  // Sales manager managed regions — comma-separated list on the user's own `region`
-  // field on the Users table. Reps whose User.region matches any of these belong to
-  // this manager, so dashboard metrics are scoped to these regions only.
-  const managerRegions = useMemo(() => {
-    if (!isSalesManager || !user?.region) return [];
-    return String(user.region).split(',').map(r => r.trim()).filter(Boolean);
-  }, [isSalesManager, user?.region]);
+  // Sales manager's regions: User.managed_regions, like every other manager page
+  // (src/lib/managerRegions.js). Before, this read the manager's own `region` only, so the
+  // western manager's dashboard showed British Columbia and left out Alberta.
+  const managerRegions = useMemo(() => (isSalesManager ? managerRegionList(user) : []), [isSalesManager, user]);
   const managerRegionsString = managerRegions.join(', ');
 
   // Server-side aggregate for pending pipeline count and value — replaces the
