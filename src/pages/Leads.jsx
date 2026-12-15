@@ -1,6 +1,6 @@
 import { logSiteVisitChange } from '@/lib/siteVisitLog';
 import { CONTACT_TYPES, staleLeads } from '@/lib/leadContact';
-import { doNowItems, nextStepByLead, isClosedItem } from '@/lib/consultantWork';
+import { doNowItems, nextStepByLead, setAsideOf } from '@/lib/consultantWork';
 import { repeatCustomerIndex } from '@/lib/repeatCustomers';
 import { TEAM_COLUMNS } from '@/lib/managerWork';
 import useQuoteEngagement from '@/lib/useQuoteEngagement';
@@ -39,7 +39,7 @@ import { SOURCES, LEAD_STATUSES, CANADIAN_REGIONS, DEFAULT_RENOVATION_TYPES, EMP
 import LeadsAnalytics from '@/components/leads/LeadsAnalytics';
 import RegionDashboard from '@/components/leads/RegionDashboard';
 import { LEAD_TYPES } from '@/lib/leadTypeMap';
-import { requiresClosingReason } from '@/lib/closingReasons';
+import { requiresClosingReason, needsCheckBack, checkBackAnswered } from '@/lib/closingReasons';
 import { matchesLeadSourceGroup } from '@/lib/leadSourceGroups';
 import { useAllUsers } from '@/lib/useAllUsers';
 import { useLanguage } from '@/lib/LanguageContext';
@@ -557,6 +557,11 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
       setReasonError(true);
       return;
     }
+    // On Hold / Pending: a check-back date, or "not sure" ticked (owner, 2026-12-14).
+    if (needsCheckBack(form.status) && !checkBackAnswered(form)) {
+      setReasonError(true);
+      return;
+    }
     // Stamp when the closing reason was actually recorded — a reason entered
     // days after the lead was closed keeps its own date.
     const reasonStamp = requiresClosingReason(form.status) &&
@@ -714,14 +719,15 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
     const ids = new Set(workLeads.map((l) => l.id));
     return allQuotes.filter((q) => (q.lead_id ? ids.has(q.lead_id) : regionScope.inScope(q.region)));
   }, [isManagerView, allQuotes, workLeads, regionScope]);
-  // Items of closed leads are kept apart: left out of Needs attention, shown behind the
-  // "Closed leads (ignored)" chip (owner, 2026-12-14, O29).
+  // Set-aside items are kept apart: closed leads ("Closed leads (ignored)") and On Hold /
+  // Pending leads before their check-back date ("Check back later"). Owner, 2026-12-14, O29.
   const allWorkItems = useMemo(() => (isWorkView
-    ? doNowItems({ leads: workLeads, contacts: allLeadActivities, followUps: isManagerView ? teamFollowUps : myFollowUps, quotes: workQuotes, views: quoteViews, includeClosed: true })
+    ? doNowItems({ leads: workLeads, contacts: allLeadActivities, followUps: isManagerView ? teamFollowUps : myFollowUps, quotes: workQuotes, views: quoteViews, includeSetAside: true })
     : NO_ROWS), [isWorkView, isManagerView, workLeads, allLeadActivities, teamFollowUps, myFollowUps, workQuotes, quoteViews]);
   const nextSteps = useMemo(() => (isWorkView ? nextStepByLead(workLeads, allQuotes, allWorkItems) : null), [isWorkView, workLeads, allQuotes, allWorkItems]);
-  const needsIds = useMemo(() => new Set(allWorkItems.filter((i) => !isClosedItem(i)).map((i) => i.lead?.id || i.quote?.lead_id).filter(Boolean)), [allWorkItems]);
-  const closedNeedsIds = useMemo(() => new Set(allWorkItems.filter(isClosedItem).map((i) => i.lead.id)), [allWorkItems]);
+  const needsIds = useMemo(() => new Set(allWorkItems.filter((i) => !setAsideOf(i)).map((i) => i.lead?.id || i.quote?.lead_id).filter(Boolean)), [allWorkItems]);
+  const closedNeedsIds = useMemo(() => new Set(allWorkItems.filter((i) => setAsideOf(i) === 'closed').map((i) => i.lead.id)), [allWorkItems]);
+  const laterNeedsIds = useMemo(() => new Set(allWorkItems.filter((i) => setAsideOf(i) === 'later').map((i) => i.lead.id)), [allWorkItems]);
   const [leadView, setLeadView] = useState('all');
   const [workChip, setWorkChip] = useState('all');
   // Repeat customers is a filter (on either tab), not a tab of its own.
@@ -729,6 +735,7 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
   // Needs attention ignores the status chips: only open leads can need attention.
   const needsBase = useMemo(() => (isWorkView ? baseLeads.filter((l) => needsIds.has(l.id)) : NO_ROWS), [isWorkView, baseLeads, needsIds]);
   const closedNeeds = useMemo(() => (isWorkView ? baseLeads.filter((l) => closedNeedsIds.has(l.id) && !needsIds.has(l.id)) : NO_ROWS), [isWorkView, baseLeads, closedNeedsIds, needsIds]);
+  const laterNeeds = useMemo(() => (isWorkView ? baseLeads.filter((l) => laterNeedsIds.has(l.id) && !needsIds.has(l.id)) : NO_ROWS), [isWorkView, baseLeads, laterNeedsIds, needsIds]);
   const workChips = useMemo(() => {
     const counts = {};
     for (const l of needsBase) {
@@ -738,16 +745,19 @@ export default function Leads({ hideSearch = false, externalSearch, externalStat
       if (chip) counts[chip.id] = (counts[chip.id] || 0) + 1;
     }
     const closedCount = closedNeeds.filter((l) => !repeatOnly || repeatIndex.groupOf.has(l.id)).length;
+    const laterCount = laterNeeds.filter((l) => !repeatOnly || repeatIndex.groupOf.has(l.id)).length;
     return [
       ...WORK_CHIPS.filter((c) => counts[c.id] || c.id === workChip).map((c) => ({ id: c.id, label: c.label, title: c.title, count: counts[c.id] || 0 })),
+      ...(laterCount || workChip === 'later' ? [{ id: 'later', label: 'Check back later', title: 'On Hold or Pending leads whose check-back date is still ahead. They come back to Needs attention on that date.', count: laterCount }] : []),
       ...(closedCount || workChip === 'closed' ? [{ id: 'closed', label: 'Closed leads (ignored)', title: 'Lost or No Opportunity leads with something still pending (an unopened quote, a follow-up). They are left out of Needs attention; shown here only.', count: closedCount }] : []),
     ];
-  }, [needsBase, closedNeeds, nextSteps, workChip, repeatOnly, repeatIndex]);
+  }, [needsBase, closedNeeds, laterNeeds, nextSteps, workChip, repeatOnly, repeatIndex]);
   const needsLeads = useMemo(() => {
     if (workChip === 'closed') return closedNeeds;
+    if (workChip === 'later') return laterNeeds;
     const chip = WORK_CHIPS.find((c) => c.id === workChip);
     return chip ? needsBase.filter((l) => chip.kinds.includes(nextSteps?.[l.id]?.kind)) : needsBase;
-  }, [needsBase, closedNeeds, nextSteps, workChip]);
+  }, [needsBase, closedNeeds, laterNeeds, nextSteps, workChip]);
   const onNeedsTab = isWorkView && leadView === 'needs';
   const tabLeads = onNeedsTab ? needsLeads : filtered;
   const tabRepeatLeads = useMemo(() => tabLeads.filter((l) => repeatIndex.groupOf.has(l.id)), [tabLeads, repeatIndex]);

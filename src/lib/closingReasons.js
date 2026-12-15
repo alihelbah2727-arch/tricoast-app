@@ -33,9 +33,9 @@ export const LOST_REASONS = [
   'Other',
 ];
 
-// New UI (owner, 2026-12-14): a lead put On Hold or Pending needs a reason too. DRAFT list,
-// to be confirmed by the owner (open question O29); kept in the same reason field, which
-// means "the reason for the lead's current status".
+// New UI (owner, 2026-12-14): a lead put On Hold or Pending needs a reason too (list confirmed
+// by the owner the same day). Kept in the same reason field, which means "the reason for the
+// lead's current status".
 export const HOLD_REASONS = [
   'Customer not ready yet',
   'Waiting on financing',
@@ -56,4 +56,16 @@ export const closingReasonsFor = (status) => {
   if (status === 'No Opportunity') return NO_OPPORTUNITY_REASONS;
   if (status === 'On Hold' || status === 'Pending') return HOLD_REASONS;
   return WIN_REASONS;
+};
+// New UI (owner, 2026-12-14, O29): On Hold and Pending also need a check-back date, or an
+// explicit "not sure". Needs attention skips the lead until that date.
+export const CHECK_BACK_STATUSES = ['On Hold', 'Pending'];
+export const needsCheckBack = (status) => CHECK_BACK_STATUSES.includes(status);
+/** True when the check-back question was answered: a date, or "not sure" ticked. */
+export const checkBackAnswered = (rec) => Boolean(String(rec?.hold_check_back_date || '').trim()) || rec?.hold_check_back_unsure === true;
+/** The lead's check-back date (YYYY-MM-DD) when it is On Hold / Pending and the date is after `today`. */
+export const checkBackLater = (lead, today) => {
+  if (!needsCheckBack(lead?.status)) return '';
+  const d = String(lead?.hold_check_back_date || '').slice(0, 10);
+  return d && d > today ? d : '';
 };

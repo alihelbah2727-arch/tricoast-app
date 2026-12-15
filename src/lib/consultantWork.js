@@ -17,6 +17,7 @@
 // Each lead is listed once, with the step that comes first in its life: quote not sent,
 // visit with no quote, book the visit, new lead, no contact. Follow-ups and customer replies
 // are always listed. Every lead item carries `facts` (tries, last contact, visit, quotes) for the detail line.
+import { checkBackLater } from './closingReasons.js';
 import { staleLeads, followUpState, lastWorkedMs, quoteSentByLead, activityLabel, activityTime, isContact } from '@/lib/leadContact';
 
 export const DAY_MS = 24 * 3600 * 1000;
@@ -81,13 +82,23 @@ export function leadFacts(lead, contacts = [], quotes = [], now = Date.now()) {
 export const CLOSED_LEAD = new Set(['Lost', 'No Opportunity', 'Cancelled']);
 /** Whether a work item belongs to a closed lead (Lost, No Opportunity, Cancelled). */
 export const isClosedItem = (item) => Boolean(item?.lead && CLOSED_LEAD.has(item.lead.status));
+/**
+ * Why a work item is set aside: 'closed' (closed lead), 'later' (On Hold / Pending lead whose
+ * check-back date is still ahead, owner 2026-12-14), or '' (it needs attention).
+ */
+export function setAsideOf(item, now = Date.now()) {
+  if (isClosedItem(item)) return 'closed';
+  if (item?.lead && checkBackLater(item.lead, new Date(now).toISOString().slice(0, 10))) return 'later';
+  return '';
+}
 
 /**
- * includeClosed: also return items of closed leads (the Leads page shows them behind a
- * "Closed leads (ignored)" filter). Off by default, so Today and Team today skip them.
+ * includeSetAside: also return items that are set aside (closed leads, and On Hold / Pending
+ * leads before their check-back date). The Leads page shows them behind their own filters;
+ * Today and Team today leave them out (the default).
  */
 export function doNowItems({
-  leads = [], followUps = [], contacts = [], quotes = [], views = {}, replies = [], now = Date.now(), includeClosed = false,
+  leads = [], followUps = [], contacts = [], quotes = [], views = {}, replies = [], now = Date.now(), includeSetAside = false,
 } = {}) {
   const items = [];
   const leadById = new Map(leads.map((l) => [l.id, l]));
@@ -166,7 +177,7 @@ export function doNowItems({
     items.push({ kind: 'customer_reply', key: `r:${n.id}`, at: toMs(n.created_date), notification: n, quote: quotes.find((q) => q.id === n.quote_id) || null });
   }
 
-  const kept = includeClosed ? items : items.filter((i) => !isClosedItem(i));
+  const kept = includeSetAside ? items : items.filter((i) => !setAsideOf(i, now));
   return kept.sort((a, b) => (a.at || now) - (b.at || now));
 }
 

@@ -14,7 +14,8 @@ import { LEAD_TYPES, renovationTypesForLeadType } from '@/lib/leadTypeMap';
 import { useAllUsers } from '@/lib/useAllUsers';
 import { DEFAULT_RENOVATION_TYPES, SOURCES, LEAD_STATUSES, CANADIAN_REGIONS, generatePrivateLeadNumber } from '@/lib/leadFormConfig';
 import { canAssignLeads } from '@/lib/leadAssignment';
-import { closingReasonsFor, requiresClosingReason } from '@/lib/closingReasons';
+import { closingReasonsFor, requiresClosingReason, needsCheckBack } from '@/lib/closingReasons';
+import CheckBackField from '@/components/leads/CheckBackField';
 import { formatPersonName } from '@/lib/displayName';
 
 /**
@@ -312,6 +313,14 @@ export default function LeadFormFields({
                 onChange={e => setForm(p => ({ ...p, closing_reason_notes: e.target.value }))}
                 placeholder={form.closing_reason_category === 'Other' ? 'Please specify the reason...' : 'Add notes (optional)...'}
               />
+              {needsCheckBack(form.status) && (
+                <CheckBackField
+                  className="mt-3"
+                  value={form}
+                  error={reasonError}
+                  onChange={(v) => setForm(p => ({ ...p, ...v }))}
+                />
+              )}
             </div>
           )}
           </div>

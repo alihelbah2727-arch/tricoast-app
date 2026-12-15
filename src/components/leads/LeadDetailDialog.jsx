@@ -409,7 +409,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     toast.success(`Status updated to ${newStatus}`);
   };
 
-  const confirmClosingReasonStatus = async ({ closing_reason_category, closing_reason_notes }) => {
+  const confirmClosingReasonStatus = async ({ closing_reason_category, closing_reason_notes, ...checkBack }) => {
     if (!pendingStatusChange) return;
     const { oldStatus, newStatus } = pendingStatusChange;
     await base44.entities.Lead.update(lead.id, {
@@ -417,10 +417,12 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
       closing_reason_category,
       closing_reason_notes,
       closing_reason_updated_at: new Date().toISOString(),
+      ...checkBack, // On Hold / Pending: when to check back, or "not sure"
     });
+    const when = checkBack.hold_check_back_date ? `, check back ${checkBack.hold_check_back_date}` : checkBack.hold_check_back_unsure ? ', check-back date not sure' : '';
     await logActivity({
       type: 'status_change',
-      title: `Status changed: ${oldStatus} → ${newStatus} (${closing_reason_category})`,
+      title: `Status changed: ${oldStatus} → ${newStatus} (${closing_reason_category}${when})`,
       old_status: oldStatus,
       new_status: newStatus,
     });

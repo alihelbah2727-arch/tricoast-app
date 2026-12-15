@@ -5,7 +5,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Loader2 } from 'lucide-react';
-import { closingReasonsFor } from '@/lib/closingReasons';
+import { closingReasonsFor, needsCheckBack, checkBackAnswered } from '@/lib/closingReasons';
+import CheckBackField from '@/components/leads/CheckBackField';
 
 /**
  * Forces a closing reason before a lead is moved into a status that requires one
@@ -15,7 +16,8 @@ import { closingReasonsFor } from '@/lib/closingReasons';
  *  - open: boolean
  *  - lead: the lead being changed (used to prefill an existing reason)
  *  - status: the status being applied ('Lost' | 'No Opportunity')
- *  - onConfirm: async ({ closing_reason_category, closing_reason_notes }) => void
+ *  - onConfirm: async ({ closing_reason_category, closing_reason_notes, [hold_check_back_date, hold_check_back_unsure] }) => void
+ *    (the check-back answer only for On Hold / Pending)
  *  - onClose: () => void
  */
 export default function ClosingReasonDialog({ open, lead, status, onConfirm, onClose }) {
@@ -23,6 +25,8 @@ export default function ClosingReasonDialog({ open, lead, status, onConfirm, onC
   const [notes, setNotes] = useState('');
   const [showError, setShowError] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [checkBack, setCheckBack] = useState({ hold_check_back_date: '', hold_check_back_unsure: false });
+  const askCheckBack = needsCheckBack(status);
 
   useEffect(() => {
     if (open && lead) {
@@ -31,18 +35,21 @@ export default function ClosingReasonDialog({ open, lead, status, onConfirm, onC
       const keep = closingReasonsFor(status).includes(lead.closing_reason_category);
       setCategory(keep ? lead.closing_reason_category : '');
       setNotes(keep ? lead.closing_reason_notes || '' : '');
+      setCheckBack(needsCheckBack(lead.status) && needsCheckBack(status)
+        ? { hold_check_back_date: lead.hold_check_back_date || '', hold_check_back_unsure: lead.hold_check_back_unsure === true }
+        : { hold_check_back_date: '', hold_check_back_unsure: false });
       setShowError(false);
     }
   }, [open, lead, status]);
 
   const handleConfirm = async () => {
-    if (!category) {
+    if (!category || (askCheckBack && !checkBackAnswered(checkBack))) {
       setShowError(true);
       return;
     }
     setSaving(true);
     try {
-      await onConfirm({ closing_reason_category: category, closing_reason_notes: notes });
+      await onConfirm({ closing_reason_category: category, closing_reason_notes: notes, ...(askCheckBack ? checkBack : {}) });
     } finally {
       setSaving(false);
     }
@@ -74,6 +81,7 @@ export default function ClosingReasonDialog({ open, lead, status, onConfirm, onC
               <p className="text-xs text-destructive mt-1">Select a reason to continue.</p>
             )}
           </div>
+          {askCheckBack && <CheckBackField value={checkBack} onChange={setCheckBack} error={showError} />}
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Notes (optional)</Label>
             <Textarea

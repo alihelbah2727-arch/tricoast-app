@@ -82,6 +82,14 @@ const reasonOf = (lead) => {
   const short = code ? code.replace(/^Quoted Virtually - (.*)$/, '$1 (virtual quote)').replace(/^Quoted - /, '') : text;
   return { short, full: [code, text].filter(Boolean).join(': ') };
 };
+// New UI (owner, 2026-12-14): the check-back date of an On Hold / Pending lead.
+const checkBackText = (lead) => {
+  if (!['On Hold', 'Pending'].includes(lead?.status)) return '';
+  const d = String(lead.hold_check_back_date || '').slice(0, 10);
+  if (d) return `back ${new Date(d + 'T12:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}`;
+  return lead.hold_check_back_unsure ? 'back: not sure' : '';
+};
+
 export function StatusLine({ lead, className = '' }) {
   if (!lead?.status) return null;
   const { short, full } = reasonOf(lead);
@@ -90,6 +98,7 @@ export function StatusLine({ lead, className = '' }) {
       <span className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT[lead.status] || 'bg-slate-400'}`} />
       <span className={`shrink-0 font-semibold ${STATUS_TEXT[lead.status] || 'text-muted-foreground'}`}>{lead.status}</span>
       {short && <span className="truncate text-muted-foreground" data-testid="status-reason">· {short}</span>}
+      {checkBackText(lead) && <span className="shrink-0 text-muted-foreground" data-testid="status-check-back">· {checkBackText(lead)}</span>}
     </div>
   );
 }

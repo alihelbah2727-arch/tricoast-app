@@ -13,7 +13,7 @@ import LeadFormFields from '@/components/leads/LeadFormFields';
 import { EMPTY_FORM } from '@/lib/leadFormConfig';
 import { customerMatchEmail } from '@/lib/genericEmail';
 import { canWriteLeadAssignment, isSalesConsultant, withoutLeadAssignment, claimLeadForSelf } from '@/lib/leadAssignment';
-import { requiresClosingReason } from '@/lib/closingReasons';
+import { requiresClosingReason, needsCheckBack, checkBackAnswered } from '@/lib/closingReasons';
 
 // Any message that means "the app could not get its data right now" is shown as
 // the friendly busy notice instead of the technical wording behind it — a rate
@@ -177,6 +177,10 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
 
 
     // Lost and No Opportunity may never be saved without a reason code.
+    if (needsCheckBack(form.status) && !checkBackAnswered(form)) {
+      setError(`A check-back date (or "Not sure") is required when the lead status is ${form.status}.`);
+      return;
+    }
     if (requiresClosingReason(form.status) && !form.closing_reason_category) {
       setError(`A reason is required when the lead status is ${form.status}.`);
       return;

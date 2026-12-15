@@ -208,6 +208,15 @@
       "type": "string",
       "description": "Free-text notes explaining why the lead was won or lost"
     },
+    "hold_check_back_date": {
+      "type": "string",
+      "format": "date",
+      "description": "New UI (2026-12-14): when to look at an On Hold / Pending lead again. Needs attention skips the lead until then."
+    },
+    "hold_check_back_unsure": {
+      "type": "boolean",
+      "description": "New UI (2026-12-14): the user answered \"Not sure\" to the check-back date of an On Hold / Pending lead."
+    },
     "closing_reason_updated_at": {
       "type": "string",
       "format": "date-time",

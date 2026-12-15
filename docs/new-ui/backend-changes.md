@@ -359,7 +359,7 @@ The review also found these. They are allowed today and nothing has been decided
 | Consultant | Site visit date and the other non-payment fields, on every quote save | `src/pages/QuoteBuilder.jsx` (payment fields are already stripped from this save) |
 | Consultant | Commission billing (`commission_billed_N`, `_date`, `commission_invoice_url_N`) when they invoice | Commission page and invoice functions |
 | Scheduling | Disposal fee | `src/components/scheduling/ScopeSlidePanel.jsx` |
-| Scheduling (calendar) | Payment dates, by dragging on the calendar | `src/pages/MasterCalendar.jsx` |
+| Calendar (every role that sees payment events: everyone but consultants, subcontractors and contractors included) | "Remove from calendar" on a payment-due event clears that payment's date on the payment record. Payment events cannot be dragged (corrected 2026-12-14; this row said "by dragging"). Same on live. | `src/pages/MasterCalendar.jsx` |
 | Finance | Commission paid out (`commission_paid_N`) | `src/components/finance/ConsultantInvoicesPanel.jsx` |
 | Admin tools | Deleting reports with stale quotes | `src/pages/StaleQuotes.jsx` |
 | Backend functions | Many, with service access (18 functions) | Not affected by access rules |
@@ -381,6 +381,14 @@ Everything else on the record keeps today's rule. `src/lib/quoteBuilderConstants
 - Contract admin could no longer change payments. The code says "contract_admin collects customer payments" (`updateFinancialFields`), and their menu has Payment Summary, Payment Alerts and Overdue Payments. If they record payments, they need to be on the list.
 - The read rule stays open to every signed-in account. Reading was not part of the decision, but it means consultants and subcontractors can read every job's payments and commission (already listed under "Found along the way").
 
+**Added 2026-12-14 (owner: "look into why they can all touch the payments"):** two reasons, both in the code.
+1. The record's access rule says update: true for everyone (above).
+2. The calendar's "Remove from calendar" button has no role check. It is offered on every event the user can see, and every role except consultants sees payment-due events (`ALLOWED_ROLES` and `CONSULTANT_TYPES` in `src/pages/MasterCalendar.jsx`). It writes `payment_N_date: null` and logs nothing. Live System Log L54. On the screens, the button should not be offered on payment events at all (payment dates change only in the payment screens); the server side is the per-field lock above.
+
+**Who verified a payment is not recorded (L53).** `payment_N_verified` is a yes/no box. There is no "verified by" or "verified at" field, and `updateFinancialFields` writes no activity entry, so the quote activity log on live has no payment entries at all. Needed with the lock: `payment_N_verified_by` and `payment_N_verified_at`, stamped by the server (never sent by the screen), plus an activity entry for every verify, unverify, amount or date change.
+
+**"Sold Paid in Full" needs no payments (L55).** `updateFinancialFields` lets admin, finance, contract admin, sales manager and scheduling set the status without looking at the payment record; a direct save lets the job's own consultant set it too (42 of 132 in 180 days on live). 21 of 170 Paid in Full jobs on live do not have all three payments verified (L36), 7 have none. Proposed, owner to confirm (O25 e): the status is set only by the server, and only when all three payments (or the single payment of an add-on) are verified with a date; otherwise refused with which payment is missing. The new UI branch already keeps consultants off it on the screens.
+
 **Must be checked first:** whether Base44 enforces per-field rules (question D12). `Lead.jsonc` already uses one (`assigned_to_email`), but B3 above assumed Base44 rules are per record only. The local server does not enforce per-field rules, so this cannot be tested on the owner's PC. If Base44 does not support them, the payment fields have to go through a function that checks the role, like B3.
 
 ---
@@ -390,7 +398,7 @@ Everything else on the record keeps today's rule. `src/lib/quoteBuilderConstants
 **Owner decision, 2026-12-14 (open question O29 part 2):** a lead put On Hold or Pending needs a reason, as Lost and No Opportunity already do.
 
 **Built on the new UI branch (screens only):**
-- `src/lib/closingReasons.js`: On Hold and Pending added to the statuses that need a reason, with their own reason list (`HOLD_REASONS`, a **draft** for the owner to confirm: Customer not ready yet, Waiting on financing, Waiting on Home Depot, Waiting on permits or condo approval, Waiting on product or design choices, Customer away for now, Other).
+- `src/lib/closingReasons.js`: On Hold and Pending added to the statuses that need a reason, with their own reason list (`HOLD_REASONS`, **confirmed by the owner on 2026-12-14**: Customer not ready yet, Waiting on financing, Waiting on Home Depot, Waiting on permits or condo approval, Waiting on product or design choices, Customer away for now, Other).
 - The reason goes in the same field as Lost and No Opportunity (`closing_reason_category`, `closing_reason_notes`, `closing_reason_updated_at`). The field now means "the reason for the lead's current status". The Leads table already shows it under the status. No schema change.
 - A reason never carries over to another status's list: the reason dialog pre-fills only a reason from the new status's list, and the edit form clears a reason that does not belong to the status picked.
 - Existing leads: 111 Pending and 27 On Hold on live, nearly all with no reason. They are left as they are; the reason is asked for the next time someone saves the lead with that status.
@@ -407,7 +415,8 @@ Everything else on the record keeps today's rule. `src/lib/quoteBuilderConstants
 **What is needed:**
 1. One server check that refuses a Lead save into Lost, No Opportunity, On Hold or Pending with no `closing_reason_category`. Base44 rules cannot check a field's value against another field, so it must be a function that saves leads, or a Lead update workflow that flags (it cannot refuse) a save without a reason. The shared list must move to `base44/shared/` so the server and the screens use the same one.
 2. The Home Depot feed maps Home Depot's reason to a reason code, or uses "Other" with Home Depot's text in `closing_reason_notes`.
-3. Optional, owner's call: separate fields for the hold reason and a check-back date (`hold_until`), if the history of why a lead was on hold should survive the lead later being lost or sold. Today the next status's reason replaces it. The old reason survives only in the activity title when the status was changed from the lead window ("Status changed: In Progress → On Hold (Waiting on financing)"); the edit form logs no reason.
+3. **Check-back date (owner decision 2026-12-14, built on screens):** a lead put On Hold or Pending must also get a check-back date, or the box "Not sure" ticked; one of the two is required. Two new Lead fields: `hold_check_back_date` (date) and `hold_check_back_unsure` (true/false), added to `base44/entities/Lead.jsonc`. **They must be added to the Lead entity on Base44 before this screen goes live** (as for B1), or the save drops them. Leads with a date still in the future leave Needs attention and sit under a "Check back later" filter; they come back on the date. The Leads table shows "back Dec 25" or "back: not sure" under the status. Same gap as the reason: no server check, and the Home Depot feed and the import set neither field.
+4. Optional, owner's call: a separate field for the hold reason, if the history of why a lead was on hold should survive the lead later being lost or sold. Today the next status's reason replaces it. The old reason survives only in the activity title when the status was changed from the lead window ("Status changed: In Progress → On Hold (Waiting on financing)"); the edit form logs no reason.
 
 **Tests:** `tests/closingReasons.test.js` (screens' rule), Test Lab LM01 (Home Depot path), live check `closed_leads_reason` (Lost and No Opportunity only; extend it to On Hold and Pending once leads start getting reasons).
 

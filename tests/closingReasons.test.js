@@ -18,3 +18,22 @@ describe('lead status reasons', () => {
     expect(HOLD_REASONS.filter((r) => r !== 'Other' && LOST_REASONS.includes(r))).toEqual([]);
   });
 });
+
+describe('check-back answer for On Hold / Pending', async () => {
+  const { needsCheckBack, checkBackAnswered, checkBackLater } = await import('../src/lib/closingReasons.js');
+  it('only On Hold and Pending ask for it', () => {
+    expect(['On Hold', 'Pending'].every(needsCheckBack)).toBe(true);
+    expect(['New', 'In Progress', 'Lost', 'No Opportunity', 'Sold'].some(needsCheckBack)).toBe(false);
+  });
+  it('a date or "not sure" answers it; nothing does not', () => {
+    expect(checkBackAnswered({ hold_check_back_date: '2027-01-05' })).toBe(true);
+    expect(checkBackAnswered({ hold_check_back_unsure: true })).toBe(true);
+    expect(checkBackAnswered({})).toBe(false);
+    expect(checkBackAnswered({ hold_check_back_date: '  ', hold_check_back_unsure: false })).toBe(false);
+  });
+  it('checkBackLater gives the date only while it is ahead and the lead is on hold', () => {
+    expect(checkBackLater({ status: 'On Hold', hold_check_back_date: '2027-01-05' }, '2026-12-14')).toBe('2027-01-05');
+    expect(checkBackLater({ status: 'On Hold', hold_check_back_date: '2026-12-14' }, '2026-12-14')).toBe('');
+    expect(checkBackLater({ status: 'Lost', hold_check_back_date: '2027-01-05' }, '2026-12-14')).toBe('');
+  });
+});
