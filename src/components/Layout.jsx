@@ -59,7 +59,7 @@ const CONSULTANT_MENU = new Set(['/', '/leads', '/quotes', '/messages', '/master
 // pages. The old Dashboard stays at /dashboard and the Sales page under More. Approvals is not in
 // a manager's top bar (owner, 2026-12-14: it is in Quotes): the Quotes page has the To approve tab
 // and an Approvals button for the rest (custom lines, reopen requests, PO approvals).
-const MANAGER_MENU = ['/', '/leads', '/quotes', '/master-calendar', '/messages', '/sales', '/reporting', '/metrics'];
+const MANAGER_MENU = ['/', '/leads', '/quotes', '/master-calendar', '/messages', '/sales'];
 
 const NAV_GROUPS = [
   { type: 'link', path: '/', label: 'Dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
@@ -225,6 +225,9 @@ export default function Layout() {
     // QA is internal-tooling: available to every staff role, never to the
     // external contractor/subcontractor logins.
     if (item.qaAccess) return !isContractor && !isSubcontractor;
+    // New UI: Reporting and Metrics are tabs of the Sales area (owner, 2026-12-14), so whoever has
+    // Sales in their menu reaches them there; roles without Sales keep their own links.
+    if ((item.path === '/reporting' || item.path === '/metrics') && (isAdmin || isSalesManager || isFinance || isDataAdmin)) return false;
     // New UI: Metrics shows what the dashboard insights show, so it follows the same roles.
     if (item.metricsAccess) return isAdmin || isSalesManager || isFinance || isContractAdmin || isDataAdmin || isScheduling || isConsultant;
     // Company Resources (the shared document library) was reachable from every

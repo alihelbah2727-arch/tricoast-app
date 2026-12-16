@@ -65,7 +65,8 @@ const SalesRepProfile = lazy(() => import('@/pages/SalesRepProfile'));
 const SalesReps = lazy(() => import('@/pages/SalesReps'));
 const ContractorDashboard = lazy(() => import('@/pages/ContractorDashboard'));
 const LeadPerformance = lazy(() => import('@/pages/LeadPerformance'));
-const SalesDashboard = lazy(() => import('@/pages/SalesDashboard'));
+const SalesResults = lazy(() => import('@/pages/SalesResults')); // New UI: the Sales area's Overview (replaces the old Sales page)
+const SalesArea = lazy(() => import('@/components/sales/SalesArea'));
 const SalesManagerDashboard = lazy(() => import('@/pages/SalesManagerDashboard'));
 const FinanceDashboard = lazy(() => import('@/pages/FinanceDashboard'));
 const SubcontractorPayments = lazy(() => import('@/pages/SubcontractorPayments'));
@@ -138,7 +139,7 @@ function SalesRoute() {
     const tab = new URLSearchParams(location.search).get('tab');
     return <Navigate to={tab === 'commission' ? '/my-money' : '/leads'} replace />;
   }
-  return <SalesDashboard />;
+  return <SalesResults />;
 }
 
 function PageLoader() {
@@ -163,8 +164,8 @@ const AuthenticatedApp = () => {
         {/* New UI: a consultant's old dashboard (sold-job progress / Job Search, approvals, cycle time),
             reached from the account menu now that their home page is Today. */}
         <Route path="/dashboard" element={<PullToRefresh><Dashboard /></PullToRefresh>} />
-        <Route path="/metrics" element={<Metrics />} />
-        <Route path="/metrics/:section" element={<Metrics />} />
+        <Route path="/metrics" element={<SalesArea><Metrics /></SalesArea>} />
+        <Route path="/metrics/:section" element={<SalesArea><Metrics /></SalesArea>} />
         <Route path="/quote/:id" element={<QuoteBuilder />} />
         <Route path="/quote-preview/:id" element={<QuotePreview />} />
         <Route path="/leads" element={<PullToRefresh><Leads /></PullToRefresh>} />
@@ -180,7 +181,7 @@ const AuthenticatedApp = () => {
         <Route path="/reassignment-tool" element={<ReassignmentTool />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/profile" element={<Profile />} />
-        <Route path="/reporting" element={<Reporting />} />
+        <Route path="/reporting" element={<SalesArea><Reporting /></SalesArea>} />
         <Route path="/contractor-report" element={<ContractorReport />} />
         <Route path="/overdue-payments" element={<OverduePayments />} />
         <Route path="/payment-summary" element={<PaymentSummary />} />

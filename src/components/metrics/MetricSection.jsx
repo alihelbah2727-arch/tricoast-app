@@ -15,6 +15,7 @@ import { formatPersonName } from '@/lib/displayName';
 import { monthlyRevenue, monthlyLeads, leadStatusCounts, LEAD_STATUSES, revenueBy, shortMoney, jobDate } from '@/lib/insightsData';
 import OpsSections from '@/components/metrics/OpsSections';
 import { useOpsMetrics } from '@/lib/useOpsMetrics';
+import { useManagerScope } from '@/lib/managerRegions';
 
 const LABEL = 'text-[11px] font-semibold uppercase tracking-wide text-[#5b6577]';
 const PANEL = 'rounded-md border border-[#e7dfd1] bg-[#fbf9f4] p-4';
@@ -107,9 +108,12 @@ function LeadsStrip({ leads, locale }) {
 const REVENUE_PARTS = [['overview', 'Overview'], ['month', 'By month'], ['type', 'By renovation type'], ['region', 'By region'], ['consultant', 'By consultant']];
 
 /** Who this person's figures cover, in words. */
-export function metricScopeWords(user) {
+export function metricScopeWords(user, regionScope) {
+  if (user?.role === 'user') return 'Your own sold jobs and leads.';
+  // New UI: follows the shared region switch when it is given.
+  if (regionScope?.isManager) return regionScope.filtering ? `Sold jobs and leads in your regions: ${regionScope.label}.` : 'Sold jobs and leads in all regions.';
   const regions = user?.role === 'sales_manager' ? (user?.managed_regions || []) : [];
-  return user?.role === 'user' ? 'Your own sold jobs and leads.' : regions.length ? `Sold jobs and leads in your regions: ${regions.join(', ')}.` : 'Sold jobs and leads you are allowed to see.';
+  return regions.length ? `Sold jobs and leads in your regions: ${regions.join(', ')}.` : 'Sold jobs and leads you are allowed to see.';
 }
 
 export default function MetricSection({ section }) {
@@ -121,7 +125,7 @@ export default function MetricSection({ section }) {
   const isSalesRep = role === 'user';
   const isSalesManager = role === 'sales_manager';
   const seesAllLeads = role === 'admin' || isSalesManager || role === 'data_admin';
-  const managerRegions = isSalesManager ? (user?.managed_regions || []) : [];
+  const scope = useManagerScope(user);
 
   const { soldQuotes, isLoading } = useKpiSoldQuotes({ enabled: !!user });
   // Same reads the dashboard makes, under the same keys.
@@ -139,10 +143,11 @@ export default function MetricSection({ section }) {
   });
 
   // Same scope as the dashboard: a consultant sees their own jobs, a sales manager their regions.
-  const inRegion = (items) => (managerRegions.length ? items.filter((i) => managerRegions.includes(i.region)) : items);
+  // New UI: the shared region switch (Sales header), matched by province.
+  const inRegion = (items) => items.filter((i) => scope.inScope(i.region));
   const sold = useMemo(
     () => (isSalesRep ? (soldQuotes || []).filter((q) => q.sales_rep_email === user?.email) : inRegion(soldQuotes || [])),
-    [soldQuotes, isSalesRep, user?.email, managerRegions.join('|')]
+    [soldQuotes, isSalesRep, user?.email, scope]
   );
   const leads = isSalesRep ? repLeads : inRegion(activeLeads);
 

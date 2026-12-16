@@ -2,12 +2,20 @@
 // in one place so both show the same numbers.
 import { format, subMonths, startOfMonth } from 'date-fns';
 
-// Same amount and date the original Revenue Trend chart uses.
+// A job's amount (before tax) and the day it was sold: one rule for the dashboard, Metrics and
+// the Sales overview, so the three always agree. The sale day is sold_date, else the customer's
+// signature date (New UI, 2026-12-14: before, a sale with no sold_date fell back to the day the
+// quote was written), else the quote date or when it was created.
 export const jobRevenue = (q) => q.subtotal || q.total || 0;
-export const jobDate = (q) => {
-  const d = new Date(q.sold_date || q.quote_date || q.created_date || 0);
+/** A date with no time ("2026-12-01") is that day here: read as UTC it is the evening before in
+ * Canada, which moved a sale on the 1st into the month before. */
+export const dayOf = (v) => {
+  if (!v) return null;
+  const m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(v);
   return isNaN(d.getTime()) ? null : d;
 };
+export const jobDate = (q) => dayOf(q.sold_date || q.customer_signature_date || q.quote_date || q.created_date);
 
 /** Revenue and sold jobs for each of the last `count` months, oldest first. */
 export function monthlyRevenue(soldQuotes = [], count = 6, locale) {

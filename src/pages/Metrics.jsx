@@ -12,13 +12,15 @@ import { fetchCompleteRecords } from '@/lib/kpiFetch';
 import { useOpsMetrics, opsGroupsFor } from '@/lib/useOpsMetrics';
 import MetricCards, { METRIC_SECTIONS } from '@/components/metrics/MetricCards';
 import MetricSection, { metricScopeWords } from '@/components/metrics/MetricSection';
+import { useManagerScope } from '@/lib/managerRegions';
 
 export default function Metrics() {
   const { user } = useAuth();
   const { section: sectionParam } = useParams();
   const section = METRIC_SECTIONS.some(([id]) => id === sectionParam) ? sectionParam : null;
   const title = METRIC_SECTIONS.find(([id]) => id === section)?.[1];
-  const scope = metricScopeWords(user);
+  const regionScope = useManagerScope(user);
+  const scope = metricScopeWords(user, regionScope);
   // only the sections this role has: a button for a section the person cannot see is a dead end
   const g = opsGroupsFor(user?.role);
   const allowed = { revenue: true, leads: true, quotes: g.quotes, jobs: g.jobs, finishes: g.jobs, payments: g.money, commission: g.money };
@@ -51,7 +53,8 @@ function MetricsFront({ user }) {
   const role = user?.role;
   const isSalesRep = role === 'user';
   const seesAllLeads = role === 'admin' || role === 'sales_manager' || role === 'data_admin';
-  const regions = role === 'sales_manager' ? (user?.managed_regions || []) : [];
+  // New UI: the shared "My regions / All regions" switch (Sales header), matched by province.
+  const scope = useManagerScope(user);
   const ops = useOpsMetrics(user);
   const { soldQuotes } = useKpiSoldQuotes({ enabled: !!user });
   const { data: activeLeads = [] } = useQuery({
@@ -64,11 +67,10 @@ function MetricsFront({ user }) {
     queryFn: () => fetchCompleteRecords('Lead', { assigned_to_email: user.email }),
     enabled: !!user && isSalesRep, staleTime: 120000,
   });
-  const regionKey = regions.join('|');
   const sold = useMemo(() => {
     const all = soldQuotes || [];
-    return isSalesRep ? all.filter((q) => q.sales_rep_email === user?.email) : regionKey ? all.filter((q) => regions.includes(q.region)) : all;
-  }, [soldQuotes, isSalesRep, user?.email, regionKey]);
-  const leads = isSalesRep ? repLeads : regionKey ? activeLeads.filter((l) => regions.includes(l.region)) : activeLeads;
+    return isSalesRep ? all.filter((q) => q.sales_rep_email === user?.email) : all.filter((q) => scope.inScope(q.region));
+  }, [soldQuotes, isSalesRep, user?.email, scope]);
+  const leads = isSalesRep ? repLeads : activeLeads.filter((l) => scope.inScope(l.region));
   return <MetricCards ops={ops} soldQuotes={sold} leads={seesAllLeads || isSalesRep ? leads : null} />;
 }
